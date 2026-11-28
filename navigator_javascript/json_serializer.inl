@@ -11,11 +11,13 @@ public:
         PortableJsonSerializeLimits limits,
         PortableJsonSerializeStepConsumer stepConsumer, void* stepContext,
         PortableJsonObjectValidator objectValidator,
-        void* objectValidatorContext)
+        void* objectValidatorContext,
+        PortableJsonCallbackInvoker callbackInvoker, void* callbackContext)
         : root_(value), objects_(objects), strings_(strings), writer_(writer),
           storage_(storage), limits_(limits), stepConsumer_(stepConsumer),
           stepContext_(stepContext), objectValidator_(objectValidator),
-          objectValidatorContext_(objectValidatorContext)
+          objectValidatorContext_(objectValidatorContext),
+          callbackInvoker_(callbackInvoker), callbackContext_(callbackContext)
     {
     }
 
@@ -24,6 +26,8 @@ public:
         writer_.reset();
         writer_.setLimit(limits_.maxOutputBytes);
         result_ = PortableJsonSerializeResult();
+        snapshotEntryTop_ = 0u;
+        snapshotKeyByteTop_ = 0u;
         if ((storage_.frames == nullptr && storage_.frameCapacity != 0u) ||
             (storage_.numberScratch == nullptr &&
                 storage_.numberScratchCapacity != 0u) ||
@@ -37,41 +41,96 @@ public:
         }
 
         Value current = root_;
+        SourceView currentKey("", 0u);
         bool valuePending = true;
+        bool currentPrepared = false;
         bool topLevelValue = true;
 
         while (true) {
             if (valuePending) {
                 if (!consumeStep()) return finishError();
+                if (!currentPrepared) {
+                    if (!prepareToJson(current, currentKey))
+                        return finishError();
+                    currentPrepared = true;
+                }
+
+                if (isOmittable(current)) {
+                    if (topLevelValue) return finishNoResult();
+                    if (frameCount_ == 0u) {
+                        setError(PortableJsonSerializeErrorCode::
+                            InternalInvariantFailure);
+                        return finishError();
+                    }
+                    PortableJsonTraversalFrame& parent =
+                        storage_.frames[frameCount_ - 1u];
+                    if (parent.array) {
+                        if (!appendLiteral("null")) return finishError();
+                    } else if (parent.hasPendingPropertyKey) {
+                        parent.hasPendingPropertyKey = false;
+                        parent.pendingPropertyKey = SourceView();
+                    } else {
+                        setError(PortableJsonSerializeErrorCode::
+                            InternalInvariantFailure);
+                        return finishError();
+                    }
+                    valuePending = false;
+                    currentPrepared = false;
+                    continue;
+                }
+
+                if (frameCount_ != 0u) {
+                    PortableJsonTraversalFrame& parent =
+                        storage_.frames[frameCount_ - 1u];
+                    if (!parent.array && parent.hasPendingPropertyKey) {
+                        if ((parent.emittedProperties != 0u &&
+                                !appendByte(',')) ||
+                            !appendQuoted(parent.pendingPropertyKey) ||
+                            !appendByte(':')) return finishError();
+                        ++parent.emittedProperties;
+                        parent.hasPendingPropertyKey = false;
+                        parent.pendingPropertyKey = SourceView();
+                    }
+                }
+
                 switch (current.type()) {
                 case ValueType::Undefined:
                 case ValueType::Function:
                 case ValueType::Symbol:
-                    if (topLevelValue) return finishNoResult();
-                    setError(PortableJsonSerializeErrorCode::UnsupportedValue);
+                    setError(PortableJsonSerializeErrorCode::
+                        InternalInvariantFailure);
                     return finishError();
                 case ValueType::Null:
                     if (!appendLiteral("null")) return finishError();
                     valuePending = false;
+                    currentPrepared = false;
+                    topLevelValue = false;
                     break;
                 case ValueType::Boolean:
                     if (!appendLiteral(current.booleanValue() ? "true"
                             : "false")) return finishError();
                     valuePending = false;
+                    currentPrepared = false;
+                    topLevelValue = false;
                     break;
                 case ValueType::Number:
                     if (!emitNumber(current.numberValue()))
                         return finishError();
                     valuePending = false;
+                    currentPrepared = false;
+                    topLevelValue = false;
                     break;
                 case ValueType::String:
                     if (!emitString(current)) return finishError();
                     valuePending = false;
+                    currentPrepared = false;
+                    topLevelValue = false;
                     break;
                 case ValueType::Object:
                     if (!enterObject(current.objectId()))
                         return finishError();
                     valuePending = false;
+                    currentPrepared = false;
                     topLevelValue = false;
                     break;
                 case ValueType::HostObject:
@@ -99,9 +158,11 @@ public:
             PortableJsonTraversalFrame& frame =
                 storage_.frames[frameCount_ - 1u];
             if (frame.array) {
-                if (!advanceArray(frame, current, valuePending))
+                if (!advanceArray(frame, current, currentKey, valuePending,
+                        currentPrepared))
                     return finishError();
-            } else if (!advanceObject(frame, current, valuePending)) {
+            } else if (!advanceObject(frame, current, currentKey, valuePending,
+                    currentPrepared)) {
                 return finishError();
             }
         }
@@ -144,6 +205,52 @@ private:
         if (error_.code == PortableJsonSerializeErrorCode::None)
             readWriterError();
         return false;
+    }
+
+    bool prepareToJson(Value& current, SourceView key)
+    {
+        if (!current.isObject()) return true;
+        PortableObjectError objectError;
+        if (!objects_.validObject(current.objectId(), objectError)) {
+            setObjectError(objectError);
+            return false;
+        }
+        if (objectValidator_ != nullptr &&
+            objectValidator_(objectValidatorContext_, current.objectId()) ==
+                PortableJsonObjectDisposition::HostedOperationRequired) {
+            setError(PortableJsonSerializeErrorCode::HostedOperationRequired);
+            return false;
+        }
+
+        Value toJson = Value::undefined();
+        bool hasToJson = false;
+        if (!objects_.getProperty(current.objectId(),
+                SourceView("toJSON", 6u), toJson, hasToJson, objectError)) {
+            setObjectError(objectError);
+            return false;
+        }
+        if (!hasToJson || !toJson.isFunction()) return true;
+        if (callbackInvoker_ == nullptr) {
+            setError(PortableJsonSerializeErrorCode::UnsupportedCallback);
+            return false;
+        }
+
+        Value replacement = Value::undefined();
+        ++result_.stats.callbacksInvoked;
+        const PortableJsonCallbackInvokeStatus status = callbackInvoker_(
+            callbackContext_, toJson, current, key, false,
+            Value::undefined(), replacement);
+        if (status == PortableJsonCallbackInvokeStatus::Unsupported) {
+            setError(PortableJsonSerializeErrorCode::UnsupportedCallback);
+            return false;
+        }
+        if (status != PortableJsonCallbackInvokeStatus::Success) {
+            setError(PortableJsonSerializeErrorCode::
+                CallbackExecutionFailed);
+            return false;
+        }
+        current = replacement;
+        return true;
     }
 
     static bool writerStep(void* context)
@@ -239,18 +346,6 @@ private:
             return false;
         }
 
-        Value toJson = Value::undefined();
-        bool hasToJson = false;
-        if (!objects_.getProperty(object, SourceView("toJSON", 6u), toJson,
-                hasToJson, objectError)) {
-            setObjectError(objectError);
-            return false;
-        }
-        if (hasToJson && toJson.isFunction()) {
-            setError(PortableJsonSerializeErrorCode::UnsupportedCallback);
-            return false;
-        }
-
         bool array = false;
         if (!objects_.isArray(object, array, objectError)) {
             setObjectError(objectError);
@@ -275,6 +370,8 @@ private:
         PortableJsonTraversalFrame frame;
         frame.object = object;
         frame.array = array;
+        frame.snapshotEntryOffset = snapshotEntryTop_;
+        frame.snapshotKeyByteOffset = snapshotKeyByteTop_;
         if (array) {
             if (!objects_.arrayLength(object, frame.arrayLength, objectError)) {
                 setObjectError(objectError);
@@ -289,12 +386,49 @@ private:
             }
             if (!appendByte('[')) return false;
         } else {
-            if (!objects_.beginOwnStringPropertyIteration(object,
-                    frame.propertyCursor, objectError)) {
-                setObjectError(objectError);
+            if (snapshotEntryTop_ > storage_.snapshotEntryCapacity ||
+                snapshotKeyByteTop_ > storage_.snapshotKeyByteCapacity) {
+                setError(PortableJsonSerializeErrorCode::
+                    SnapshotCapacityExceeded);
+                return false;
+            }
+            frame.snapshotEntryOffset = snapshotEntryTop_;
+            frame.snapshotKeyByteOffset = snapshotKeyByteTop_;
+            const std::size_t remainingEntries =
+                storage_.snapshotEntryCapacity - snapshotEntryTop_;
+            const std::size_t remainingKeyBytes =
+                storage_.snapshotKeyByteCapacity - snapshotKeyByteTop_;
+            PortablePropertyKeySnapshotEntry* const entries =
+                storage_.snapshotEntries == nullptr ? nullptr :
+                    storage_.snapshotEntries + snapshotEntryTop_;
+            char* const keyBytes = storage_.snapshotKeyBytes == nullptr
+                ? nullptr : storage_.snapshotKeyBytes + snapshotKeyByteTop_;
+            if (!objects_.snapshotOwnEnumerableStringProperties(object,
+                    entries, remainingEntries, keyBytes, remainingKeyBytes,
+                    frame.snapshotEntryCount, frame.snapshotKeyByteLength,
+                    objectError)) {
+                if (objectError.code ==
+                        PortableObjectErrorCode::PropertyCapacityExceeded ||
+                    objectError.code ==
+                        PortableObjectErrorCode::NameStorageExhausted ||
+                    objectError.code ==
+                        PortableObjectErrorCode::ArithmeticOverflow) {
+                    setError(PortableJsonSerializeErrorCode::
+                        SnapshotCapacityExceeded);
+                } else {
+                    setObjectError(objectError);
+                }
+                return false;
+            }
+            if (frame.snapshotEntryCount > remainingEntries ||
+                frame.snapshotKeyByteLength > remainingKeyBytes) {
+                setError(PortableJsonSerializeErrorCode::
+                    InternalInvariantFailure);
                 return false;
             }
             if (!appendByte('{')) return false;
+            snapshotEntryTop_ += frame.snapshotEntryCount;
+            snapshotKeyByteTop_ += frame.snapshotKeyByteLength;
         }
         storage_.frames[frameCount_++] = frame;
         ++result_.stats.containersEntered;
@@ -304,7 +438,7 @@ private:
     }
 
     bool advanceArray(PortableJsonTraversalFrame& frame, Value& current,
-        bool& valuePending)
+        SourceView& currentKey, bool& valuePending, bool& currentPrepared)
     {
         if (frame.cursor >= frame.arrayLength) {
             if (!appendByte(']')) return false;
@@ -316,69 +450,88 @@ private:
         ++result_.stats.arraySlotsVisited;
         if (index != 0u && !appendByte(',')) return false;
 
-        char keyBytes[16] = {};
         std::size_t keyLength = 0u;
         std::size_t remaining = index;
         do {
-            keyBytes[keyLength++] = static_cast<char>('0' + remaining % 10u);
+            arrayKeyScratch_[keyLength++] =
+                static_cast<char>('0' + remaining % 10u);
             remaining /= 10u;
         } while (remaining != 0u);
         for (std::size_t left = 0u, right = keyLength - 1u;
                 left < right; ++left, --right) {
-            const char temporary = keyBytes[left];
-            keyBytes[left] = keyBytes[right];
-            keyBytes[right] = temporary;
+            const char temporary = arrayKeyScratch_[left];
+            arrayKeyScratch_[left] = arrayKeyScratch_[right];
+            arrayKeyScratch_[right] = temporary;
         }
+        currentKey = SourceView(arrayKeyScratch_, keyLength);
 
         bool found = false;
         PortableObjectError objectError;
         if (!objects_.getProperty(frame.object,
-                SourceView(keyBytes, keyLength), current, found,
+                currentKey, current, found,
                 objectError)) {
             setObjectError(objectError);
             return false;
         }
-        if (isOmittable(current)) {
-            if (!appendLiteral("null")) return false;
-            valuePending = false;
-            return true;
-        }
         valuePending = true;
+        currentPrepared = false;
         return true;
     }
 
     bool advanceObject(PortableJsonTraversalFrame& frame, Value& current,
-        bool& valuePending)
+        SourceView& currentKey, bool& valuePending,
+        bool& currentPrepared)
     {
-        if (!consumeStep()) return false;
-        PortablePropertyEntry property;
-        bool found = false;
-        std::size_t inspections = 0u;
-        PortableObjectError objectError;
-        if (!objects_.nextOwnStringProperty(frame.propertyCursor, property,
-                found, inspections, objectError)) {
-            setObjectError(objectError);
-            return false;
-        }
-        result_.stats.propertyStorageInspections += inspections;
-        if (!found) {
+        if (frame.snapshotEntryCursor >= frame.snapshotEntryCount) {
             if (!appendByte('}')) return false;
             popFrame();
             return true;
         }
-        ++result_.stats.propertiesVisited;
-        if (!validPropertyAttributes(property.attributes)) {
-            setError(PortableJsonSerializeErrorCode::UnsupportedPropertyAttributes);
+        if (!consumeStep()) return false;
+        if (frame.snapshotEntryOffset > storage_.snapshotEntryCapacity ||
+            frame.snapshotEntryCursor >= storage_.snapshotEntryCapacity -
+                frame.snapshotEntryOffset ||
+            frame.snapshotKeyByteOffset > storage_.snapshotKeyByteCapacity) {
+            setError(PortableJsonSerializeErrorCode::
+                InternalInvariantFailure);
             return false;
         }
-        if ((property.attributes & 0x02u) == 0u) return true;
-        if (isOmittable(property.value)) return true;
-
-        if (frame.emittedProperties != 0u && !appendByte(',')) return false;
-        if (!appendQuoted(property.key) || !appendByte(':')) return false;
-        ++frame.emittedProperties;
-        current = property.value;
+        const PortablePropertyKeySnapshotEntry& entry =
+            storage_.snapshotEntries[frame.snapshotEntryOffset +
+                frame.snapshotEntryCursor++];
+        if (entry.byteOffset > frame.snapshotKeyByteLength ||
+            entry.byteLength > frame.snapshotKeyByteLength -
+                entry.byteOffset ||
+            entry.byteOffset > storage_.snapshotKeyByteCapacity -
+                frame.snapshotKeyByteOffset ||
+            entry.byteLength > storage_.snapshotKeyByteCapacity -
+                frame.snapshotKeyByteOffset - entry.byteOffset) {
+            setError(PortableJsonSerializeErrorCode::
+                InternalInvariantFailure);
+            return false;
+        }
+        if (!validPropertyAttributes(entry.attributes)) {
+            setError(PortableJsonSerializeErrorCode::
+                UnsupportedPropertyAttributes);
+            return false;
+        }
+        const SourceView key(storage_.snapshotKeyBytes == nullptr ? nullptr :
+            storage_.snapshotKeyBytes + frame.snapshotKeyByteOffset +
+                entry.byteOffset, entry.byteLength);
+        ++result_.stats.propertiesVisited;
+        bool found = false;
+        PortableObjectError objectError;
+        if (!objects_.getProperty(frame.object, key, current, found,
+                objectError)) {
+            setObjectError(objectError);
+            return false;
+        }
+        if (!found) current = Value::undefined();
+        frame.pendingPropertyKey = key;
+        frame.hasPendingPropertyKey = true;
+        currentKey = key;
         valuePending = true;
+        currentPrepared = false;
         return true;
     }
 
@@ -397,8 +550,13 @@ private:
 
     void popFrame()
     {
-        if (frameCount_ != 0u)
+        if (frameCount_ != 0u) {
+            const PortableJsonTraversalFrame& frame =
+                storage_.frames[frameCount_ - 1u];
+            snapshotEntryTop_ = frame.snapshotEntryOffset;
+            snapshotKeyByteTop_ = frame.snapshotKeyByteOffset;
             storage_.frames[--frameCount_] = PortableJsonTraversalFrame();
+        }
     }
 
     void clearFrames()
@@ -446,10 +604,15 @@ private:
     void* stepContext_;
     PortableJsonObjectValidator objectValidator_;
     void* objectValidatorContext_;
+    PortableJsonCallbackInvoker callbackInvoker_;
+    void* callbackContext_;
+    char arrayKeyScratch_[32] = {};
     std::size_t frameCount_ = 0u;
     std::size_t stepsConsumed_ = 0u;
     PortableJsonSerializeError error_;
     PortableJsonSerializeResult result_;
+    std::size_t snapshotEntryTop_ = 0u;
+    std::size_t snapshotKeyByteTop_ = 0u;
 };
 
 } // namespace
@@ -461,11 +624,12 @@ inline PortableJsonSerializeResult serializePortableJson(
     PortableJsonSerializeLimits limits,
     PortableJsonSerializeStepConsumer stepConsumer, void* stepContext,
     PortableJsonObjectValidator objectValidator,
-    void* objectValidatorContext)
+    void* objectValidatorContext,
+    PortableJsonCallbackInvoker callbackInvoker, void* callbackContext)
 {
     PortableJsonSerializerImpl serializer(value, objects, strings, writer,
         storage, limits, stepConsumer, stepContext, objectValidator,
-        objectValidatorContext);
+        objectValidatorContext, callbackInvoker, callbackContext);
     return serializer.run();
 }
 
@@ -493,8 +657,12 @@ inline const char* portableJsonSerializeErrorCodeName(
     case PortableJsonSerializeErrorCode::CycleDetected: return "CycleDetected";
     case PortableJsonSerializeErrorCode::UnsupportedCallback:
         return "UnsupportedCallback";
+    case PortableJsonSerializeErrorCode::CallbackExecutionFailed:
+        return "CallbackExecutionFailed";
     case PortableJsonSerializeErrorCode::HostedOperationRequired:
         return "HostedOperationRequired";
+    case PortableJsonSerializeErrorCode::SnapshotCapacityExceeded:
+        return "SnapshotCapacityExceeded";
     case PortableJsonSerializeErrorCode::UnsupportedPropertyAttributes:
         return "UnsupportedPropertyAttributes";
     case PortableJsonSerializeErrorCode::UnsupportedValue:

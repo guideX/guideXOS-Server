@@ -7,7 +7,10 @@ extern "C" std::uint32_t gxos_js124_json_serializer_probe(
     RuntimeStringStore* strings, char* outputBuffer,
     std::size_t outputCapacity, PortableJsonTraversalFrame* frames,
     std::size_t frameCapacity, char* numberScratch,
-    std::size_t numberScratchCapacity, std::size_t* outputLength,
+    std::size_t numberScratchCapacity,
+    PortablePropertyKeySnapshotEntry* snapshotEntries,
+    std::size_t snapshotEntryCapacity, char* snapshotKeyBytes,
+    std::size_t snapshotKeyByteCapacity, std::size_t* outputLength,
     std::uint8_t* status)
 {
     if (outputLength != nullptr) *outputLength = 0u;
@@ -22,7 +25,8 @@ extern "C" std::uint32_t gxos_js124_json_serializer_probe(
     const PortableJsonSerializeResult result = serializePortableJson(*input,
         *objects, *strings, writer,
         PortableJsonSerializeStorageView{frames, frameCapacity, numberScratch,
-            numberScratchCapacity});
+            numberScratchCapacity, snapshotEntries, snapshotEntryCapacity,
+            snapshotKeyBytes, snapshotKeyByteCapacity});
     if (status != nullptr)
         *status = static_cast<std::uint8_t>(result.status);
     if (result.status == PortableJsonSerializeStatus::Success &&

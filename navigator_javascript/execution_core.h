@@ -323,9 +323,31 @@ public:
         PortableExecutionResult& result,
         SourceLocation callSite = SourceLocation())
     {
+        return invokeCallable(callable, receiver, arguments, argumentCount,
+            globalEnvironment_, result, callSite);
+    }
+
+    // Hosted callback adapters may create a fresh core for a retained
+    // callable. Supply its realm root explicitly because this core has not
+    // entered run() first.
+    bool invokeCallable(Value callable, Value receiver,
+        const Value* arguments, std::size_t argumentCount,
+        EnvironmentId globalEnvironment, PortableExecutionResult& result,
+        SourceLocation callSite = SourceLocation())
+    {
+        if (executionFrameTop_ != 0u || callDepth_ != 0u ||
+            machineReturning_) {
+            result = PortableExecutionResult();
+            result.error.code = PortableExecutionErrorCode::
+                UnsupportedOperation;
+            result.error.location = callSite;
+            return false;
+        }
         result_ = PortableExecutionResult();
         finalValue_ = Value::undefined();
         result = PortableExecutionResult();
+        if (globalEnvironment != kInvalidEnvironmentId)
+            globalEnvironment_ = globalEnvironment;
         if (!environments_.configured() || !functions_.configured() ||
             (objects_ != nullptr && !objects_->configured()) ||
             globalEnvironment_ == kInvalidEnvironmentId ||
@@ -384,8 +406,13 @@ public:
                 Value returned = Value::undefined();
                 const bool allowObjects =
                     EnableObjectOperations && objects_ != nullptr;
+                bool hasStringArgument = false;
+                for (std::size_t index = 0u; index < argumentCount; ++index)
+                    hasStringArgument = hasStringArgument ||
+                        arguments[index].isString();
                 if (preflightAst(function->declaration,
-                        PreflightRole::Function, allowObjects)) {
+                        PreflightRole::Function, allowObjects, true,
+                        hasStringArgument)) {
                     result_.preflightCompleted = true;
                 }
                 if (result_.error.code == PortableExecutionErrorCode::None &&
@@ -416,6 +443,7 @@ private:
         PreflightAllowObjects = 0x0008u,
         PreflightAllowFunctionDeclarations = 0x0010u,
         PreflightInFunction = 0x0020u,
+        PreflightRejectMemberCalls = 0x0040u,
     };
 
     enum class ControlKind : std::uint8_t { Normal = 0, Return, TailCall };
@@ -1199,7 +1227,7 @@ private:
         const std::uint16_t context = static_cast<std::uint16_t>(
             frame.flags & static_cast<std::uint16_t>(
                 PreflightAllowObjects | PreflightAllowFunctionDeclarations |
-                PreflightInFunction));
+                PreflightInFunction | PreflightRejectMemberCalls));
         const bool allowObjects =
             (context & PreflightAllowObjects) != 0u;
         switch (static_cast<PreflightRole>(
@@ -1317,7 +1345,8 @@ private:
                         return preflightUnsupported(frame.node);
                 } else if (allowObjects &&
                     callee.kind == AstNodeKind::MemberExpression) {
-                    if (!validNode(ast_, callee.object) ||
+                    if ((context & PreflightRejectMemberCalls) != 0u ||
+                        !validNode(ast_, callee.object) ||
                         !validNode(ast_, callee.property) ||
                         (!callee.computed && ast_.node(callee.property).kind !=
                             AstNodeKind::Identifier))
@@ -1381,7 +1410,7 @@ private:
         role = PreflightRole::Expression;
         context = static_cast<std::uint16_t>(frame.flags &
             static_cast<std::uint16_t>(PreflightAllowObjects |
-                PreflightInFunction));
+                PreflightInFunction | PreflightRejectMemberCalls));
         const PreflightRole parentRole = static_cast<PreflightRole>(
             frame.flags & PreflightRoleMask);
         const AstNode& node = ast_.node(frame.node);
@@ -1553,15 +1582,20 @@ private:
     }
 
     bool preflightAst(AstNodeId root, PreflightRole role,
-        bool allowObjects)
+        bool allowObjects, bool externalCallableEntry = false,
+        bool hasStringArgument = false)
     {
         preflightClear();
         result_.preflightFrameHighWater = 0u;
         result_.preflightWorkUnits = 0u;
+        bool hasAddition = false;
+
         std::uint16_t context = allowObjects
             ? static_cast<std::uint16_t>(PreflightAllowObjects) : 0u;
         if (role == PreflightRole::StatementList)
             context |= PreflightAllowFunctionDeclarations;
+        if (externalCallableEntry)
+            context |= PreflightRejectMemberCalls;
         if (!preflightPush(root, role, context)) {
             preflightClear();
             return false;
@@ -1571,7 +1605,16 @@ private:
             PortableExecutionFrame& frame =
                 storage_.executionFrames[executionFrameTop_ - 1u];
             if (frame.stage == 0u) {
-                if (!preflightConsumeWork(ast_.node(frame.node).location))
+                const AstNode& node = ast_.node(frame.node);
+                if (externalCallableEntry && hasStringArgument) {
+                    hasAddition = hasAddition ||
+                        (node.kind == AstNodeKind::BinaryExpression &&
+                            node.binaryOperator == AstBinaryOperator::Add) ||
+                        (node.kind == AstNodeKind::AssignmentExpression &&
+                            node.assignmentOperator ==
+                                AstAssignmentOperator::Add);
+                }
+                if (!preflightConsumeWork(node.location))
                     break;
                 if (!preflightValidateFrame(frame)) break;
                 continue;
@@ -1589,8 +1632,17 @@ private:
             frame = PortableExecutionFrame();
             --executionFrameTop_;
         }
-        const bool supported = executionFrameTop_ == 0u &&
+        bool supported = executionFrameTop_ == 0u &&
             result_.error.code == PortableExecutionErrorCode::None;
+        // Additive coercion can depend on captured values when a callable's
+        // arguments include the JSON callback's string key, even if its
+        // subtree has no string literal. Defer that body before it can run so
+        // the hosted evaluator preserves coercion without replaying effects.
+        if (supported && externalCallableEntry && hasStringArgument &&
+            hasAddition) {
+            preflightUnsupported(root);
+            supported = false;
+        }
         preflightClear();
         return supported;
     }

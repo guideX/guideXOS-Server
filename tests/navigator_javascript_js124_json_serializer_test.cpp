@@ -54,6 +54,8 @@ struct JsonFixture {
     std::vector<PortablePropertyRecord> propertyRecords{512u};
     std::vector<PortableArrayElementRecord> arrayRecords{256u};
     std::vector<char> propertyNames = std::vector<char>(32768u);
+    std::vector<PortablePropertyKeySnapshotEntry> snapshotEntries{512u};
+    std::vector<char> snapshotKeyBytes = std::vector<char>(32768u);
     std::vector<RuntimeStringRecord> stringRecords{256u};
     std::vector<char> stringBytes = std::vector<char>(65536u);
     PortableObjectStore objects;
@@ -158,7 +160,9 @@ struct JsonFixture {
         SerializeCall call;
         call.result = serializePortableJson(value, objects, strings, writer,
             PortableJsonSerializeStorageView{frames.data(), frames.size(),
-                numberScratch, sizeof(numberScratch)}, limits, nullptr, nullptr,
+                numberScratch, sizeof(numberScratch), snapshotEntries.data(),
+                snapshotEntries.size(), snapshotKeyBytes.data(),
+                snapshotKeyBytes.size()}, limits, nullptr, nullptr,
             objectValidator, objectValidatorContext);
         call.writerSize = writer.size();
         if (call.result.status == PortableJsonSerializeStatus::Success)

@@ -1531,6 +1531,7 @@ bool PortableObjectStore::snapshotOwnEnumerableStringProperties(
         PortablePropertyKeySnapshotEntry& entry = entries[copiedEntries++];
         entry.byteOffset = static_cast<std::uint32_t>(copiedBytes);
         entry.byteLength = static_cast<std::uint32_t>(keyLength);
+        entry.attributes = property.attributes;
         if (property.isArrayElement) {
             std::uint32_t divisor = 1u;
             while (divisor <= property.arrayIndex / 10u) divisor *= 10u;

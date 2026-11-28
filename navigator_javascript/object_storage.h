@@ -109,6 +109,7 @@ struct PortablePropertyEntry {
 struct PortablePropertyKeySnapshotEntry {
     std::uint32_t byteOffset = 0u;
     std::uint32_t byteLength = 0u;
+    std::uint8_t attributes = 0u;
 };
 
 // Iterates ordinary-object own string properties in ECMAScript property

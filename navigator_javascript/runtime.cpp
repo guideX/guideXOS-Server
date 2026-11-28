@@ -2566,6 +2566,143 @@ private:
             callSite, result);
     }
 
+    PortableJsonCallbackInvokeStatus invokeJsonCallback(Value callable,
+        Value receiver, SourceView key, bool hasValueArgument,
+        Value valueArgument, Value& replacement, SourceLocation callSite,
+        bool& callbackStarted)
+    {
+        replacement = Value::undefined();
+        if (!callable.isFunction()) {
+            fail(RuntimeErrorCode::NotCallable, callSite);
+            return PortableJsonCallbackInvokeStatus::Failed;
+        }
+
+        Value keyValue = Value::undefined();
+        RuntimeErrorCode stringError = RuntimeErrorCode::None;
+        if (!context_.createOrGetCachedString(key, keyValue, stringError)) {
+            fail(stringError, callSite);
+            return PortableJsonCallbackInvokeStatus::Failed;
+        }
+        const Value callbackArguments[] = {keyValue, valueArgument};
+        const std::size_t argumentCount = hasValueArgument ? 2u : 1u;
+
+        const RuntimeContext::FunctionRecord* record =
+            context_.functionAt(callable.functionId());
+        if (record == nullptr) {
+            fail(RuntimeErrorCode::InvalidFunction, callSite);
+            return PortableJsonCallbackInvokeStatus::Failed;
+        }
+        const RuntimeContext::FunctionRecord function = *record;
+
+        if (context_.portableCallbackInvocationActive_) {
+            fail(RuntimeErrorCode::UnsupportedFeature, callSite);
+            return PortableJsonCallbackInvokeStatus::Unsupported;
+        }
+
+        const auto invokeHosted = [&]() {
+            std::vector<Value> hostedArguments;
+            try {
+                hostedArguments.reserve(argumentCount);
+                for (std::size_t index = 0u; index < argumentCount; ++index)
+                    hostedArguments.push_back(callbackArguments[index]);
+            } catch (const std::bad_alloc&) {
+                fail(RuntimeErrorCode::AllocationFailure, callSite);
+                return PortableJsonCallbackInvokeStatus::Failed;
+            }
+            callbackStarted = true;
+            if (!invokeFunction(callable.functionId(), hostedArguments,
+                    callSite, replacement, receiver)) {
+                return PortableJsonCallbackInvokeStatus::Failed;
+            }
+            return PortableJsonCallbackInvokeStatus::Success;
+        };
+
+        // Native and Host callbacks retain the established hosted dispatcher.
+        // PortableExecutionCore deliberately rejects these record kinds.
+        if (function.kind != RuntimeContext::FunctionRecord::Kind::User)
+            return invokeHosted();
+
+        // executeInSameRealm() uses the established hosted evaluator and may
+        // not have provisioned the shared FunctionStore scratch yet. Configure
+        // it only once, after the currently retained hosted function records
+        // are in place; later user functions will append to its stable tail.
+        if (!context_.portableFunctions_.configured()) {
+            RuntimeErrorCode storageError = RuntimeErrorCode::None;
+            if (!context_.configurePortableExecutionStorage(storageError))
+                return invokeHosted();
+        }
+
+        const PortableExecutionStorageView storage{
+            context_.portableCallFrameStorage_.data(),
+            context_.portableCallFrameStorage_.size(),
+            context_.portableArgumentStorage_.data(),
+            context_.portableArgumentStorage_.size(),
+            context_.portableExecutionFrameStorage_.data(),
+            context_.portableExecutionFrameStorage_.size()};
+        const std::size_t remainingCallDepth =
+            context_.activeCallFrames_ >= context_.limits_.maxCallDepth
+                ? 0u : context_.limits_.maxCallDepth -
+                    context_.activeCallFrames_;
+        const PortableExecutionLimits limits{
+            remainingCallDepth,
+            context_.limits_.parser.maxCallArguments,
+            context_.limits_.maxFunctions > context_.userFunctionCount_
+                ? context_.limits_.maxFunctions -
+                    context_.userFunctionCount_ : 0u,
+            context_.limits_.maxExecutionSteps,
+            context_.limits_.maxFunctionEnvironmentBindings,
+            context_.limits_.maxBindingNameLength,
+            context_.limits_.maxRuntimeStringLength,
+            context_.limits_.parser.maxExpressionNesting,
+            kDefaultPortableExecutionFrameCapacity,
+            65536u};
+        PortableObjectExecutionCore core(context_.ast_, context_.stringStore_,
+            context_.environmentStore_, context_.portableFunctions_,
+            context_.objectStore_, storage, limits,
+            context_.executionSteps_);
+        PortableExecutionResult portableResult;
+        context_.portableCallbackInvocationActive_ = true;
+        callbackStarted = true;
+        const bool succeeded = core.invokeCallable(callable, receiver,
+            callbackArguments, argumentCount,
+            context_.globalEnvironmentId_, portableResult, callSite);
+        context_.portableCallbackInvocationActive_ = false;
+        // Portable callbacks share the object store and function registry
+        // with the hosted evaluator. Keep the hosted adapter/index metadata
+        // aligned when the callback creates objects or nested functions.
+        try {
+            if (context_.objectAdapters_.size() <
+                    context_.objectStore_.objectCount()) {
+                context_.objectAdapters_.resize(
+                    context_.objectStore_.objectCount());
+            }
+        } catch (const std::bad_alloc&) {
+            fail(RuntimeErrorCode::AllocationFailure, callSite);
+            return PortableJsonCallbackInvokeStatus::Failed;
+        }
+        context_.userFunctionCount_ += portableResult.functionsCreated;
+        context_.totalStringBytes_ = context_.stringStore_.bytesUsed();
+        if (succeeded) {
+            replacement = portableResult.finalValue;
+            return PortableJsonCallbackInvokeStatus::Success;
+        }
+
+        // Preflight rejection guarantees the portable body has not executed.
+        // Preserve hosted semantics for syntax outside the portable subset by
+        // running only this callback through the established evaluator.
+        if (portableResult.error.code ==
+                PortableExecutionErrorCode::UnsupportedOperation &&
+            !portableResult.preflightCompleted) {
+            return invokeHosted();
+        }
+        fail(context_.mapPortableExecutionError(portableResult.error.code),
+            portableResult.error.location);
+        return portableResult.error.code ==
+                PortableExecutionErrorCode::UnsupportedOperation
+            ? PortableJsonCallbackInvokeStatus::Unsupported
+            : PortableJsonCallbackInvokeStatus::Failed;
+    }
+
     bool parseJson(const std::vector<Value>& arguments,
         SourceLocation callSite, Value& result)
     {
@@ -2751,10 +2888,8 @@ private:
 
             const Value reviver = arguments[1];
             std::vector<ReviverFrame> traversal;
-            std::vector<Value> callbackArguments;
             try {
                 traversal.reserve(maximumDepth + 1u);
-                callbackArguments.reserve(2u);
             } catch (const std::bad_alloc&) {
                 fail(RuntimeErrorCode::AllocationFailure, callSite);
                 rollback();
@@ -2956,23 +3091,13 @@ private:
                         continue;
                     }
 
-                    Value keyValue = Value::undefined();
-                    RuntimeErrorCode stringError = RuntimeErrorCode::None;
-                    if (!context_.createOrGetCachedString(SourceView(
-                            frame.key.data(), frame.key.size()), keyValue,
-                            stringError)) {
-                        fail(stringError, callSite);
-                        traversalSucceeded = false;
-                        break;
-                    }
-                    callbackArguments.clear();
-                    callbackArguments.push_back(keyValue);
-                    callbackArguments.push_back(frame.value);
                     Value replacement = Value::undefined();
-                    reviverCallbackStarted = true;
-                    if (!invokeFunction(reviver.functionId(),
-                            callbackArguments, callSite, replacement,
-                            Value::object(frame.holder))) {
+                    if (invokeJsonCallback(reviver,
+                            Value::object(frame.holder), SourceView(
+                                frame.key.data(), frame.key.size()), true,
+                            frame.value, replacement, callSite,
+                            reviverCallbackStarted) !=
+                        PortableJsonCallbackInvokeStatus::Success) {
                         traversalSucceeded = false;
                         break;
                     }
@@ -3042,9 +3167,15 @@ private:
         const std::size_t previousExecutionSteps = context_.executionSteps_;
 
         std::vector<char> outputBuffer;
+        std::vector<PortablePropertyKeySnapshotEntry> snapshotEntries;
+        std::vector<char> snapshotKeyBytes;
         std::vector<PortableJsonTraversalFrame> traversalFrames;
         try {
             outputBuffer.resize(outputCapacity);
+            snapshotEntries.resize(
+                context_.objectStore_.limits().maxProperties);
+            snapshotKeyBytes.resize(
+                context_.objectStore_.limits().maxPropertyNameBytes);
             traversalFrames.resize(maximumDepth);
         } catch (const std::bad_alloc&) {
             fail(RuntimeErrorCode::AllocationFailure, callSite);
@@ -3055,6 +3186,10 @@ private:
             RuntimeContext* runtime = nullptr;
             SourceLocation callSite;
         } stepContext{&context_, callSite};
+        struct SerializeCallbackContext {
+            Evaluator* evaluator = nullptr;
+            SourceLocation callSite;
+        } callbackContext{this, callSite};
         const auto consumeStep = [](void* context) {
             SerializeStepContext* step =
                 static_cast<SerializeStepContext*>(context);
@@ -3078,6 +3213,18 @@ private:
             }
             return PortableJsonObjectDisposition::Supported;
         };
+        const auto invokeCallback = [](void* opaque, Value callable,
+            Value receiver, SourceView key, bool hasValueArgument,
+            Value valueArgument, Value& replacement) {
+            SerializeCallbackContext* callback =
+                static_cast<SerializeCallbackContext*>(opaque);
+            if (callback == nullptr || callback->evaluator == nullptr)
+                return PortableJsonCallbackInvokeStatus::Unsupported;
+            bool callbackStarted = false;
+            return callback->evaluator->invokeJsonCallback(callable, receiver,
+                key, hasValueArgument, valueArgument, replacement,
+                callback->callSite, callbackStarted);
+        };
 
         PortableJsonSerializeLimits limits;
         limits.maxOutputBytes = outputCapacity;
@@ -3094,17 +3241,18 @@ private:
         const PortableJsonSerializeResult serialized = serializePortableJson(
             source, context_.objectStore_, context_.stringStore_, output,
             PortableJsonSerializeStorageView{traversalFrames.data(),
-                traversalFrames.size(), numberScratch, sizeof(numberScratch)},
-            limits, consumeStep, &stepContext, objectValidator, &context_);
+                traversalFrames.size(), numberScratch, sizeof(numberScratch),
+                snapshotEntries.data(), snapshotEntries.size(),
+                snapshotKeyBytes.data(), snapshotKeyBytes.size()},
+            limits, consumeStep, &stepContext, objectValidator, &context_,
+            invokeCallback, &callbackContext);
 
         if (serialized.status == PortableJsonSerializeStatus::Error &&
-            (serialized.error.code ==
-                    PortableJsonSerializeErrorCode::UnsupportedCallback ||
-                serialized.error.code ==
-                    PortableJsonSerializeErrorCode::HostedOperationRequired)) {
-            // The shared pass used direct, callback-free store reads. Restore
-            // its budget use before the one hosted callback-capable pass so
-            // callbacks run exactly once.
+            serialized.error.code ==
+                PortableJsonSerializeErrorCode::HostedOperationRequired &&
+            serialized.stats.callbacksInvoked == 0u) {
+            // Hosted-only values are routed before any callback has run.
+            // Restarting after an observable callback would duplicate effects.
             context_.executionSteps_ = previousExecutionSteps;
             std::vector<char>().swap(outputBuffer);
             std::vector<PortableJsonTraversalFrame>().swap(traversalFrames);
@@ -3125,6 +3273,7 @@ private:
                 fail(RuntimeErrorCode::JsonNestingLimitExceeded, callSite);
                 break;
             case PortableJsonSerializeErrorCode::TraversalCapacityExceeded:
+            case PortableJsonSerializeErrorCode::SnapshotCapacityExceeded:
                 fail(RuntimeErrorCode::PortableCapacityExceeded, callSite);
                 break;
             case PortableJsonSerializeErrorCode::StepBudgetExceeded:
@@ -3152,8 +3301,15 @@ private:
                 break;
             case PortableJsonSerializeErrorCode::None:
             case PortableJsonSerializeErrorCode::UnsupportedCallback:
+            case PortableJsonSerializeErrorCode::CallbackExecutionFailed:
             case PortableJsonSerializeErrorCode::HostedOperationRequired:
-                fail(RuntimeErrorCode::InvalidAstState, callSite);
+                if (context_.result_.runtimeError.code ==
+                        RuntimeErrorCode::None) {
+                    fail(serialized.error.code ==
+                            PortableJsonSerializeErrorCode::HostedOperationRequired
+                        ? RuntimeErrorCode::UnsupportedFeature
+                        : RuntimeErrorCode::UnsupportedFeature, callSite);
+                }
                 break;
             }
             return false;
@@ -5214,6 +5370,7 @@ void RuntimeContext::clearRuntimeState()
     executionSteps_ = 0;
     finalValue_ = Value::undefined();
     activeCallFrames_ = 0;
+    portableCallbackInvocationActive_ = false;
     objectPrototype_ = kInvalidRuntimeObjectId;
     arrayPrototype_ = kInvalidRuntimeObjectId;
     mathObject_ = kInvalidRuntimeObjectId;

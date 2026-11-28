@@ -167,6 +167,18 @@ public:
         return succeeded;
     }
 
+    bool appendNonUserCallable(FunctionRecord::Kind kind,
+        Value& callable)
+    {
+        FunctionRecord record;
+        record.kind = kind;
+        RuntimeFunctionId id = kInvalidRuntimeFunctionId;
+        FunctionStoreError error;
+        if (!functions_.append(record, id, error)) return false;
+        callable = Value::function(id);
+        return true;
+    }
+
     bool framesReleased() const
     {
         for (const PortableExecutionFrame& frame : executionFrames_)
@@ -338,6 +350,45 @@ void testIterativePreflightLimits()
         "declaration lookup scans stop at the shared preflight work budget");
 }
 
+void testNonUserCallableBoundaries()
+{
+    Fixture fixture("function callback(value){return value+1;}");
+    expect(fixture.initialize() && fixture.run(),
+        "Native and Host boundary fixture initializes");
+    Value callback;
+    expect(fixture.read("callback", callback) && callback.isFunction(),
+        "portable user callback remains available after setup");
+
+    Value native;
+    Value host;
+    expect(fixture.appendNonUserCallable(FunctionRecord::Kind::Native,
+            native) && fixture.appendNonUserCallable(
+                FunctionRecord::Kind::Host, host),
+        "Native and Host function records share the callable handle space");
+    Value returned;
+    PortableExecutionResult result;
+    expect(!fixture.invoke(native, Value::undefined(), nullptr, 0u,
+            returned, result) &&
+        result.error.code == PortableExecutionErrorCode::UnsupportedOperation &&
+        !result.preflightCompleted && fixture.framesReleased(),
+        "portable entry rejects Native callbacks without entering the machine");
+    expect(!fixture.invoke(host, Value::undefined(), nullptr, 0u,
+            returned, result) &&
+        result.error.code == PortableExecutionErrorCode::UnsupportedOperation &&
+        !result.preflightCompleted && fixture.framesReleased(),
+        "portable entry rejects Host callbacks without entering the machine");
+    expect(!fixture.invoke(Value::number(1.0), Value::undefined(), nullptr,
+            0u, returned, result) &&
+        result.error.code == PortableExecutionErrorCode::TypeError &&
+        fixture.framesReleased(),
+        "noncallable values fail with a typed error and release machine state");
+    const Value argument = Value::number(4.0);
+    expect(fixture.invoke(callback, Value::undefined(), &argument, 1u,
+            returned, result) && numberIs(returned, 5.0) &&
+        fixture.framesReleased(),
+        "a valid user callback succeeds after Native and Host rejections");
+}
+
 } // namespace
 
 int main()
@@ -345,6 +396,7 @@ int main()
     testUnifiedExternalActivation();
     testDepthBoundAndErrorRecovery();
     testIterativePreflightLimits();
+    testNonUserCallableBoundaries();
     std::cout << "JS129 unified portable call entry checks: " << checks - failures
         << '/' << checks << " passed\n";
     std::cout << "JS129 machine high-water: executionFrames="

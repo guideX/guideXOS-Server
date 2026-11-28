@@ -738,6 +738,7 @@ private:
     ScriptResult result_;
     Value finalValue_;
     std::size_t activeCallFrames_ = 0;
+    bool portableCallbackInvocationActive_ = false;
     RuntimeObjectId objectPrototype_ = kInvalidRuntimeObjectId;
     RuntimeObjectId arrayPrototype_ = kInvalidRuntimeObjectId;
     RuntimeObjectId mathObject_ = kInvalidRuntimeObjectId;
