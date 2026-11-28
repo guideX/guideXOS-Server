@@ -128,3 +128,96 @@ No serial output, QMP transcript, guest screenshot, processor exception, persist
 The exact ISO remains preserved for its intended bounded diagnostic, but it cannot satisfy this acceptance's required pre-fault storage baseline in its current boot order. Proceeding requires either an owner-approved change to the gate order or a separately identified diagnostic image that invokes fault recovery after filesystem initialization and `/Apps` discovery. No source change, new ISO, or guest recovery claim is made here.
 
 The original recommendation for S22R30 remains: address timer preemption, interrupted-context ownership, FPU/SIMD state policy, runnable selection on an independent kernel context, safe cancellation, bounded CPU-time accounting, and desktop responsiveness, with a separate bounded non-cooperative task test. This does not authorize PacMan CPL3 migration or arbitrary Native ELF execution.
+
+## 10. S22R29R1 sequencing correction and actual guest attempt — 2026-11-28
+
+**Latest run result: `PREFAULT_FILESYSTEM_READINESS_BLOCKED`. Fault recovery is not accepted.** This section supersedes the prelaunch hold in §9 as the latest run record. The earlier Outcome D and prelaunch history remain preserved above. QAC was available and this run received its own exclusive acceptance reservation; the guest reached the new readiness gate, which blocked injection because the writable user-data device was missing from the guest VFS.
+
+### 10.1 Source and artifact provenance
+
+The correction source is commit `b4c6ca901f0ea64e02efad302a22f39fc1a6b441` (tree `2d17ddd16cdfd062f29a1c44fbb0a771b7fad4b6`). It moves the opt-in, bounded fault sequence behind FAT32/VFS initialization and `/Apps` discovery, keeps the normal protected-task baseline ahead of deliberate injection, adds explicit mount/discovery readiness checks, and arms a one-shot `Ctrl+Alt+D` trigger consumed only from the serialized kernel desktop loop after readiness succeeds. A failed readiness check blocks injection. The normal diagnostic-off kernel is byte-identical to its S22R29 reference, and neither the exception handler nor recovery logic was changed.
+
+The new artifact is separately identified as **DIAGNOSTIC — NOT PUBLIC RELEASE**:
+
+| Component | SHA-256 |
+| --- | --- |
+| S22R29R1 diagnostic ISO (90,245,120 bytes) | `16f99627e0d816d4703498e33fda78c6a45f07087f789b3a783f118bda7184e0` |
+| Embedded FAT32 ESP (90,177,536 bytes; El Torito LBA 32, platform `0xEF`, no emulation) | `eefeb6577b3c5142ff9789236764db450b1a2464a1ffdaae5610550f5dc56a81` |
+| UEFI loader | `ac55ce9ed59f09ab4489b944fab31176b97691f1702c5da4150655fc1455772d` |
+| Diagnostic kernel ELF | `d02ae2b61e98a1fb4aca37b57dba893740a90665c30ea64b9e74ce5a20eecb65` |
+| Diagnostic kernel PE | `cf3ec35b5ec09e4ff6bce4b6561ae62f2c9aea90a6f8f75247fc2f2c7d44300a` |
+| Embedded RAMDISK (64 MiB) | `ead5105aa131dee575e0021fac1650a28330df422bd211ca6baccdd267179f05` |
+| Packaged build identity | `b1289c81db2fd02966f9a748d4ef2990e272de56c439b7f554209c2c4d2eecf7` |
+| Default-off kernel ELF | `9be967ef2521b585991eb05095362a815a59c614d882da6b2b966333051c14f6` |
+
+The build identity and ISO verification receipts confirm BootInfo v3, corrected RAMDISK alias `0x0000400000000000`, the embedded loader/kernel/RAMDISK identities, and diagnostic flags `CPL3_DIAGNOSTIC=1`, `CPL3_FAULT_RECOVERY_DIAGNOSTIC=1`, `FAT_MOUNT_DIAGNOSTICS=1`, `KERNEL_RAMDISK_STAGE_FINGERPRINTS=1`, and `KERNEL_RAMDISK_INTEGRITY_DIAGNOSTICS=1`. The fault diagnostics remain bounded in the existing #PF, result-42 task, #UD, result-42 task, #GP, result-42 task, repeated-#PF, result-42 task order. The previous S22R29 ISO was preserved unchanged at `E:\CodexArtifacts\S22R29\candidate-diagnostic-ce4d4a987c64\artifacts\guideXOS-S22R29-CPL3-FAULT-RECOVERY-DIAGNOSTIC-NOT-PUBLIC-RELEASE.iso`, SHA-256 `329d2f59ed44eb1c8f98e0fc1226803ca0d9b518e014e771203fee7bce122a31`.
+
+The artifact receipt is `E:\CodexArtifacts\S22R29R1\candidate-diagnostic-b4c6ca90\artifact-manifest.json`. Offline qualification passed the focused hosted regressions, default-off and diagnostic freestanding AMD64 builds, symbol audits, stack guards, and requested mount/persistence contracts before this guest run.
+
+### 10.2 Actual Git synchronization state
+
+At guest launch, the repository was on `main` at `b4c6ca901f0ea64e02efad302a22f39fc1a6b441`, with a clean worktree. `origin/main` matched local HEAD, and a live GitHub branch read returned the same commit. The correction source was therefore synchronized before guest launch. This report is a subsequent documentation change; its commit and final remote state are to be recorded after the run record is finalized.
+
+### 10.3 QAC reservation identity
+
+QAC 2.0.0 was online and healthy (coordinator PID `20468`). It granted this run the exclusive managed acceptance reservation `6cda1bfb94c948cca47d7009a0425547` for project `guideXOSServer`, mode `acceptance`. The verified owner was `LEON2_RDT\guideX (PID 17836)`. Managed QEMU child PID `19748` (`C:\Program Files\qemu\qemu-system-x86_64.exe`) started at `2026-11-28T20:04:01.7187048Z`. QAC reported one managed guest, zero foreign guests, no queued or blocked request, and no degraded state. The ISO was mounted read-only; the writable user-data device was a disposable copy, not the source image.
+
+### 10.4 Guest Gate A — normal CPL3 baseline and readiness
+
+The exact S22R29R1 ISO booted through UEFI and entered the kernel through BootInfo v3. Serial evidence confirms the corrected RAMDISK virtual alias and successful read-only FAT32 mount at `/`. `/Apps` resolved from that trusted root, discovery registered the PacMan manifest and executable, and the desktop rendered.
+
+Before any fault trigger, three normal CPL3 tasks entered with CS `0x23`, exited through vector `0x80`, returned `0x2A` (42), restored kernel CR3, and logged `cleanup=verified state=reaped`. The normal diagnostic reported `cycles=3 nonfaulting=1 preemption=0`. This proves the protected-task baseline portion of Gate A. The captured serial does not include a separate numerical free-frame counter comparison; only each task's verified cleanup/reaped status is recorded.
+
+The post-discovery readiness gate reported `/` and `/Apps` **PASS**, and `/Documents` and `/AppData` **FAIL**. The kernel recorded `[USERDATA] mount=failed reason=data-device-missing`, then `[CPL3-FAULT-GATE] readiness result=BLOCKED; no fault injection` and `trigger=CTRL+ALT+D state=BLOCKED`. QMP `query-block` showed the ISO read-only and the disposable raw image attached with `io-status=ok`; the actual guest still reported no eligible data device. No cause beyond that observed mismatch is inferred here. Evidence is in `serial.log`, `qmp-readiness-transcript.jsonl`, `qmp-before-shutdown-transcript.jsonl`, and `prefault-baseline-and-blocker.txt` under `E:\CodexArtifacts\S22R29R1\candidate-diagnostic-b4c6ca90\guest-run-20261128T200254Z\`.
+
+### 10.5 First recoverable page fault — #PF
+
+**Not run.** Readiness blocked the one-shot trigger. No processor-generated vector 14, user CS/RIP, CR2, page-fault error code, task/address-space identity, kernel stack capture, `Faulted` transition, CR3 restoration after an exception, off-stack teardown, or post-exception continuation was observed. The task did not resume at a faulting instruction because no faulting task was started.
+
+### 10.6 Invalid opcode — #UD
+
+**Not run.** No vector 6 delivery, no-error-code frame observation, user-origin classification, cleanup, continuation, or following result-42 task was observed.
+
+### 10.7 General protection — #GP
+
+**Not run.** No vector 13 delivery, error-code frame observation, user-origin classification, cleanup, continuation, or following result-42 task was observed.
+
+### 10.8 Repeated page faults
+
+**Not run.** No repeated-fault sequence or per-fault reclamation was attempted. No conclusion about repeated-fault leaks is available.
+
+### 10.9 Successful normal tasks after faults
+
+**Not run.** The three result-42 CPL3 tasks in §10.4 ran before fault injection. There was no post-fault protected task because the fault sequence never began.
+
+### 10.10 Kernel continuation
+
+PIT heartbeat records continued after the readiness gate, and the guest stayed in the desktop loop without rebooting during the captured session. This is continuation after a deliberately blocked diagnostic, not continuation after a processor exception. The serial search found no unexpected exception or panic marker during the captured run.
+
+### 10.11 Task teardown and memory accounting
+
+All three pre-fault baseline tasks reported verified cleanup and `state=reaped`. No faulted task was created, so fault-path teardown and off-stack reaping remain unqualified. The run did not produce a numeric frame-count baseline/after comparison, and no frame-accounting conclusion is made beyond the per-task cleanup records.
+
+### 10.12 Desktop and filesystem status
+
+The visible guest screenshot `guest-desktop-before-shutdown.png` shows the guideXOS desktop, wallpaper, taskbar, Trash, and File Explorer icons. A QMP-injected guideXOS launcher key opened the Start menu in a later guest screenshot (`guest-desktop-send-key-launcher.png`), confirming a guest keyboard event reached the desktop. A PIT heartbeat advanced after initialization. No input-response sequence beyond that launcher observation was run; mouse responsiveness, Settings open/close, and PacMan CPL0 launch/input/exit are unqualified.
+
+The guest mounted `/` and discovered `/Apps/PacMan`, but `/Documents` and `/AppData` were absent. Those failures blocked the diagnostic readiness gate. No VFS corruption was observed in the captured serial; user-data operation was not tested. The screenshots, serial log, and every QMP exchange (including input transcripts) are preserved in the run evidence directory named in §10.4.
+
+### 10.13 Persistence observations
+
+The source image `E:\CodexArtifacts\S22R22\persistent-data\guidexos-user-data.img` has SHA-256 `3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148`; it was not attached or modified. A disposable copy with the same pre-guest SHA-256 was attached to QEMU. Since the QEMU child still holds it open, its after-run hash is pending child exit. No `/Documents` or `/AppData` write/read scenario ran, so no persistence result is claimed.
+
+### 10.14 Guest shutdown and QAC cleanup
+
+At this report update, guest shutdown and QAC release are **pending**. The guest remains under reservation `6cda1bfb94c948cca47d7009a0425547`; no normal desktop shutdown action has been confirmed, the QEMU child exit status is not yet recorded, the disposable-image after-hash is unavailable while QEMU holds the file, and the reservation has not been observed released. A user-operated `guideXOS launcher → Shut Down → Yes` was requested because the guest input path did not reliably deliver mouse clicks. No QEMU Quit action, process termination, reservation clearing, or other-owner session control was used. This subsection must be finalized with the observed shutdown, child status, QAC release, and image hashes after the managed child exits.
+
+### 10.15 Remaining limitations
+
+No actual #PF, #UD, #GP, or repeated #PF was exercised. Therefore this run does not qualify exception delivery/recovery, faulted-task reaping, post-fault task usability, or exception-time frame reclamation. Data-volume readiness failed; `/Documents` and `/AppData`, data persistence, Settings, PacMan CPL0 lifecycle, and full keyboard/mouse responsiveness remain unqualified. The run is neither `CPL3_FAULT_RECOVERY_GUEST_ACCEPTED` nor an exception-recovery runtime blocker: it stopped before injecting any fault. The first causal observation is the actual guest failure `data-device-missing`.
+
+### 10.16 Recommended S22R30 scope
+
+First resolve and qualify the guest data-device discovery/mount path, then rerun this bounded acceptance under an exclusive QAC reservation. Keep S22R30 scope separate: timer delivery/preemption from CPL3, interrupted-context and FPU/SIMD ownership, runnable selection on an independent kernel context, safe cancellation, bounded CPU-time accounting, and a separately bounded non-cooperative task. Do not migrate PacMan to CPL3 as part of this work. Preserve the PacMan-only trusted execution policy and existing fault-recovery limitations.
+
+**Latest disposition:** the sequencing correction is built, offline-qualified, and source-synchronized. The guest reached baseline CPL3 execution and correctly blocked faults on the failed data-volume readiness check. Actual CPL3 fault recovery remains unproven; shutdown/QAC cleanup are still pending at the time of this edit.
