@@ -117,6 +117,9 @@ $frame = [ordered]@{
     runOneProtectedTask = Get-Frame '::run_one_cycle\('
     runFaultRecoveryCycles = Get-Frame '::run_fault_recovery_cycles\('
     reapFaultedTask = Get-Frame '::cleanup_task\('
+    cpl3GateReadiness = Get-Frame 'cpl3_diagnostic_readiness\('
+    cpl3GateMountCheck = Get-Frame 'cpl3_diagnostic_mount_is_fat32\('
+    cpl3GatePathCheck = Get-Frame 'cpl3_diagnostic_directory_ready\('
     destroyPrivateAddressSpace = Get-Frame 'destroy_task_address_space\('
     privatePageTableWalk = Get-FrameAtSourceLine 'task_address_space.cpp' $walkDeclaration
     releasePrivatePageTables = Get-Frame 'release_private_tables\('
@@ -194,6 +197,9 @@ $lifecycleReaperPath = 40 + $frame.runFaultRecoveryCycles + $frame.runOneProtect
     (3 * [Math]::Max($frame.privatePageTableWalk, $frame.releasePrivatePageTables)) +
     $unmodeledCallReserve + $interruptReserve + $bootEntryReserve
 $faultRecoveryLifecycleWorst = [Math]::Max($lifecycleEntryPath, $lifecycleReaperPath)
+$cpl3GateReadinessWorst = $frame.kernelMain + $frame.cpl3GateReadiness +
+    [Math]::Max($frame.cpl3GateMountCheck, $frame.cpl3GatePathCheck) +
+    $unmodeledCallReserve + $interruptReserve + $bootEntryReserve
 
 foreach ($method in @('displayOptionsQuery', 'displayOptionsRefresh', 'displayOptionsSubmit')) {
     if ($frame[$method] -gt 2048) {
@@ -222,6 +228,9 @@ if ($exceptionDispatchStack -gt $guardedPathLimit) {
 if ($faultRecoveryLifecycleWorst -gt $guardedPathLimit) {
     throw "CPL3 recovery lifecycle path is $faultRecoveryLifecycleWorst bytes, above the $guardedPathLimit-byte guarded limit."
 }
+if ($cpl3GateReadinessWorst -gt $guardedPathLimit) {
+    throw "CPL3 filesystem-readiness path is $cpl3GateReadinessWorst bytes, above the $guardedPathLimit-byte guarded limit."
+}
 
 Write-Output ("Settings Display: launch={0} navigation={1} guarded={2}/{3} bytes; headroom={4} bytes." -f `
     $settingsLaunchPath, $settingsNavigationPath, $settingsWorst, $stackCapacity,
@@ -239,4 +248,6 @@ Write-Output ("COM2: storage-dispatch={0} storage-decode={1} device-dispatch={2}
 Write-Output ("CPL3 fault: entry-stack={0}/{1} exception-dispatch={2}/{1} lifecycle-entry={3} lifecycle-reaper={4} guarded-worst={5}/{1} bytes; headroom={6} bytes." -f `
     $privilegeEntryBytes, $stackCapacity, $exceptionDispatchStack, $lifecycleEntryPath,
     $lifecycleReaperPath, $faultRecoveryLifecycleWorst, ($stackCapacity - $faultRecoveryLifecycleWorst))
+Write-Output ("CPL3 gate readiness: main-loop path={0}/{1} bytes; headroom={2} bytes." -f `
+    $cpl3GateReadinessWorst, $stackCapacity, ($stackCapacity - $cpl3GateReadinessWorst))
 Write-Output ("GCC .su budget guard passed; minimum required headroom is {0} bytes." -f $requiredHeadroom)

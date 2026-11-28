@@ -35,6 +35,9 @@
 #include "display_configuration_service.h"
 #include "include/kernel/file_clipboard.h"
 #include "include/kernel/native_elf_baremetal.h"
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+#include "include/kernel/cpl3_fault_recovery_diagnostic_gate.h"
+#endif
 
 // Storage subsystem
 #include "include/kernel/block_device.h"
@@ -974,6 +977,198 @@ static bool mount_persistent_storage()
 #endif
 }
 
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+static kernel::cpl3_fault_recovery_diagnostic::Gate s_cpl3FaultRecoveryDiagnosticGate;
+static bool s_cpl3NormalTaskBaselinePassed = false;
+
+static bool cpl3_diagnostic_text_equal(const char* left, const char* right)
+{
+    if (!left || !right) return false;
+    while (*left && *left == *right) {
+        ++left;
+        ++right;
+    }
+    return *left == *right;
+}
+
+static bool cpl3_diagnostic_mount_is_fat32(const char* label,
+                                           const char* path,
+                                           const char* exactMountPath,
+                                           bool requireWritable,
+                                           bool requireAlias,
+                                           const char* expectedSource)
+{
+    const kernel::vfs::MountPoint* mount = kernel::vfs::get_mount(path);
+    const bool exactPath = mount && cpl3_diagnostic_text_equal(mount->path, exactMountPath);
+    const kernel::fs_fat::FATVolume* volume = mount &&
+        mount->fsType == kernel::vfs::FS_TYPE_FAT32
+        ? kernel::fs_fat::get_volume(mount->fsVolumeIndex) : nullptr;
+    const bool volumeReady = volume && volume->mounted &&
+        volume->type == kernel::fs_fat::FAT_TYPE_FAT32;
+    const bool writableReady = !requireWritable || (mount && !mount->readOnly);
+    const bool aliasReady = !requireAlias || (mount && mount->alias &&
+        cpl3_diagnostic_text_equal(mount->sourcePrefix, expectedSource));
+
+    kernel::serial::puts("[CPL3-FAULT-GATE] mount ");
+    kernel::serial::puts(label);
+    kernel::serial::puts(" state=");
+    kernel::serial::puts(!mount ? "absent" : "present");
+    if (mount) {
+        kernel::serial::puts(" path=");
+        kernel::serial::puts(mount->path);
+        kernel::serial::puts(" fs=");
+        kernel::serial::puts(kernel::vfs::fs_type_name(mount->fsType));
+        kernel::serial::puts(" active=");
+        kernel::serial::puts(mount->active ? "yes" : "no");
+        kernel::serial::puts(" readOnly=");
+        kernel::serial::puts(mount->readOnly ? "yes" : "no");
+        kernel::serial::puts(" alias=");
+        kernel::serial::puts(mount->alias ? "yes" : "no");
+        kernel::serial::puts(" volume=");
+        kernel::serial::puts(volumeReady ? "mounted-fat32" : "not-mounted-fat32");
+        if (mount->alias) {
+            kernel::serial::puts(" source=");
+            kernel::serial::puts(mount->sourcePrefix);
+        }
+    }
+    kernel::serial::puts(" result=");
+    kernel::serial::puts((mount && mount->active && exactPath && volumeReady &&
+                          writableReady && aliasReady) ? "PASS\n" : "FAIL\n");
+    return mount && mount->active && exactPath && volumeReady && writableReady && aliasReady;
+}
+static bool cpl3_diagnostic_directory_ready(const char* label, const char* path)
+{
+    kernel::vfs::FileInfo info{};
+    const kernel::vfs::Status status = kernel::vfs::stat(path, &info);
+    const bool ready = status == kernel::vfs::VFS_OK &&
+        info.type == kernel::vfs::FILE_TYPE_DIRECTORY;
+    kernel::serial::puts("[CPL3-FAULT-GATE] path=");
+    kernel::serial::puts(path);
+    kernel::serial::puts(" kind=");
+    kernel::serial::puts(label);
+    kernel::serial::puts(" status=");
+    kernel::serial::puts(kernel::vfs::status_name(status));
+    kernel::serial::puts(" type=");
+    kernel::serial::put_hex8(static_cast<uint8_t>(info.type));
+    kernel::serial::puts(" result=");
+    kernel::serial::puts(ready ? "PASS\n" : "FAIL\n");
+    return ready;
+}
+
+static bool cpl3_diagnostic_readiness(const char* phase)
+{
+    kernel::serial::puts("[CPL3-FAULT-GATE] readiness phase=");
+    kernel::serial::puts(phase);
+    kernel::serial::puts(" normalCpl3Baseline=");
+    kernel::serial::puts(s_cpl3NormalTaskBaselinePassed ? "PASS\n" : "FAIL\n");
+
+    const bool rootMountReady = cpl3_diagnostic_mount_is_fat32(
+        "root", "/", "/", false, false, nullptr);
+    const kernel::vfs::MountPoint* rootMount = kernel::vfs::get_mount("/");
+    const kernel::vfs::MountPoint* appsMount = kernel::vfs::get_mount("/Apps");
+    const bool trustedRootReady = rootMount && rootMount->readOnly &&
+        kernel::ramdisk::is_readonly_release_image_device(
+            rootMount->blockDevIndex, rootMount->blockDeviceGeneration);
+    kernel::serial::puts("[CPL3-FAULT-GATE] root-source=");
+    kernel::serial::puts(trustedRootReady ? "read-only-release-ramdisk PASS\n" :
+                                           "not-read-only-release-ramdisk FAIL\n");
+    const bool appsMountReady = cpl3_diagnostic_mount_is_fat32(
+        "apps-resolution", "/Apps", rootMount ? rootMount->path : nullptr,
+        false, false, nullptr) && appsMount == rootMount && rootMount && !rootMount->alias;
+    kernel::serial::puts("[CPL3-FAULT-GATE] mount apps-source=");
+    kernel::serial::puts(appsMountReady ? "root-fat32 PASS\n" : "root-fat32 FAIL\n");
+
+    const bool documentsMountReady = cpl3_diagnostic_mount_is_fat32(
+        "documents", "/Documents", "/Documents", true, false, nullptr);
+    const bool appDataMountReady = cpl3_diagnostic_mount_is_fat32(
+        "appdata", "/AppData", "/AppData", true, true, "/APPDATA");
+    const kernel::user_data_volume::MountStatus userDataStatus =
+        kernel::user_data_volume::last_mount_status();
+    const bool userDataMountReady = userDataStatus == kernel::user_data_volume::MOUNT_OK ||
+        userDataStatus == kernel::user_data_volume::MOUNT_ALREADY_READY;
+    kernel::serial::puts("[CPL3-FAULT-GATE] user-data-mount status=");
+    kernel::serial::puts(kernel::user_data_volume::mount_status_name(userDataStatus));
+    kernel::serial::puts(" result=");
+    kernel::serial::puts(userDataMountReady ? "PASS\n" : "FAIL\n");
+    const bool rootPathReady = cpl3_diagnostic_directory_ready("root", "/");
+    const bool appsPathReady = cpl3_diagnostic_directory_ready("apps", "/Apps");
+    const bool documentsPathReady = cpl3_diagnostic_directory_ready("documents", "/Documents");
+    const bool appDataPathReady = cpl3_diagnostic_directory_ready("appdata", "/AppData");
+    const bool packagePathReady = cpl3_diagnostic_directory_ready("package", "/Apps/PacMan");
+
+    kernel::vfs::FileInfo manifestInfo{};
+    const kernel::vfs::Status manifestStatus = kernel::vfs::stat(
+        "/Apps/PacMan/app.json", &manifestInfo);
+    const bool manifestReady = manifestStatus == kernel::vfs::VFS_OK &&
+        manifestInfo.type == kernel::vfs::FILE_TYPE_REGULAR && manifestInfo.size > 0;
+    kernel::serial::puts("[CPL3-FAULT-GATE] path=/Apps/PacMan/app.json status=");
+    kernel::serial::puts(kernel::vfs::status_name(manifestStatus));
+    kernel::serial::puts(" type=");
+    kernel::serial::put_hex8(static_cast<uint8_t>(manifestInfo.type));
+    kernel::serial::puts(" bytes=");
+    kernel::serial::put_hex64(manifestInfo.size);
+    kernel::serial::puts(" result=");
+    kernel::serial::puts(manifestReady ? "PASS\n" : "FAIL\n");
+
+    const kernel::native_elf::PackageInfo* pacman =
+        kernel::native_elf::registered_package("PacMan");
+    char executablePath[256] = {};
+    bool executablePathBuilt = false;
+    if (pacman) {
+        uint32_t rootLength = 0;
+        uint32_t executableLength = 0;
+        while (pacman->root[rootLength]) ++rootLength;
+        while (pacman->executable[executableLength]) ++executableLength;
+        if (rootLength + 1u + executableLength < sizeof(executablePath)) {
+            for (uint32_t index = 0; index < rootLength; ++index) {
+                executablePath[index] = pacman->root[index];
+            }
+            executablePath[rootLength] = '/';
+            for (uint32_t index = 0; index < executableLength; ++index) {
+                executablePath[rootLength + 1u + index] = pacman->executable[index];
+            }
+            executablePath[rootLength + 1u + executableLength] = '\0';
+            executablePathBuilt = true;
+        }
+    }
+    kernel::vfs::FileInfo executableInfo{};
+    const kernel::vfs::Status executableStatus = executablePathBuilt
+        ? kernel::vfs::stat(executablePath, &executableInfo) : kernel::vfs::VFS_ERR_INVALID;
+    const bool executableReady = executableStatus == kernel::vfs::VFS_OK &&
+        executableInfo.type == kernel::vfs::FILE_TYPE_REGULAR && pacman &&
+        executableInfo.size == pacman->executableBytes;
+    const bool discoveryReady = pacman && pacman->valid && pacman->executableBytes > 0 &&
+        executableReady;
+    kernel::serial::puts("[CPL3-FAULT-GATE] app-discovery package=PacMan state=");
+    kernel::serial::puts(pacman ? "registered" : "missing");
+    if (pacman) {
+        kernel::serial::puts(" id=");
+        kernel::serial::puts(pacman->id);
+        kernel::serial::puts(" executable=");
+        kernel::serial::puts(pacman->executable);
+        kernel::serial::puts(" bytes=");
+        kernel::serial::put_hex64(pacman->executableBytes);
+    }
+    kernel::serial::puts(" executableStatus=");
+    kernel::serial::puts(kernel::vfs::status_name(executableStatus));
+    if (executablePathBuilt) {
+        kernel::serial::puts(" executablePath=");
+        kernel::serial::puts(executablePath);
+    }
+    kernel::serial::puts(" result=");
+    kernel::serial::puts(discoveryReady ? "PASS\n" : "FAIL\n");
+
+    const bool ready = s_cpl3NormalTaskBaselinePassed && rootMountReady && trustedRootReady &&
+        appsMountReady && userDataMountReady &&
+        documentsMountReady && appDataMountReady && rootPathReady && appsPathReady &&
+        documentsPathReady && appDataPathReady && packagePathReady && manifestReady &&
+        discoveryReady;
+    kernel::serial::puts("[CPL3-FAULT-GATE] readiness result=");
+    kernel::serial::puts(ready ? "READY\n" : "BLOCKED; no fault injection\n");
+    return ready;
+}
+#endif
+
 extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
 {
 #if ARCH_HAS_PIC_8259
@@ -1156,12 +1351,11 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
         // Development-only, bounded CPL3 proof. The task runs on dedicated
         // kernel lifecycle/entry stacks and exits before normal services start.
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+        s_cpl3NormalTaskBaselinePassed = kernel::protected_task::run_cpl3_diagnostic();
+#else
         (void)kernel::protected_task::run_cpl3_diagnostic();
 #endif
-#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
-        // Opt-in S22R29 proof. Each deliberate CPL3 exception must return via
-        // the saved kernel continuation before task resources are reaped.
-        (void)kernel::protected_task::run_cpl3_fault_recovery_diagnostic();
 #endif
 
         // MC6: detect HDA audio controllers once at boot (bounded PCI
@@ -1286,6 +1480,18 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // The first desktop draw happens before VFS and the boot ramdisk are ready.
         // Redraw now so bare-metal thumbnails and the selected wallpaper use /system/wallpapers.
         kernel::desktop::draw();
+
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+        // Keep deliberate faults behind the normal CPL3 baseline, completed
+        // VFS mounts, and successful /Apps package discovery. QAC can inspect
+        // this read-only snapshot and then request the bounded sequence once.
+        if (s_cpl3FaultRecoveryDiagnosticGate.establish_readiness(
+                cpl3_diagnostic_readiness("post-discovery"))) {
+            kernel::serial::puts("[CPL3-FAULT-GATE] trigger=CTRL+ALT+D state=ARMED\n");
+        } else {
+            kernel::serial::puts("[CPL3-FAULT-GATE] trigger=CTRL+ALT+D state=BLOCKED\n");
+        }
+#endif
 
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
 #if defined(GXOS_QEMU_VIRTIO_GPU_DISPLAY_CONFIGURATION_PERSISTENCE_ACTIVE)
@@ -1597,12 +1803,28 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                 uint32_t modifiers = 0u;
                 uint32_t key = kernel::ps2keyboard::get_key_with_modifiers(&modifiers);
                 if (key != 0) {
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+                    const bool cpl3DiagnosticKey =
+                        kernel::cpl3_fault_recovery_diagnostic::Gate::is_trigger_key(key, modifiers);
+                    if (cpl3DiagnosticKey) {
+                        if (s_cpl3FaultRecoveryDiagnosticGate.request(key, modifiers)) {
+                            kernel::serial::puts("[CPL3-FAULT-GATE] trigger accepted state=REQUESTED\n");
+                        } else {
+                            kernel::serial::puts("[CPL3-FAULT-GATE] trigger rejected state=");
+                            kernel::serial::put_hex8(static_cast<uint8_t>(
+                                s_cpl3FaultRecoveryDiagnosticGate.state()));
+                            kernel::serial::puts("\n");
+                        }
+                    } else
+#endif
+                    {
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
                     if (handle_manual_topology_control_key(key)) {
                         kernel::desktop::request_redraw();
                     } else
 #endif
                     kernel::desktop::handle_key_with_modifiers(key, modifiers);
+                    }
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
                     // handle_key() redraws the software canvas directly, but
                     // the live VirtIO-GPU presenter must also observe an
@@ -1624,6 +1846,24 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             // the DMA ring would loop stale content instead of decaying to
             // silence. Bounded, non-blocking, never sleeps.
             kernel::native_elf::app_audio_pump();
+
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+            if (s_cpl3FaultRecoveryDiagnosticGate.state() ==
+                kernel::cpl3_fault_recovery_diagnostic::GateState::Requested) {
+                const bool readinessStillValid =
+                    cpl3_diagnostic_readiness("before-execution");
+                if (s_cpl3FaultRecoveryDiagnosticGate.begin(readinessStillValid)) {
+                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=begin context=kernel-main-loop\n");
+                    const bool passed =
+                        kernel::protected_task::run_cpl3_fault_recovery_diagnostic();
+                    (void)s_cpl3FaultRecoveryDiagnosticGate.finish(passed);
+                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=");
+                    kernel::serial::puts(passed ? "complete result=PASS\n" : "complete result=FAIL\n");
+                } else {
+                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=blocked; no fault injection\n");
+                }
+            }
+#endif
 
             // Check if any other source triggered a redraw
             if (kernel::desktop::needs_redraw()) {
