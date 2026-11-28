@@ -14526,5 +14526,15 @@ JS128 as local commit `ff727380a13bf4ed367b895330ea87449c35de63`; it is not
 claimed to be byte-identical to the reported source. The reconstructed unified
 call entry passes its focused suite and AMD64 freestanding qualification.
 Guest execution remains unqualified. See the [JS129 recovery report](NAVIGATOR_JAVASCRIPT_JS129_UNIFIED_CALL_ENTRY_PREFLIGHT.md)
-and [Recovery1 ledger](NAVIGATOR_JAVASCRIPT_RECOVERY1.md). JS130 portable JSON
-callback integration remains pending.
+and [Recovery1 ledger](NAVIGATOR_JAVASCRIPT_RECOVERY1.md).
+
+JS130 portable JSON callback integration is verified on the reconstructed
+JS129 baseline. Supported ordinary and arrow `toJSON` and reviver callbacks use
+the shared callable executor, with Native and Host callbacks retained on the
+hosted dispatcher and preflight-unsupported callback bodies routed before
+portable side effects. The JS130 focused suite passes **18/18**; the current
+full matrix passes **122/122 lanes** and **19,367/19,367 reported assertions**.
+The hosted aggregate remains **767/774**, with the same seven CSS failures. See
+the [JS130 portable JSON callback report](NAVIGATOR_JAVASCRIPT_JS130_PORTABLE_JSON_CALLBACKS.md)
+for the independently qualified baseline, semantic coverage, freestanding
+audit, memory and stack accounting, and remaining boundaries.
