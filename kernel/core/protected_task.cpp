@@ -610,9 +610,23 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t cr2, uint64_t taskCr3)
 {
     ProtectedTaskDescriptor* task = s_activeTask;
-    if (!frame || !task || task != &s_task ||
-        task->state != amd64_protected_task::TaskState::Running ||
-        task->terminalStatus != TerminalStatus::None) {
+    const bool activeTaskValid = frame && task && task == &s_task &&
+        task->state == amd64_protected_task::TaskState::Running &&
+        task->terminalStatus == TerminalStatus::None;
+    if (!activeTaskValid) {
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+        serial::puts("[CPL3-FAULT-REJECT] phase=active-task frame=");
+        serial::putc(frame ? '1' : '0');
+        serial::puts(" active=");
+        serial::putc(task ? '1' : '0');
+        serial::puts(" matches=");
+        serial::putc(task == &s_task ? '1' : '0');
+        serial::puts(" state=0x");
+        serial::put_hex8(task ? static_cast<uint8_t>(task->state) : 0xFFu);
+        serial::puts(" terminal=0x");
+        serial::put_hex8(task ? static_cast<uint8_t>(task->terminalStatus) : 0xFFu);
+        serial::putc('\n');
+#endif
         return 0u;
     }
 
@@ -644,8 +658,76 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     contract.userCodeBytes = memory::kOwnedFrameBytes;
     contract.userStackBase = memory::kTaskUserStackAddress;
     contract.userStackBytes = memory::kOwnedFrameBytes;
-    if (!amd64_exception::can_recover_diagnostic_fault(contract) ||
-        !amd64_exception::preserve_fault_record(
+    const bool contractEligible = amd64_exception::can_recover_diagnostic_fault(contract);
+    if (!contractEligible) {
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+        serial::puts("[CPL3-FAULT-REJECT] phase=contract task=0x");
+        serial::put_hex32(contract.taskId);
+        serial::puts(" active=0x");
+        serial::put_hex32(contract.activeTaskId);
+        serial::puts(" addressSpace=0x");
+        serial::put_hex32(contract.addressSpaceTaskId);
+        serial::puts(" state=0x");
+        serial::put_hex8(static_cast<uint8_t>(contract.taskState));
+        serial::puts(" vector=0x");
+        serial::put_hex64(frame->vector);
+        serial::puts(" expectedVector=0x");
+        serial::put_hex64(contract.expectedFaultVector);
+        serial::puts(" error=0x");
+        serial::put_hex64(frame->errorCode);
+        serial::puts(" expectedError=0x");
+        serial::put_hex64(contract.expectedFaultErrorCode);
+        serial::puts(" CS=0x");
+        serial::put_hex64(frame->cs);
+        serial::puts(" SS=0x");
+        serial::put_hex64(frame->userSs);
+        serial::puts(" RFLAGS=0x");
+        serial::put_hex64(frame->rflags);
+        serial::puts(" expectedRFLAGS=0x");
+        serial::put_hex64(amd64_protected_task::kUserRflags);
+        serial::puts(" RIP=0x");
+        serial::put_hex64(frame->rip);
+        serial::puts(" codeBase=0x");
+        serial::put_hex64(contract.userCodeBase);
+        serial::puts(" codeBytes=0x");
+        serial::put_hex64(contract.userCodeBytes);
+        serial::puts(" RSP=0x");
+        serial::put_hex64(frame->userRsp);
+        serial::puts(" stackBase=0x");
+        serial::put_hex64(contract.userStackBase);
+        serial::puts(" stackBytes=0x");
+        serial::put_hex64(contract.userStackBytes);
+        serial::puts(" CR2=0x");
+        serial::put_hex64(contract.cr2);
+        serial::puts(" expectedCR2=0x");
+        serial::put_hex64(contract.expectedFaultCr2);
+        serial::puts(" activeCR3=0x");
+        serial::put_hex64(contract.activeCr3);
+        serial::puts(" taskRootCR3=0x");
+        serial::put_hex64(contract.taskRootCr3);
+        serial::puts(" kernelCR3=0x");
+        serial::put_hex64(contract.kernelCr3);
+        serial::puts(" continuationRSP=0x");
+        serial::put_hex64(contract.continuationRsp);
+        serial::puts(" lifecycleStack=[0x");
+        serial::put_hex64(contract.lifecycleStackBase);
+        serial::puts(",0x");
+        serial::put_hex64(contract.lifecycleStackTop);
+        serial::puts(") continuationRIP=0x");
+        serial::put_hex64(contract.continuationRip);
+        serial::puts(" expectedRIP=0x");
+        serial::put_hex64(contract.expectedContinuationRip);
+        serial::puts(" continuationRFLAGS=0x");
+        serial::put_hex64(contract.continuationRflags);
+        serial::puts(" FSBASE=0x");
+        serial::put_hex64(contract.kernelFsBase);
+        serial::puts(" GSBASE=0x");
+        serial::put_hex64(contract.kernelGsBase);
+        serial::putc('\n');
+#endif
+        return 0u;
+    }
+    if (!amd64_exception::preserve_fault_record(
             &task->savedFault, task->identity, *frame, cr2, taskCr3)) {
         return 0u;
     }
