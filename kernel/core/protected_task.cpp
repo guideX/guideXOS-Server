@@ -95,7 +95,7 @@ static bool s_cycleFailed = false;
 
 extern "C" void gxos_amd64_call_on_lifecycle_stack(void (*entry)(void*), void* context);
 extern "C" void gxos_amd64_enter_user(uint64_t entry, uint64_t userRsp);
-static void halt_forever()
+[[noreturn]] static void halt_forever()
 {
     arch::disable_interrupts();
     for (;;) arch::halt();
@@ -478,8 +478,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
             s_task.savedFault.frame.userSs != amd64_protected_task::kUserDataSelector ||
             s_task.savedFault.cr2 != s_task.expectedFaultCr2) {
             serial::puts("[CPL3-FAULT] continuation status=validation-failed kernel=halt\n");
-            cleanup_failure_or_halt(platform, baseline);
-            return false;
+            halt_forever();
         }
         s_task.observedFaultVector = s_task.savedFault.frame.vector;
         s_task.observedFaultError = s_task.savedFault.frame.errorCode;
@@ -498,7 +497,9 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
         serial::puts(" SS=0x"); serial::put_hex64(s_task.savedFault.frame.userSs);
         serial::puts(" CR2=0x"); serial::put_hex64(s_task.observedFaultCr2);
         serial::puts(" task-CR3=0x"); serial::put_hex64(s_task.savedFault.taskCr3 & kCr3AddressMask);
-        serial::puts(" continuation=kernel cleanup=verified state=reaped\n");
+        serial::puts(" kernel-CR3=0x"); serial::put_hex64(s_task.kernelCr3);
+        serial::puts(" free-frames-baseline=0x"); serial::put_hex64(baseline.freeFrames);
+        serial::puts(" continuation=kernel cleanup=verified state=reaped accounting=baseline\n");
         return true;
     }
 
@@ -538,26 +539,21 @@ static void run_diagnostic_cycles(void*)
 }
 
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
-static void run_fault_recovery_cycles(void*)
+static void run_fault_recovery_stage(void* context)
 {
-    static const DiagnosticKind sequence[] = {
+    static const DiagnosticKind faults[] = {
         DiagnosticKind::PageFault,
-        DiagnosticKind::Normal,
         DiagnosticKind::InvalidOpcode,
-        DiagnosticKind::Normal,
         DiagnosticKind::GeneralProtection,
-        DiagnosticKind::Normal,
-        DiagnosticKind::PageFault,
-        DiagnosticKind::Normal
+        DiagnosticKind::PageFault
     };
-    s_cycleFailed = false;
-    for (uint32_t cycle = 0u;
-         cycle < sizeof(sequence) / sizeof(sequence[0]); ++cycle) {
-        if (!run_one_cycle(cycle, 0x522900u, sequence[cycle])) {
-            s_cycleFailed = true;
-            break;
-        }
-    }
+    static_assert(sizeof(faults) / sizeof(faults[0]) ==
+                      static_cast<uint8_t>(cpl3_fault_recovery_diagnostic::FaultStage::Complete),
+                  "each stage must exercise one bounded fault");
+    const uint32_t index = *static_cast<const uint8_t*>(context);
+    const uint32_t cycle = 2u * index;
+    s_cycleFailed = !run_one_cycle(cycle, 0x522900u, faults[index]) ||
+                    !run_one_cycle(cycle + 1u, 0x522900u, DiagnosticKind::Normal);
 }
 #endif
 
@@ -605,16 +601,22 @@ extern "C" void gxos_amd64_user_exit_dispatch(
     serial::puts("[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored\n");
 }
 
+static uint32_t reject_user_fault(const char* reason)
+{
+    serial::puts("[CPL3-FAULT] recovery-rejected check=");
+    serial::puts(reason);
+    serial::putc('\n');
+    return 0u;
+}
+
 extern "C" uint32_t gxos_amd64_record_user_fault(
     const amd64_exception::NormalizedFrame* frame,
     uint64_t cr2, uint64_t taskCr3)
 {
     ProtectedTaskDescriptor* task = s_activeTask;
-    if (!frame || !task || task != &s_task ||
-        task->state != amd64_protected_task::TaskState::Running ||
-        task->terminalStatus != TerminalStatus::None) {
-        return 0u;
-    }
+    if (!task || task != &s_task) return reject_user_fault("active-task-slot");
+    if (task->terminalStatus != TerminalStatus::None)
+        return reject_user_fault("terminal-state");
 
     amd64_exception::RecoveryContract contract{};
     contract.frame = frame;
@@ -644,14 +646,22 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     contract.userCodeBytes = memory::kOwnedFrameBytes;
     contract.userStackBase = memory::kTaskUserStackAddress;
     contract.userStackBytes = memory::kOwnedFrameBytes;
-    if (!amd64_exception::can_recover_diagnostic_fault(contract) ||
-        !amd64_exception::preserve_fault_record(
+    if (const char* reason = amd64_exception::diagnostic_recovery_rejection(contract))
+        return reject_user_fault(reason);
+    memory::FrameInfo root{};
+    if (!task->addressSpace.initialized ||
+        memory::query_frame(task->addressSpace.rootPhysicalAddress, &root) !=
+            memory::FrameStatus::Ok ||
+        root.kind != memory::FrameKind::PageTableStorage || root.taskId != task->identity)
+        return reject_user_fault("page-table-root-owner");
+    if (!amd64_exception::preserve_fault_record(
             &task->savedFault, task->identity, *frame, cr2, taskCr3)) {
-        return 0u;
+        return reject_user_fault("preserve-fault-record");
     }
 
     task->terminalStatus = TerminalStatus::Faulted;
-    if (!transition_task(amd64_protected_task::TaskState::Faulted)) return 0u;
+    if (!transition_task(amd64_protected_task::TaskState::Faulted))
+        return reject_user_fault("faulted-transition");
     s_activeTask = nullptr;
     arch::write_cr3(task->kernelCr3);
     if (arch::read_cr3() != task->kernelCr3) {
@@ -690,23 +700,26 @@ bool run_cpl3_diagnostic()
 #endif
 }
 
-bool run_cpl3_fault_recovery_diagnostic()
+bool run_cpl3_fault_recovery_diagnostic(cpl3_fault_recovery_diagnostic::FaultStage stage)
 {
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC) && \
     defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
-    if (!memory::frame_owner_initialized() ||
+    uint8_t index = static_cast<uint8_t>(stage);
+    if (index >= static_cast<uint8_t>(cpl3_fault_recovery_diagnostic::FaultStage::Complete) ||
+        !memory::frame_owner_initialized() ||
         !interrupts::user_selectors_valid()) {
         serial::puts("[CPL3-FAULT] status=prerequisite-unavailable skipped=1\n");
         return false;
     }
-    gxos_amd64_call_on_lifecycle_stack(&run_fault_recovery_cycles, nullptr);
+    gxos_amd64_call_on_lifecycle_stack(&run_fault_recovery_stage, &index);
     if (s_cycleFailed) {
         serial::puts("[CPL3-FAULT] status=failed sequence=bounded\n");
         return false;
     }
-    serial::puts("[CPL3-FAULT] status=passed page-fault=2 invalid-opcode=1 general-protection=1 normal-after-each=1 preemption=0\n");
+    serial::puts("[CPL3-FAULT] status=passed normal-after-fault=1 preemption=0\n");
     return true;
 #else
+    (void)stage;
     return false;
 #endif
 }
@@ -718,7 +731,7 @@ bool run_cpl3_diagnostic()
     return false;
 }
 
-bool run_cpl3_fault_recovery_diagnostic()
+bool run_cpl3_fault_recovery_diagnostic(cpl3_fault_recovery_diagnostic::FaultStage)
 {
     return false;
 }

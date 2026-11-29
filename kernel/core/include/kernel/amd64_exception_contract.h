@@ -116,28 +116,35 @@ struct RecoveryContract {
     uint64_t userStackBytes;
 };
 
-inline bool can_recover_diagnostic_fault(const RecoveryContract& contract)
+// Returns the first failed check, or nullptr when the frame can be preserved.
+inline const char* diagnostic_recovery_rejection(const RecoveryContract& contract)
 {
     static const uint64_t kCr3AddressMask = 0x000FFFFFFFFFF000ull;
+    static const uint64_t kResumeFlag = 1ull << 16;
     static const uint64_t kForbiddenKernelRflags =
         (1ull << 8) | (1ull << 10) | (3ull << 12) | (1ull << 14) | (1ull << 17);
     const NormalizedFrame* frame = contract.frame;
-    if (!frame || !normalized_frame_valid(*frame) ||
-        !supported_diagnostic_fault(frame->vector) ||
+    if (!frame || !normalized_frame_valid(*frame)) return "exception-frame";
+    if (!supported_diagnostic_fault(frame->vector) ||
         frame->vector != contract.expectedFaultVector ||
-        frame->errorCode != contract.expectedFaultErrorCode ||
-        frame->cs != amd64_protected_task::kUserCodeSelector ||
-        frame->userSs != amd64_protected_task::kUserDataSelector ||
-        frame->rflags != amd64_protected_task::kUserRflags ||
-        contract.taskState != amd64_protected_task::TaskState::Running ||
-        contract.taskId == 0u || contract.taskId != contract.activeTaskId ||
-        contract.taskId != contract.addressSpaceTaskId ||
-        contract.kernelCr3 == 0u || contract.taskRootCr3 == 0u ||
+        frame->errorCode != contract.expectedFaultErrorCode) return "vector-or-error-code";
+    if (frame->cs != amd64_protected_task::kUserCodeSelector ||
+        frame->userSs != amd64_protected_task::kUserDataSelector) return "user-selectors";
+
+    // AMD64 can set RF in the RFLAGS image it pushes for a fault. Validate
+    // every other bit against the entry flags and keep the raw frame intact.
+    if ((frame->rflags & ~kResumeFlag) != amd64_protected_task::kUserRflags)
+        return "user-rflags";
+    if (contract.taskState != amd64_protected_task::TaskState::Running)
+        return "task-state";
+    if (contract.taskId == 0u || contract.taskId != contract.activeTaskId ||
+        contract.taskId != contract.addressSpaceTaskId) return "task-identity";
+    if (contract.kernelCr3 == 0u || contract.taskRootCr3 == 0u ||
         (contract.activeCr3 & kCr3AddressMask) !=
             (contract.taskRootCr3 & kCr3AddressMask) ||
         (contract.kernelCr3 & kCr3AddressMask) ==
-            (contract.taskRootCr3 & kCr3AddressMask) ||
-        contract.continuationRip != contract.expectedContinuationRip ||
+            (contract.taskRootCr3 & kCr3AddressMask)) return "address-space-cr3";
+    if (contract.continuationRip != contract.expectedContinuationRip ||
         (contract.continuationRflags & 0x2u) == 0u ||
         (contract.continuationRflags & kForbiddenKernelRflags) != 0u ||
         !canonical_address(contract.continuationRip) ||
@@ -146,8 +153,8 @@ inline bool can_recover_diagnostic_fault(const RecoveryContract& contract)
         contract.lifecycleStackTop <= contract.lifecycleStackBase ||
         contract.continuationRsp < contract.lifecycleStackBase + 64u ||
         contract.continuationRsp >= contract.lifecycleStackTop ||
-        (contract.continuationRsp & 0xFu) != 8u ||
-        contract.userCodeBytes == 0u ||
+        (contract.continuationRsp & 0xFu) != 8u) return "kernel-continuation";
+    if (contract.userCodeBytes == 0u ||
         contract.userCodeBase > UINT64_MAX - contract.userCodeBytes ||
         frame->rip < contract.userCodeBase ||
         frame->rip >= contract.userCodeBase + contract.userCodeBytes ||
@@ -155,11 +162,15 @@ inline bool can_recover_diagnostic_fault(const RecoveryContract& contract)
         contract.userStackBase > UINT64_MAX - contract.userStackBytes ||
         frame->userRsp < contract.userStackBase ||
         frame->userRsp > contract.userStackBase + contract.userStackBytes ||
-        (frame->userRsp & 0xFu) != 0u) {
-        return false;
-    }
-    return contract.cr2 == contract.expectedFaultCr2 &&
-           (frame->vector == 14u || contract.cr2 == 0u);
+        (frame->userRsp & 0xFu) != 0u) return "user-rip-or-rsp";
+    if (contract.cr2 != contract.expectedFaultCr2 ||
+        (frame->vector != 14u && contract.cr2 != 0u)) return "fault-address";
+    return nullptr;
+}
+
+inline bool can_recover_diagnostic_fault(const RecoveryContract& contract)
+{
+    return diagnostic_recovery_rejection(contract) == nullptr;
 }
 
 inline bool preserve_fault_record(FaultRecord* outRecord, uint32_t taskId,

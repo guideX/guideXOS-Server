@@ -4,6 +4,7 @@
 
 using kernel::cpl3_fault_recovery_diagnostic::Gate;
 using kernel::cpl3_fault_recovery_diagnostic::GateState;
+using kernel::cpl3_fault_recovery_diagnostic::FaultStage;
 using kernel::cpl3_fault_recovery_diagnostic::kTriggerModifiers;
 
 int main()
@@ -30,16 +31,23 @@ int main()
     assert(staleReadiness.state() == GateState::Blocked);
     assert(!staleReadiness.request('d', kTriggerModifiers));
 
-    Gate oneShot;
-    assert(oneShot.establish_readiness(true));
-    assert(oneShot.request('d', kTriggerModifiers));
-    assert(!oneShot.request('d', kTriggerModifiers));
-    assert(oneShot.begin(true));
-    assert(oneShot.state() == GateState::Running);
-    assert(!oneShot.begin(true));
-    assert(oneShot.finish(true));
-    assert(oneShot.state() == GateState::Completed);
-    assert(!oneShot.request('d', kTriggerModifiers));
+    Gate staged;
+    assert(staged.establish_readiness(true));
+    assert(staged.stage() == FaultStage::PageFault);
+    assert(!staged.request('u', kTriggerModifiers));
+    const char stageKeys[] = {'d', 'u', 'g', 'p'};
+    for (const char key : stageKeys) {
+        assert(staged.request(key, kTriggerModifiers));
+        assert(!staged.request(key, kTriggerModifiers));
+        assert(staged.begin(true));
+        assert(staged.state() == GateState::Running);
+        assert(!staged.begin(true));
+        assert(staged.finish(true));
+        assert(!staged.request(key, kTriggerModifiers));
+    }
+    assert(staged.state() == GateState::Completed);
+    assert(staged.stage() == FaultStage::Complete);
+    assert(!staged.request('d', kTriggerModifiers));
 
     Gate failedDiagnostic;
     assert(failedDiagnostic.establish_readiness(true));
@@ -47,6 +55,7 @@ int main()
     assert(failedDiagnostic.begin(true));
     assert(failedDiagnostic.finish(false));
     assert(failedDiagnostic.state() == GateState::Failed);
+    assert(!failedDiagnostic.request('u', kTriggerModifiers));
     assert(!failedDiagnostic.begin(true));
     return 0;
 }

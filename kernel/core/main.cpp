@@ -1484,7 +1484,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
         // Keep deliberate faults behind the normal CPL3 baseline, completed
         // VFS mounts, and successful /Apps package discovery. QAC can inspect
-        // this read-only snapshot and then request the bounded sequence once.
+        // this read-only snapshot and then request each stage independently.
         if (s_cpl3FaultRecoveryDiagnosticGate.establish_readiness(
                 cpl3_diagnostic_readiness("post-discovery"))) {
             kernel::serial::puts("[CPL3-FAULT-GATE] trigger=CTRL+ALT+D state=ARMED\n");
@@ -1853,12 +1853,16 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                 const bool readinessStillValid =
                     cpl3_diagnostic_readiness("before-execution");
                 if (s_cpl3FaultRecoveryDiagnosticGate.begin(readinessStillValid)) {
-                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=begin context=kernel-main-loop\n");
+                    const auto stage = s_cpl3FaultRecoveryDiagnosticGate.stage();
+                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=begin stage=0x");
+                    kernel::serial::put_hex8(static_cast<uint8_t>(stage));
+                    kernel::serial::puts(" context=kernel-main-loop\n");
                     const bool passed =
-                        kernel::protected_task::run_cpl3_fault_recovery_diagnostic();
+                        kernel::protected_task::run_cpl3_fault_recovery_diagnostic(stage);
                     (void)s_cpl3FaultRecoveryDiagnosticGate.finish(passed);
-                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=");
-                    kernel::serial::puts(passed ? "complete result=PASS\n" : "complete result=FAIL\n");
+                    kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=complete stage=0x");
+                    kernel::serial::put_hex8(static_cast<uint8_t>(stage));
+                    kernel::serial::puts(passed ? " result=PASS\n" : " result=FAIL\n");
                 } else {
                     kernel::serial::puts("[CPL3-FAULT-GATE] diagnostic=blocked; no fault injection\n");
                 }

@@ -1,11 +1,38 @@
 #include <cstdio>
 #include <cstdint>
+#include <cassert>
+#include <cstdlib>
 
+#include "../kernel/core/include/kernel/amd64_exception_contract.h"
 #include "../kernel/core/include/kernel/boot_page_table_validation.h"
 #include "../kernel/core/include/kernel/physical_frame_owner.h"
+#include "../kernel/core/include/kernel/protected_task.h"
 #include "../kernel/core/include/kernel/task_address_space.h"
 
 using namespace kernel::memory;
+using kernel::amd64_exception::NormalizedFrame;
+using kernel::amd64_protected_task::UserExitFrame;
+
+extern "C" {
+extern uint64_t gxos_protected_task_kernel_resume_rsp;
+extern uint64_t gxos_protected_task_kernel_resume_rip;
+extern uint64_t gxos_protected_task_kernel_resume_rflags;
+extern uint8_t gxos_task_lifecycle_stack_bottom[];
+void gxos_amd64_user_kernel_resume() {}
+uint32_t gxos_amd64_protected_task_context_active();
+uint32_t gxos_amd64_record_user_fault(const NormalizedFrame*, uint64_t, uint64_t);
+void gxos_amd64_user_exit_dispatch(const UserExitFrame*);
+}
+
+// Supply the linker symbols used by the runtime. CPU entry and continuation
+// are simulated below, while task and address-space code are linked unchanged.
+asm(".bss\n.balign 16\n"
+    ".globl gxos_amd64_user_entry_stack_bottom, gxos_amd64_user_entry_stack_top\n"
+    "gxos_amd64_user_entry_stack_bottom:\n.zero 16384\n"
+    "gxos_amd64_user_entry_stack_top:\n"
+    ".globl gxos_task_lifecycle_stack_bottom, gxos_task_lifecycle_stack_top\n"
+    "gxos_task_lifecycle_stack_bottom:\n.zero 16384\n"
+    "gxos_task_lifecycle_stack_top:\n.text\n");
 
 namespace {
 
@@ -32,6 +59,11 @@ static bool s_nxSupported = true;
 static bool s_tlbSafe = true;
 static bool s_invalidationFails = false;
 static uint64_t s_unmappablePhysical = UINT64_MAX;
+static bool s_lifecycleTest = false;
+static bool s_inDispatch = false;
+static bool s_entryStackSet = false;
+static uint32_t s_nextTaskId = 0u;
+static uint64_t s_reusedRoot = 0u;
 
 static void expect(bool condition, const char* label, uint32_t* failures)
 {
@@ -124,6 +156,10 @@ static uint64_t enter_critical(void*) { return 0u; }
 static void leave_critical(void*, uint64_t) {}
 static bool invalidate_page(void*, uint64_t)
 {
+    if (s_lifecycleTest) {
+        assert(!s_inDispatch && s_currentCr3 == kKernelBase);
+        assert(gxos_amd64_protected_task_context_active() == 0u);
+    }
     ++s_invalidations;
     return !s_invalidationFails;
 }
@@ -554,7 +590,133 @@ static bool test_address_spaces(uint32_t* failures)
     return *failures == 0u;
 }
 
+static void test_protected_task_lifecycle()
+{
+    using kernel::cpl3_fault_recovery_diagnostic::FaultStage;
+    using namespace kernel::protected_task;
+    initialize_kernel_page_tables();
+    // Model a shared supervisor-only mapping over the host executable's BSS.
+    const uint64_t address = reinterpret_cast<uintptr_t>(&gxos_protected_task_kernel_resume_rsp);
+    const uint64_t rootIndex = (address >> 39u) & 0x1FFu;
+    assert(rootIndex != kTaskUserPml4Index);
+    table_at(kKernelBase)[rootIndex] = (kKernelBase + 0x7000u) | kPresent | kWritable;
+    table_at(kKernelBase + 0x7000u)[(address >> 30u) & 0x1FFu] =
+        (address & ~((1ull << 30u) - 1u)) | kPresent | kWritable | kPageSize;
+
+    FrameAccounting baseline{};
+    get_frame_accounting(&baseline);
+    const uint32_t initialInvalidations = s_invalidations;
+    s_lifecycleTest = true;
+    s_nextTaskId = 0x522800u;
+    assert(run_cpl3_diagnostic());
+    assert(s_nextTaskId == 0x522803u);
+    s_nextTaskId = 0x522900u;
+    const FaultStage stages[] = {FaultStage::PageFault, FaultStage::InvalidOpcode,
+                                 FaultStage::GeneralProtection, FaultStage::RepeatedPageFault};
+    for (FaultStage stage : stages) {
+        assert(run_cpl3_fault_recovery_diagnostic(stage));
+        FrameAccounting after{};
+        get_frame_accounting(&after);
+        assert(accounting_equal(baseline, after));
+    }
+    assert(s_nextTaskId == 0x522908u);
+    assert(s_invalidations - initialInvalidations == 11u * 3u);
+    s_lifecycleTest = false;
+}
+
 } // namespace
+
+namespace kernel {
+namespace memory {
+AddressSpacePlatform amd64_address_space_platform() { return make_platform(); }
+}
+namespace arch {
+namespace amd64 {
+uint64_t read_cr3() { return s_currentCr3; }
+void write_cr3(uint64_t value) { s_currentCr3 = value; }
+void disable_interrupts() {}
+void halt() { std::abort(); }
+uint8_t inb(uint16_t) { return 0x20u; }
+void outb(uint16_t, uint8_t value) { std::fputc(value, stderr); }
+}
+}
+namespace interrupts {
+bool set_user_entry_stack(uint64_t, uint64_t bytes)
+{
+    s_entryStackSet = bytes == 16384u;
+    return s_entryStackSet;
+}
+bool user_selectors_valid() { return true; }
+bool user_exit_gate_valid() { return true; }
+}
+}
+
+extern "C" void gxos_amd64_call_on_lifecycle_stack(void (*entry)(void*), void* context)
+{
+    assert(s_currentCr3 == kKernelBase && !s_inDispatch);
+    entry(context);
+}
+
+extern "C" void gxos_amd64_enter_user(uint64_t entry, uint64_t rsp)
+{
+    using namespace kernel::amd64_protected_task;
+    assert(s_entryStackSet && gxos_amd64_protected_task_context_active() == 1u);
+    s_entryStackSet = false;
+    const uint64_t taskCr3 = s_currentCr3;
+    assert(taskCr3 != kKernelBase);
+    FrameInfo root{};
+    assert(query_frame(taskCr3, &root) == FrameStatus::Ok);
+    assert(root.kind == FrameKind::PageTableStorage && root.taskId == s_nextTaskId++);
+    if (s_reusedRoot == 0u) s_reusedRoot = taskCr3;
+    assert(taskCr3 == s_reusedRoot); // A reused CR3 still has a distinct owner.
+
+    gxos_protected_task_kernel_resume_rsp =
+        reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_bottom) + 0x808u;
+    gxos_protected_task_kernel_resume_rip = reinterpret_cast<uintptr_t>(&gxos_amd64_user_kernel_resume);
+    gxos_protected_task_kernel_resume_rflags = 0x202u;
+    s_inDispatch = true;
+
+    if (root.taskId >= 0x522900u && (root.taskId & 1u) == 0u) {
+        const bool pageFault = root.taskId == 0x522900u || root.taskId == 0x522906u;
+        const bool gp = root.taskId == 0x522904u;
+        const uint64_t cr2 = pageFault ? kernel::memory::kTaskUserStackGuardAddress : 0u;
+        NormalizedFrame frame{};
+        frame.vector = pageFault ? 14u : (gp ? 13u : 6u);
+        frame.errorCode = pageFault ? 4u : (gp ? 0x40Au : 0u);
+        frame.rip = entry + (pageFault ? 10u : 0u);
+        frame.cs = kUserCodeSelector;
+        frame.rflags = 0x10002u;
+        frame.userRsp = rsp;
+        frame.userSs = kUserDataSelector;
+        assert(gxos_amd64_record_user_fault(&frame, cr2, kKernelBase) == 0u);
+        assert(gxos_amd64_record_user_fault(&frame, cr2 + 1u, taskCr3) == 0u);
+        assert(s_currentCr3 == taskCr3 && gxos_amd64_protected_task_context_active() == 1u);
+        assert(gxos_amd64_record_user_fault(&frame, cr2, taskCr3) == root.taskId);
+        assert(gxos_amd64_record_user_fault(&frame, cr2, taskCr3) == 0u);
+    } else {
+        TaskAddressSpace task{taskCr3, root.taskId, 3u, true};
+        MappingPermissions mapping{};
+        assert(query_task_mapping(&task, kernel::memory::kTaskUserDataAddress, &mapping,
+                                  make_platform()) == AddressSpaceStatus::Ok);
+        auto* data = static_cast<uint64_t*>(task_frame_pointer(
+            mapping.pagePhysicalAddress, FrameKind::TaskPrivateData, root.taskId));
+        assert(data && data[0] == 41u);
+        ++data[0];
+        data[1] = kUserCodeSelector;
+        UserExitFrame frame{};
+        frame.rax = kExitRequestOperation;
+        frame.rdi = kExitRequestMagic;
+        frame.rip = entry + 50u;
+        frame.cs = kUserCodeSelector;
+        frame.rflags = kUserRflags;
+        frame.userRsp = rsp;
+        frame.userSs = kUserDataSelector;
+        gxos_amd64_user_exit_dispatch(&frame);
+    }
+    assert(s_currentCr3 == kKernelBase && gxos_amd64_protected_task_context_active() == 0u);
+    assert(query_frame(taskCr3, &root) == FrameStatus::Ok && root.kind == FrameKind::PageTableStorage);
+    s_inDispatch = false;
+}
 
 int main()
 {
@@ -570,8 +732,10 @@ int main()
     if (failures == 0u) test_frames(&failures);
     if (failures == 0u) test_address_spaces(&failures);
     if (failures == 0u) {
+        test_protected_task_lifecycle();
         std::printf("PASS: bounded frame ownership, rollback, effective AMD64 permissions, shared kernel mappings, and repeated teardown\n");
-        std::printf("LIMIT: hosted execution of the production memory code; no hardware CPL3 transition or guest page-fault claim\n");
+        std::printf("PASS: protected task publication, exception-time ownership, kernel restore, off-dispatch reaping, and result 42 after each fault\n");
+        std::printf("LIMIT: hosted lifecycle and memory code with simulated CPU entry\n");
         return 0;
     }
     std::printf("FAILURES=%u\n", failures);

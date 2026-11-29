@@ -2510,12 +2510,13 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
         serial::puts(" error=0x"); serial::put_hex64(frame->errorCode);
         serial::puts(" RIP=0x"); serial::put_hex64(frame->rip);
         serial::puts(" CS=0x"); serial::put_hex64(frame->cs);
+        serial::puts(" RFLAGS=0x"); serial::put_hex64(frame->rflags);
         serial::puts(" RSP=0x"); serial::put_hex64(frame->userRsp);
         serial::puts(" SS=0x"); serial::put_hex64(frame->userSs);
         serial::puts(" CR2=0x"); serial::put_hex64(cr2);
         serial::puts(" task-CR3=0x"); serial::put_hex64(taskCr3);
         if (taskId != 0u) {
-            serial::puts(" policy=task-faulted continuation=kernel\n");
+            serial::puts(" policy=task-faulted ownership=verified continuation=kernel\n");
             return 2u; // assembly abandons the exception frame to the saved kernel continuation
         }
         serial::puts(" policy=unsafe-recovery-rejected\n");

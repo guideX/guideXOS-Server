@@ -26,7 +26,7 @@ static RecoveryContract make_page_fault_contract(NormalizedFrame* frame)
     frame->errorCode = 0x4u;
     frame->rip = kCode + 10u;
     frame->cs = 0x23u;
-    frame->rflags = 0x2u;
+    frame->rflags = 0x10002u; // Fixed CPL3 entry flags plus saved fault RF.
     frame->userRsp = kStack + 0xFF0u;
     frame->userSs = 0x1Bu;
 
@@ -100,6 +100,18 @@ int main()
     assert(kernel::amd64_exception::supported_diagnostic_fault(14u));
     assert(!kernel::amd64_exception::supported_diagnostic_fault(8u));
     assert(kernel::amd64_exception::can_recover_diagnostic_fault(contract));
+    assert(frame.rflags == 0x10002u);
+    frame.rflags = 0x2u;
+    assert(kernel::amd64_exception::can_recover_diagnostic_fault(contract));
+    frame.rflags = 0x10002u;
+    // Every bit other than processor-saved RF must still match the entry value.
+    for (uint32_t bit = 0u; bit < 64u; ++bit) {
+        if (bit == 16u) continue;
+        frame.rflags ^= 1ull << bit;
+        const char* rejection = kernel::amd64_exception::diagnostic_recovery_rejection(contract);
+        assert(rejection && strcmp(rejection, "user-rflags") == 0);
+        frame.rflags ^= 1ull << bit;
+    }
 
     NormalizedFrame opcodeFrame = frame;
     opcodeFrame.vector = 6u;
@@ -129,6 +141,8 @@ int main()
     rejected.taskState = TaskState::Faulted;
     assert(!kernel::amd64_exception::can_recover_diagnostic_fault(rejected));
     rejected = contract; rejected.taskId++;
+    assert(!kernel::amd64_exception::can_recover_diagnostic_fault(rejected));
+    rejected = contract; rejected.taskId = rejected.activeTaskId = rejected.addressSpaceTaskId = 0u;
     assert(!kernel::amd64_exception::can_recover_diagnostic_fault(rejected));
     rejected = contract; rejected.addressSpaceTaskId++;
     assert(!kernel::amd64_exception::can_recover_diagnostic_fault(rejected));

@@ -114,8 +114,9 @@ $frame = [ordered]@{
     displayOptionsMouse = Get-Frame 'DisplayOptionsApp::onMouseDown\('
     exceptionDispatch = Get-Frame 'gxos_native_exception_dispatch\('
     recordUserFault = Get-Frame 'gxos_amd64_record_user_fault\('
+    faultRootOwner = Get-Frame 'FrameStatus kernel::memory::query_frame\('
     runOneProtectedTask = Get-Frame '::run_one_cycle\('
-    runFaultRecoveryCycles = Get-Frame '::run_fault_recovery_cycles\('
+    runFaultRecoveryCycles = Get-Frame '::run_fault_recovery_stage\('
     reapFaultedTask = Get-Frame '::cleanup_task\('
     cpl3GateReadiness = Get-Frame 'cpl3_diagnostic_readiness\('
     cpl3GateMountCheck = Get-Frame 'cpl3_diagnostic_mount_is_fat32\('
@@ -182,7 +183,8 @@ $com2Worst = (@($com2StorageDispatch, $com2StorageDecode, $com2DeviceDispatch,
 # calls the strict task recorder synchronously after reserving Win64 shadow
 # space and a return address.
 $privilegeEntryBytes = 15 * 8 + 2 * 8 + 5 * 8
-$exceptionDispatchStack = 40 + $frame.exceptionDispatch + $frame.recordUserFault
+$exceptionDispatchStack = 40 + $frame.exceptionDispatch + $frame.recordUserFault +
+    $frame.faultRootOwner + $unmodeledCallReserve
 
 # The lifecycle stack includes a 40-byte callback call frame. The user-entry
 # routine adds eight saved nonvolatile registers and a return address (72

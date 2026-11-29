@@ -321,6 +321,12 @@ try {
         [void](Invoke-GuestOperatorCommand $keyCase.Input)
         Assert-True "Navigator URL punctuation/uppercase key '$($keyCase.Input)' is sent through the owned QMP client" ($script:LastQmpCommand.Execute -eq 'human-monitor-command' -and $script:LastQmpCommand.Arguments['command-line'] -eq $keyCase.Expected)
     }
+    foreach ($key in @('ctrl-alt-u','ctrl-alt-g','ctrl-alt-p')) {
+        [void](Invoke-GuestOperatorCommand "key $key")
+        Assert-True "Fault stage key $key uses the owned QMP client" ($script:LastQmpCommand.Arguments['command-line'] -eq "sendkey $key")
+    }
+    [void](Invoke-GuestOperatorCommand 'blocks')
+    Assert-True 'Block inventory uses the read-only QMP query' ($script:LastQmpCommand.Execute -eq 'query-block')
     $script:Execution.events.Clear(); $script:QmpCommandCalls=0; $script:QmpCalls.Clear()
     [void](Invoke-GuestOperatorCommand 'qkey left')
     Assert-True 'paired QMP gameplay key sends owned qcode left-down then left-up events' ($script:QmpCalls.Count -eq 2 -and $script:QmpCalls[0].Execute -eq 'input-send-event' -and $script:QmpCalls[0].Arguments.events[0].data.key.data -eq 'left' -and $script:QmpCalls[0].Arguments.events[0].data.down -eq $true -and $script:QmpCalls[1].Arguments.events[0].data.down -eq $false)
