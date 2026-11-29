@@ -1,6 +1,6 @@
 # S22R31 Non-Cooperative Termination Guest Qualification
 
-Outcome: **QAC_UNAVAILABLE**  
+Outcome: **QAC_UNAVAILABLE**
 Guest qualification status: **NOT RUN; all S22R31 guest gates pending**
 
 ## Candidate identity
@@ -60,4 +60,3 @@ Ask the guest to shut down normally after the regressions and verify guest shutd
 ## Acceptance result
 
 S22R31 provides an opt-in kernel-owned termination implementation and passing hosted and freestanding evidence. It does not yet demonstrate termination in an AMD64 guest. Outcome A is not established. Guest-requested shutdown and durable post-termination writes are also unqualified. The precise missing property is an exclusive authorized QAC acceptance interval for the built S22R31 candidate.
-

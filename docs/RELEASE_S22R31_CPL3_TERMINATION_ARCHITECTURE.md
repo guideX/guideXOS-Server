@@ -1,6 +1,6 @@
 # S22R31 CPL3 Termination Architecture
 
-Status: **DIAGNOSTIC FOUNDATION IMPLEMENTED; GUEST QUALIFICATION PENDING**  
+Status: **DIAGNOSTIC FOUNDATION IMPLEMENTED; GUEST QUALIFICATION PENDING**
 Outcome at this closeout: **QAC_UNAVAILABLE**. The S22R31 diagnostic ISO is built and verified, but no S22R31 guest was launched because another owner held the managed QAC acceptance reservation.
 
 ## Provenance and scope

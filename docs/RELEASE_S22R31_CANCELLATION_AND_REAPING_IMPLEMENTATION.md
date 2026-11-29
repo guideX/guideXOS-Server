@@ -1,7 +1,7 @@
 # S22R31 Cancellation and Reaping Implementation
 
-Status: **OFFLINE IMPLEMENTATION AND HOSTED REGRESSIONS PASS; GUEST ACCEPTANCE PENDING**  
-Implementation source commit: 6ff44ff2ec4c69e491ae8e784f2f59c400cabed0  
+Status: **OFFLINE IMPLEMENTATION AND HOSTED REGRESSIONS PASS; GUEST ACCEPTANCE PENDING**
+Implementation source commit: 6ff44ff2ec4c69e491ae8e784f2f59c400cabed0
 Base source head: 7df44761eeaf7bbc93662b21a82fb651e63bcf12
 
 ## Code changes
@@ -76,5 +76,3 @@ The ESP was built from a new copy of the S22R30 candidate ESP; the S22R30 ISO an
 At the latest read-only QAC preflight, coordinator guideXOS QAC 2.0.0 was online with one managed QEMU, one running acceptance reservation (a0923d437e114c5b9faa13f142aa4b3c) held by another owner, one queued acceptance request (01e57a4b03264d35ab86570b454fd6e1), zero blocked requests, and zero foreign QEMU processes. An earlier snapshot showed the previous active reservation 8123c8b07e474b859352460b8c022d0a with an empty queue. S22R31 did not request a reservation or queue entry, launch QEMU, stop another owner's session, or use host stop as task evidence. The non-cooperative guest workload has not been run.
 
 Guest Gates A–D remain pending: baseline, controlled termination, post-termination fresh CPL3 task, and fault/desktop/application/shutdown/data checks. No S22R31 serial cancellation evidence, frame-baseline evidence, desktop responsiveness, guest-requested shutdown, or durable post-termination write is claimed. The accepted data image was not attached writable. QAC state must be checked again before any future guest attempt.
-
-
