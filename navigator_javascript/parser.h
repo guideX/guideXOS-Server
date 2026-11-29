@@ -89,8 +89,9 @@ constexpr std::size_t kDefaultMaxJavaScriptArrayLiteralElements = 1024u;
 // buffers at the configured 16,384-node limit with alignment headroom.
 constexpr std::size_t kDefaultJavaScriptParserScratchBytes =
     512u * 1024u + 64u;
-// Bounds recursive parser frames while reserving room for the parseInto entry
-// frame and caller on the existing 128 KiB native application stack.
+// Bounds estimated recursive parser frames within the parser's software
+// budget. This does not bound caller frames or establish safety for any
+// complete interpreter stack.
 constexpr std::size_t kDefaultJavaScriptParserStackBytes = 96u * 1024u;
 constexpr std::size_t kJavaScriptParserStackEntryReserveBytes = 4u * 1024u;
 

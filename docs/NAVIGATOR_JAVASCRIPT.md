@@ -14538,3 +14538,22 @@ The hosted aggregate remains **767/774**, with the same seven CSS failures. See
 the [JS130 portable JSON callback report](NAVIGATOR_JAVASCRIPT_JS130_PORTABLE_JSON_CALLBACKS.md)
 for the independently qualified baseline, semantic coverage, freestanding
 audit, memory and stack accounting, and remaining boundaries.
+
+JS131 measures resource limits across the shared frontend, resumable portable
+execution core, JSON parser, serializer, and hosted callback adapters. The
+parser now scans and folds unary prefix chains iteratively while retaining the
+same AST shape and parser-depth enforcement; 200 prefix operators parse under
+an 8 KiB parser budget. The combined JSON resource suite passes **12/12**,
+including exact 64 KiB input/output, a 1,024-element Array, a 256-property
+object, exhaustion cleanup, and reuse. The full matrix result, stack/memory
+ledger, selected freestanding dependency boundary, and dedicated execution
+stack contract are recorded in the [JS131 resource readiness report](NAVIGATOR_JAVASCRIPT_JS131_RESOURCE_READINESS.md).
+JS131 is **Outcome B — `JS131_INTERPRETER_RESOURCE_PARTIAL`**: native
+recursive hosted fallbacks, hosted reviver/adapters, and unresolved allocation
+overhead prevent a complete interpreter resource bound or whole-interpreter
+freestanding closure. No guideXOS guest or 16 KiB boot-stack safety is claimed.
+The full matrix passes **123/123 lanes** and **19,379/19,379 assertions**
+across 80 reporting lanes; JS131 contributes the 123rd resource lane. JS109
+and JS110 hosted pages pass, while the aggregate remains **767/774** with its
+seven established CSS failures. The strict production build and selected-core
+freestanding audit pass; QEMU, QAC, and guest execution were not run.

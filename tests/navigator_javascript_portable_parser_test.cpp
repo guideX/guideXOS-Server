@@ -325,6 +325,36 @@ bool testHandAuthoredExpectedResults()
     if (!nestedTokens.succeeded() ||
         !parser.parse(nestedView, nestedTokens).succeeded()) return false;
 
+    char nestedUnary[206];
+    for (std::size_t index = 0; index < 200u; ++index)
+        nestedUnary[index] = '!';
+    nestedUnary[200] = 't';
+    nestedUnary[201] = 'r';
+    nestedUnary[202] = 'u';
+    nestedUnary[203] = 'e';
+    nestedUnary[204] = ';';
+    nestedUnary[205] = '\0';
+    const SourceView nestedUnaryView(nestedUnary, 205u);
+    const LexResult nestedUnaryTokens = lexer.tokenize(nestedUnaryView);
+    if (!nestedUnaryTokens.succeeded()) return false;
+    ParserLimits boundedUnaryStackLimits;
+    boundedUnaryStackLimits.maxParserStackBytes = 8u * 1024u;
+    const ParseResult boundedUnary = Parser(boundedUnaryStackLimits).parse(
+        nestedUnaryView, nestedUnaryTokens);
+    if (!boundedUnary.succeeded() || boundedUnary.ast.nodeCount() != 203u)
+        return false;
+    AstNodeId unaryNode = boundedUnary.ast.node(
+        boundedUnary.ast.childAt(boundedUnary.ast.root(), 0u)).expression;
+    for (std::size_t index = 0; index < 200u; ++index) {
+        if (boundedUnary.ast.node(unaryNode).kind !=
+                AstNodeKind::UnaryExpression ||
+            boundedUnary.ast.node(unaryNode).unaryOperator !=
+                AstUnaryOperator::LogicalNot) return false;
+        unaryNode = boundedUnary.ast.node(unaryNode).argument;
+    }
+    if (boundedUnary.ast.node(unaryNode).kind != AstNodeKind::BooleanLiteral)
+        return false;
+
     std::size_t nestedIfLength = 0u;
     for (std::size_t index = 0; index < 250u; ++index) {
         nestedIfSource[nestedIfLength++] = 'i';

@@ -299,6 +299,38 @@ private:
         bool active_;
     };
 
+    // Unary operators are right-associative, but their prefix chain can be
+    // consumed iteratively. Keep the parser's logical nesting limit intact
+    // while avoiding one native frame per operator.
+    class NestedDepthGuard {
+    public:
+        explicit NestedDepthGuard(ParserState& state)
+            : state_(state), count_(0u)
+        {
+        }
+
+        ~NestedDepthGuard()
+        {
+            state_.parserDepth_ -= count_;
+        }
+
+        bool enter(SourceLocation location)
+        {
+            if (state_.parserDepth_ >= state_.limits_.maxParserDepth) {
+                state_.fail(ParserErrorCode::NestingLimitExceeded, location,
+                    TokenType::EndOfInput, false);
+                return false;
+            }
+            ++state_.parserDepth_;
+            ++count_;
+            return true;
+        }
+
+    private:
+        ParserState& state_;
+        std::size_t count_;
+    };
+
     class StackGuard {
     public:
         StackGuard(ParserState& state, SourceLocation location,
@@ -1674,44 +1706,62 @@ private:
         DepthGuard depth(*this, current().location);
         if (!depth.entered()) return kInvalidAstNodeId;
 
-        if (at(TokenType::Not) || at(TokenType::Plus) || at(TokenType::Minus)) {
-            const Token operatorToken = advance();
-            const AstNodeId argument = parseUnaryExpression();
-            if (argument == kInvalidAstNodeId) return kInvalidAstNodeId;
-            const AstNodeId unary = makeNode(AstNodeKind::UnaryExpression,
-                spanLocation(operatorToken.location, ast_.node(argument).location));
-            if (unary != kInvalidAstNodeId) {
-                ast_.node(unary).argument = argument;
-                ast_.node(unary).unaryOperator = unaryOperator(operatorToken.type);
-            }
-            return unary;
-        }
-
-        if (at(TokenType::Increment) || at(TokenType::Decrement)) {
-            const Token operatorToken = advance();
-            const AstNodeId argument = parseUnaryExpression();
-            if (argument == kInvalidAstNodeId) return kInvalidAstNodeId;
-            if (!isAssignable(argument)) {
-                fail(ParserErrorCode::InvalidAssignmentTarget,
-                    ast_.node(argument).location, TokenType::EndOfInput, false);
+        const std::size_t prefixStart = pos_;
+        std::size_t prefixCount = 0u;
+        NestedDepthGuard nestedDepth(*this);
+        while (at(TokenType::Not) || at(TokenType::Plus) ||
+            at(TokenType::Minus) || at(TokenType::Increment) ||
+            at(TokenType::Decrement)) {
+            advance();
+            ++prefixCount;
+            if (!nestedDepth.enter(current().location))
                 return kInvalidAstNodeId;
-            }
-            const AstNodeId update = makeNode(AstNodeKind::UpdateExpression,
-                spanLocation(operatorToken.location, ast_.node(argument).location));
-            if (update != kInvalidAstNodeId) {
-                ast_.node(update).argument = argument;
-                ast_.node(update).prefix = true;
-                ast_.node(update).updateOperator = updateOperator(operatorToken.type);
-            }
-            return update;
         }
 
+        AstNodeId expression = kInvalidAstNodeId;
         if (at(TokenType::KeywordNew)) {
-            const AstNodeId expression = parseNewExpression();
-            if (expression == kInvalidAstNodeId) return kInvalidAstNodeId;
-            return parsePostfixTail(expression);
+            expression = parseNewExpression();
+            if (expression != kInvalidAstNodeId)
+                expression = parsePostfixTail(expression);
+        } else {
+            expression = parsePostfixExpression();
         }
-        return parsePostfixExpression();
+        if (expression == kInvalidAstNodeId) return expression;
+
+        while (prefixCount != 0u) {
+            const Token& operatorToken = tokens_[prefixStart +
+                --prefixCount];
+            if (operatorToken.type == TokenType::Increment ||
+                operatorToken.type == TokenType::Decrement) {
+                if (!isAssignable(expression)) {
+                    fail(ParserErrorCode::InvalidAssignmentTarget,
+                        ast_.node(expression).location,
+                        TokenType::EndOfInput, false);
+                    return kInvalidAstNodeId;
+                }
+                const AstNodeId update = makeNode(
+                    AstNodeKind::UpdateExpression,
+                    spanLocation(operatorToken.location,
+                        ast_.node(expression).location));
+                if (update == kInvalidAstNodeId) return update;
+                ast_.node(update).argument = expression;
+                ast_.node(update).prefix = true;
+                ast_.node(update).updateOperator =
+                    updateOperator(operatorToken.type);
+                expression = update;
+            } else {
+                const AstNodeId unary = makeNode(
+                    AstNodeKind::UnaryExpression,
+                    spanLocation(operatorToken.location,
+                        ast_.node(expression).location));
+                if (unary == kInvalidAstNodeId) return unary;
+                ast_.node(unary).argument = expression;
+                ast_.node(unary).unaryOperator =
+                    unaryOperator(operatorToken.type);
+                expression = unary;
+            }
+        }
+        return expression;
     }
 
     AstNodeId parsePostfixExpression()
