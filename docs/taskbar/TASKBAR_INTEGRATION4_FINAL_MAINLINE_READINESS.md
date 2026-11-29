@@ -1,10 +1,10 @@
 # TASKBAR-INTEGRATION4 — Final Mainline Readiness
 
-**Outcome:** `TASKBAR_INTEGRATION4_REGRESSION_OPEN`  
-**Candidate branch:** `integration/taskbar-integration4`  
-**Source merge commit:** `8d5858b4090ea236ff617fd9facb2de1eabb61d1`  
-**Qualification mode:** QEMU TCG, QAC acceptance coordinator  
-**Protected main checkout:** `E:\dev\guideXOSServer` (left unchanged)
+- **Outcome:** `TASKBAR_INTEGRATION4_REGRESSION_OPEN`
+- **Candidate branch:** `integration/taskbar-integration4`
+- **Source merge commit:** `8d5858b4090ea236ff617fd9facb2de1eabb61d1`
+- **Qualification mode:** QEMU TCG, QAC acceptance coordinator
+- **Protected main checkout:** `E:\dev\guideXOSServer` (left unchanged)
 
 ## 1. Summary
 
@@ -112,7 +112,7 @@ Diagnostic Boot B ran under QAC reservation `3e468235fc1e4f1598ae471c915b07df`, 
 
 ## 10. Remaining risks and smallest next actions
 
-The primary blocker is the recovery contract rejection in Diagnostic B. A follow-up candidate commit adds diagnostic-only field logging to `gxos_amd64_record_user_fault`; it does not weaken the recovery predicate. Rebuild the diagnostic ISO from that clean source, run the same supported gate under QAC, identify the exact rejected contract field, and make the smallest correct source repair. Preserve this failing run. Never weaken frame validation or route an arbitrary kernel exception through the user-task reaper.
+The primary blocker is the recovery contract rejection in Diagnostic B. Candidate commit `b30d118c8734847bec6ff23365dfec0b4e4d4ce4` adds diagnostic-only field logging to `gxos_amd64_record_user_fault`; it does not weaken the recovery predicate. Rebuild the diagnostic ISO from that clean source, run the same supported gate under QAC, identify the exact rejected contract field, and make the smallest correct source repair. Preserve this failing run. Never weaken frame validation or route an arbitrary kernel exception through the user-task reaper.
 
 After the source repair: repeat the readiness and supported trigger; verify #PF, #UD, #GP, repeated #PF, CR3 restoration, safe off-stack reaping, and following result-42 tasks. Confirm heartbeat/kernel continuation, then cleanly shut down the guest and confirm QAC release. Separately use the native UI across two cold boots with a fresh writable image, then run a read-only FAT mirror/reachability inspection. Re-run the essential taskbar minimize/restore, context menu, pin, close cleanup and relaunch cycle on the merged candidate.
 
