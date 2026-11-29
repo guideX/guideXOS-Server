@@ -467,3 +467,15 @@ See the Git closeout section at the end of this report for the commit IDs and th
    - the IRQ-stub fix for .NET production.
 8. **What is the smallest safe next step toward S22R28 protected-task lifecycle integration?** RECOVERY3-R3A (§K): the frame owner and task address space with hosted tests only. Guest qualification of this port profile runs as a separately authorized step.
 9. **Are all commits safely synchronized with GitHub?** See the Git closeout section below.
+
+## Git closeout
+
+- **Implementation commit:** `71d798c1` "RECOVERY3-R2: integrate CPU7C2 exception entry behind EXCEPTION_ENTRY_PORT".
+  - It contains the source, tests, script and this report.
+  - `git diff --cached --check` was clean.
+  - The committed `arch/interrupt_stacks.h` blob is `c8ed9e4a`, identical to CPU Improvements.
+- **Closeout commit:** this section.
+- **Push: failed from this shell.** `git push origin dotnet-recovery2` returned `fatal: Could not read from remote repository` (SSH publickey), the same limitation as R1. HTTPS `git ls-remote` afterwards still shows `refs/heads/dotnet-recovery2 = 7431fe28`.
+- **Pending local commits:** `71d798c1` and this closeout commit, both on `dotnet-recovery2`. They are preserved locally. Nothing was force-pushed or rewritten, and no other branch was touched.
+- **Owner action:** from a terminal with working GitHub credentials, run `git -C E:\dev\guideXOSServer_DOTNET_SUPPORT push origin dotnet-recovery2`. Then confirm with `git ls-remote origin refs/heads/dotnet-recovery2`.
+- Per the brief, the next milestone (RECOVERY3-R3A) must not start until the owner confirms synchronization.
