@@ -2,6 +2,7 @@
 #include "kernel/fs_ext4.h"
 #include "kernel/fs_fat.h"
 #include "kernel/desktop_gradient_persistence.h"
+#include "kernel/desktop_storage_paths.h"
 #include "kernel/vfs.h"
 
 #include <algorithm>
@@ -487,6 +488,71 @@ int main(int argc, char** argv)
               kernel::vfs::get_mount("/Documents/UNTITLED.TXT") !=
                   kernel::vfs::get_mount("/AppData/DESKAPP.CFG"),
           "AppData settings do not shadow the Documents namespace");
+    const char taskbarDisplaySettings[] =
+        "version=2\ntaskbarPosition=top\ntaskbarSize=expanded\n";
+    const int32_t taskbarDisplaySettingsSize = static_cast<int32_t>(
+        sizeof(taskbarDisplaySettings) - 1u);
+    const kernel::vfs::MountPoint* appDataSettingsMount =
+        kernel::vfs::get_mount(kernel::desktop::kDisplayOptionsStorePath);
+    check(std::strcmp(kernel::desktop::kDisplayOptionsStorePath,
+                      "/AppData/desktop.cfg") == 0 &&
+              std::strcmp(kernel::desktop::kDisplayOptionsTemporaryPath,
+                          "/AppData/desktop.tmp") == 0 &&
+              std::strcmp(kernel::desktop::kDisplayOptionsBackupPath,
+                          "/AppData/desktop.bak") == 0 &&
+              std::strcmp(kernel::desktop::kTaskbarPinStorePath,
+                          "/AppData/taskbar.pin") == 0 &&
+              appDataSettingsMount && appDataSettingsMount->alias &&
+              !appDataSettingsMount->readOnly,
+          "native desktop and taskbar persistence target the writable AppData alias");
+    check(kernel::vfs::write_file(kernel::desktop::kDisplayOptionsStorePath,
+                                  taskbarDisplaySettings,
+                                  static_cast<uint32_t>(taskbarDisplaySettingsSize)) ==
+              taskbarDisplaySettingsSize,
+          "taskbar display settings write through the validated AppData alias");
+    char taskbarDisplaySettingsReadback[128]{};
+    const int32_t taskbarDisplaySettingsReadbackSize = kernel::vfs::read_file(
+        kernel::desktop::kDisplayOptionsStorePath, taskbarDisplaySettingsReadback,
+        static_cast<uint32_t>(sizeof(taskbarDisplaySettingsReadback)));
+    check(taskbarDisplaySettingsReadbackSize == taskbarDisplaySettingsSize &&
+              std::string(taskbarDisplaySettingsReadback,
+                          static_cast<size_t>(taskbarDisplaySettingsReadbackSize)) ==
+                  taskbarDisplaySettings &&
+              kernel::vfs::stat("/Documents/desktop.cfg", &settingsFileInfo) ==
+                  kernel::vfs::VFS_ERR_NOT_FOUND,
+          "taskbar display settings read back from AppData without entering Documents");
+    const char taskbarPinRecord[] = "version=1\nappId=com.guidexos.files\n";
+    const int32_t taskbarPinRecordSize = static_cast<int32_t>(sizeof(taskbarPinRecord) - 1u);
+    check(kernel::vfs::write_file(kernel::desktop::kTaskbarPinStorePath,
+                                  taskbarPinRecord,
+                                  static_cast<uint32_t>(taskbarPinRecordSize)) ==
+              taskbarPinRecordSize,
+          "taskbar pin record write through the validated AppData alias");
+    char taskbarPinReadback[128]{};
+    const int32_t taskbarPinReadbackSize = kernel::vfs::read_file(
+        kernel::desktop::kTaskbarPinStorePath, taskbarPinReadback,
+        static_cast<uint32_t>(sizeof(taskbarPinReadback)));
+    check(taskbarPinReadbackSize == taskbarPinRecordSize &&
+              std::string(taskbarPinReadback,
+                          static_cast<size_t>(taskbarPinReadbackSize)) == taskbarPinRecord,
+          "taskbar pin record reads back exactly from AppData");
+    static const char taskbarSettingsTemp[] = "taskbar-temp-settings\n";
+    check(kernel::vfs::write_file(kernel::desktop::kDisplayOptionsTemporaryPath,
+                                  taskbarSettingsTemp,
+                                  sizeof(taskbarSettingsTemp) - 1u) ==
+              static_cast<int32_t>(sizeof(taskbarSettingsTemp) - 1u) &&
+              kernel::vfs::rename(kernel::desktop::kDisplayOptionsTemporaryPath,
+                                  kernel::desktop::kDisplayOptionsBackupPath) ==
+                  kernel::vfs::VFS_OK &&
+              kernel::vfs::read_file(kernel::desktop::kDisplayOptionsBackupPath,
+                                     taskbarDisplaySettingsReadback,
+                                     sizeof(taskbarDisplaySettingsReadback)) ==
+                  static_cast<int32_t>(sizeof(taskbarSettingsTemp) - 1u) &&
+              std::memcmp(taskbarDisplaySettingsReadback, taskbarSettingsTemp,
+                          sizeof(taskbarSettingsTemp) - 1u) == 0 &&
+              kernel::vfs::unlink(kernel::desktop::kDisplayOptionsBackupPath) ==
+                  kernel::vfs::VFS_OK,
+           "desktop settings temporary rename and readback operate within AppData");
     uint8_t savedDocumentAfter[256]{};
     const int32_t savedDocumentSizeAfter = kernel::vfs::read_file(
         "/Documents/UNTITLED.TXT", savedDocumentAfter,

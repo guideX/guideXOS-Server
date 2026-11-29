@@ -11,6 +11,7 @@
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/vfs.h"
 #include "include/kernel/native_elf_baremetal.h"
+#include "include/kernel/desktop_storage_paths.h"
 #include "../../taskbar_application_model_core.h"
 
 namespace kernel {
@@ -1189,8 +1190,9 @@ void KernelCompositor::drawTextCentered(uint32_t x, uint32_t y, uint32_t w, uint
 // Keep the active store name within FAT's supported 8.3 create-name contract.
 // Existing installations may still have the earlier long-name store, so load
 // it as a fallback and write future updates to the short path.
-static const char* kTaskbarPinStorePath = "/taskbar.pin";
-static const char* kLegacyTaskbarPinStorePath = "/desktop.taskbar.pins";
+static const char* kTaskbarPinStorePath = kernel::desktop::kTaskbarPinStorePath;
+static const char* kLegacyTaskbarPinStorePath = kernel::desktop::kTaskbarPinLegacyStorePath;
+static const char* kPreviousLegacyTaskbarPinStorePath = kernel::desktop::kTaskbarPinPreviousLegacyStorePath;
 static const int kTaskbarButtonMaxWidth = 176;
 static const int kTaskbarMenuWidth = 220;
 static const int kTaskbarMenuRowHeight = 20;
@@ -2205,8 +2207,15 @@ void TaskbarManager::loadPinnedApplications() {
     const char* loadPath = kTaskbarPinStorePath;
     vfs::Status statStatus = vfs::stat(loadPath, &info);
     if (statStatus == vfs::VFS_ERR_NOT_FOUND) {
-        loadPath = kLegacyTaskbarPinStorePath;
-        statStatus = vfs::stat(loadPath, &info);
+        const char* legacyPaths[] = {
+            kLegacyTaskbarPinStorePath,
+            kPreviousLegacyTaskbarPinStorePath,
+        };
+        for (const char* legacyPath : legacyPaths) {
+            loadPath = legacyPath;
+            statStatus = vfs::stat(loadPath, &info);
+            if (statStatus != vfs::VFS_ERR_NOT_FOUND) break;
+        }
         if (statStatus == vfs::VFS_ERR_NOT_FOUND) {
             s_pinPersistence = TaskbarPinPersistenceState::Ready;
             return;
