@@ -18,20 +18,31 @@
   },
   "active_mainline_ownership": {
     "path": "E:\\dev\\guideXOSServer",
-    "head": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
-    "worktree_clean": false,
+    "head": "6ff44ff2ec4c69e491ae8e784f2f59c400cabed0",
+    "worktree_clean": true,
     "edit_owner": "unknown",
     "modified_by_recovery3": false,
-    "uncommitted_paths": [
-      "kernel/Makefile",
-      "kernel/arch/amd64/protected_task.asm",
-      "kernel/core/include/kernel/amd64_protected_task_contract.h",
-      "kernel/core/protected_task.cpp",
-      "kernel/core/include/kernel/amd64_task_termination_contract.h",
-      "scripts/test-amd64-task-termination-contract.ps1",
-      "tests/amd64_task_termination_contract_test.cpp"
-    ],
-    "future_mainline_merge_requires_owner_reconciliation": true
+    "uncommitted_paths": [],
+    "future_mainline_merge_requires_owner_reconciliation": true,
+    "github_head": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+    "local_only_commits": [
+      {
+        "additions": 934,
+        "deletions": 10,
+        "owner": "unknown",
+        "changed_paths": [
+          "kernel/Makefile",
+          "kernel/arch/amd64/protected_task.asm",
+          "kernel/core/include/kernel/amd64_protected_task_contract.h",
+          "kernel/core/protected_task.cpp",
+          "kernel/core/include/kernel/amd64_task_termination_contract.h",
+          "scripts/test-amd64-task-termination-contract.ps1",
+          "tests/amd64_task_termination_contract_test.cpp"
+        ],
+        "message": "S22R31: add controlled CPL3 task termination",
+        "sha": "6ff44ff2ec4c69e491ae8e784f2f59c400cabed0"
+      }
+    ]
   },
   "source_import": {
     "source_commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
