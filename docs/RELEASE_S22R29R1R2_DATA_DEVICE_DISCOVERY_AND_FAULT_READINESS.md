@@ -9,7 +9,7 @@ This record is a diagnostic qualification result. It does not change release sta
 - Starting branch: `main`; full starting HEAD: `ab212fd4363324e62f588f4d718270b77782c44f` (`ab212fd4`). The index and worktree were clean before investigation; upstream was `origin/main`.
 - The four commits after the reported synchronized source commit `b4c6ca90` were ancestry checked and contained only the S22R29R1 acceptance record: `88e9ce46`, `499657bb`, `20c9d1ff`, and `ab212fd4`. They are present in the current remote `main` history as observed through the connected GitHub source. The local tracking ref also resolved to `ab212fd4` at preflight.
 - The separate starting backup is `E:\CodexArtifacts\S22R29R1R2\backups\guideXOSServer-main-ab212fd4.bundle`, SHA-256 `A470E7B947A6C41B353BDD2042583EE9E32C9410388E5C7D05BF2732DAF6836F`.
-- A direct authenticated SSH remote check failed with `git@github.com: Permission denied (publickey). fatal: Could not read from remote repository.` No remote configuration or history was changed. A normal push of the new commits was attempted after commit; its disposition is recorded in the appended section of the S22R29R1 acceptance report.
+- `git ls-remote origin refs/heads/main` failed with `git@github.com: Permission denied (publickey). fatal: Could not read from remote repository.` No remote configuration or history was changed. A normal push of the first qualification commit was attempted after commit; its disposition is recorded in the appended section of the S22R29R1 acceptance report.
 - `assets\Backgrounds\NEW`, accepted ISO artifacts, the accepted persistent-data source image, and previous guest evidence remain intact.
 
 ## 2. S22R29R1 launch and earliest failure
@@ -22,6 +22,8 @@ The previous run was `guest-run-20261128T200254Z` under `E:\CodexArtifacts\S22R2
 - The old `prelaunch-identity.json` named a disposable image in a different, now absent `guest-run-20261128T182100Z` directory. The actual QEMU command and QMP inventory named the `200254Z` directory. The recorded prelaunch hash therefore cannot independently be tied to the exact attached path. This is a provenance limitation, not proof of image corruption.
 
 The smallest demonstrated correction was to use the already qualified QAC persistence profile, which connects a named `if=none` drive as an IDE hard disk and supplies `serial=GXOS-DATA-V1`. No kernel storage code, selector policy, or readiness condition was changed.
+
+The comparison covered `scripts/prepare-qac-s22r22-persistent-preview.ps1`, its shared `scripts/qac-s22r10-uefi.psm1` argument builder, and the retained S22R22/S22R23 persistence run records. Those qualified configurations use the same separate-drive plus `ide-hd` attachment and stable serial. The failed R1 launch differed in both attachment style (`if=ide,index=0`) and identity (no ATA serial). The correction therefore restores an established test topology rather than changing guest enumeration to fit an unqualified launch.
 
 ## 3. Diagnostic ISO and corrected QAC run
 
