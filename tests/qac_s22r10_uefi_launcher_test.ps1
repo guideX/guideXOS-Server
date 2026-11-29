@@ -317,7 +317,7 @@ try {
         param([Parameter(Mandatory)][string]$Type,[Parameter(Mandatory)][hashtable]$Data)
         $script:Execution.events.Add([PSCustomObject]@{type=$Type;data=$Data})
     }
-    foreach ($keyCase in @(@{Input='key slash';Expected='sendkey slash'},@{Input='key dot';Expected='sendkey dot'},@{Input='key backspace';Expected='sendkey backspace'},@{Input='key shift-semicolon';Expected='sendkey shift-semicolon'},@{Input='key shift-a';Expected='sendkey shift-a'})) {
+    foreach ($keyCase in @(@{Input='key slash';Expected='sendkey slash'},@{Input='key dot';Expected='sendkey dot'},@{Input='key backspace';Expected='sendkey backspace'},@{Input='key shift-semicolon';Expected='sendkey shift-semicolon'},@{Input='key shift-a';Expected='sendkey shift-a'},@{Input='key ctrl-alt-d';Expected='sendkey ctrl-alt-d'})) {
         [void](Invoke-GuestOperatorCommand $keyCase.Input)
         Assert-True "Navigator URL punctuation/uppercase key '$($keyCase.Input)' is sent through the owned QMP client" ($script:LastQmpCommand.Execute -eq 'human-monitor-command' -and $script:LastQmpCommand.Arguments['command-line'] -eq $keyCase.Expected)
     }
@@ -383,7 +383,15 @@ try {
     Assert-True 'running QAC reservation cannot be cancelled through queued path' (-not (Test-QacS22R10QueuedCancellationNeeded -ReservationState 'Running' -CancellationRequested $true))
     Assert-True 'no cancellation request leaves a queued reservation intact' (-not (Test-QacS22R10QueuedCancellationNeeded -ReservationState 'Waiting' -CancellationRequested $false))
 
-    $qacSource=Get-Content -LiteralPath 'D:\dev\guideXOS_QAC\src\GuideXOS.QAC.Cli\Program.cs' -Raw
+    $qacRootCandidates = [System.Collections.Generic.List[string]]::new()
+    if (-not [string]::IsNullOrWhiteSpace($env:GUIDEXOS_QAC_ROOT)) { $qacRootCandidates.Add([IO.Path]::GetFullPath($env:GUIDEXOS_QAC_ROOT)) }
+    $developmentRoot = Split-Path -Parent $repoRoot
+    $qacRootCandidates.Add((Join-Path $developmentRoot 'QAC'))
+    $qacRootCandidates.Add((Join-Path $developmentRoot 'guideXOS_QAC'))
+    $qacRootCandidates.Add('D:\dev\guideXOS_QAC')
+    $qacSourcePath = $qacRootCandidates | ForEach-Object { Join-Path $_ 'src\GuideXOS.QAC.Cli\Program.cs' } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $qacSourcePath) { throw 'QAC CLI source was not found; set GUIDEXOS_QAC_ROOT to the QAC repository root.' }
+    $qacSource=Get-Content -LiteralPath $qacSourcePath -Raw
     $grantCheck=$qacSource.IndexOf('reservation.State != "Granted"',[StringComparison]::Ordinal)
     $startChild=$qacSource.IndexOf('Process.Start(start)',[StringComparison]::Ordinal)
     Assert-True 'existing QAC CLI refuses to create a QEMU child before a Granted reservation' ($grantCheck -ge 0 -and $startChild -gt $grantCheck)
@@ -554,7 +562,7 @@ try {
 
     $runnerSource=Get-Content -LiteralPath (Join-Path $repoRoot 'scripts\run-qac-s22r10-uefi.ps1') -Raw
     Assert-True 'interactive runner ignores empty console lines instead of terminating an active QAC guest' ($runnerSource -match 'if \(\[string\]::IsNullOrWhiteSpace\(\$operatorLine\)\)\s*\{[\s\S]{0,1024}continue')
-    Assert-True 'interactive runner continues only after tagged local input rejection and rethrows control or ownership failures' ($runnerSource -match 'Test-QacS22R10OperatorInputException\s+-Exception \$_\.Exception' -and $runnerSource -match "operator-command-rejected" -and $runnerSource -match 'The QAC session remains active' -and $runnerSource -match '\n\s*throw\s*\n\s*}\n\s*if \(\$operatorCommandCompleted\)')
+    Assert-True 'interactive runner continues only after tagged local input rejection and rethrows control or ownership failures' ($runnerSource -match 'Test-QacS22R10OperatorInputException\s+-Exception \$_\.Exception' -and $runnerSource -match "operator-command-rejected" -and $runnerSource -match 'The QAC session remains active' -and $runnerSource -match 'throw\r?\n\s*}\r?\n\s*if \(\$operatorCommandCompleted\)')
     Assert-True 'mouse release shutdown-race recovery requires transcript and serial evidence before returning to QAC completion' ($runnerSource -match 'Test-QacS22R10ExpectedGuestShutdownAfterInputReleaseFailure' -and $runnerSource -match 'guest-shutdown-observed-during-button-release' -and $runnerSource -match 'return \$true\s*\n\s*}\s*throw \$buttonReleaseFailure')
     Assert-True 'normal guest shutdown requires fresh QAC ownership before QMP quit and then uses the bounded configured exit window' ($runnerSource -match '\[ValidateRange\(1,120\)\]\[int\]\$ShutdownTimeoutSeconds\s*=\s*30' -and $runnerSource -match 'guestShutdownObservedAtUtc\s*=\s*\[DateTimeOffset\]::UtcNow\.ToString\(''O''\)' -and $runnerSource -match 'Confirm-QacRuntimeOwnership\s*\n\s*\$reply = Invoke-QacS22R10Qmp -Client \$script:QmpClient -Execute ''quit''' -and $runnerSource -match 'qmp-quit-after-guest-shutdown-acknowledged' -and $runnerSource -match '\$shutdownObserved\s*=\s*\$script:Execution\.timings\.qmpShutdownRequestedAtUtc\s*-or\s*\$script:Execution\.timings\.guestShutdownObservedAtUtc' -and $runnerSource -match 'guestShutdownObservedAtUtc=\$null')
     Assert-True 'COM2 qualification option is recorded in the run manifest and forwarded through QEMU arguments while preserving QAC acceptance management' ($runnerSource -match '\[ValidateRange\(49152,65535\)\]\[Nullable\[int\]\]\$Com2TcpPort' -and $launchModuleSource -match 'qualifiedOperation = ''read-only GetStorageSnapshot request type 0004''' -and $runnerSource -match 'Set-QacS22R10Com2ManifestTransport\s+-Manifest \$manifest\s+-Port' -and $runnerSource -match 'New-QacS22R10QemuArguments[^\r\n]*-Com2TcpPort \$Com2TcpPort' -and $runnerSource -match "mode='acceptance'" -and $runnerSource -match 'New-QacS22R10QacArguments')

@@ -497,7 +497,7 @@ function Invoke-GuestOperatorCommand {
             Write-Host 'Commands: status | screenshot LABEL | key KEY | qkey ARROW | move DX,DY | click BUTTON | wait SECONDS | result fail REASON | result pass | shutdown'
             if ($null -ne $script:Com2TcpPort) { Write-Host 'This run uses result pass for the COM2 storage request/provider/response gate; the external read-only client must also have succeeded.' }
             else { Write-Host 'This run uses result pass for the PacMan guest smoke marker.' }
-            Write-Host 'Keys include meta_l, ctrl-esc, esc, enter, tab, backspace, up, down, left, right, f12, alt-f4, letters, digits, slash, dot, shift-semicolon, and shift-letter.'
+            Write-Host 'Keys include meta_l, ctrl-esc, ctrl-alt-d (S22R29R1 bounded fault diagnostic), esc, enter, tab, backspace, up, down, left, right, f12, alt-f4, letters, digits, slash, dot, shift-semicolon, and shift-letter.'
             Write-Host 'qkey pairs a paced up/down/left/right QMP key event with ownership checks and fail-safe release.'
             Write-Host 'Mouse moves are relative, with each axis limited to -49..49. Clicks pair button down/up with ownership checks.'
             return $false
@@ -524,7 +524,7 @@ function Invoke-GuestOperatorCommand {
             return $false
         }
         'key' {
-            if ($parts.Count -lt 2 -or $parts[1] -notmatch '^(?i)(meta_l|meta_r|ctrl-esc|esc|enter|tab|backspace|space|up|down|left|right|home|end|pageup|pagedown|f12|alt-f4|slash|dot|shift-semicolon|shift-[a-z]|[a-z0-9])$') { throw (New-QacS22R10OperatorInputException 'Unsupported QMP key. Use one key from help.') }
+            if ($parts.Count -lt 2 -or $parts[1] -notmatch '^(?i)(meta_l|meta_r|ctrl-esc|ctrl-alt-d|esc|enter|tab|backspace|space|up|down|left|right|home|end|pageup|pagedown|f12|alt-f4|slash|dot|shift-semicolon|shift-[a-z]|[a-z0-9])$') { throw (New-QacS22R10OperatorInputException 'Unsupported QMP key. Use one key from help.') }
             Confirm-QacRuntimeOwnership
             [void](Invoke-QacS22R10Qmp -Client $script:QmpClient -Execute 'human-monitor-command' -Arguments @{ 'command-line' = "sendkey $($parts[1].ToLowerInvariant())" })
             Add-ExecutionEvent -Type 'guest-key' -Data @{key=$parts[1].ToLowerInvariant()}
