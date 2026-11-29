@@ -13,6 +13,7 @@
 
 #include "include/kernel/desktop.h"
 #include "include/kernel/desktop_gradient_persistence.h"
+#include "include/kernel/desktop_storage_paths.h"
 #include "include/kernel/desktop_font.h"
 #include "include/kernel/framebuffer.h"
 #include "include/kernel/startmenubutton_img.h"
@@ -995,8 +996,10 @@ static TaskbarDockPosition parse_taskbar_position(const char* value)
     return TaskbarDockPosition::Bottom;
 }
 
-static const char* kBareMetalDisplayOptionsStorePath = "/desktop.cfg";
-static const char* kBareMetalDisplayOptionsLegacyStorePath = "/display-options.cfg";
+static const char* kBareMetalDisplayOptionsStorePath = kernel::desktop::kDisplayOptionsStorePath;
+static const char* kBareMetalDisplayOptionsLegacyPrimaryStorePath = kernel::desktop::kDisplayOptionsLegacyPrimaryPath;
+static const char* kBareMetalDisplayOptionsLegacyBackupStorePath = kernel::desktop::kDisplayOptionsLegacyBackupPath;
+static const char* kBareMetalDisplayOptionsLegacyStorePath = kernel::desktop::kDisplayOptionsLegacyStorePath;
 static const char* kBareMetalWallpaperIdStorePath = "/wallpaper.id";
 static const char* kBareMetalWallpaperIdLegacyStorePath = "/desktop.wallpaper.id";
 static const int kBareMetalWallpaperIdMax = 96;
@@ -1319,7 +1322,15 @@ static bool bare_metal_load_display_options(BareMetalDisplayOptionsData& out, Ba
         return true;
     }
 
-    if (bare_metal_load_display_options_from_ini_path("/desktop.bak", out, BareMetalDisplayOptionsLoadSource::Primary, outSource)) {
+    if (bare_metal_load_display_options_from_ini_path(kernel::desktop::kDisplayOptionsBackupPath, out, BareMetalDisplayOptionsLoadSource::Primary, outSource)) {
+        return true;
+    }
+
+    if (bare_metal_load_display_options_from_ini_path(kBareMetalDisplayOptionsLegacyPrimaryStorePath, out, BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
+        return true;
+    }
+
+    if (bare_metal_load_display_options_from_ini_path(kBareMetalDisplayOptionsLegacyBackupStorePath, out, BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
         return true;
     }
 
@@ -1411,13 +1422,13 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
         if (outPrimaryWrite) *outPrimaryWrite = vfs::VFS_ERR_INVALID;
         return false;
     }
-    int32_t primaryWrite = vfs::write_file("/desktop.tmp", text, (uint32_t)pos);
+    int32_t primaryWrite = vfs::write_file(kernel::desktop::kDisplayOptionsTemporaryPath, text, (uint32_t)pos);
     bool primaryWriteOk = false;
     vfs::Status primaryFailureStatus = primaryWrite < 0
         ? static_cast<vfs::Status>(primaryWrite) : vfs::VFS_OK;
     if (primaryWrite == pos) {
         char verify[512];
-        const int32_t verifyCount = vfs::read_file("/desktop.tmp", verify, sizeof(verify) - 1u);
+        const int32_t verifyCount = vfs::read_file(kernel::desktop::kDisplayOptionsTemporaryPath, verify, sizeof(verify) - 1u);
         bool exact = verifyCount == pos;
         for (int32_t i = 0; exact && i < pos; ++i) exact = verify[i] == text[i];
         if (!exact) {
@@ -1432,27 +1443,27 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
             } else if (hasCurrent && currentInfo.type != vfs::FILE_TYPE_REGULAR) {
                 primaryFailureStatus = vfs::VFS_ERR_INVALID;
             } else {
-                const vfs::Status backupRemoveStatus = vfs::unlink("/desktop.bak");
+                const vfs::Status backupRemoveStatus = vfs::unlink(kernel::desktop::kDisplayOptionsBackupPath);
                 if (backupRemoveStatus != vfs::VFS_OK &&
                     backupRemoveStatus != vfs::VFS_ERR_NOT_FOUND) {
                     primaryFailureStatus = backupRemoveStatus;
                 } else {
                     const vfs::Status preserveStatus = hasCurrent
-                        ? vfs::rename(kBareMetalDisplayOptionsStorePath, "/desktop.bak")
+                        ? vfs::rename(kBareMetalDisplayOptionsStorePath, kernel::desktop::kDisplayOptionsBackupPath)
                         : vfs::VFS_OK;
                     if (preserveStatus != vfs::VFS_OK) {
                         primaryFailureStatus = preserveStatus;
                     } else {
                         const vfs::Status publishStatus =
-                            vfs::rename("/desktop.tmp", kBareMetalDisplayOptionsStorePath);
+                            vfs::rename(kernel::desktop::kDisplayOptionsTemporaryPath, kBareMetalDisplayOptionsStorePath);
                         if (publishStatus == vfs::VFS_OK) {
                             primaryWriteOk = true;
-                            vfs::unlink("/desktop.bak");
+                            vfs::unlink(kernel::desktop::kDisplayOptionsBackupPath);
                         } else {
                             primaryFailureStatus = publishStatus;
                             if (hasCurrent) {
                                 const vfs::Status rollbackStatus =
-                                    vfs::rename("/desktop.bak", kBareMetalDisplayOptionsStorePath);
+                                    vfs::rename(kernel::desktop::kDisplayOptionsBackupPath, kBareMetalDisplayOptionsStorePath);
                                 if (rollbackStatus != vfs::VFS_OK) {
                                     primaryFailureStatus = rollbackStatus;
                                 }
@@ -1464,7 +1475,7 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
         }
     }
     if (!primaryWriteOk) {
-        const vfs::Status tempRemoveStatus = vfs::unlink("/desktop.tmp");
+        const vfs::Status tempRemoveStatus = vfs::unlink(kernel::desktop::kDisplayOptionsTemporaryPath);
         if (primaryFailureStatus == vfs::VFS_OK &&
             tempRemoveStatus != vfs::VFS_OK &&
             tempRemoveStatus != vfs::VFS_ERR_NOT_FOUND) {
@@ -1478,7 +1489,7 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
         *outPrimaryWrite = primaryWrite;
     }
 
-    // /desktop.cfg is the canonical writable record for these settings. The
+    // /AppData/desktop.cfg is the canonical writable record for these settings. The
     // old sidecars remain read-only migration inputs above; recreating them
     // used names outside the FAT creator's supported 8.3 subset and duplicated
     // fields already committed in the primary file.
