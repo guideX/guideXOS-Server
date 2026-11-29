@@ -31,7 +31,7 @@ The D: checkout path `D:\dev\guideXOSServer_FONT_SUPPORT` is absent. D: currentl
 
 `retry4\guest\git-closeout.json` records `e2ec18ef…` as the clean-worktree commit after `341a4baa…`, with subject `docs(fonts): record FONT15R4R6R2 retry4 results` and only `docs/fonts/FONT15R4R6R2_BOUNDED_QAC_AND_MINIMUM_SIZE_ACCEPTANCE.md` in its file list. The commit object/tree and full 46-insertion/10-deletion document change are not present in the recovered checkout, the sibling `main` clone, the checked Server workstream clones, or the remote branch. Treat the hash as an **artifact-reported, unverified commit**, not as recovered Git history. The Retry4 structured outcome and evidence remain available separately, as described below.
 
-No reset, clean, stash, prune, garbage collection, rebase, merge, fetch, or history rewrite was performed. No remote branch was changed during discovery or qualification.
+No reset, clean, stash, prune, garbage collection, rebase, merge, fetch, or history rewrite was performed. No remote branch was changed. No push was made because the artifact-reported `e2ec18ef…` commit leaves the intended local history gap unresolved; this recovery documentation remains local-only pending safe reconciliation.
 
 ## 3. Recovered source inventory
 
@@ -111,4 +111,4 @@ python -B tools/fonts/font15r4r6r2_acceptance.py <fresh-retry5-plan.json>
 
 Perform the live QAC census and exact exclusive admission at that later guest-run stage. Do not reuse Retry4 endpoints or touch another managed guest. The existing acceptance report on the recovered branch ends at Retry3; use this recovery report and the Retry4 outcome JSON as the latest surviving checkpoint until a reviewed follow-up reconciles that historical report.
 
-Recovery report commit SHA: pending initial report commit; recorded in the follow-up documentation commit after commit creation.
+Initial recovery report commit SHA: `27746ef202fabe4e319d2f156a9115f96d681046` (the commit that created this report; this hash was recorded in a follow-up documentation commit).
