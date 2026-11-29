@@ -272,3 +272,9 @@ See the final section of this report for the commit ID and the post-push remote 
 7. **Are all successful recovery changes committed and pushed to GitHub?** See below.
 
 ## Git closeout
+
+- Implementation commit: `bf1a36c9` "RECOVERY3-R1: adopt shared S22R28 GDT/TSS privilege foundation" (source, tests, scripts and this report). `git diff --check` was clean. The shared files' committed blobs were verified: `f10ea950`, `a6edb662`, `20d233e2`.
+- Closeout commit: this section.
+- **Push: failed.** `git push -u origin dotnet-recovery2` returned `Permission denied (publickey)` / `Could not read from remote repository`. This is the same SSH failure as RECOVERY2; earlier recovery commits were pushed from the owner's own terminal. HTTPS `ls-remote` confirms `origin/dotnet-recovery2` is still `cac8f3d6`.
+- **Pending local commits:** `bf1a36c9` and the closeout commit that follows it on `dotnet-recovery2`. They are preserved locally, and nothing was force-pushed or rewritten. Per §10 of the assignment, RECOVERY3-R2 must not start until these are pushed and the remote shows them.
+- Owner action: from a terminal with working GitHub credentials, run `git -C E:\dev\guideXOSServer_DOTNET_SUPPORT push origin dotnet-recovery2`.
