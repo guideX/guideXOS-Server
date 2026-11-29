@@ -20,6 +20,7 @@
 #include "include/kernel/app_audio_stream.h"
 #include "include/kernel/native_present_validation.h"
 #include "include/kernel/native_scheduler.h"
+#include "include/kernel/native_elf_layout.h"
 
 #include "bitmap_font.h"
 #include "sdk/include/guidexos/abi.h"
@@ -347,6 +348,7 @@ struct Runtime {
     uint8_t* verifiedElf;
     uint32_t verifiedElfBytes;
     uint8_t* image;
+    uint8_t* imageAllocation;
     uint64_t imageBytes;
     gx_result (GX_CALL *entry)(gx_app_context*);
     uint8_t* stack;
@@ -433,6 +435,15 @@ struct Runtime {
     // (StopOwner) reclaims exactly this app's sounds.
     uint64_t audioOwner;
 };
+
+static void release_image(Runtime* runtime)
+{
+    if (!runtime) return;
+    delete[] runtime->imageAllocation;
+    runtime->imageAllocation = nullptr;
+    runtime->image = nullptr;
+    runtime->imageBytes = 0u;
+}
 
 void NativeWindowOwner::record_frame_guard_failure() {
     if (m_runtime) ++m_runtime->frameGuardFailures;
@@ -2091,6 +2102,7 @@ static bool load_image(Runtime* runtime) {
     uint64_t writableMaximum = 0;
     uint64_t readOnlyMinimum = ~0ull;
     uint64_t readOnlyMaximum = 0;
+    uint64_t maximumLoadAlignment = kPageSize;
     uint32_t loadCount = 0;
     bool entryInExecutableSegment = false;
     for (uint16_t i = 0; i < header.phnum; ++i) {
@@ -2106,6 +2118,13 @@ static bool load_image(Runtime* runtime) {
             log_runtime(runtime, "load FAIL=segment-bounds");
             return false;
         }
+        if (!layout::valid_load_segment_alignment(program.align,
+                program.offset, program.vaddr)) {
+            log_runtime(runtime, "load FAIL=segment-alignment");
+            return false;
+        }
+        if (program.align > maximumLoadAlignment)
+            maximumLoadAlignment = program.align;
         const uint64_t start = align_down(program.vaddr);
         const uint64_t end = align_up(program.vaddr + program.memsz);
         if (start < minimum) minimum = start;
@@ -2133,11 +2152,28 @@ static bool load_image(Runtime* runtime) {
     }
 
     const uint64_t imageBytes = maximum - minimum;
-    runtime->image = new uint8_t[static_cast<uint32_t>(imageBytes)];
-    if (!runtime->image) {
+    const uint64_t maximumAllocationBytes = 0xFFFFFFFFull;
+    const uint64_t alignmentPadding = maximumLoadAlignment - 1u;
+    if (alignmentPadding > maximumAllocationBytes ||
+        imageBytes > maximumAllocationBytes - alignmentPadding) {
+        log_runtime(runtime, "load FAIL=aligned-image-size-overflow");
+        return false;
+    }
+    const uint32_t allocationBytes = static_cast<uint32_t>(imageBytes + alignmentPadding);
+    runtime->imageAllocation = new uint8_t[allocationBytes];
+    if (!runtime->imageAllocation) {
         log_runtime(runtime, "load FAIL=kernel-heap-image-allocation");
         return false;
     }
+    uintptr_t imageAddress = 0u;
+    if (!layout::calculate_runtime_image_address(
+            reinterpret_cast<uintptr_t>(runtime->imageAllocation), minimum,
+            imageBytes, allocationBytes, maximumLoadAlignment, &imageAddress)) {
+        release_image(runtime);
+        log_runtime(runtime, "load FAIL=image-alignment-placement");
+        return false;
+    }
+    runtime->image = reinterpret_cast<uint8_t*>(imageAddress);
     runtime->imageBytes = imageBytes;
     runtime->loadMinimum = minimum;
     runtime->loadMaximum = maximum;
@@ -2176,6 +2212,7 @@ static bool load_image(Runtime* runtime) {
     serial::puts(" minVaddr=0x"); serial::put_hex64(minimum);
     serial::puts(" maxVaddr=0x"); serial::put_hex64(maximum);
     serial::puts(" relocatedBase=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime->image));
+    serial::puts(" loadBiasAlignment=0x"); serial::put_hex64(maximumLoadAlignment);
     serial::puts(" rebasedAbsoluteWords=0x"); serial::put_hex64(rebasedWords);
     serial::puts(" entry=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime->image + (header.entry - minimum)));
     serial::puts(" stack=app-owned\n");
@@ -3280,7 +3317,7 @@ static bool run_package(Package* package) {
             ? "launch begin executionModel=cooperative-scheduler-v1 path=package-relative runtime=native-elf abi=guidexos-c-abi-v1"
             : "launch begin executionModel=synchronous path=package-relative runtime=native-elf abi=guidexos-c-abi-v1"));
     if (!load_image(&runtime)) {
-        delete[] runtime.image;
+        release_image(&runtime);
         delete[] runtime.verifiedElf;
         runtime.image = nullptr;
         runtime.verifiedElf = nullptr;
@@ -3289,7 +3326,7 @@ static bool run_package(Package* package) {
     if (!runtime.schedulerManaged) {
         runtime.stack = new uint8_t[kRuntimeStackBytes];
         if (!runtime.stack) {
-            delete[] runtime.image;
+            release_image(&runtime);
             delete[] runtime.verifiedElf;
             runtime.image = nullptr;
             runtime.verifiedElf = nullptr;
@@ -3318,7 +3355,7 @@ static bool run_package(Package* package) {
         (void)evaluate_launch_policy(package, finalDigest,
             finalDigestAvailable, true);
         delete[] runtime.stack;
-        delete[] runtime.image;
+        release_image(&runtime);
         delete[] runtime.verifiedElf;
         runtime.stack = nullptr;
         runtime.image = nullptr;
@@ -3331,7 +3368,7 @@ static bool run_package(Package* package) {
         evaluate_launch_policy(package, finalDigest, finalDigestAvailable, false);
     if (!policyDecision.allowed()) {
         delete[] runtime.stack;
-        delete[] runtime.image;
+        release_image(&runtime);
         delete[] runtime.verifiedElf;
         runtime.stack = nullptr;
         runtime.image = nullptr;
@@ -3348,7 +3385,7 @@ static bool run_package(Package* package) {
         executions.beginNativeElf(package->id, &executionHandle);
     if (createExecution != managed_execution::Result::Ok) {
         delete[] runtime.stack;
-        delete[] runtime.image;
+        release_image(&runtime);
         delete[] runtime.verifiedElf;
         runtime.stack = nullptr;
         runtime.image = nullptr;
@@ -3365,7 +3402,7 @@ static bool run_package(Package* package) {
                 scheduled_native_elf_entry, &runtime, &runtime.schedulerHandle);
         if (schedulerCreate != native_scheduler::Result::Ok) {
             (void)executions.discardBeforeEntry(runtime.executionHandle);
-            delete[] runtime.image;
+            release_image(&runtime);
             delete[] runtime.verifiedElf;
             runtime.image = nullptr;
             runtime.verifiedElf = nullptr;
@@ -3579,7 +3616,7 @@ static bool run_package(Package* package) {
             runtime.owner = nullptr;
             abi_complete(&runtime, NativeAbiOperation::CloseWindow);
         }
-        delete[] runtime.image;
+        release_image(&runtime);
         delete[] runtime.verifiedElf;
         runtime.image = nullptr;
         runtime.verifiedElf = nullptr;
@@ -3631,7 +3668,7 @@ static bool run_package(Package* package) {
     if (startExecution != managed_execution::Result::Ok) {
         (void)executions.discardBeforeEntry(executionHandle);
         delete[] runtime.stack;
-        delete[] runtime.image;
+        release_image(&runtime);
         delete[] runtime.verifiedElf;
         runtime.stack = nullptr;
         runtime.image = nullptr;
@@ -3700,7 +3737,7 @@ static bool run_package(Package* package) {
         abi_complete(&runtime, NativeAbiOperation::CloseWindow);
     }
     delete[] runtime.stack;
-    delete[] runtime.image;
+    release_image(&runtime);
     delete[] runtime.verifiedElf;
     runtime.stack = nullptr;
     runtime.image = nullptr;

@@ -43,6 +43,9 @@ static const uint32_t kSavedFrameWords = 9u;
 static const uint32_t kEntryShadowBytes = 40u;
 static uint32_t s_enabledXstateBytes = 0u;
 static const uint32_t kMaximumPreemptionDisableDepth = 32u;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+static uint32_t s_proofTimerResumptionLogCount = 0u;
+#endif
 
 static void increment_saturated(uint64_t* value)
 {
@@ -770,6 +773,51 @@ Result Runtime::switchCurrentToRoot(bool timerInterrupt)
     context.savedFromTimerInterrupt = false;
     m_transition = false;
     increment_saturated(&m_preemptionStats.applicationResumptions);
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    if (timerInterrupt && s_proofTimerResumptionLogCount < 4u) {
+        ++s_proofTimerResumptionLogCount;
+        const uintptr_t saved = static_cast<uintptr_t>(context.savedStackPointer);
+        const bool savedValid = validSavedStack(context);
+        const uintptr_t continuation = savedValid
+            ? static_cast<uintptr_t>(*reinterpret_cast<const uint64_t*>(
+                saved + (kSavedFrameWords - 1u) * sizeof(uint64_t)))
+            : 0u;
+        const uintptr_t headroom = saved >= context.stackLow
+            ? saved - context.stackLow : 0u;
+        const bool guardsIntact = intactStackGuards(context);
+        serial::puts("[NATIVE-SCHEDULER-R8] timer-resumption slot=0x");
+        serial::put_hex32(slot);
+        serial::puts(" schedulerId=0x"); serial::put_hex64(context.runtimeId);
+        serial::puts(" savedSP=0x"); serial::put_hex64(saved);
+        serial::puts(" stackLow=0x"); serial::put_hex64(context.stackLow);
+        serial::puts(" stackTop=0x"); serial::put_hex64(context.stackTop);
+        serial::puts(" continuation=0x"); serial::put_hex64(continuation);
+        serial::puts(" headroom=0x"); serial::put_hex64(headroom);
+        serial::puts(" savedValid="); serial::puts(savedValid ? "yes" : "no");
+        serial::puts(" guards="); serial::puts(guardsIntact ? "intact" : "corrupt");
+        serial::puts(" irq0Dispatches=0x");
+        serial::put_hex64(interrupts::irq_dispatch_count(0u));
+        serial::puts(" pitTicks=0x"); serial::put_hex64(pit::ticks());
+        serial::puts(" timerInterrupts=0x");
+        serial::put_hex64(m_preemptionStats.timerInterrupts);
+        serial::puts(" decisions=0x");
+        serial::put_hex64(m_preemptionStats.preemptionDecisions);
+        serial::puts(" rejections=0x");
+        serial::put_hex64(m_preemptionStats.eligibilityRejections);
+        serial::puts(" deferred=0x");
+        serial::put_hex64(m_preemptionStats.deferredPreemptions);
+        serial::puts(" timerSwitches=0x");
+        serial::put_hex64(m_preemptionStats.preemptiveSwitches);
+        serial::puts(" resumptions=0x");
+        serial::put_hex64(m_preemptionStats.applicationResumptions);
+        serial::puts(" transition=");
+        serial::puts(m_transition ? "yes" : "no");
+        serial::puts(" preemptionDisableDepth=0x");
+        serial::put_hex32(m_preemptionDisableDepth);
+        serial::puts(" IF=");
+        serial::puts(interrupts_enabled() ? "1\n" : "0\n");
+    }
+#endif
     return Result::Ok;
 #endif
 }
