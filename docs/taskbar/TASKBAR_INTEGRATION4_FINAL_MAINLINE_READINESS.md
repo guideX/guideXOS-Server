@@ -1,6 +1,6 @@
 # TASKBAR-INTEGRATION4 — Final Mainline Readiness
 
-- **Outcome:** TASKBAR_INTEGRATION4_PARTIAL
+- **Outcome:** TASKBAR_INTEGRATION4_FINAL_CANDIDATE_QUALIFIED
 - **Candidate branch:** integration/taskbar-integration4
 - **Qualified source commit:** 5392312c213d1e946959ae127a0dfdb8dbfeb9a6
 - **Source merge commit:** 8d5858b4090ea236ff617fd9facb2de1eabb61d1
@@ -15,7 +15,7 @@ The repaired diagnostic image passed native #PF, #UD, #GP, and repeated-#PF reco
 
 A clean production-profile ISO built from the same source commit. Three QAC-managed cold boots on one fresh writable FAT32 image verified settings and pin persistence across two save/restore cycles. Production-profile guest interaction covered the actual Explorer window, taskbar context menu, pin and unpin, close cleanup, and relaunch. Each clean shutdown recorded successful flush, VFS synchronization, and ACPI S5. A read-only FAT32 audit found matching FAT mirrors, 14 reachable of 14 allocated clusters, and no orphans or invalid cluster links.
 
-The four known taskbar feature gaps remain bounded and were not fabricated: full hover-preview popup interaction, same-AppID multiwindow grouping, taskbar overflow/pagination, and genuine File Explorer copy progress. The user’s Integration4 gates explicitly make these follow-up qualification items non-prerequisites absent a demonstrated correctness or safety defect. The only material delivery gate still open is GitHub synchronization: SSH push access from this execution environment failed with Permission denied (publickey). The complete candidate and report are committed locally. After running the provided candidate-only push command in an SSH-authenticated PowerShell environment and verifying the remote head, the candidate is ready for a controlled final merge to main. This milestone does not perform that merge.
+The four known taskbar feature gaps remain bounded and were not fabricated: full hover-preview popup interaction, same-AppID multiwindow grouping, taskbar overflow/pagination, and genuine File Explorer copy progress. The user’s Integration4 gates explicitly make these follow-up qualification items non-prerequisites absent a demonstrated correctness or safety defect. GitHub synchronization was completed by the user in an SSH-authenticated PowerShell session. The push created origin/integration/taskbar-integration4, set upstream tracking, and git ls-remote confirmed commit 3ce06f0e68ecd92944494bfa501b016cb0b2cc14. This readiness report adds only a documentation correction after that verified delivery; push the resulting documentation-only commit on the same candidate branch before merging. The Integration4 milestone does not perform the merge to main.
 
 ## 2. Git baseline, preservation, and ancestry
 
@@ -161,8 +161,8 @@ No production limits were changed. These items were already identified as bounde
 | G16 — Read-only FAT integrity | **PASS** | Read-only scan: mirrored FATs match, 14/14 allocated clusters reachable, no orphan/bad/reserved/cross-linked clusters; saved config contents verified. |
 | G17 — Preview/grouping/overflow/progress assessment | **PARTIAL** | Four unsupported optional scenarios remain unexercised; they are not prerequisites absent demonstrated regression or safety issue. |
 | G18 — QAC cleanup | **PASS** | Every owned QEMU child and reservation was released; final coordinator inventory showed zero reservations/sessions; no foreign session was disrupted. |
-| G19 — GitHub candidate synchronization | **PARTIAL** | Candidate is committed locally; SSH access failed with Permission denied (publickey). Exact candidate-only push and verification commands are in Section 13. |
-| G20 — Final mainline merge readiness | **PARTIAL** | All technical qualification gates pass; GitHub synchronization remains incomplete. Push and verify the candidate branch before the controlled merge. G17 items remain bounded and explicitly non-blocking. |
+| G19 — GitHub candidate synchronization | **PASS** | User push created origin/integration/taskbar-integration4; git ls-remote verified 3ce06f0e68ecd92944494bfa501b016cb0b2cc14. The final report correction is documentation-only and should be pushed before merge. |
+| G20 — Final mainline merge readiness | **PASS** | Required technical gates pass and the candidate branch push was verified. Push this documentation-only correction, then proceed with a separate controlled merge to main. G17 items remain bounded and explicitly non-blocking. |
 
 ## 10. Risks and limits
 
@@ -186,9 +186,9 @@ Documentation delivery commit is the final branch update after this qualified so
 
 ## 12. Acceptance recommendation
 
-**Recommendation: the technical candidate is qualified locally; approve the controlled final merge only after GitHub synchronization is completed and verified.**
+**Recommendation: approve a controlled final merge of integration/taskbar-integration4 into guideXOS Server main after pushing this final documentation-only correction.**
 
-The recovered CPL3 path and taskbar/native-ELF contracts passed the required hosted and native checks. The production candidate retained UEFI boot, RAMDISK/paging integrity, real desktop and Explorer behavior, two persistence cycles, clean flush/sync/S5 shutdown, and read-only FAT integrity. QAC is clean. The remaining four taskbar items are documented bounded qualification gaps; no significant unresolved integration regression remains. GitHub synchronization is the remaining delivery condition.
+The recovered CPL3 path and taskbar/native-ELF contracts passed the required hosted and native checks. The production candidate retained UEFI boot, RAMDISK/paging integrity, real desktop and Explorer behavior, two persistence cycles, clean flush/sync/S5 shutdown, and read-only FAT integrity. QAC is clean. The remaining four taskbar items are documented bounded qualification gaps; no significant unresolved integration regression remains.
 
 Do not execute that merge as part of Integration4. Protected main remains unchanged.
 
@@ -196,14 +196,13 @@ Do not execute that merge as part of Integration4. Protected main remains unchan
 
 Final branch: integration/taskbar-integration4.
 Remote: origin (git@github.com:guideX/guideXOS-Server.git).
-The documentation and qualified source are committed locally on integration/taskbar-integration4. Both live SSH ls-remote and candidate-only push attempts failed with Permission denied (publickey), before any remote ref update was accepted. The fetched local origin refs showed main at ab212fd4363324e62f588f4d718270b77782c44f and Integration3 at ff4794839e76f3145540b335a9717770c7a795de; no local Integration4 remote-tracking ref existed. Current GitHub Integration4 ref state could not be checked from this environment. No force-push, main update, or protected-main checkout modification occurred.
+The user ran git fetch origin, then git push --set-upstream origin integration/taskbar-integration4. GitHub created the branch and configured upstream tracking. The subsequent git ls-remote returned 3ce06f0e68ecd92944494bfa501b016cb0b2cc14 for refs/heads/integration/taskbar-integration4, matching the branch tip at verification. This report-only qualification-status correction follows that verified push; push the new local tip as a safe fast-forward before the final merge. The earlier live SSH failure is superseded by the successful user-authenticated push. No force-push, main update, or protected-main checkout modification occurred.
 
-After SSH authentication is available, run these candidate-branch commands in PowerShell:
+To synchronize this report correction, run in PowerShell:
 
     Set-Location E:\dev\guideXOSServer_TASKBAR_INTEGRATION4
-    git fetch origin
     git status --short --branch
-    git push --set-upstream origin integration/taskbar-integration4
+    git push origin integration/taskbar-integration4
     git ls-remote origin refs/heads/integration/taskbar-integration4
 
-The push is non-forced and will be rejected if it is not a safe fast-forward. Confirm the returned remote SHA matches the local branch tip. Do not push main.
+Confirm the returned remote SHA matches the local branch tip. Do not push main.
