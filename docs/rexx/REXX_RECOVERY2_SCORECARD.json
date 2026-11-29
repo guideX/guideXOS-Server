@@ -1,0 +1,80 @@
+{
+  "schema": "guidexos.rexx.recovery2.scorecard.v1",
+  "assessment_date": "2026-11-28",
+  "outcome": "B — Conditional",
+  "outcome_reason": "RX38 passed fresh hosted, ASan, UBSan, and AMD64 freestanding qualification; integration is deferred because S22R29R1 filesystem readiness failed and Mainline contains unowned local edits.",
+  "repositories": {
+    "rexx_support": {
+      "path": "E:\\dev\\guideXOSServer_REXX",
+      "branch": "REXX_SUPPORT",
+      "starting_head": "139e07456fba8362d5928f9804565901fad80d9c",
+      "starting_github_head_verified": true,
+      "remote": "git@github.com:guideX/guideXOS-Server.git",
+      "upstream_at_start": "origin/REXX_SUPPORT",
+      "recovery1_source_ref_preserved": "refs/recovery1/pre-fetch/REXX_SUPPORT",
+      "source_current_commit": "911abeea1dcecbbc6af01e7f4c54227723265f6d"
+    },
+    "server_mainline": {
+      "path": "E:\\dev\\guideXOSServer",
+      "branch": "main",
+      "comparison_head": "ab212fd4363324e62f588f4d718270b77782c44f",
+      "github_head_at_audit_start_verified": true,
+      "worktree_state": "modified",
+      "uncommitted_paths": [
+        "scripts/run-qac-s22r10-uefi.ps1",
+        "tests/qac_s22r10_uefi_launcher_test.ps1"
+      ],
+      "current_owner": "unknown from available checkout evidence",
+      "modified_by_recovery2": false
+    }
+  },
+  "rx38_source": {
+    "matches_commit": "911abeea1dcecbbc6af01e7f4c54227723265f6d",
+    "rx37_to_rx38_production_source_delta": false,
+    "builtin_inventory": {
+      "total": 75,
+      "implemented": 61,
+      "not_implemented": 7,
+      "partial": 5,
+      "not_assessed": 1,
+      "deliberately_not_implemented": 1
+    },
+    "kernel_c_units": 10,
+    "headers": 11,
+    "hosted_main_excluded_from_kernel": "rexx_main.c"
+  },
+  "qualification": {
+    "hosted_rx37": "PASS",
+    "asan_rx37": "PASS",
+    "ubsan_rx37": "PASS",
+    "regina_differential": "NOT_RUN: Regina unavailable; 196 cases",
+    "freestanding_amd64": {
+      "result": "PASS",
+      "rexx_object_count": 10,
+      "kernel_elf_sha256": "11aa057a68734c8ec39defac19b9a1310ab7f1d7c946f6f64ef8d22f92bfe6a8"
+    },
+    "qac": "NOT_RUN",
+    "native_guest": "NOT_RUN"
+  },
+  "mainline_acceptance": {
+    "s22r29r1": "PREFAULT_FILESYSTEM_READINESS_BLOCKED",
+    "user_data_mount": "FAIL: data-device-missing for /Documents and /AppData",
+    "fault_injection": "NOT_RUN",
+    "next_gate": "Resolve and qualify data-device discovery/mount, then rerun guest acceptance through fault recovery"
+  },
+  "integration": {
+    "lost_rx39_rx40_source_objects": "unavailable; archived commit IDs and summaries only",
+    "dedicated_checkout_created": false,
+    "implementation_started": false,
+    "proposed_path": "E:\\dev\\guideXOSServer_REXX_INTEGRATION",
+    "base_sha": null,
+    "base_sha_reason": "Select a fresh stable Mainline SHA only after the readiness gate and current local edits are resolved"
+  },
+  "preservation": {
+    "root_protected_artifacts_present": 3,
+    "root_protected_artifacts_unchanged": true,
+    "historical_missing_artifacts_recreated": 0,
+    "mainline_files_changed_by_recovery2": 0,
+    "unexpected_default_build_probe_outputs": "left intact; no cleanup/reset/stash/rebase used"
+  }
+}
