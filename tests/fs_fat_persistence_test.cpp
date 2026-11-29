@@ -487,6 +487,39 @@ int main(int argc, char** argv)
               kernel::vfs::get_mount("/Documents/UNTITLED.TXT") !=
                   kernel::vfs::get_mount("/AppData/DESKAPP.CFG"),
           "AppData settings do not shadow the Documents namespace");
+    const char taskbarDisplaySettings[] =
+        "version=2\ntaskbarPosition=top\ntaskbarSize=expanded\n";
+    const int32_t taskbarDisplaySettingsSize = static_cast<int32_t>(
+        sizeof(taskbarDisplaySettings) - 1u);
+    check(kernel::vfs::write_file("/AppData/desktop.cfg", taskbarDisplaySettings,
+                                  static_cast<uint32_t>(taskbarDisplaySettingsSize)) ==
+              taskbarDisplaySettingsSize,
+          "taskbar display settings write through the validated AppData alias");
+    char taskbarDisplaySettingsReadback[128]{};
+    const int32_t taskbarDisplaySettingsReadbackSize = kernel::vfs::read_file(
+        "/AppData/desktop.cfg", taskbarDisplaySettingsReadback,
+        static_cast<uint32_t>(sizeof(taskbarDisplaySettingsReadback)));
+    check(taskbarDisplaySettingsReadbackSize == taskbarDisplaySettingsSize &&
+              std::string(taskbarDisplaySettingsReadback,
+                          static_cast<size_t>(taskbarDisplaySettingsReadbackSize)) ==
+                  taskbarDisplaySettings &&
+              kernel::vfs::stat("/Documents/desktop.cfg", &settingsFileInfo) ==
+                  kernel::vfs::VFS_ERR_NOT_FOUND,
+          "taskbar display settings read back from AppData without entering Documents");
+    const char taskbarPinRecord[] = "version=1\nappId=com.guidexos.files\n";
+    const int32_t taskbarPinRecordSize = static_cast<int32_t>(sizeof(taskbarPinRecord) - 1u);
+    check(kernel::vfs::write_file("/AppData/taskbar.pin", taskbarPinRecord,
+                                  static_cast<uint32_t>(taskbarPinRecordSize)) ==
+              taskbarPinRecordSize,
+          "taskbar pin record write through the validated AppData alias");
+    char taskbarPinReadback[128]{};
+    const int32_t taskbarPinReadbackSize = kernel::vfs::read_file(
+        "/AppData/taskbar.pin", taskbarPinReadback,
+        static_cast<uint32_t>(sizeof(taskbarPinReadback)));
+    check(taskbarPinReadbackSize == taskbarPinRecordSize &&
+              std::string(taskbarPinReadback,
+                          static_cast<size_t>(taskbarPinReadbackSize)) == taskbarPinRecord,
+          "taskbar pin record reads back exactly from AppData");
     uint8_t savedDocumentAfter[256]{};
     const int32_t savedDocumentSizeAfter = kernel::vfs::read_file(
         "/Documents/UNTITLED.TXT", savedDocumentAfter,
