@@ -196,13 +196,14 @@ Do not execute that merge as part of Integration4. Protected main remains unchan
 
 Final branch: integration/taskbar-integration4.
 Remote: origin (git@github.com:guideX/guideXOS-Server.git).
-The documentation and qualified source are committed locally on integration/taskbar-integration4. No candidate push occurred. A live SSH ls-remote check failed with Permission denied (publickey) before any remote ref update. The fetched local origin refs showed main at ab212fd4363324e62f588f4d718270b77782c44f and Integration3 at ff4794839e76f3145540b335a9717770c7a795de; no Integration4 remote ref existed before delivery. No force-push, main update, or protected-main checkout modification occurred.
+The documentation and qualified source are committed locally on integration/taskbar-integration4. Both live SSH ls-remote and candidate-only push attempts failed with Permission denied (publickey), before any remote ref update was accepted. The fetched local origin refs showed main at ab212fd4363324e62f588f4d718270b77782c44f and Integration3 at ff4794839e76f3145540b335a9717770c7a795de; no local Integration4 remote-tracking ref existed. Current GitHub Integration4 ref state could not be checked from this environment. No force-push, main update, or protected-main checkout modification occurred.
 
-After SSH authentication is available, run only these candidate-branch commands in PowerShell:
+After SSH authentication is available, run these candidate-branch commands in PowerShell:
 
     Set-Location E:\dev\guideXOSServer_TASKBAR_INTEGRATION4
+    git fetch origin
     git status --short --branch
     git push --set-upstream origin integration/taskbar-integration4
     git ls-remote origin refs/heads/integration/taskbar-integration4
 
-Confirm the returned remote SHA matches the local branch tip. Do not push main.
+The push is non-forced and will be rejected if it is not a safe fast-forward. Confirm the returned remote SHA matches the local branch tip. Do not push main.
