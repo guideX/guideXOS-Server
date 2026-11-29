@@ -251,4 +251,4 @@ Please make sure you have the correct access rights
 and the repository exists.
 ```
 
-No remote ref update was reported. Remote configuration and local history were not rewritten. The owner can push the resulting local `main` interactively through PowerShell after authenticating.
+No remote ref update was reported. Remote configuration and local history were not rewritten. At this record's finalization, local `main` is three commits ahead of the observed remote `ab212fd4`: `be449b589bcbe474df9ec667ff5047e6cf4a8add` (qualification findings and launcher/test support), `4f58f7ff479acfe87babb6bb3692de8464b91785` (push-authentication record), and `1045c1c27526affca12d95564b360b11da5280ff` (qualified-profile comparison). The push attempt targeted the first commit; the two follow-up commits only refine the records. No retry was made after the unchanged SSH authentication failure. The owner can push the resulting fast-forward `main` interactively through PowerShell after authenticating.
