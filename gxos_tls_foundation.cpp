@@ -4582,7 +4582,7 @@ bool gxos_ca_store_load_once()
 namespace {
 constexpr const char* kNavhttps24RootSha256 = "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05";
 constexpr const char* kNavhttps24BundleSha256 = "05161ad2ac04a0df956ef803e127aa877cc5131e0a727ed8e5de43f02e8868c4";
-constexpr const char* kNavhttps24QualificationManifestSha256 = "4dbfe2cad8f72494b846bbb8543579933a7963b534c52f0efdb42d180e4a97c9";
+constexpr const char* kNavhttps24QualificationManifestSha256 = "451d2bf87443954bac785f3fbc4c0c853f8f12a7422cfb500f82944a1758ee23";
 constexpr const char* kNavhttps24G3RootSha256 = "31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0";
 constexpr const int64_t kNavhttps24ValidUnixTime = 1795089600;
 constexpr const int64_t kNavhttps24FutureUnixTime = 1794614399;

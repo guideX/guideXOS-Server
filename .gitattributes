@@ -1,3 +1,5 @@
+/\.gitattributes text eol=lf
+/scripts/build_navhttps24_candidate_manifest.py text eol=lf
 /assets/certs/mozilla/navhttps20-sources/** -text
 /assets/certs/mozilla/navhttps21-sources/** -text
 /assets/certs/mozilla/navhttps21-sources/ccadb-v5-2026-11-17.csv -whitespace
@@ -19,6 +21,24 @@
 /guidexos/crypto_config.h text eol=crlf
 /assets/certs/candidates/mozilla-nss-2026-11-13.navhttps20-trust-manifest.json -text
 /assets/certs/candidates/mozilla-cacert-2026-11-05.pem -text
-/scripts/fixtures/navigator-smoke-root-ca-bundle.pem -text
-/scripts/fixtures/navigator-validated-root-ca-bundle.pem -text
+/scripts/fixtures/navigator-smoke-root-ca-bundle.pem text eol=crlf
+/scripts/fixtures/navigator-validated-root-ca-bundle.pem text eol=crlf
 /scripts/fixtures/navigator-critical-name-constraints-root.pem -text
+/scripts/fixtures/navigator-critical-name-constraints-root.pem whitespace=-blank-at-eol
+/assets/certs/mozilla/navhttps22-sources/bug-1764392.json text eol=crlf
+/assets/certs/mozilla/navhttps22-sources/bug-1764397.json text eol=crlf
+/assets/certs/mozilla/navhttps22-sources/bug-2031732.json text eol=crlf
+/patches/mbedtls/*.patch text eol=lf
+/patches/mbedtls/*.patch whitespace=-blank-at-eol
+/tests/fixtures/navhttps18/isrg-root-x1.pem text eol=lf
+/tests/fixtures/navhttps18/letsencrypt-2026-05-29-chain.pem text eol=crlf
+/tests/fixtures/navhttps24/*.pem text eol=lf
+/tests/fixtures/navhttps24/*.der -text
+/tests/fixtures/navhttps24/capture-manifest.json text eol=crlf
+/assets/certs/candidates/digicert-tls-ecc-p384-root-g5-navhttps24-qualification.json text eol=lf
+/third_party/libsodium/** -text
+/tests/vectors/README.md text eol=lf
+/tests/vectors/LICENSE-wycheproof.txt text eol=lf
+/tests/vectors/ed25519_independent.json text eol=crlf
+/tests/vectors/wycheproof_ed25519_test.json text eol=lf
+/tests/vectors/ed25519_vectors.sha256 text eol=lf

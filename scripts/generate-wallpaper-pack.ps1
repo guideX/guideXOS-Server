@@ -32,7 +32,7 @@ $NavigatorProductionCaBundleSourcePath = Join-Path $RootDir "assets\certs\mozill
 $NavigatorProductionCaBundleGeneratedUtc = "2026-08-13T03:12:01.0000000Z"
 $NavigatorProductionCaBundleRotationId = "mozilla-2026-08-13"
 $NavigatorNavhttps24CandidateManifestPath = Join-Path $RootDir "assets\certs\candidates\digicert-tls-ecc-p384-root-g5-navhttps24-qualification.json"
-$NavigatorNavhttps24CandidateManifestSha256 = "4dbfe2cad8f72494b846bbb8543579933a7963b534c52f0efdb42d180e4a97c9"
+$NavigatorNavhttps24CandidateManifestSha256 = "451d2bf87443954bac785f3fbc4c0c853f8f12a7422cfb500f82944a1758ee23"
 $NavigatorNavhttps24CandidateBundleSha256 = "05161ad2ac04a0df956ef803e127aa877cc5131e0a727ed8e5de43f02e8868c4"
 # Fixture manifests are payload inputs, so keep their provenance timestamp
 # stable across repeated smoke staging. Production uses its own pinned value.

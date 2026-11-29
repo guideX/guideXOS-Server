@@ -345,7 +345,7 @@
         },
         "candidate_path_validation": {
           "status": "verified-by-mbedtls-4.1.0",
-          "qualification_report_sha256": "ce00af0c1a65ad89786d1dc52ea04a8f5e83fdd96d284874e880f98dd0c0d67d",
+          "qualification_report_sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
           "fixture_manifest_sha256": "3215615455a63fb795c4dbdd260ceaec1072a906f53450dd52ae9ea60be7c410",
           "passed_case_count": 11
         }
@@ -608,7 +608,7 @@
       "certificate_policy_requirements": "not-required",
       "candidate_path_validation": {
         "status": "verified-by-mbedtls-4.1.0",
-        "qualification_report_sha256": "ce00af0c1a65ad89786d1dc52ea04a8f5e83fdd96d284874e880f98dd0c0d67d",
+        "qualification_report_sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
         "fixture_manifest_sha256": "3215615455a63fb795c4dbdd260ceaec1072a906f53450dd52ae9ea60be7c410",
         "passed_case_count": 11
       },
@@ -31794,9 +31794,9 @@
     }
   ],
   "source_snapshot_date": "2026-11-17",
-  "source_lock_sha256": "31add38b4446f26b3a533cb45645ee40d725ab97af1d9d856e9c7ef4406f9c87",
+  "source_lock_sha256": "860a711f55a7895e1558863c5630f98333e79c2073eb6714012867cae29a936f",
   "baseline_source_lock_sha256": "8c18c1a11f1c471a672e48e496fd42690531797cc6a3f5a7e209a85631774095",
-  "external_policy_overlay_sha256": "01046c433ab7b70ca8fd518c6f7d544b631321479c3e1c3b3b338ca6dfebf08d",
+  "external_policy_overlay_sha256": "6994a1daee9c3ce5dbc9914fca1f3c8f6e5aa611ac8b8d51562fcd1e107a4977",
   "distrust_after_enforcement_policy_sha256": "ac05c3786965c910821806d4b0b9c6e0891083384c597dcc9176bccb02279bca",
   "ccadb_snapshot_sha256": "f3b205d590aa5e78d5e79df631b87a331f2e3e1ea990b704c3165fa2627daf36",
   "ccadb_snapshot_record_count": 10405,
@@ -31904,7 +31904,7 @@
       },
       "navhttps23-mbedtls-qualification": {
         "revision": "Mbed TLS 4.1.0 commit 0fe989b6b514192783c469039edd325fd0989806",
-        "sha256": "ce00af0c1a65ad89786d1dc52ea04a8f5e83fdd96d284874e880f98dd0c0d67d",
+        "sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
         "date": "2026-11-19",
         "url": null
       }
@@ -31912,7 +31912,7 @@
     "navhttps23_test_inputs": {
       "guidexos-crypto-config": "ee5319e445464144caafe8fd7f9146a04aad490687224783daaf9d26ebe01573",
       "guidexos-mbedtls-config": "937999df5b819fa3e7f685db901489681684a4b63b40b733daf2cebb012a4bb8",
-      "mbedtls-x509-verifier-source": "09691a45bc8a236ec6b921f2a67fb2dd70c37fdcb94fe4910111635ac25f3976",
+      "mbedtls-x509-verifier-source": "101864b5b5dbec8a847108db5c0404390a5009d21b0f219847ccb24a5c3dfac8",
       "navhttps23-cmake": "ba58367a933440158f1304d3d4963a98ded4ff3796101fc7b46ea442e0050147",
       "navhttps23-fixture-preparer": "78d899d41fdc9f2012e16fc1aad93af8ced14abe4330842bad140247dd2d9123",
       "navhttps23-offline-runner": "6dea578d1d6bc103b1bf004c72fa069bf23c6a98d5152469016308035c13cf05",
@@ -31923,7 +31923,7 @@
       "candidate_root_sha256": "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05",
       "scope": "one selected root; ordinary TLS server authentication; disabled candidate only",
       "fixture_manifest_sha256": "3215615455a63fb795c4dbdd260ceaec1072a906f53450dd52ae9ea60be7c410",
-      "qualification_report_sha256": "ce00af0c1a65ad89786d1dc52ea04a8f5e83fdd96d284874e880f98dd0c0d67d",
+      "qualification_report_sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
       "qualification_case_count": 11,
       "builder_path": "scripts/build_navhttps23_source_coverage.py",
       "builder_sha256": "a0db31d956e17c545d8a959fad2e5dd4838cf6d1f39dac49b59d2f104f9248ab"

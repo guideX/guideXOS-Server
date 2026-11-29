@@ -11,13 +11,11 @@ index d769ff218..b8f5f941b 100644
 --- a/include/mbedtls/oid.h
 +++ b/include/mbedtls/oid.h
 @@ -169,6 +169,7 @@
--
-+
+ 
  #define MBEDTLS_OID_ON                          MBEDTLS_OID_PKIX "\x08" /**< id-on OBJECT IDENTIFIER ::= { id-pkix 8 } */
  #define MBEDTLS_OID_ON_HW_MODULE_NAME           MBEDTLS_OID_ON "\x04" /**< id-on-hardwareModuleName OBJECT IDENTIFIER ::= { id-on 4 } */
 +#define MBEDTLS_OID_ON_BUNDLE_EID               MBEDTLS_OID_ON "\x0b" /**< id-on-bundleEID OBJECT IDENTIFIER ::= { id-on 11 } (RFC 9174) */
--
-+
+ 
  /*
   * PKCS definition OIDs
 diff --git a/include/mbedtls/x509.h b/include/mbedtls/x509.h
@@ -29,15 +27,13 @@ index 130c427c4..689bd5ab3 100644
  #define MBEDTLS_X509_BADCRL_BAD_PK           0x040000  /**< The CRL is signed with an unacceptable PK alg (eg RSA vs ECDSA). */
  #define MBEDTLS_X509_BADCRL_BAD_KEY          0x080000  /**< The CRL is signed with an unacceptable key (eg bad curve, RSA too short). */
 +#define MBEDTLS_X509_BADCERT_NAME_CONSTRAINTS 0x100000  /**< A name of the certificate violates the Name Constraints of a CA in the chain. */
--
-+
+ 
  /** \} name X509 Verify codes */
  /** \} addtogroup x509_module */
 @@ -130,6 +131,9 @@
  #define MBEDTLS_X509_SAN_IP_ADDRESS                      7
  #define MBEDTLS_X509_SAN_REGISTERED_ID                   8
--
-+
+ 
 +#define MBEDTLS_X509_NAME_CONST_INCL                     0
 +#define MBEDTLS_X509_NAME_CONST_EXCL                     1
 +
@@ -61,14 +57,12 @@ index 0a7b53240..3fd026c9c 100644
 @@ -66,6 +66,9 @@ typedef struct mbedtls_x509_crt {
      mbedtls_x509_buf subject_key_id;    /**< Optional X.509 v3 extension subject key identifier. */
      mbedtls_x509_authority authority_key_id;    /**< Optional X.509 v3 extension authority key identifier. */
--
-+
+ 
 +    mbedtls_x509_sequence name_constraints_incl;    /**< Optional list of the bases of the permittedSubtrees of the Name Constraints extension, as raw GeneralName entries like subject_alt_names. An iPAddress entry is an address followed by a mask. */
 +    mbedtls_x509_sequence name_constraints_excl;    /**< Optional list of the bases of the excludedSubtrees of the Name Constraints extension, in the same format as name_constraints_incl. */
 +
      mbedtls_x509_sequence certificate_policies; /**< Optional list of certificate policies (Only anyPolicy is printed and enforced, however the rest of the policies are still listed). */
--
-+
+ 
      int MBEDTLS_PRIVATE(ext_types);              /**< Bit string containing detected and parsed extensions */
 @@ -213,7 +216,10 @@ mbedtls_x509_crt_profile;
                          "The CRL is signed with an unacceptable PK alg (eg RSA vs ECDSA).")   \
@@ -79,8 +73,7 @@ index 0a7b53240..3fd026c9c 100644
 +    X509_CRT_ERROR_INFO(MBEDTLS_X509_BADCERT_NAME_CONSTRAINTS,                                   \
 +                        "MBEDTLS_X509_BADCERT_NAME_CONSTRAINTS",                                 \
 +                        "A name violates the Name Constraints of a CA in the chain.")
--
-+
+ 
  /**
   * Container for writing a certificate (CRT)
 diff --git a/library/x509.c b/library/x509.c
@@ -98,8 +91,7 @@ index d7bc5d2df..294936c71 100644
 @@ -1222,12 +1223,7 @@ static int x509_get_other_name(const mbedtls_x509_buf *subject_alt_name,
      cur_oid.p = p;
      cur_oid.len = len;
--
-+
+ 
 -    /*
 -     * Only HwModuleName is currently supported.
 -     */
@@ -108,14 +100,12 @@ index d7bc5d2df..294936c71 100644
 -    }
 +    /* Value context-specific tag */
      other_name->type_id = cur_oid;
--
-+
+ 
      p += len;
 @@ -1242,38 +1238,64 @@ static int x509_get_other_name(const mbedtls_x509_buf *subject_alt_name,
                                   MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
      }
--
-+
+ 
 -    if ((ret = mbedtls_asn1_get_tag(&p, end, &len,
 -                                    MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE)) != 0) {
 -        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
@@ -128,8 +118,7 @@ index d7bc5d2df..294936c71 100644
 +                                        MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE)) != 0) {
 +            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
 +        }
--
-+
+ 
 -    if (end != p + len) {
 -        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
 -                                 MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
@@ -138,24 +127,21 @@ index d7bc5d2df..294936c71 100644
 +            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
 +                                     MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
 +        }
--
-+
+ 
 -    if ((ret = mbedtls_asn1_get_tag(&p, end, &len, MBEDTLS_ASN1_OID)) != 0) {
 -        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
 -    }
 +        if ((ret = mbedtls_asn1_get_tag(&p, end, &len, MBEDTLS_ASN1_OID)) != 0) {
 +            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
 +        }
--
-+
+ 
 -    other_name->value.hardware_module_name.oid.tag = MBEDTLS_ASN1_OID;
 -    other_name->value.hardware_module_name.oid.p = p;
 -    other_name->value.hardware_module_name.oid.len = len;
 +        other_name->value.hardware_module_name.oid.tag = MBEDTLS_ASN1_OID;
 +        other_name->value.hardware_module_name.oid.p = p;
 +        other_name->value.hardware_module_name.oid.len = len;
--
-+
+ 
 -    p += len;
 -    if ((ret = mbedtls_asn1_get_tag(&p, end, &len,
 -                                    MBEDTLS_ASN1_OCTET_STRING)) != 0) {
@@ -183,8 +169,7 @@ index d7bc5d2df..294936c71 100644
 +        }
 +        other_name->value.raw.tag = *p;
 +        p++;
--
-+
+ 
 -    other_name->value.hardware_module_name.val.tag = MBEDTLS_ASN1_OCTET_STRING;
 -    other_name->value.hardware_module_name.val.p = p;
 -    other_name->value.hardware_module_name.val.len = len;
@@ -206,8 +191,7 @@ index d7bc5d2df..294936c71 100644
 +
      return 0;
  }
--
-+
+ 
 @@ -1644,6 +1666,40 @@ int mbedtls_x509_info_subject_alt_name(char **buf, size_t *size,
                          MBEDTLS_X509_SAFE_SNPRINTF;
                      }
@@ -256,8 +240,7 @@ index 9069dd8ab..610e7ab79 100644
 @@ -578,6 +578,219 @@ static int x509_get_ext_key_usage(unsigned char **p,
      return 0;
  }
--
-+
+ 
 +/*
 + * Check the base of a GeneralSubtree in a Name Constraints extension.
 + *
@@ -477,8 +460,7 @@ index 9069dd8ab..610e7ab79 100644
 @@ -968,6 +1181,15 @@ static int x509_get_crt_ext(unsigned char **p,
                  }
                  break;
--
-+
+ 
 +            case MBEDTLS_X509_EXT_NAME_CONSTRAINTS:
 +                /* Parse name constraints */
 +                if ((ret = x509_get_name_constraints(p, end_ext_octet,
@@ -493,8 +475,7 @@ index 9069dd8ab..610e7ab79 100644
                  if ((ret = mbedtls_x509_get_key_usage(p, end_ext_octet,
 @@ -1662,6 +1884,57 @@ cleanup:
  #endif /* MBEDTLS_FS_IO */
--
-+
+ 
  #if !defined(MBEDTLS_X509_REMOVE_INFO)
 +/*
 + * Like mbedtls_x509_info_subject_alt_name(), but for the subtrees of a Name
@@ -553,8 +534,7 @@ index 9069dd8ab..610e7ab79 100644
 @@ -1868,6 +2141,29 @@ int mbedtls_x509_crt_info(char *buf, size_t size, const char *prefix,
          }
      }
--
-+
+ 
 +    if (crt->ext_types & MBEDTLS_X509_EXT_NAME_CONSTRAINTS) {
 +        ret = mbedtls_snprintf(p, n, "\n%sname constraints  :", prefix);
 +        MBEDTLS_X509_SAFE_SNPRINTF;
@@ -584,8 +564,7 @@ index 9069dd8ab..610e7ab79 100644
 @@ -2983,6 +3279,340 @@ static void x509_crt_verify_name(const mbedtls_x509_crt *crt,
      *flags |= MBEDTLS_X509_BADCERT_CN_MISMATCH;
  }
--
-+
+ 
 +/*
 + * Name Constraints, RFC 5280 sections 4.2.1.10 and 6.1.
 + *
@@ -926,15 +905,13 @@ index 9069dd8ab..610e7ab79 100644
 @@ -3083,6 +3713,9 @@ static int x509_crt_verify_restartable_ca_cb(mbedtls_x509_crt *crt,
          goto exit;
      }
--
-+
+ 
 +    /* Check the Name Constraints of the CAs in the chain */
 +    x509_crt_verify_name_constraints(&ver_chain);
 +
      /* Merge end-entity flags */
      ver_chain.items[0].flags |= ee_flags;
--
-+
+ 
 @@ -3216,6 +3849,8 @@ void mbedtls_x509_crt_free(mbedtls_x509_crt *crt)
          mbedtls_asn1_free_named_data_list_shallow(cert_cur->subject.next);
          mbedtls_asn1_sequence_free(cert_cur->ext_key_usage.next);
@@ -943,8 +920,7 @@ index 9069dd8ab..610e7ab79 100644
 +        mbedtls_asn1_sequence_free(cert_cur->name_constraints_excl.next);
          mbedtls_asn1_sequence_free(cert_cur->certificate_policies.next);
          mbedtls_asn1_sequence_free(cert_cur->authority_key_id.authorityCertIssuer.next);
--
-+
+ 
 diff --git a/library/x509_oid.c b/library/x509_oid.c
 index 8c67cdfa1..a3c98a726 100644
 --- a/library/x509_oid.c

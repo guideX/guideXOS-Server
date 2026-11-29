@@ -10,6 +10,7 @@ param(
     [string[]]$ScenarioFilter,
     [switch]$ReuseActiveBuild,
     [string]$ArtifactPath,
+    [string]$BootloaderPath,
     [switch]$DisableSecureEntropy,
     [switch]$GuestDnsQualification,
     [switch]$Navhttps17Qualification,
@@ -165,7 +166,9 @@ function Invoke-KernelBuildForSmoke {
     $oldBuildErrorActionPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        & $make -C (Join-Path $Root 'kernel') 'ARCH=amd64' "BUILD_DIR=$kernelBuildOutputForMake" "EXTRA_CFLAGS=$flags" *> $kernelBuildLog
+        $makeArguments = @('-C', (Join-Path $Root 'kernel'), 'ARCH=amd64', "BUILD_DIR=$kernelBuildOutputForMake", "EXTRA_CFLAGS=$flags")
+        if ($env:OS -eq 'Windows_NT') { $makeArguments += 'SHELL=cmd.exe' }
+        & $make @makeArguments *> $kernelBuildLog
         $buildCode = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $oldBuildErrorActionPreference
@@ -177,14 +180,24 @@ function Invoke-KernelBuildForSmoke {
     if (-not (Test-Path -LiteralPath $builtKernel -PathType Leaf)) {
         throw "Navigator HTTPS smoke kernel build did not produce the expected isolated artifact: $builtKernel"
     }
-    $bootloaderSource = Join-Path $Root 'ESP\EFI\BOOT\BOOTX64.EFI'
-    if (-not (Test-Path -LiteralPath $bootloaderSource -PathType Leaf)) {
-        throw "Navigator HTTPS smoke build blocked: existing AMD64 UEFI loader is missing at $bootloaderSource."
+    $bootloaderCandidate = if ([string]::IsNullOrWhiteSpace($BootloaderPath)) {
+        Join-Path $Root 'ESP\EFI\BOOT\BOOTX64.EFI'
+    } elseif ([System.IO.Path]::IsPathRooted($BootloaderPath)) {
+        $BootloaderPath
+    } else {
+        Join-Path $Root $BootloaderPath
     }
+    if (-not (Test-Path -LiteralPath $bootloaderCandidate -PathType Leaf)) {
+        throw "Navigator HTTPS smoke build blocked: AMD64 UEFI loader is missing at $bootloaderCandidate."
+    }
+    $bootloaderSource = (Resolve-Path -LiteralPath $bootloaderCandidate).Path
 
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $bootloader) | Out-Null
     Copy-Item -LiteralPath $bootloaderSource -Destination $bootloader
     Copy-Item -LiteralPath $builtKernel -Destination $kernelImage
+    $bootloaderFile = Get-Item -LiteralPath $bootloader
+    $bootloaderHash = (Get-FileHash -LiteralPath $bootloader -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host ("[NAVIGATOR-STAGED-BOOTLOADER] path={0} bytes={1} sha256={2}" -f $bootloaderFile.FullName, $bootloaderFile.Length, $bootloaderHash)
     Write-Host "[NAVIGATOR-HTTPS-BUILD] id=$buildId kernel_build_dir=$kernelBuildOutput kernel=$kernelImage"
 }
 
@@ -198,6 +211,19 @@ function Find-Qemu {
     )) {
         if (Test-Path $candidate) { return $candidate }
     }
+    return $null
+}
+
+function Find-QacCli {
+    $configured = [Environment]::GetEnvironmentVariable('GUIDEXOS_QAC_CLI', 'Process')
+    if (-not [string]::IsNullOrWhiteSpace($configured)) {
+        if (Test-Path -LiteralPath $configured -PathType Leaf) { return $configured }
+        throw "GUIDEXOS_QAC_CLI does not name a file: $configured"
+    }
+    $qac = Get-Command 'qac.exe' -ErrorAction SilentlyContinue
+    if ($qac) { return $qac.Source }
+    $siblingCli = Join-Path $Root '..\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
+    if (Test-Path -LiteralPath $siblingCli -PathType Leaf) { return (Resolve-Path -LiteralPath $siblingCli).Path }
     return $null
 }
 
@@ -401,13 +427,6 @@ if ($ReuseActiveBuild) {
     New-Item -ItemType Directory -Force -Path $artifactRoot | Out-Null
     & $python $persistentFixtureGenerator --output-dir $persistentFixtureDir
     if ($LASTEXITCODE -ne 0) { throw "deterministic Navigator persistent fixture generation failed." }
-    Write-Host "Building an isolated kernel with active Navigator HTTP/PNG smoke diagnostics..."
-    try {
-        Invoke-KernelBuildForSmoke
-    } catch {
-        if ($httpsQualificationRequested) { Write-NavigatorHttpsQualificationBlocked -Reason $_.Exception.Message }
-        throw
-    }
 }
 
 $startup = Join-Path $esp "startup.nsh"
@@ -947,27 +966,78 @@ function Invoke-NavigatorKernelSmokeQemuPass {
             Write-Host "QEMU packet capture enabled: $netDumpPath"
         }
 
-        $proc = Start-Process -FilePath $qemu -ArgumentList $args -PassThru -WindowStyle Hidden
-        try {
-            $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-            while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
-                Start-Sleep -Milliseconds 500
-                if (Test-Path $serialLog) {
-                    $partial = Get-Content $serialLog -Raw
-                    if ($null -eq $partial) { $partial = "" }
-                    if ($partial.Contains("[NAVIGATOR-SMOKE] result=PASS") -or
-                        $partial.Contains("[NAVIGATOR-SMOKE] result=FAIL")) {
-                        break
+        if ($qacAcceptanceRequired) {
+            $qmpPort = Get-NavigatorQmpPort
+            $qacStdoutLog = Join-Path $LogDir "navigator-kernel-smoke-$stamp-$ScenarioName-qac.stdout.log"
+            $qacStderrLog = Join-Path $LogDir "navigator-kernel-smoke-$stamp-$ScenarioName-qac.stderr.log"
+            # The legacy Start-Process argument strings quote file values for command-line parsing.
+            # ProcessStartInfo.ArgumentList preserves each value as one argument, so remove only those wrappers.
+            $qacQemuArguments = @($args | ForEach-Object { ([string]$_).Replace('"', '') })
+            Write-Host "QAC acceptance QMP endpoint=127.0.0.1:$qmpPort; waiting for QAC admission and direct QEMU launch."
+            $qacRun = Start-NavigatorQacManagedQemu -QemuPath $qemu -QemuArguments $qacQemuArguments -QmpPort $qmpPort -StdoutPath $qacStdoutLog -StderrPath $qacStderrLog
+            try {
+                while (-not $qacRun.Process.HasExited -and -not (Test-NavigatorQmpListener -Port $qmpPort)) {
+                    Start-Sleep -Milliseconds 300
+                }
+                if (-not (Test-NavigatorQmpListener -Port $qmpPort) -and $qacRun.Process.HasExited) {
+                    $qacExitCode = Complete-NavigatorQacManagedQemu -Run $qacRun -WaitSeconds 5
+                    if ($qacExitCode -ne 0) { throw "QAC acceptance run exited $qacExitCode before QMP became ready. See $qacStderrLog" }
+                    throw "QAC acceptance admission or QEMU launch ended before the managed QMP endpoint became ready. See $qacStderrLog"
+                }
+
+                $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+                while (-not $qacRun.Process.HasExited -and (Get-Date) -lt $deadline) {
+                    Start-Sleep -Milliseconds 500
+                    if (Test-Path $serialLog) {
+                        $partial = Get-Content $serialLog -Raw
+                        if ($null -eq $partial) { $partial = "" }
+                        if ($partial.Contains("[NAVIGATOR-SMOKE] result=PASS") -or
+                            $partial.Contains("[NAVIGATOR-SMOKE] result=FAIL")) {
+                            break
+                        }
                     }
                 }
+
+                if (-not $qacRun.Process.HasExited) {
+                    try {
+                        Stop-NavigatorQemuThroughQmp -Port $qmpPort -TimeoutSeconds 10
+                    } catch {
+                        if (-not $qacRun.Process.HasExited) {
+                            throw "QMP graceful shutdown failed while QAC still owns QEMU; child was left running. $($_.Exception.Message)"
+                        }
+                    }
+                    $qacExitCode = Complete-NavigatorQacManagedQemu -Run $qacRun -WaitSeconds 30
+                } else {
+                    $qacExitCode = Complete-NavigatorQacManagedQemu -Run $qacRun -WaitSeconds 5
+                }
+                if ($qacExitCode -ne 0) { throw "QAC acceptance run exited $qacExitCode. See $qacStderrLog" }
+            } finally {
+                Wait-NavigatorSmokeFileUnlock -LiteralPath $ramdiskImage
+                Start-Sleep -Milliseconds 300
             }
-            if (-not $proc.HasExited) {
-                Stop-Process -Id $proc.Id -Force
-                Wait-Process -Id $proc.Id -Timeout 5 -ErrorAction SilentlyContinue
+        } else {
+            $proc = Start-Process -FilePath $qemu -ArgumentList $args -PassThru -WindowStyle Hidden
+            try {
+                $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+                while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
+                    Start-Sleep -Milliseconds 500
+                    if (Test-Path $serialLog) {
+                        $partial = Get-Content $serialLog -Raw
+                        if ($null -eq $partial) { $partial = "" }
+                        if ($partial.Contains("[NAVIGATOR-SMOKE] result=PASS") -or
+                            $partial.Contains("[NAVIGATOR-SMOKE] result=FAIL")) {
+                            break
+                        }
+                    }
+                }
+                if (-not $proc.HasExited) {
+                    Stop-Process -Id $proc.Id -Force
+                    Wait-Process -Id $proc.Id -Timeout 5 -ErrorAction SilentlyContinue
+                }
+            } finally {
+                Wait-NavigatorSmokeFileUnlock -LiteralPath $ramdiskImage
+                Start-Sleep -Milliseconds 300
             }
-        } finally {
-            Wait-NavigatorSmokeFileUnlock -LiteralPath $ramdiskImage
-            Start-Sleep -Milliseconds 300
         }
 
         $output = if (Test-Path $serialLog) { Get-Content $serialLog -Raw } else { "" }
@@ -2668,7 +2738,17 @@ if ($resolvedCandidateBundlePath) {
         throw "CandidateBundlePath is only supported for the PublicPilot lane. Use -ScenarioGroup PublicPilot, -IncludePublicPilot with ScenarioFilter, or filter directly to public-pilot scenarios."
     }
 }
-$navhttps24CandidateScenarioSelected = $ScenarioFilter -contains 'navhttps24_g5_candidate_qualification'
+$navhttps24CandidateScenarioSelected = @($selectedScenarios | Where-Object {
+    [string]::Equals([string]$_.Name, 'navhttps24_g5_candidate_qualification', [System.StringComparison]::OrdinalIgnoreCase)
+}).Count -gt 0
+$qacAcceptanceRequired = $navhttps24CandidateScenarioSelected -or $Navhttps17Qualification -or $Navhttps19NameConstraintsQualification
+if ($qacAcceptanceRequired) {
+    $script:qacCliPath = Find-QacCli
+    if (-not $script:qacCliPath) {
+        Write-NavigatorHttpsQualificationBlocked -Reason 'QAC acceptance admission is required for guest qualification, but the QAC CLI was not found.'
+        throw 'QAC acceptance admission is required for guest qualification; set GUIDEXOS_QAC_CLI or add qac.exe to PATH.'
+    }
+}
 if ($navhttps24CandidateScenarioSelected) {
     if (-not $resolvedCandidateBundlePath -or $effectiveCandidateRotationId -ne 'navhttps24-digicert-g5' -or $CandidateReviewed) {
         throw 'NAVHTTPS24 requires the exact disabled DigiCert G5 candidate bundle and rotation id; CandidateReviewed is prohibited.'
@@ -2694,6 +2774,17 @@ if ($GuestDnsQualification) {
 }
 if ($navhttps24CandidateScenarioSelected) {
     $qualificationCompileDefinitions += 'GXOS_NAVIGATOR_NAVHTTPS24_G5_CANDIDATE_QUALIFICATION_ACTIVE'
+}
+
+if (-not $ReuseActiveBuild) {
+    Write-Host "Building an isolated kernel after resolving and validating the selected smoke scenario..."
+    Write-Host ("[NAVIGATOR-KERNEL-COMPILE-DEFINITIONS] {0}" -f ($qualificationCompileDefinitions -join ' '))
+    try {
+        Invoke-KernelBuildForSmoke
+    } catch {
+        if ($httpsQualificationRequested) { Write-NavigatorHttpsQualificationBlocked -Reason $_.Exception.Message }
+        throw
+    }
 }
 
 function Get-NavigatorHttpsSourceFingerprint {
@@ -2967,6 +3058,148 @@ function Exit-NavigatorQemuExclusiveAdmission {
         try { $script:qemuAdmissionMutex.ReleaseMutex() } catch { }
         $script:qemuAdmissionMutex.Dispose()
         $script:qemuAdmissionAcquired = $false
+    }
+}
+
+function Get-NavigatorQmpPort {
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+    try {
+        $listener.Start()
+        return ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+    } finally {
+        $listener.Stop()
+    }
+}
+
+function Invoke-NavigatorQmpCommand {
+    param(
+        [Parameter(Mandatory = $true)][System.IO.StreamWriter]$Writer,
+        [Parameter(Mandatory = $true)][System.IO.StreamReader]$Reader,
+        [Parameter(Mandatory = $true)][string]$Command
+    )
+
+    $Writer.WriteLine((@{ execute = $Command } | ConvertTo-Json -Compress))
+    while ($true) {
+        $line = $Reader.ReadLine()
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $message = $line | ConvertFrom-Json -ErrorAction Stop
+        if ($message.PSObject.Properties.Name -contains 'event') { continue }
+        if ($message.PSObject.Properties.Name -contains 'return') { return $message.return }
+        if ($message.PSObject.Properties.Name -contains 'error') {
+            throw "QMP '$Command' failed: $($message.error.desc)"
+        }
+    }
+}
+
+function Stop-NavigatorQemuThroughQmp {
+    param(
+        [Parameter(Mandatory = $true)][ValidateRange(1, 65535)][int]$Port,
+        [int]$TimeoutSeconds = 10
+    )
+
+    $client = [System.Net.Sockets.TcpClient]::new()
+    $timeoutMilliseconds = [Math]::Max(1000, $TimeoutSeconds * 1000)
+    $client.ReceiveTimeout = $timeoutMilliseconds
+    $client.SendTimeout = $timeoutMilliseconds
+    try {
+        $client.Connect('127.0.0.1', $Port)
+        $stream = $client.GetStream()
+        $stream.ReadTimeout = $timeoutMilliseconds
+        $stream.WriteTimeout = $timeoutMilliseconds
+        $encoding = New-Object System.Text.UTF8Encoding $false
+        $reader = [System.IO.StreamReader]::new($stream, $encoding, $false, 1024, $true)
+        $writer = [System.IO.StreamWriter]::new($stream, $encoding, 1024, $true)
+        $writer.NewLine = "`n"
+        $writer.AutoFlush = $true
+        try {
+            $greetingLine = $reader.ReadLine()
+            if ([string]::IsNullOrWhiteSpace($greetingLine)) { throw 'QMP greeting was empty.' }
+            $greeting = $greetingLine | ConvertFrom-Json -ErrorAction Stop
+            if (-not ($greeting.PSObject.Properties.Name -contains 'QMP')) { throw 'QMP greeting was invalid.' }
+            [void](Invoke-NavigatorQmpCommand -Writer $writer -Reader $reader -Command 'qmp_capabilities')
+            [void](Invoke-NavigatorQmpCommand -Writer $writer -Reader $reader -Command 'quit')
+        } finally {
+            $writer.Dispose()
+            $reader.Dispose()
+            $stream.Dispose()
+        }
+    } finally {
+        $client.Dispose()
+    }
+}
+
+function Start-NavigatorQacManagedQemu {
+    param(
+        [Parameter(Mandatory = $true)][string]$QemuPath,
+        [Parameter(Mandatory = $true)][string[]]$QemuArguments,
+        [Parameter(Mandatory = $true)][ValidateRange(1, 65535)][int]$QmpPort,
+        [Parameter(Mandatory = $true)][string]$StdoutPath,
+        [Parameter(Mandatory = $true)][string]$StderrPath
+    )
+
+    $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+    $startInfo.FileName = (Resolve-Path -LiteralPath $script:qacCliPath).Path
+    $startInfo.WorkingDirectory = (Resolve-Path -LiteralPath $Root).Path
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    $arguments = @('run', '--project', 'guideXOSServer', '--mode', 'acceptance', '--', $QemuPath) + $QemuArguments + @('-qmp', "tcp:127.0.0.1:$QmpPort,server=on,wait=off")
+    foreach ($argument in $arguments) {
+        if ($null -eq $argument) { throw 'QAC managed QEMU arguments cannot contain null entries.' }
+        [void]$startInfo.ArgumentList.Add([string]$argument)
+    }
+
+    $process = [System.Diagnostics.Process]::new()
+    $process.StartInfo = $startInfo
+    if (-not $process.Start()) { throw 'QAC CLI process did not start.' }
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    return [pscustomobject]@{
+        Process = $process
+        StdoutTask = $stdoutTask
+        StderrTask = $stderrTask
+        StdoutPath = $StdoutPath
+        StderrPath = $StderrPath
+        Completed = $false
+    }
+}
+
+function Complete-NavigatorQacManagedQemu {
+    param(
+        [Parameter(Mandatory = $true)]$Run,
+        [ValidateRange(1, 300)][int]$WaitSeconds = 30
+    )
+
+    if ($Run.Completed) { return $Run.Process.ExitCode }
+    if (-not $Run.Process.WaitForExit($WaitSeconds * 1000)) {
+        throw "QAC still owns its QEMU child after the graceful shutdown wait; process=$($Run.Process.Id). The child was not terminated."
+    }
+    $stdout = $Run.StdoutTask.GetAwaiter().GetResult()
+    $stderr = $Run.StderrTask.GetAwaiter().GetResult()
+    [System.IO.File]::WriteAllText($Run.StdoutPath, $stdout, (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::WriteAllText($Run.StderrPath, $stderr, (New-Object System.Text.UTF8Encoding($false)))
+    $Run.Completed = $true
+    Write-Host "QAC acceptance stdout: $($Run.StdoutPath)"
+    Write-Host "QAC acceptance stderr: $($Run.StderrPath)"
+    return $Run.Process.ExitCode
+}
+
+function Test-NavigatorQmpListener {
+    param([Parameter(Mandatory = $true)][ValidateRange(1, 65535)][int]$Port)
+
+    $client = [System.Net.Sockets.TcpClient]::new()
+    $connect = $null
+    try {
+        $connect = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
+        if (-not $connect.AsyncWaitHandle.WaitOne(250)) { return $false }
+        $client.EndConnect($connect)
+        return $true
+    } catch {
+        return $false
+    } finally {
+        if ($null -ne $connect) { $connect.AsyncWaitHandle.Dispose() }
+        $client.Dispose()
     }
 }
 
