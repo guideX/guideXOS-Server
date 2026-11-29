@@ -1,0 +1,31 @@
+MBEDTLS_BOOTSTRAP_STAGE=E:\dev\guideXOSServer_REXX\out\mbedtls-bootstrap\mbedtls-b753b26e8cc141bd9322965fd0b44d35
+MBEDTLS_BOOTSTRAP_MBEDTLS_COMMIT=0fe989b6b514192783c469039edd325fd0989806
+MBEDTLS_BOOTSTRAP_TF_PSA_COMMIT=29160dd877d29658279fd683b2ae57b320ddcf09
+Cloning into 'E:\dev\guideXOSServer_REXX\out\mbedtls-bootstrap\mbedtls-b753b26e8cc141bd9322965fd0b44d35\mbedtls'...
+warning: refs/tags/mbedtls-4.1.0 cb84dd3b7807c178c6a3c93c4693405e1d6d353d is not a commit!
+HEAD is now at 0fe989b6b Update BRANCHES.md
+Submodule 'framework' (https://github.com/Mbed-TLS/mbedtls-framework) registered for path 'framework'
+Submodule 'tf-psa-crypto' (https://github.com/Mbed-TLS/TF-PSA-Crypto.git) registered for path 'tf-psa-crypto'
+Cloning into 'E:/dev/guideXOSServer_REXX/out/mbedtls-bootstrap/mbedtls-b753b26e8cc141bd9322965fd0b44d35/mbedtls/framework'...
+Cloning into 'E:/dev/guideXOSServer_REXX/out/mbedtls-bootstrap/mbedtls-b753b26e8cc141bd9322965fd0b44d35/mbedtls/tf-psa-crypto'...
+Submodule path 'framework': checked out 'dff9da04438d712f7647fd995bc90fadd0c0e2ce'
+Submodule path 'tf-psa-crypto': checked out '29160dd877d29658279fd683b2ae57b320ddcf09'
+Submodule 'mldsa-native' (https://github.com/Mbed-TLS/mldsa-native) registered for path 'tf-psa-crypto/drivers/pqcp/mldsa-native'
+Submodule 'framework' (https://github.com/Mbed-TLS/mbedtls-framework) registered for path 'tf-psa-crypto/framework'
+Cloning into 'E:/dev/guideXOSServer_REXX/out/mbedtls-bootstrap/mbedtls-b753b26e8cc141bd9322965fd0b44d35/mbedtls/tf-psa-crypto/drivers/pqcp/mldsa-native'...
+Cloning into 'E:/dev/guideXOSServer_REXX/out/mbedtls-bootstrap/mbedtls-b753b26e8cc141bd9322965fd0b44d35/mbedtls/tf-psa-crypto/framework'...
+Submodule path 'tf-psa-crypto/drivers/pqcp/mldsa-native': checked out '5772b4f4a0105694b1203abb582273f78fa951b7'
+Submodule path 'tf-psa-crypto/framework': checked out 'dff9da04438d712f7647fd995bc90fadd0c0e2ce'
+MBEDTLS_PROFILE_VERIFY=PASS
+MBEDTLS_VERSION=4.1.0
+TF_PSA_CRYPTO_VERSION=1.1.0
+MBEDTLS_DEPENDENCY_ROOT=E:\dev\guideXOSServer_REXX\out\mbedtls-bootstrap\mbedtls-b753b26e8cc141bd9322965fd0b44d35\mbedtls
+MBEDTLS_PATCH_COUNT=3
+MBEDTLS_PROFILE_SHA_MODE=normalized-UTF8-LF
+MBEDTLS_PROFILE_VERIFY=PASS
+MBEDTLS_VERSION=4.1.0
+TF_PSA_CRYPTO_VERSION=1.1.0
+MBEDTLS_DEPENDENCY_ROOT=E:\dev\guideXOSServer_REXX\third_party\mbedtls
+MBEDTLS_PATCH_COUNT=3
+MBEDTLS_PROFILE_SHA_MODE=normalized-UTF8-LF
+MBEDTLS_BOOTSTRAP_INSTALL=PASS

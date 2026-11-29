@@ -1,0 +1,16 @@
+RX37 artifact preservation: PASS
+Stage: native-amd64-build
+Verified UTC: 2026-11-29T00:31:18.5168467Z
+Artifacts: 3/3
+All baseline root .obj/.pdb paths and hashes match.
+RX37 artifact preservation: PASS
+Stage: native-amd64-final
+Verified UTC: 2026-11-29T00:31:18.5941375Z
+Artifacts: 3/3
+All baseline root .obj/.pdb paths and hashes match.
+AMD64 native build passed.
+ELF SHA-256: 11aa057a68734c8ec39defac19b9a1310ab7f1d7c946f6f64ef8d22f92bfe6a8
+REXX C object files: 10
+Output audit: E:\dev\guideXOSServer_REXX\docs\rexx\evidence\recovery2\native-amd64\output-audit-79fb56c7653c42c58037c9b14a283fe9.json
+Link evidence: E:\dev\guideXOSServer_REXX\docs\rexx\evidence\recovery2\native-amd64\native-link-evidence-79fb56c7653c42c58037c9b14a283fe9.json
+Preservation evidence: E:\dev\guideXOSServer_REXX\docs\rexx\evidence\recovery2\native-amd64\preservation-79fb56c7653c42c58037c9b14a283fe9

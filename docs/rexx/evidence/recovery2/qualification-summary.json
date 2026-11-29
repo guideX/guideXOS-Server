@@ -1,0 +1,62 @@
+{
+  "schema": "guidexos.rexx.recovery2.qualification-evidence.v1",
+  "assessment_date": "2026-11-28",
+  "source_commit": "911abeea1dcecbbc6af01e7f4c54227723265f6d",
+  "source_tree_status": "RX38 production sources match; RX37-to-RX38 production-source delta is empty",
+  "hosted_rx37": {
+    "result": "PASS",
+    "console_log": "docs/rexx/evidence/recovery2/hosted-rx37-console.log",
+    "counts": {
+      "hosted_cli": "28/28",
+      "rx9_conditions": "24/24",
+      "rx10_interpret": "19/19",
+      "rx12_builtins": "31/31",
+      "rx13_strings": "33/33",
+      "rx14_numeric": "29/29",
+      "rx15_conversion": "3/3",
+      "rx16_literals": "10/10",
+      "rx17_bitwise": "10/10",
+      "rx3_rx8_compatibility": ["13/13", "11/11", "13/13", "25/25", "33/33", "26/26"],
+      "rx30_external_stack": "10000 operations; 181417 assertions; 0 failures"
+    },
+    "regina_differential": "NOT_RUN: Regina unavailable; 196 cases"
+  },
+  "sanitizers_rx37": {
+    "address": {
+      "result": "PASS",
+      "compiler": "Microsoft Visual Studio C/C++ 19.51.36263",
+      "detailed_capture": "retained locally on the qualification workstation; compact console evidence is committed"
+    },
+    "undefined": {
+      "result": "PASS",
+      "compiler": "LLVM clang-cl 22.1.8",
+      "detailed_capture": "retained locally on the qualification workstation; compact console evidence is committed"
+    },
+    "combined_console_log": "docs/rexx/evidence/recovery2/sanitizer-rx37-console.log",
+    "regina_differential": "NOT_RUN: Regina unavailable; 196 cases"
+  },
+  "freestanding_amd64": {
+    "result": "PASS",
+    "exit_code": 0,
+    "rexx_c_object_count": 10,
+    "rx34_fixture_enabled": false,
+    "kernel_elf_sha256": "11aa057a68734c8ec39defac19b9a1310ab7f1d7c946f6f64ef8d22f92bfe6a8",
+    "kernel_pe_sha256": "d9510d0955420f8cdd551a23c537517a35e40ca339f47e3a809fc6796f93f83a",
+    "console_log": "docs/rexx/evidence/recovery2/native-amd64-console.log",
+    "build_status": "docs/rexx/evidence/recovery2/native-amd64/native-build-79fb56c7653c42c58037c9b14a283fe9.status.json",
+    "link_receipt": "docs/rexx/evidence/recovery2/native-amd64/native-link-evidence-79fb56c7653c42c58037c9b14a283fe9.json"
+  },
+  "protected_root_artifacts": {
+    "result": "PASS",
+    "count": 3,
+    "manifest": "docs/rexx/evidence/recovery2/protected-artifacts-e-checkout.json",
+    "missing_historical_paths_recreated": 0
+  },
+  "environment": {
+    "mbedtls_bootstrap": "PASS using tracked lock/profile; Mbed TLS 4.1.0 and TF-PSA Crypto 1.1.0",
+    "bootstrap_log": "docs/rexx/evidence/recovery2/mbedtls-bootstrap.log",
+    "qac": "NOT_RUN",
+    "native_guest": "NOT_RUN",
+    "mainline_checkout_modified_by_recovery2": false
+  }
+}

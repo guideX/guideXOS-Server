@@ -3,7 +3,8 @@ param(
     [string]$Phase = 'RX12R1',
     [ValidateSet('Address', 'Undefined', 'Both')]
     [string]$Sanitizer = 'Both',
-    [string]$OutputRoot = ''
+    [string]$OutputRoot = '',
+    [string]$GuardManifestPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -64,6 +65,17 @@ $guardManifest = if ($Phase -eq 'RX30') {
     Join-Path $rootDir 'docs\rexx\evidence\rx14\protected-artifacts-start.json'
 } else {
     Join-Path $rootDir 'docs\rexx\evidence\rx12r1\protected-artifacts-baseline.json'
+}
+if (-not [string]::IsNullOrWhiteSpace($GuardManifestPath)) {
+    $resolvedGuardManifest = [System.IO.Path]::GetFullPath($GuardManifestPath)
+    if (-not (Test-Path -LiteralPath $resolvedGuardManifest -PathType Leaf)) {
+        throw "Protected-artifact guard manifest not found: $resolvedGuardManifest"
+    }
+    $manifestRepository = [string](Get-Content -Raw -LiteralPath $resolvedGuardManifest | ConvertFrom-Json).repository
+    if ([System.IO.Path]::GetFullPath($manifestRepository) -ne [System.IO.Path]::GetFullPath($rootDir)) {
+        throw "Protected-artifact guard manifest repository does not match this checkout: $manifestRepository"
+    }
+    $guardManifest = $resolvedGuardManifest
 }
 $script:workingDirectory = ''
 

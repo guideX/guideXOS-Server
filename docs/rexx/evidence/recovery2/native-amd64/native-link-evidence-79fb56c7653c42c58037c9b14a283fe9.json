@@ -1,0 +1,37 @@
+{
+  "schema": "guidexos.rexx.native-link-evidence.v1",
+  "built_at_utc": "2026-11-29T00:31:18.5587813Z",
+  "kernel_elf": "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\native-amd64-79fb56c7653c42c58037c9b14a283fe9\\amd64\\bin\\kernel.elf",
+  "kernel_elf_sha256": "11aa057a68734c8ec39defac19b9a1310ab7f1d7c946f6f64ef8d22f92bfe6a8",
+  "kernel_elf_sha256_reverified": "11aa057a68734c8ec39defac19b9a1310ab7f1d7c946f6f64ef8d22f92bfe6a8",
+  "kernel_pe": "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\native-amd64-79fb56c7653c42c58037c9b14a283fe9\\amd64\\bin\\kernel.pe",
+  "kernel_pe_sha256": "d9510d0955420f8cdd551a23c537517a35e40ca339f47e3a809fc6796f93f83a",
+  "rx34_stream_fixture_enabled": false,
+  "rx34_stream_fixture_make_define": null,
+  "rexx_c_object_count": 10,
+  "rexx_c_objects": [
+    "rexx_builtin.o",
+    "rexx_cli.o",
+    "rexx_compiler.o",
+    "rexx_data_stack.o",
+    "rexx_lexer.o",
+    "rexx_numeric.o",
+    "rexx_os_io.o",
+    "rexx_output.o",
+    "rexx_parser.o",
+    "rexx_vm.o"
+  ],
+  "freestanding_flags": [
+    "-ffreestanding",
+    "-nostdlib",
+    "-nostdinc++",
+    "-fno-builtin",
+    "-fno-exceptions",
+    "-fno-rtti"
+  ],
+  "historical_rx12_elf_sha256": "ce835ef3b77aa066db46f9cb9964b6bb0d7c589b4202a2b1965129854fd80dee",
+  "matches_historical_rx12": false,
+  "previous_phase_reference": null,
+  "build_output_root": "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\native-amd64-79fb56c7653c42c58037c9b14a283fe9",
+  "build_succeeded": true
+}

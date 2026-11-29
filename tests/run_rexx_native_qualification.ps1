@@ -3,6 +3,7 @@ param(
     [string]$Phase = 'RX12R1',
     [string]$MakeExecutable = '',
     [string]$OutputEvidenceRoot = '',
+    [string]$GuardManifestPath = '',
     [switch]$Rx34StreamFixture
 )
 
@@ -64,6 +65,17 @@ $guardManifest = if ($Phase -eq 'RX30') {
 } else {
     Join-Path $rootDir 'docs\rexx\evidence\rx12r1\protected-artifacts-baseline.json'
 }
+if (-not [string]::IsNullOrWhiteSpace($GuardManifestPath)) {
+    $resolvedGuardManifest = [System.IO.Path]::GetFullPath($GuardManifestPath)
+    if (-not (Test-Path -LiteralPath $resolvedGuardManifest -PathType Leaf)) {
+        throw "Protected-artifact guard manifest not found: $resolvedGuardManifest"
+    }
+    $manifestRepository = [string](Get-Content -Raw -LiteralPath $resolvedGuardManifest | ConvertFrom-Json).repository
+    if ([System.IO.Path]::GetFullPath($manifestRepository) -ne [System.IO.Path]::GetFullPath($rootDir)) {
+        throw "Protected-artifact guard manifest repository does not match this checkout: $manifestRepository"
+    }
+    $guardManifest = $resolvedGuardManifest
+}
 Import-Module -Name (Join-Path $PSScriptRoot 'rexx_artifact_guard.psm1') -Force
 
 if ([string]::IsNullOrWhiteSpace($MakeExecutable)) {
@@ -122,9 +134,12 @@ foreach ($source in Get-ChildItem -LiteralPath (Join-Path $kernelDir 'arch\amd64
     Add-NativeSourceOutputs $source.FullName (Join-Path 'obj\arch' ($source.BaseName + '.o')) ($source.Extension -eq '.cpp')
 }
 $thirdPartyRoot = [System.IO.Path]::GetFullPath((Join-Path $rootDir 'third_party')).TrimEnd([char[]]@('\','/')) + [System.IO.Path]::DirectorySeparatorChar
-foreach ($source in Get-ChildItem -LiteralPath (Join-Path $rootDir 'third_party\mbedtls') -Filter '*.c' -File -Recurse | Sort-Object FullName) {
-    $relative = [System.IO.Path]::GetFullPath($source.FullName).Substring($thirdPartyRoot.Length)
-    Add-NativeSourceOutputs $source.FullName (Join-Path 'obj\third_party' ([System.IO.Path]::ChangeExtension($relative, '.o'))) $true
+$mbedtlsSourceRoot = Join-Path $rootDir 'third_party\mbedtls'
+if (Test-Path -LiteralPath $mbedtlsSourceRoot -PathType Container) {
+    foreach ($source in Get-ChildItem -LiteralPath $mbedtlsSourceRoot -Filter '*.c' -File -Recurse | Sort-Object FullName) {
+        $relative = [System.IO.Path]::GetFullPath($source.FullName).Substring($thirdPartyRoot.Length)
+        Add-NativeSourceOutputs $source.FullName (Join-Path 'obj\third_party' ([System.IO.Path]::ChangeExtension($relative, '.o'))) $true
+    }
 }
 foreach ($sourceName in @('rexx_lexer.c','rexx_parser.c','rexx_compiler.c','rexx_data_stack.c','rexx_vm.c','rexx_builtin.c','rexx_numeric.c','rexx_output.c','rexx_os_io.c','rexx_cli.c')) {
     Add-NativeSourceOutputs (Join-Path $rootDir $sourceName) (Join-Path 'obj\rexx' ([System.IO.Path]::ChangeExtension($sourceName, '.o'))) $true
@@ -169,7 +184,7 @@ $auditPath = Join-Path $evidenceRoot ("output-audit-$runId.json")
 $stdoutPath = Join-Path $evidenceRoot ("native-build-$runId.stdout.log")
 $stderrPath = Join-Path $evidenceRoot ("native-build-$runId.stderr.log")
 $statusPath = Join-Path $evidenceRoot ("native-build-$runId.status.json")
-$makeArguments = @('-C', $kernelDir, '-B', 'ARCH=amd64', "BUILD_ROOT=$buildRootArgument")
+$makeArguments = @('-C', $kernelDir, '-B', 'ARCH=amd64', "SHELL=$env:ComSpec", "BUILD_ROOT=$buildRootArgument")
 if ($fixtureMode) { $makeArguments += 'RX34_STREAM_FIXTURE=1' }
 $makeArguments += 'all'
 $process = Start-Process -FilePath $makeExecutable -ArgumentList $makeArguments `

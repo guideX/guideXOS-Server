@@ -1,5 +1,6 @@
 param(
-    [ValidateSet('RX12R1','RX13','RX14','RX15','RX16','RX17','RX18','RX19','RX20','RX21','RX22','RX24','RX25','RX26','RX27','RX28','RX29','RX30','RX31','RX32','RX33','RX34','RX35','RX37')][string]$Phase = 'RX12R1'
+    [ValidateSet('RX12R1','RX13','RX14','RX15','RX16','RX17','RX18','RX19','RX20','RX21','RX22','RX24','RX25','RX26','RX27','RX28','RX29','RX30','RX31','RX32','RX33','RX34','RX35','RX37')][string]$Phase = 'RX12R1',
+    [string]$GuardManifestPath = ''
 )
 
 $ErrorActionPreference = "Stop"
@@ -65,6 +66,17 @@ $guardManifest = if ($Phase -eq 'RX30') {
     Join-Path $rootDir 'docs\rexx\evidence\rx14\protected-artifacts-start.json'
 } else {
     Join-Path $rootDir 'docs\rexx\evidence\rx12r1\protected-artifacts-baseline.json'
+}
+if (-not [string]::IsNullOrWhiteSpace($GuardManifestPath)) {
+    $resolvedGuardManifest = [System.IO.Path]::GetFullPath($GuardManifestPath)
+    if (-not (Test-Path -LiteralPath $resolvedGuardManifest -PathType Leaf)) {
+        throw "Protected-artifact guard manifest not found: $resolvedGuardManifest"
+    }
+    $manifestRepository = [string](Get-Content -Raw -LiteralPath $resolvedGuardManifest | ConvertFrom-Json).repository
+    if ([System.IO.Path]::GetFullPath($manifestRepository) -ne [System.IO.Path]::GetFullPath($rootDir)) {
+        throw "Protected-artifact guard manifest repository does not match this checkout: $manifestRepository"
+    }
+    $guardManifest = $resolvedGuardManifest
 }
 $runId = [Guid]::NewGuid().ToString('N')
 $runRoot = Join-Path $rootDir ("build\rexx\$($Phase.ToLowerInvariant())\hosted-$runId")
