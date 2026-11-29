@@ -10,6 +10,9 @@
 #include "include/kernel/pit.h"
 #include "include/kernel/arch.h"
 #include "include/kernel/serial_debug.h"
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+#include "include/kernel/protected_task.h"
+#endif
 
 namespace kernel {
 namespace pit {
@@ -53,7 +56,11 @@ void irq_handler()
 {
     ++s_ticks;
     s_heartbeatSeen = true;
-    if ((s_ticks % 100u) == 0u) {
+    if ((s_ticks % 100u) == 0u
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+        && !protected_task::s22r30_preemption_active()
+#endif
+        ) {
         serial::puts("[KERNEL-HEARTBEAT] ticks=");
         serial::put_hex64(s_ticks);
         serial::puts(" source=PIT_IRQ0\n");

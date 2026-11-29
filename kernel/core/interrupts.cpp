@@ -16,6 +16,10 @@
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/amd64_protected_task_contract.h"
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+#include "include/kernel/amd64_timer_preemption_contract.h"
+#include "include/kernel/protected_task.h"
+#endif
 
 namespace kernel {
 namespace interrupts {
@@ -166,11 +170,33 @@ static GDTPtr   s_gdtPtr;
 static IDTEntry s_idt[kIDTSize];
 static IDTPtr   s_idtPtr;
 static irq_handler_t s_handlers[16] = { 0 };
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+static volatile uint64_t s_irq0DispatchCount = 0u;
+#endif
 
 #if defined(__x86_64__) || defined(_M_X64)
 // Exception diagnostics must not use the interrupted Native ELF stack.  The
 // app stack is intentionally isolated from this bounded kernel-owned stack.
 extern "C" uint8_t gxos_exception_stack[16u * 1024u] = {};
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+extern "C" alignas(16) uint8_t gxos_s22r30_irq_stack[16u * 1024u] = {};
+static const uint64_t kIrqStackCanary = 0x5332325233304951ull;
+
+static void initialize_s22r30_irq_stack()
+{
+    uint64_t* words = reinterpret_cast<uint64_t*>(gxos_s22r30_irq_stack);
+    for (uint32_t i = 0u; i < 8u; ++i) words[i] = kIrqStackCanary ^ i;
+}
+
+static bool s22r30_irq_stack_intact()
+{
+    const uint64_t* words = reinterpret_cast<const uint64_t*>(gxos_s22r30_irq_stack);
+    for (uint32_t i = 0u; i < 8u; ++i) {
+        if (words[i] != (kIrqStackCanary ^ i)) return false;
+    }
+    return true;
+}
+#endif
 // A nested exception cannot reuse the single bounded dispatch stack. The
 // entry stub detects it before switching stacks, preserves its raw frame here,
 // and halts without attempting recovery.
@@ -265,6 +291,10 @@ static void gdt_init()
     s_tss = {};
     s_tss.iomapBase = sizeof(TSS64);
     s_tss.ist1 = (reinterpret_cast<uint64_t>(gxos_exception_stack) + sizeof(gxos_exception_stack)) & ~0x0Full;
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+    initialize_s22r30_irq_stack();
+    s_tss.ist2 = (reinterpret_cast<uint64_t>(gxos_s22r30_irq_stack) + sizeof(gxos_s22r30_irq_stack)) & ~0x0Full;
+#endif
     set_tss_descriptor(5, reinterpret_cast<uint64_t>(&s_tss), sizeof(TSS64) - 1u);
     s_user_selectors_valid =
         amd64_protected_task::valid_selector_layout() &&
@@ -408,6 +438,26 @@ void eoi(uint8_t irq)
     arch::outb(kPICMaster, 0x20);
 }
 
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+void get_pic_masks(uint8_t* masterMask, uint8_t* slaveMask)
+{
+    if (masterMask) *masterMask = arch::inb(kPICMasterData);
+    if (slaveMask) *slaveMask = arch::inb(kPICSlaveData);
+}
+
+void set_pic_masks(uint8_t masterMask, uint8_t slaveMask)
+{
+    arch::outb(kPICMasterData, masterMask);
+    arch::outb(kPICSlaveData, slaveMask);
+}
+
+uint64_t irq0_dispatch_count()
+{
+    return s_irq0DispatchCount;
+}
+
+#endif
+
 // ----------------------------------------------------------------
 // IDT helpers
 // ----------------------------------------------------------------
@@ -438,11 +488,25 @@ static void set_idt_entry(int index, uint32_t addr, uint8_t type_attr)
 // Common IRQ dispatch (called from assembly stubs)
 // ----------------------------------------------------------------
 
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+extern "C" void irq_dispatch(uint32_t irq_number,
+                              const amd64_timer_preemption::InterruptContext* context)
+#else
 extern "C" void irq_dispatch(uint32_t irq_number)
+#endif
 {
     static uint32_t irq_total = 0;
     irq_total++;
-    if (irq_total <= 10) {
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+    if (irq_number == 0u && s_irq0DispatchCount != ~static_cast<uint64_t>(0u)) {
+        ++s_irq0DispatchCount;
+    }
+#endif
+    bool logDispatch = irq_total <= 10u;
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+    if (protected_task::s22r30_preemption_active()) logDispatch = false;
+#endif
+    if (logDispatch) {
         serial::puts("[IRQ] dispatch irq=");
         serial::put_hex8(static_cast<uint8_t>(irq_number));
         serial::putc('\n');
@@ -451,6 +515,17 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         s_handlers[irq_number]();
     }
     eoi(static_cast<uint8_t>(irq_number));
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+    if (irq_number == 0u && context &&
+        amd64_protected_task::is_user_origin(context->cs)) {
+        protected_task::handle_s22r30_irq0(context);
+    }
+    if (irq_number == 0u && !s22r30_irq_stack_intact()) {
+        serial::puts("[S22R30-SCHED] failure=irq-stack-canary\n");
+        arch::disable_interrupts();
+        for (;;) arch::halt();
+    }
+#endif
 }
 
 // ----------------------------------------------------------------
@@ -468,7 +543,109 @@ extern "C" void irq_dispatch(uint32_t irq_number)
 //
 // MinGW uses Microsoft x64 ABI (first arg in RCX)
 // Linux/ELF uses System V ABI (first arg in RDI)
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 #if defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64)
+// S22R30 diagnostic entry: normalize the no-error IRQ frame, save every GPR,
+// and pass the stable frame to C++ using the Microsoft x64 ABI.
+#define MAKE_IRQ_STUB(n)                                   \
+    extern "C" void irq_stub_##n();                        \
+    asm(                                                   \
+        ".global irq_stub_" #n "\n"                        \
+        "irq_stub_" #n ":\n"                               \
+        "    push $0\n"                                    \
+        "    push $" #n "+32\n"                            \
+        "    push %rax\n"                                  \
+        "    push %rcx\n"                                  \
+        "    push %rdx\n"                                  \
+        "    push %rbx\n"                                  \
+        "    push %rbp\n"                                  \
+        "    push %rsi\n"                                  \
+        "    push %rdi\n"                                  \
+        "    push %r8\n"                                   \
+        "    push %r9\n"                                   \
+        "    push %r10\n"                                  \
+        "    push %r11\n"                                  \
+        "    push %r12\n"                                  \
+        "    push %r13\n"                                  \
+        "    push %r14\n"                                  \
+        "    push %r15\n"                                  \
+        "    mov %rsp, %r12\n"                             \
+        "    and $-16, %rsp\n"                             \
+        "    sub $32, %rsp\n"                              \
+        "    mov $" #n ", %ecx\n"                          \
+        "    mov %r12, %rdx\n"                             \
+        "    cld\n"                                        \
+        "    call irq_dispatch\n"                          \
+        "    mov %r12, %rsp\n"                             \
+        "    pop %r15\n"                                   \
+        "    pop %r14\n"                                   \
+        "    pop %r13\n"                                   \
+        "    pop %r12\n"                                   \
+        "    pop %r11\n"                                   \
+        "    pop %r10\n"                                   \
+        "    pop %r9\n"                                    \
+        "    pop %r8\n"                                    \
+        "    pop %rdi\n"                                   \
+        "    pop %rsi\n"                                   \
+        "    pop %rbp\n"                                   \
+        "    pop %rbx\n"                                   \
+        "    pop %rdx\n"                                   \
+        "    pop %rcx\n"                                   \
+        "    pop %rax\n"                                   \
+        "    add $16, %rsp\n"                              \
+        "    iretq\n"                                      \
+    );
+#else
+// SysV counterpart for hosted AMD64 inspection builds.
+#define MAKE_IRQ_STUB(n)                                   \
+    extern "C" void irq_stub_##n();                        \
+    asm(                                                   \
+        ".global irq_stub_" #n "\n"                        \
+        "irq_stub_" #n ":\n"                               \
+        "    push $0\n"                                    \
+        "    push $" #n "+32\n"                            \
+        "    push %rax\n"                                  \
+        "    push %rcx\n"                                  \
+        "    push %rdx\n"                                  \
+        "    push %rbx\n"                                  \
+        "    push %rbp\n"                                  \
+        "    push %rsi\n"                                  \
+        "    push %rdi\n"                                  \
+        "    push %r8\n"                                   \
+        "    push %r9\n"                                   \
+        "    push %r10\n"                                  \
+        "    push %r11\n"                                  \
+        "    push %r12\n"                                  \
+        "    push %r13\n"                                  \
+        "    push %r14\n"                                  \
+        "    push %r15\n"                                  \
+        "    mov %rsp, %r12\n"                             \
+        "    and $-16, %rsp\n"                             \
+        "    mov $" #n ", %edi\n"                          \
+        "    mov %r12, %rsi\n"                             \
+        "    cld\n"                                        \
+        "    call irq_dispatch\n"                          \
+        "    mov %r12, %rsp\n"                             \
+        "    pop %r15\n"                                   \
+        "    pop %r14\n"                                   \
+        "    pop %r13\n"                                   \
+        "    pop %r12\n"                                   \
+        "    pop %r11\n"                                   \
+        "    pop %r10\n"                                   \
+        "    pop %r9\n"                                    \
+        "    pop %r8\n"                                    \
+        "    pop %rdi\n"                                   \
+        "    pop %rsi\n"                                   \
+        "    pop %rbp\n"                                   \
+        "    pop %rbx\n"                                   \
+        "    pop %rdx\n"                                   \
+        "    pop %rcx\n"                                   \
+        "    pop %rax\n"                                   \
+        "    add $16, %rsp\n"                              \
+        "    iretq\n"                                      \
+    );
+#endif
+#elif defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64)
 // Microsoft x64 ABI: first argument in RCX
 #define MAKE_IRQ_STUB(n)                                   \
     extern "C" void irq_stub_##n();                        \
@@ -889,9 +1066,14 @@ void init()
 
     for (int i = 0; i < 16; ++i) {
 #if defined(__x86_64__) || defined(_M_X64)
+#if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
+        const uint8_t irqIst = i == 0 ? 2u : 1u;
+#else
+        const uint8_t irqIst = 1u;
+#endif
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint64_t>(s_stubs[i]),
-                      0x8E, 1);
+                      0x8E, irqIst);
 #else
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint32_t>(s_stubs[i]),

@@ -119,7 +119,8 @@ inline bool canonical_user_address(uint64_t address)
 }
 
 inline bool build_user_iret_frame(uint64_t entry, uint64_t stackPointer,
-                                  UserIretFrame* outFrame)
+                                  UserIretFrame* outFrame,
+                                  uint64_t userRflags = kUserRflags)
 {
     if (!outFrame || !canonical_user_address(entry) ||
         !canonical_user_address(stackPointer) ||
@@ -127,12 +128,13 @@ inline bool build_user_iret_frame(uint64_t entry, uint64_t stackPointer,
         entry >= kTaskUserCodeAddress + kPageBytes ||
         stackPointer < kTaskUserStackAddress ||
         stackPointer > kTaskUserStackAddress + kPageBytes ||
-        (stackPointer & 0xFu) != 0u) {
+        (stackPointer & 0xFu) != 0u ||
+        (userRflags != kUserRflags && userRflags != (kUserRflags | (1ull << 9)))) {
         return false;
     }
     outFrame->rip = entry;
     outFrame->cs = kUserCodeSelector;
-    outFrame->rflags = kUserRflags;
+    outFrame->rflags = userRflags;
     outFrame->rsp = stackPointer;
     outFrame->ss = kUserDataSelector;
     return true;
@@ -145,7 +147,8 @@ inline bool is_user_origin(uint64_t codeSelector)
 
 inline bool valid_exit_request(const UserExitFrame& frame,
                                uint64_t expectedRip,
-                               uint64_t expectedUserRsp)
+                               uint64_t expectedUserRsp,
+                               uint64_t expectedUserRflags = kUserRflags)
 {
     const uint64_t forbiddenFlags = (1ull << 8) |  // TF
                                     (1ull << 10) | // DF
@@ -158,7 +161,9 @@ inline bool valid_exit_request(const UserExitFrame& frame,
            frame.userRsp == expectedUserRsp &&
            frame.rax == kExitRequestOperation &&
            frame.rdi == kExitRequestMagic &&
-           (frame.rflags & 0x202u) == 0x002u &&
+           (expectedUserRflags == kUserRflags ||
+            expectedUserRflags == (kUserRflags | (1ull << 9))) &&
+           (frame.rflags & 0x202u) == expectedUserRflags &&
            (frame.rflags & forbiddenFlags) == 0u;
 }
 
@@ -167,7 +172,8 @@ inline bool can_transition(TaskState from, TaskState to)
     if (from == TaskState::Empty) return to == TaskState::Created;
     if (from == TaskState::Created) return to == TaskState::Ready || to == TaskState::Reaped;
     if (from == TaskState::Ready) return to == TaskState::Running || to == TaskState::Reaped;
-    if (from == TaskState::Running) return to == TaskState::Exited || to == TaskState::Faulted;
+    if (from == TaskState::Running) return to == TaskState::Ready ||
+        to == TaskState::Exited || to == TaskState::Faulted;
     if (from == TaskState::Exited || from == TaskState::Faulted) return to == TaskState::Reaped;
     return false;
 }

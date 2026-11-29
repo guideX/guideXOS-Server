@@ -7,6 +7,9 @@ bits 64
 section .text align=16
 
 global gxos_amd64_call_on_lifecycle_stack
+%ifdef GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC
+global gxos_amd64_call_s22r30_scheduler_stack
+%endif
 global gxos_amd64_enter_user
 global gxos_amd64_user_exit_stub
 global gxos_amd64_user_exit_stub_end
@@ -48,10 +51,46 @@ gxos_amd64_call_on_lifecycle_stack:
     pop rbp
     ret
 
-; void gxos_amd64_enter_user(uint64_t entry, uint64_t userRsp)
-; RCX=entry, RDX=userRsp. The caller has already activated the task CR3 and
-; configured the TSS RSP0. Save a normal kernel continuation, then construct
-; the five-qword CPL3 IRETQ frame with interrupts and I/O privilege disabled.
+%ifdef GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC
+; void gxos_amd64_call_s22r30_scheduler_stack(void (*entry)(void*),
+;                                              void* arg, uint64_t stackTop)
+; RCX/RDX/R8 follow Microsoft x64. This runs only after an eligible IRQ0 has
+; saved its complete frame on the dedicated IST stack. IF remains clear.
+gxos_amd64_call_s22r30_scheduler_stack:
+    push rbp
+    push rbx
+    push rsi
+    push rdi
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r15, rsp
+    mov r12, rcx
+    mov r13, rdx
+    mov r14, r8
+    mov rsp, r14
+    and rsp, -16
+    sub rsp, 32
+    mov rcx, r13
+    call r12
+    mov rsp, r15
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rdi
+    pop rsi
+    pop rbx
+    pop rbp
+    ret
+%endif
+
+; void gxos_amd64_enter_user(uint64_t entry, uint64_t userRsp, uint64_t flags)
+; RCX=entry, RDX=userRsp, R8=sanitized user RFLAGS. The caller has already
+; activated the task CR3 and configured the TSS RSP0. Save a normal kernel continuation, then construct
+; the five-qword CPL3 IRETQ frame with sanitized RFLAGS. The preemption-only
+; task enables maskable interrupts; ordinary protected tasks keep IF clear.
 gxos_amd64_enter_user:
     push rbp
     push rbx
@@ -65,6 +104,7 @@ gxos_amd64_enter_user:
     ; sequence below reuses RCX, RDX, RAX, and RDX.
     mov r12, rcx
     mov r13, rdx
+    mov r14, r8
     mov [rel gxos_protected_task_kernel_resume_rsp], rsp
     lea rax, [rel gxos_amd64_user_kernel_resume]
     mov [rel gxos_protected_task_kernel_resume_rip], rax
@@ -102,7 +142,7 @@ gxos_amd64_enter_user:
 
     push qword 0x1B       ; user SS (RPL3)
     push r13              ; user RSP
-    push qword 0x02       ; sanitized RFLAGS: reserved bit 1, IF=0, IOPL=0
+    push r14              ; validated RFLAGS: reserved bit 1, IOPL=0
     push qword 0x23       ; user CS (RPL3)
     push r12              ; user RIP
 
@@ -190,6 +230,10 @@ global gxos_amd64_user_entry_stack_bottom
 global gxos_amd64_user_entry_stack_top
 global gxos_task_lifecycle_stack_bottom
 global gxos_task_lifecycle_stack_top
+%ifdef GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC
+global gxos_s22r30_scheduler_stack_bottom
+global gxos_s22r30_scheduler_stack_top
+%endif
 
 gxos_amd64_user_entry_stack_bottom:
     resb 16384
@@ -199,3 +243,10 @@ align 16
 gxos_task_lifecycle_stack_bottom:
     resb 16384
 gxos_task_lifecycle_stack_top:
+
+align 16
+%ifdef GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC
+gxos_s22r30_scheduler_stack_bottom:
+    resb 16384
+gxos_s22r30_scheduler_stack_top:
+%endif
