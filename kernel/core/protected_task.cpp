@@ -614,6 +614,10 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t cr2, uint64_t taskCr3)
 {
     ProtectedTaskDescriptor* task = s_activeTask;
+    // The recovery contract diagnoses a null frame, but the diagnostic log
+    // below includes frame fields. Reject it here before either path can
+    // dereference it.
+    if (!frame) return reject_user_fault("exception-frame");
     if (!task || task != &s_task) return reject_user_fault("active-task-slot");
     if (task->terminalStatus != TerminalStatus::None)
         return reject_user_fault("terminal-state");
