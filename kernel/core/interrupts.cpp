@@ -14,6 +14,11 @@
 #include "include/kernel/interrupts.h"
 #include "include/kernel/arch.h"
 #include "include/kernel/serial_debug.h"
+#if defined(__x86_64__)
+#include "include/kernel/amd64_protected_task_contract.h"
+#include "include/kernel/amd64_privilege_foundation.h"
+#include "include/kernel/protected_task_foundation.h"
+#endif
 
 namespace kernel {
 namespace interrupts {
@@ -142,9 +147,41 @@ static const uint8_t kIRQBase       = 32;
 // Static data
 // ----------------------------------------------------------------
 
+#if defined(__x86_64__)
+// DOTNET_RECOVERY3-R1: shared S22R28 / CPU Improvements layout.
+// null, kernel code 0x08, kernel data 0x10, user data 0x1B, user code 0x23,
+// 64-bit TSS 0x28 (two slots). The TSS and its stacks are kernel-image BSS;
+// nothing here is mapped user-accessible. BSP only (see
+// amd64_privilege_foundation.h for the per-CPU extension point).
+namespace privilege = ::kernel::amd64_privilege;
+alignas(16) static uint64_t s_gdt[privilege::kGdtEntryCount];
+alignas(16) static amd64_protected_task::Tss64Layout s_tss;
+static privilege::FoundationFault s_privilege_fault =
+    privilege::FoundationFault::NullState;
+static bool s_privilege_foundation_valid = false;
+#else
 // GDT: 3 entries - null, code, data
 static GDTEntry s_gdt[3];
+#endif
 static GDTPtr   s_gdtPtr;
+
+#if defined(__x86_64__)
+// Kernel-owned 16 KiB exception stack published as TSS.IST1, matching the
+// shared Main/CPU Improvements symbol. R1 routes no IDT gate through IST1;
+// adopting the CPU7C1 exception entry (and its IST policy) is RECOVERY3-R2.
+extern "C" {
+alignas(16) uint8_t gxos_exception_stack[16u * 1024u] = {};
+}
+static_assert(sizeof(gxos_exception_stack) == privilege::kExceptionStackBytes,
+              "exception stack size diverges from the shared IST contract");
+
+#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+// Defined by protected_task.asm, which is assembled only in the diagnostic
+// profile (kernel/Makefile CPL3_DIAGNOSTIC=1).
+extern "C" uint8_t gxos_amd64_user_entry_stack_bottom[];
+extern "C" uint8_t gxos_amd64_user_entry_stack_top[];
+#endif
+#endif
 
 static IDTEntry s_idt[kIDTSize];
 static IDTPtr   s_idtPtr;
@@ -154,6 +191,110 @@ static irq_handler_t s_handlers[16] = { 0 };
 // GDT helpers
 // ----------------------------------------------------------------
 
+#if defined(__x86_64__)
+[[noreturn]] static void privilege_foundation_fail_stop(privilege::FoundationFault fault)
+{
+    s_privilege_fault = fault;
+    s_privilege_foundation_valid = false;
+    serial::puts("[PRIV] foundation=FAILED reason=");
+    serial::puts(privilege::fault_name(fault));
+    serial::puts(" action=halt\n");
+    arch::disable_interrupts();
+    for (;;) {
+        arch::halt();
+    }
+}
+
+#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+static uint64_t transition_stack_top()
+{
+    return reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_top);
+}
+#endif
+
+static void gdt_init()
+{
+    s_privilege_foundation_valid = false;
+    s_privilege_fault = privilege::FoundationFault::NullState;
+
+    const uint64_t tssBase = reinterpret_cast<uintptr_t>(&s_tss);
+    const uint64_t exceptionStackBase = reinterpret_cast<uintptr_t>(gxos_exception_stack);
+    privilege::build_tss(&s_tss, exceptionStackBase, sizeof(gxos_exception_stack));
+    // Writing the descriptor as "available" also makes a repeated init()
+    // safe: LTR of a busy descriptor would #GP.
+    privilege::build_gdt(s_gdt, tssBase);
+
+    privilege::FoundationFault fault = privilege::validate_gdt(
+        s_gdt, privilege::kGdtEntryCount, tssBase, false);
+    if (fault == privilege::FoundationFault::None) {
+        fault = privilege::validate_tss(&s_tss, exceptionStackBase,
+                                        sizeof(gxos_exception_stack), false, 0u);
+    }
+    if (fault != privilege::FoundationFault::None) {
+        // Nothing has been loaded yet; the firmware/boot GDT is still live.
+        privilege_foundation_fail_stop(fault);
+    }
+
+    s_gdtPtr.limit = privilege::kGdtLimit;
+    s_gdtPtr.base = reinterpret_cast<uint64_t>(&s_gdt[0]);
+
+#if defined(__GNUC__) || defined(__clang__)
+    // Selector values below are the shared contract's kKernelCodeSelector
+    // (0x08) and kKernelDataSelector (0x10); static_asserts in
+    // amd64_privilege_foundation.h pin them.
+    asm volatile (
+        "lgdt %0\n"
+        "pushq $0x08\n"
+        "leaq 1f(%%rip), %%rax\n"
+        "pushq %%rax\n"
+        "lretq\n"
+        "1:\n"
+        "movw $0x10, %%ax\n"
+        "movw %%ax, %%ds\n"
+        "movw %%ax, %%es\n"
+        "movw %%ax, %%fs\n"
+        "movw %%ax, %%gs\n"
+        "movw %%ax, %%ss\n"
+        :
+        : "m"(s_gdtPtr)
+        : "rax", "memory"
+    );
+
+    const uint16_t tssSelector = amd64_protected_task::kTssSelector;
+    asm volatile ("ltr %0" : : "r"(tssSelector) : "memory");
+
+    uint16_t taskRegister = 0u;
+    asm volatile ("str %0" : "=rm"(taskRegister));
+    GDTPtr loaded = {};
+    asm volatile ("sgdt %0" : "=m"(loaded));
+#else
+    uint16_t taskRegister = 0u;
+    GDTPtr loaded = {};
+#endif
+
+    fault = privilege::validate_loaded_state(taskRegister, loaded.limit, loaded.base,
+                                             reinterpret_cast<uint64_t>(&s_gdt[0]),
+                                             privilege::kBootstrapCpuIndex);
+    if (fault == privilege::FoundationFault::None) {
+        // LTR marks the in-memory descriptor busy.
+        fault = privilege::validate_gdt(s_gdt, privilege::kGdtEntryCount, tssBase, true);
+    }
+    if (fault == privilege::FoundationFault::None) {
+        fault = privilege::validate_tss(&s_tss, exceptionStackBase,
+                                        sizeof(gxos_exception_stack), false, 0u);
+    }
+    if (fault != privilege::FoundationFault::None) {
+        privilege_foundation_fail_stop(fault);
+    }
+
+    s_privilege_fault = privilege::FoundationFault::None;
+    s_privilege_foundation_valid = true;
+    serial::puts("[GDT] GDT loaded with code/data/TSS entries, segments reloaded\n");
+    serial::puts("[PRIV] foundation=valid cpu=0 gdt=7 tr=0x");
+    serial::put_hex16(taskRegister);
+    serial::puts(" iopb=closed rsp0=disarmed ist1=exception-stack ist2=reserved ist3=reserved\n");
+}
+#else
 static void set_gdt_entry(int index, uint32_t base, uint32_t limit, uint8_t access, uint8_t flags)
 {
     s_gdt[index].limit_low       = (uint16_t)(limit & 0xFFFF);
@@ -168,60 +309,22 @@ static void gdt_init()
 {
     // Entry 0: Null descriptor (required by x86)
     set_gdt_entry(0, 0, 0, 0, 0);
-    
-#if defined(__x86_64__) || defined(_M_X64)
-    // Entry 1: 64-bit code segment (selector 0x08)
-    // Access: Present (0x80) | DPL=0 (0x00) | Type=code,exec,read (0x1A) = 0x9A
-    // Flags: Long mode (0x20) = 0x20 (no 4K granularity needed in 64-bit)
-    set_gdt_entry(1, 0, 0xFFFFF, 0x9A, 0x20);
-    
-    // Entry 2: 64-bit data segment (selector 0x10)
-    // Access: Present (0x80) | DPL=0 (0x00) | Type=data,read,write (0x12) = 0x92
-    // Flags: 0x00 (no long mode bit for data segments)
-    set_gdt_entry(2, 0, 0xFFFFF, 0x92, 0x00);
-#else
+
     // Entry 1: 32-bit code segment (selector 0x08)
     // Access: Present (0x80) | DPL=0 (0x00) | Type=code,exec,read (0x1A) = 0x9A
     // Flags: 32-bit (0x40) | 4K granularity (0x80) = 0xC0
     set_gdt_entry(1, 0, 0xFFFFF, 0x9A, 0xC0);
-    
+
     // Entry 2: 32-bit data segment (selector 0x10)
     // Access: Present (0x80) | DPL=0 (0x00) | Type=data,read,write (0x12) = 0x92
     // Flags: 32-bit (0x40) | 4K granularity (0x80) = 0xC0
     set_gdt_entry(2, 0, 0xFFFFF, 0x92, 0xC0);
-#endif
-    
+
     // Load the GDT
     s_gdtPtr.limit = sizeof(s_gdt) - 1;
-#if defined(__x86_64__) || defined(_M_X64)
-    s_gdtPtr.base = reinterpret_cast<uint64_t>(&s_gdt[0]);
-#else
     s_gdtPtr.base = reinterpret_cast<uint32_t>(&s_gdt[0]);
-#endif
 
 #if defined(__GNUC__) || defined(__clang__)
-#if defined(__x86_64__)
-    // 64-bit: Load GDT and reload segment registers
-    asm volatile (
-        "lgdt %0\n"
-        // Reload CS by far jumping to the next instruction
-        "pushq $0x08\n"           // Push code segment selector
-        "leaq 1f(%%rip), %%rax\n" // Get address of label 1
-        "pushq %%rax\n"           // Push target address
-        "lretq\n"                 // Far return to reload CS
-        "1:\n"
-        // Reload data segment registers
-        "movw $0x10, %%ax\n"
-        "movw %%ax, %%ds\n"
-        "movw %%ax, %%es\n"
-        "movw %%ax, %%fs\n"
-        "movw %%ax, %%gs\n"
-        "movw %%ax, %%ss\n"
-        : 
-        : "m"(s_gdtPtr)
-        : "rax", "memory"
-    );
-#else
     // 32-bit: Load GDT and reload segment registers
     asm volatile (
         "lgdt %0\n"
@@ -240,10 +343,10 @@ static void gdt_init()
         : "eax", "memory"
     );
 #endif
-#endif
 
     serial::puts("[GDT] GDT loaded with 3 entries, segments reloaded\n");
 }
+#endif
 
 // ----------------------------------------------------------------
 // PIC helpers
@@ -602,6 +705,9 @@ void init()
     // The UEFI-provided GDT may not be accessible after ExitBootServices
     // or may not be mapped in the kernel's page tables.
     gdt_init();
+#if defined(__x86_64__) && defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+    protected_task::report_foundation_readiness();
+#endif
 
     for (int i = 0; i < kIDTSize; ++i) {
         set_idt_entry(i, 0, 0);
@@ -655,6 +761,81 @@ void register_irq(uint8_t irq, irq_handler_t handler)
     }
 }
 
+// ----------------------------------------------------------------
+// AMD64 privilege foundation queries (DOTNET_RECOVERY3-R1)
+// Names and contracts follow Main S22R28 / CPU Improvements so the
+// protected-task port can consume them unchanged.
+// ----------------------------------------------------------------
+
+bool privilege_foundation_valid()
+{
+#if defined(__x86_64__)
+    return s_privilege_foundation_valid &&
+           s_privilege_fault == privilege::FoundationFault::None;
+#else
+    return false;
+#endif
+}
+
+uint32_t privilege_foundation_fault()
+{
+#if defined(__x86_64__)
+    return static_cast<uint32_t>(s_privilege_fault);
+#else
+    return 0xFFFFFFFFu;
+#endif
+}
+
+bool user_selectors_valid()
+{
+#if defined(__x86_64__)
+    return privilege_foundation_valid();
+#else
+    return false;
+#endif
+}
+
+bool set_user_entry_stack(uint64_t stackBase, uint64_t stackBytes)
+{
+#if defined(__x86_64__) && defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+    const uint64_t ownedBase =
+        reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_bottom);
+    const uint64_t ownedTop = transition_stack_top();
+    if (!privilege::rsp0_request_valid(privilege_foundation_valid(),
+                                       privilege::kBootstrapCpuIndex,
+                                       stackBase, stackBytes,
+                                       ownedBase, ownedTop)) {
+        return false;
+    }
+    s_tss.rsp0 = ownedTop;
+    return privilege::validate_tss(&s_tss,
+               reinterpret_cast<uintptr_t>(gxos_exception_stack),
+               sizeof(gxos_exception_stack), true, ownedTop) ==
+           privilege::FoundationFault::None;
+#else
+    // The default profile owns no transition stack and can never arm RSP0.
+    (void)stackBase;
+    (void)stackBytes;
+    return false;
+#endif
+}
+
+void clear_user_entry_stack()
+{
+#if defined(__x86_64__)
+    s_tss.rsp0 = 0u;
+#endif
+}
+
+bool user_exit_gate_valid()
+{
+    // RECOVERY3-R1 installs no DPL3 vector 0x80 gate. The exit dispatcher,
+    // task address space and recovery continuation are not ported yet, so the
+    // gate is reported invalid in every profile and no CPL3 entry can pass
+    // the protected-task readiness checks.
+    return false;
+}
+
 #else // !ARCH_HAS_PIC_8259
 
 // ================================================================
@@ -692,6 +873,18 @@ void register_irq(uint8_t irq, irq_handler_t handler)
     (void)handler;
 #endif
 }
+
+bool privilege_foundation_valid() { return false; }
+uint32_t privilege_foundation_fault() { return 0xFFFFFFFFu; }
+bool user_selectors_valid() { return false; }
+bool set_user_entry_stack(uint64_t stackBase, uint64_t stackBytes)
+{
+    (void)stackBase;
+    (void)stackBytes;
+    return false;
+}
+void clear_user_entry_stack() {}
+bool user_exit_gate_valid() { return false; }
 
 // C-linkage dispatch called from boot.s (SPARC v8)
 extern "C" void sparc_irq_dispatch(uint32_t irq_index)

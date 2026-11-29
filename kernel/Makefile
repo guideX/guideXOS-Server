@@ -104,6 +104,27 @@ DEPFLAGS := -MMD -MP
 # Append architecture-specific flags
 CFLAGS += $(ARCH_CFLAGS)
 
+# DOTNET_RECOVERY3-R1: CPL3 diagnostic profile (default off).
+# CPL3_DIAGNOSTIC=1 links the adapted S22R28 protected-task entry assembly and
+# the readiness report. It never enters CPL3 in R1. The define may only come
+# from this switch so the assembly and C++ sides cannot disagree.
+CPL3_DIAGNOSTIC ?= 0
+ifneq ($(filter -DGXOS_ENABLE_CPL3_DIAGNOSTIC%,$(EXTRA_CFLAGS)),)
+$(error GXOS_ENABLE_CPL3_DIAGNOSTIC must be selected with CPL3_DIAGNOSTIC=1, not EXTRA_CFLAGS)
+endif
+ifeq ($(CPL3_DIAGNOSTIC),1)
+ifneq ($(ARCH),amd64)
+$(error CPL3_DIAGNOSTIC=1 is AMD64 only)
+endif
+CFLAGS += -DGXOS_ENABLE_CPL3_DIAGNOSTIC
+ASFLAGS += -DGXOS_ENABLE_CPL3_DIAGNOSTIC
+else ifneq ($(CPL3_DIAGNOSTIC),0)
+$(error CPL3_DIAGNOSTIC must be 0 or 1)
+endif
+ifeq ($(ARCH),amd64)
+ASFLAGS += -Iarch/$(ARCH)/
+endif
+
 # Linker flags
 # LINKER_SCRIPT_FLAG is defined per-arch: compiler-driver arches (x86) use -Wl,-T,
 # while plain ld arches (amd64) use -T directly.
@@ -115,6 +136,9 @@ LDFLAGS := $(LINKER_SCRIPT_FLAG)arch/$(ARCH)/linker.ld $(ARCH_LDFLAGS)
 CORE_SOURCES := $(wildcard core/*.cpp)
 ARCH_SOURCES := $(wildcard arch/$(ARCH)/*.cpp)
 ASM_SOURCES := $(wildcard arch/$(ARCH)/*.asm) $(wildcard arch/$(ARCH)/*.s)
+ifneq ($(CPL3_DIAGNOSTIC),1)
+ASM_SOURCES := $(filter-out arch/amd64/protected_task.asm,$(ASM_SOURCES))
+endif
 MBEDTLS_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_LINK_ENABLED)),$(MBEDTLS_GUIDEXOS_C_SOURCES))
 MBEDTLS_COMPILE_PROBE_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED)),$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_C_SOURCES))
 
@@ -237,6 +261,8 @@ $(OBJ_DIR)/arch/%.o: arch/$(ARCH)/%.asm
 	@$(call MKDIR,$(OBJ_DIR)/arch)
 	@echo "Assembling $<..."
 	$(AS) $(ASFLAGS) $< -o $@
+
+$(OBJ_DIR)/arch/protected_task.o: arch/$(ARCH)/amd64_privilege_contract.inc
 
 $(OBJ_DIR)/arch/%.o: arch/$(ARCH)/%.s
 	@$(call MKDIR,$(OBJ_DIR)/arch)

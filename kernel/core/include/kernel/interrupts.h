@@ -39,6 +39,21 @@ bool dispatch_expected_page_fault(uint64_t fault_address,
                                   uint64_t fault_rip,
                                   uint64_t* resume_rip);
 
+// AMD64 privilege foundation (DOTNET_RECOVERY3-R1). init() installs the
+// shared S22R28 GDT/TSS layout on the bootstrap CPU and halts if it cannot
+// validate it. These queries never enter CPL3.
+bool privilege_foundation_valid();
+// FoundationFault value from amd64_privilege_foundation.h; 0 means none.
+uint32_t privilege_foundation_fault();
+// Main/CPU Improvements protected-task interface names.
+bool user_selectors_valid();
+// Arms TSS.RSP0 with the kernel-owned transition stack. Always false outside
+// the CPL3 diagnostic profile.
+bool set_user_entry_stack(uint64_t stackBase, uint64_t stackBytes);
+void clear_user_entry_stack();
+// False in every R1 profile: no vector 0x80 exit gate is installed yet.
+bool user_exit_gate_valid();
+
 } // namespace interrupts
 } // namespace kernel
 
