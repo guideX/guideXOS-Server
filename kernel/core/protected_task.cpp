@@ -1222,6 +1222,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
         interrupts::set_pic_masks(0xFEu, 0xFFu);
         initialize_s22r30_scheduler_stack();
         s_s22r30PreemptionActive = true;
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
         if (isS22R31Workload) {
             s_s22r31Termination.taskIdentity = s_task.identity;
             s_s22r31Termination.taskGeneration = s_task.generation;
@@ -1233,6 +1234,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
             s_s22r31Termination.armed = true;
             serial::puts("[S22R31-WORKLOAD] id=integer-private-counter-loop mode=non-cooperative infinite=1 exit-path=none trigger=verified-user-irq0-count:4\n");
         }
+#endif
         s22r30Begin = take_s22r30_snapshot();
         print_s22r30_snapshot("BEGIN", s22r30Begin);
         if (isS22R30Workload) {
