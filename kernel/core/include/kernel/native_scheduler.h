@@ -176,6 +176,9 @@ private:
                       bool nativeElfApplication, bool allKernelSlots = false);
     bool validHandle(Handle handle) const;
     bool validSavedStack(const Context& context) const;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    void logInvalidSavedContext(const Context& context, const char* stage) const;
+#endif
     bool intactStackGuards(const Context& context) const;
     void releaseCompletedStack(Context& context);
     void finishCurrent(Context& context, int32_t exitCode);

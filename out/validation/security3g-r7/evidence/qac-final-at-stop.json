@@ -1,0 +1,7 @@
+{
+  "observedAtUtc": "2026-11-29T16:01:34.7592565Z",
+  "coordinator": "Coordinator: Online\r\nName: guideXOS QAC\r\nVersion: 2.0.0\r\nPID: 20468\r\nStarted (UTC): 2026-11-26T18:21:26.2519871+00:00\r\nUptime: 250808s\r\nQEMU processes: 1 (0 foreign)\r\nManaged development limit: 2\r\nManaged sessions: 1; queued: 0; blocked: 0",
+  "reservations": "Coordinator: Online (guideXOS QAC 2.0.0)\r\nQEMU PID 21708 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-11-29T15:55:42.7221909+00:00 | managed\r\n  Note: Reservation 0c5822be6c654c01ae4d3dab8c5fde2f · guideXOSServer · acceptance\r\nReservations: 1\r\n  0c5822be6c654c01ae4d3dab8c5fde2f | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 28100) | owner Verified | child PID 21708\r\nManaged sessions: 1\r\nManaged session: 0c5822be6c654c01ae4d3dab8c5fde2f | Running | guideXOSServer · LEON2_RDT\\guideX (PID 28100)",
+  "queue": "Queued reservations: 0",
+  "actionTaken": "No reservation request submitted; no queue joined; unrelated verified reservation left untouched."
+}

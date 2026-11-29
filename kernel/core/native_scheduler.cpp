@@ -7,6 +7,11 @@
 #include "include/kernel/native_scheduler.h"
 
 #include "include/kernel/arch.h"
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+#include "include/kernel/interrupts.h"
+#include "include/kernel/pit.h"
+#include "include/kernel/serial_debug.h"
+#endif
 
 #if defined(ARCH_AMD64)
 extern "C" void gxos_context_switch(uint64_t* oldStackPointer,
@@ -335,6 +340,97 @@ bool Runtime::validSavedStack(const Context& context) const
 #endif
 }
 
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+void Runtime::logInvalidSavedContext(const Context& context, const char* stage) const
+{
+    const uintptr_t saved = static_cast<uintptr_t>(context.savedStackPointer);
+    const uintptr_t frameBytes = static_cast<uintptr_t>(kSavedFrameWords) * sizeof(uint64_t);
+    const bool allocationPresent = context.allocation != nullptr;
+    const bool stackBoundsValid = context.stackLow != 0u && context.stackTop > context.stackLow;
+    const bool topAligned = (context.stackTop & 0xFu) == 0u;
+    const bool savedAligned = (saved & 0x7u) == 0u;
+    const bool savedInBounds = stackBoundsValid && saved >= context.stackLow && saved <= context.stackTop;
+    const bool frameInBounds = savedInBounds && frameBytes <= context.stackTop - saved;
+    const uintptr_t textStart = reinterpret_cast<uintptr_t>(__text_start);
+    const uintptr_t textEnd = reinterpret_cast<uintptr_t>(__text_end);
+    uint64_t savedRip = 0u;
+    if (frameInBounds) {
+        savedRip = *reinterpret_cast<const uint64_t*>(saved + (kSavedFrameWords - 1u) * sizeof(uint64_t));
+    }
+    const bool textBoundsValid = textStart != 0u && textEnd > textStart;
+    const bool savedRipInText = textBoundsValid && savedRip >= textStart && savedRip < textEnd;
+    const bool guardsIntact = intactStackGuards(context);
+
+    serial::puts("[NATIVE-SCHEDULER-R7] invalid-saved-context stage=");
+    serial::puts(stage ? stage : "unknown");
+    serial::puts(" slot=0x");
+    serial::put_hex32(static_cast<uint32_t>(&context - m_contexts));
+    serial::puts(" runtimeId=0x");
+    serial::put_hex64(context.runtimeId);
+    serial::puts(" state=");
+    serial::puts(stateName(context.state));
+    serial::puts(" owner=");
+    serial::puts(context.ownerKind == OwnerKind::NativeElfApplication ? "NativeElf" : "TrustedKernel");
+    serial::puts(" savedFromTimer=");
+    serial::puts(context.savedFromTimerInterrupt ? "yes" : "no");
+    serial::puts(" eligible=");
+    serial::puts(context.preemptionEligible ? "yes" : "no");
+    serial::puts(" savedSP=0x");
+    serial::put_hex64(saved);
+    serial::puts(" stackLow=0x");
+    serial::put_hex64(context.stackLow);
+    serial::puts(" stackTop=0x");
+    serial::put_hex64(context.stackTop);
+    serial::puts(" savedRIP=0x");
+    serial::put_hex64(savedRip);
+    serial::puts(" textStart=0x");
+    serial::put_hex64(textStart);
+    serial::puts(" textEnd=0x");
+    serial::put_hex64(textEnd);
+    serial::puts(" checks allocation=");
+    serial::puts(allocationPresent ? "1" : "0");
+    serial::puts(" bounds=");
+    serial::puts(stackBoundsValid ? "1" : "0");
+    serial::puts(" topAligned=");
+    serial::puts(topAligned ? "1" : "0");
+    serial::puts(" savedAligned=");
+    serial::puts(savedAligned ? "1" : "0");
+    serial::puts(" savedInBounds=");
+    serial::puts(savedInBounds ? "1" : "0");
+    serial::puts(" frameInBounds=");
+    serial::puts(frameInBounds ? "1" : "0");
+    serial::puts(" textBounds=");
+    serial::puts(textBoundsValid ? "1" : "0");
+    serial::puts(" savedRIPInText=");
+    serial::puts(savedRipInText ? "1" : "0");
+    serial::puts(" guards=");
+    serial::puts(guardsIntact ? "intact\n" : "corrupt\n");
+
+    serial::puts("[NATIVE-SCHEDULER-R7] continuation-state pitTicks=0x");
+    serial::put_hex64(pit::ticks());
+    serial::puts(" irq0Dispatches=0x");
+    serial::put_hex64(interrupts::irq_dispatch_count(0u));
+    serial::puts(" timerInterrupts=0x");
+    serial::put_hex64(m_preemptionStats.timerInterrupts);
+    serial::puts(" decisions=0x");
+    serial::put_hex64(m_preemptionStats.preemptionDecisions);
+    serial::puts(" timerSwitches=0x");
+    serial::put_hex64(m_preemptionStats.preemptiveSwitches);
+    serial::puts(" deferred=0x");
+    serial::put_hex64(m_preemptionStats.deferredPreemptions);
+    serial::puts(" resumptions=0x");
+    serial::put_hex64(m_preemptionStats.applicationResumptions);
+    serial::puts(" rejections=0x");
+    serial::put_hex64(m_preemptionStats.eligibilityRejections);
+    serial::puts(" currentSlot=0x");
+    serial::put_hex32(m_currentSlot);
+    serial::puts(" dispatching=");
+    serial::puts(m_dispatching ? "yes" : "no");
+    serial::puts(" transition=");
+    serial::puts(m_transition ? "yes\n" : "no\n");
+}
+#endif
+
 bool Runtime::intactStackGuards(const Context& context) const
 {
     if (context.allocation == nullptr || context.stackLow < sizeof(uint64_t) ||
@@ -503,6 +599,9 @@ Result Runtime::dispatchOne(bool* dispatched)
         return Result::InvalidState;
     }
     if (!validSavedStack(context)) {
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+        logInvalidSavedContext(context, "before-first-dispatch");
+#endif
         context.state = State::Faulted;
         context.faultKind = FaultKind::SavedContextInvalid;
         releaseCompletedStack(context);
@@ -549,6 +648,9 @@ Result Runtime::dispatchOne(bool* dispatched)
             return Result::InvalidState;
         }
         if (!validSavedStack(context)) {
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+            logInvalidSavedContext(context, "after-context-switch-ready");
+#endif
             context.state = State::Faulted;
             context.faultKind = FaultKind::SavedContextInvalid;
             releaseCompletedStack(context);
@@ -562,6 +664,9 @@ Result Runtime::dispatchOne(bool* dispatched)
             return Result::InvalidState;
         }
         if (!validSavedStack(context)) {
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+            logInvalidSavedContext(context, "after-context-switch-completed");
+#endif
             context.state = State::Faulted;
             context.faultKind = FaultKind::SavedContextInvalid;
             releaseCompletedStack(context);

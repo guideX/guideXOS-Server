@@ -757,9 +757,15 @@ void init()
 
     for (int i = 0; i < 16; ++i) {
 #if defined(__x86_64__) || defined(_M_X64)
+        // IRQ0 can suspend a Native ELF continuation, so its IRQ frame and
+        // call chain must remain on the interrupted context's own stack.
+        // Parking that continuation on the shared IST1 exception stack makes
+        // the saved scheduler context point outside its owned stack and lets
+        // later IRQs overwrite the parked frame. Keep IST1 for other IRQs.
+        const uint8_t ist = i == 0 ? 0u : 1u;
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint64_t>(s_stubs[i]),
-                      0x8E, 1);
+                      0x8E, ist);
 #else
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint32_t>(s_stubs[i]),

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "name": "irq0-stack-fix-positive-32-pass",
+  "cpu": "max",
+  "machine": "pc,accel=tcg",
+  "smp": 1,
+  "pilotPasses": 32,
+  "sourceCommit": "48eb6b021ed355675a47143f2c82e511ea4b851d",
+  "reusedFromR5": [
+    "EFI/BOOT/BOOTX64.EFI",
+    "ramdisk.img",
+    "desktop.cfg",
+    "startup.nsh",
+    "desktop/**",
+    "pictures/**",
+    "Apps/** except SchedulerPreemptionPilot ELF"
+  ],
+  "files": {
+    "bootloaderSha256": "b80db0395234b037c881a0a80bb9a12d9581ed8f112486c4c85dbfaa2c43f0ea",
+    "kernelSha256": "0896BDB96F55F14BFD470818FAF12A0D0A1B7E54FE4B8A7DABAC0C98254D596F",
+    "ramdiskSha256": "8abc0482c83c2c00d55377506bde6c64f245bcfc2943788271ca64f7f18195fb",
+    "pilotElfSha256": "fb19b9e771f27fee7d266dcdbaeaaa545980ed0033b2292a28808cb014dd6706",
+    "varsTemplateSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e"
+  },
+  "espTreeSha256": "34cdb6d63f4f10fe30d45795144ba2d63abb33d540d3d3e5f9e6ab60c9d06baa",
+  "espPath": "E:\\dev\\guideXOSServer_SECURITY_SETTINGS\\out\\validation\\security3g-r7\\candidates\\irq0-stack-fix-positive-32-pass\\ESP",
+  "varsPath": "E:\\dev\\guideXOSServer_SECURITY_SETTINGS\\out\\validation\\security3g-r7\\candidates\\irq0-stack-fix-positive-32-pass\\ovmf-vars.fd",
+  "sourcePatchSha256": "C53BD6EE41C637E4C86C3F30936A987CC6FF96F9719DA865937A2E23B6E6B538",
+  "sourceFilesChanged": [
+    "kernel/core/include/kernel/native_scheduler.h",
+    "kernel/core/interrupts.cpp",
+    "kernel/core/native_scheduler.cpp"
+  ]
+}

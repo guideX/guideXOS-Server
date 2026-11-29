@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "phase": "SECURITY3G-R7",
+  "startingHead": "48eb6b021ed355675a47143f2c82e511ea4b851d",
+  "branch": "SECURITY_SETTINGS",
+  "sourceFilesChanged": [
+    "kernel/core/include/kernel/native_scheduler.h",
+    "kernel/core/interrupts.cpp",
+    "kernel/core/native_scheduler.cpp"
+  ],
+  "sourcePatchSha256": "C53BD6EE41C637E4C86C3F30936A987CC6FF96F9719DA865937A2E23B6E6B538",
+  "diagnosticKernelSha256": "EBB6C7449095E324C9FAEBF7D477566ED04DE3A0858C0FB0F64B423CB2ADED23",
+  "originalR6KernelSha256": "495B8598E24C43294E3F149F0BAEDC3E66A6C918231F73BB620688EDFD41EE8A",
+  "correctedKernelSha256": "0896BDB96F55F14BFD470818FAF12A0D0A1B7E54FE4B8A7DABAC0C98254D596F",
+  "correctedKernelBytes": 2950160,
+  "correctedInterruptsObjectSha256": "9EAFB80D423CA19FE123B46394274B3CECB6A08BC0047C34F192808F8772E5CE",
+  "diagnosticSchedulerObjectSha256": "1912EEC1553A2413B3B54450A2E187FB6AFBBBCDCEC35A8467784707A3AD533F",
+  "candidateManifest": {
+    "schemaVersion": 1,
+    "name": "irq0-stack-fix-positive-32-pass",
+    "cpu": "max",
+    "machine": "pc,accel=tcg",
+    "smp": 1,
+    "pilotPasses": 32,
+    "sourceCommit": "48eb6b021ed355675a47143f2c82e511ea4b851d",
+    "reusedFromR5": [
+      "EFI/BOOT/BOOTX64.EFI",
+      "ramdisk.img",
+      "desktop.cfg",
+      "startup.nsh",
+      "desktop/**",
+      "pictures/**",
+      "Apps/** except SchedulerPreemptionPilot ELF"
+    ],
+    "files": {
+      "bootloaderSha256": "b80db0395234b037c881a0a80bb9a12d9581ed8f112486c4c85dbfaa2c43f0ea",
+      "kernelSha256": "0896BDB96F55F14BFD470818FAF12A0D0A1B7E54FE4B8A7DABAC0C98254D596F",
+      "ramdiskSha256": "8abc0482c83c2c00d55377506bde6c64f245bcfc2943788271ca64f7f18195fb",
+      "pilotElfSha256": "fb19b9e771f27fee7d266dcdbaeaaa545980ed0033b2292a28808cb014dd6706",
+      "varsTemplateSha256": "5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e"
+    },
+    "espTreeSha256": "34cdb6d63f4f10fe30d45795144ba2d63abb33d540d3d3e5f9e6ab60c9d06baa",
+    "espPath": "E:\\dev\\guideXOSServer_SECURITY_SETTINGS\\out\\validation\\security3g-r7\\candidates\\irq0-stack-fix-positive-32-pass\\ESP",
+    "varsPath": "E:\\dev\\guideXOSServer_SECURITY_SETTINGS\\out\\validation\\security3g-r7\\candidates\\irq0-stack-fix-positive-32-pass\\ovmf-vars.fd",
+    "sourcePatchSha256": "C53BD6EE41C637E4C86C3F30936A987CC6FF96F9719DA865937A2E23B6E6B538",
+    "sourceFilesChanged": [
+      "kernel/core/include/kernel/native_scheduler.h",
+      "kernel/core/interrupts.cpp",
+      "kernel/core/native_scheduler.cpp"
+    ]
+  },
+  "qemuSha256": "A930E028F93D0FA47E4D58BDAD2432F7466DC2B6AF0AE376F77EF7A298FFDD02",
+  "ovmfCodeSha256": "33090CC07675BAA5190D9F1E84BF5176B33BCBFA9BACAC522961150CDB6DBB2A",
+  "ovmfVarsTemplateSha256": "5D2AC383371B408398ACCEE7EC27C8C09EA5B74A0DE0CEEA6513388B15BE5D1E",
+  "compileSourceLog": "out/validation/security3g-r6/kernel-build.log",
+  "linkSourceLog": "out/validation/security3g-r6/kernel-build-final.log",
+  "linkResponseFile": "out/validation/security3g-r7/kernel-build-irq0-fix/link.rsp",
+  "qacAtCorrectedCandidatePreflight": {
+    "observedAtUtc": "2026-11-29T08:01:34.7592565-08:00",
+    "commands": {
+      "status": {
+        "exitCode": 0,
+        "text": "Coordinator: Online\r\nName: guideXOS QAC\r\nVersion: 2.0.0\r\nPID: 20468\r\nStarted (UTC): 2026-11-26T18:21:26.2519871+00:00\r\nUptime: 250808s\r\nQEMU processes: 1 (0 foreign)\r\nManaged development limit: 2\r\nManaged sessions: 1; queued: 0; blocked: 0"
+      },
+      "list": {
+        "exitCode": 0,
+        "text": "Coordinator: Online (guideXOS QAC 2.0.0)\r\nQEMU PID 21708 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-11-29T15:55:42.7221909+00:00 | managed\r\n  Note: Reservation 0c5822be6c654c01ae4d3dab8c5fde2f · guideXOSServer · acceptance\r\nReservations: 1\r\n  0c5822be6c654c01ae4d3dab8c5fde2f | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 28100) | owner Verified | child PID 21708\r\nManaged sessions: 1\r\nManaged session: 0c5822be6c654c01ae4d3dab8c5fde2f | Running | guideXOSServer · LEON2_RDT\\guideX (PID 28100)"
+      },
+      "queue": {
+        "exitCode": 0,
+        "text": "Queued reservations: 0"
+      }
+    }
+  }
+}
