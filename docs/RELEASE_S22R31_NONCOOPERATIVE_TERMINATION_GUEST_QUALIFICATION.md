@@ -36,7 +36,7 @@ Read-only QAC status/list/queue inspection reported:
 - One other acceptance request was queued (01e57a4b03264d35ab86570b454fd6e1); blocked: 0.
 - An earlier snapshot showed a different active reservation (8123c8b07e474b859352460b8c022d0a) and an empty queue.
 
-The exclusive acceptance lane was not available. Therefore no S22R31 reservation was requested and no QEMU guest was started. No host-side QMP command was issued, and no active owner's process, reservation or coordinator was changed. The guest stop conditions were enforced before workload launch. This is Outcome D, not a successful termination result.
+The exclusive acceptance lane was not available. Therefore no S22R31 reservation was requested and no QEMU guest was started. No host-side QMP command was issued, and no active owner's process, reservation or coordinator was changed. A final read-only census still showed a managed acceptance reservation e33a66c5932d4beb855f5f2ff8021c75 with child QEMU PID 16252, queue 0, blocked 0, and zero foreign QEMU processes. The guest stop conditions were enforced before workload launch. This is Outcome D, not a successful termination result.
 
 ## Gate matrix
 
