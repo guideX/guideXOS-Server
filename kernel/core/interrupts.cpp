@@ -17,6 +17,14 @@
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/amd64_protected_task_contract.h"
 
+#if defined(__x86_64__) || defined(_M_X64)
+#include "../arch/amd64/include/arch/interrupt_stacks.h"
+#endif
+
+#if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC) && !defined(GXOS_ENABLE_EXCEPTION_ENTRY_DIAGNOSTIC)
+#error "STACK_ISOLATION_DIAGNOSTIC requires EXCEPTION_ENTRY_DIAGNOSTIC=1"
+#endif
+
 #if defined(GXOS_ENABLE_BSP_APIC_BASE_PROBE_DIAGNOSTIC)
 #include "arch/bsp_apic_base_probe.h"
 #include "arch/bsp_xapic_admission.h"
@@ -207,15 +215,16 @@ extern "C" volatile uint32_t apic_base_probe_msr;
 extern "C" void gxos_amd64_apic_base_rdmsr();
 extern "C" void gxos_amd64_apic_base_fault();
 #endif
+// CPU7C2: the temporary IDT's NMI and #DF gates select IST2 and IST3, which
+// are now the live NMI and #DF stacks (arch/interrupt_stacks.h). The live
+// gates for those vectors are not reachable while this IDT is loaded, and the
+// emergency stop uses no stack, so the stacks are never shared in time.
 static IDTEntry s_apic_probe_idt[kIDTSize];
-alignas(16) static uint8_t s_apic_probe_nmi_stack[4096];
-alignas(16) static uint8_t s_apic_probe_double_fault_stack[4096];
 #endif
 
 #if defined(__x86_64__) || defined(_M_X64)
-// Exception diagnostics must not use the interrupted Native ELF stack.  The
-// app stack is intentionally isolated from this bounded kernel-owned stack.
-extern "C" uint8_t gxos_exception_stack[16u * 1024u] = {};
+namespace istack = kernel::arch::amd64::interrupt_stacks;
+static uint64_t s_published_ist[7] = {};
 #endif
 
 // ----------------------------------------------------------------
@@ -301,10 +310,22 @@ static void gdt_init()
 
     s_tss = {};
     s_tss.iomapBase = sizeof(TSS64);
-    s_tss.ist1 = (reinterpret_cast<uint64_t>(gxos_exception_stack) + sizeof(gxos_exception_stack)) & ~0x0Full;
-#if defined(GXOS_ENABLE_BSP_APIC_BASE_PROBE_DIAGNOSTIC)
-    s_tss.ist2 = reinterpret_cast<uint64_t>(s_apic_probe_nmi_stack + sizeof(s_apic_probe_nmi_stack));
-    s_tss.ist3 = reinterpret_cast<uint64_t>(s_apic_probe_double_fault_stack + sizeof(s_apic_probe_double_fault_stack));
+    // CPU7C2: validate the linked interrupt stacks, write their canaries and
+    // publish IST1 (PIC), IST2 (NMI), IST3 (#DF) and IST4 (#MC) before LTR.
+    // No IDT gate exists yet. An invalid layout fail-stops here, with
+    // interrupts still disabled, rather than running on overlapping stacks.
+#if defined(__x86_64__)
+    if (!istack::prepare_and_publish(s_published_ist)) {
+        asm volatile("cli");
+        for (;;) arch::halt();
+    }
+    s_tss.ist1 = s_published_ist[0];
+    s_tss.ist2 = s_published_ist[1];
+    s_tss.ist3 = s_published_ist[2];
+    s_tss.ist4 = s_published_ist[3];
+    s_tss.ist5 = s_published_ist[4];
+    s_tss.ist6 = s_published_ist[5];
+    s_tss.ist7 = s_published_ist[6];
 #endif
     set_tss_descriptor(5, reinterpret_cast<uint64_t>(&s_tss), sizeof(TSS64) - 1u);
     s_user_selectors_valid =
@@ -487,8 +508,27 @@ static void set_idt_entry(int index, uint32_t addr, uint8_t type_attr)
 // Common IRQ dispatch (called from assembly stubs)
 // ----------------------------------------------------------------
 
+#if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
+static void cpu7c2_irq_probe(uint32_t irq_number);
+static volatile bool s_cpu7c2_irq_probe_pending = false;
+#endif
+
 extern "C" void irq_dispatch(uint32_t irq_number)
 {
+#if defined(__x86_64__)
+    // CPU7C2: PIC stubs run on IST1 (the IRQ stack), which the CPU reloads
+    // on every entry. Interrupt gates keep IF clear for the whole dispatch,
+    // so a second IRQ cannot arrive; if one ever did, its frame has already
+    // overwritten this one and the only safe outcome is a fail-stop.
+    if (gxos_amd64_irq_depth != 0) gxos_amd64_irq_nesting_fatal(irq_number, 0);
+    gxos_amd64_irq_depth = 1;
+#endif
+#if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
+    if (irq_number == 0 && s_cpu7c2_irq_probe_pending) {
+        s_cpu7c2_irq_probe_pending = false;
+        cpu7c2_irq_probe(irq_number);
+    }
+#endif
     static uint32_t irq_total = 0;
     irq_total++;
     if (irq_total <= 10) {
@@ -500,6 +540,12 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         s_handlers[irq_number]();
     }
     eoi(static_cast<uint8_t>(irq_number));
+#if defined(__x86_64__)
+    if (!istack::canary_intact(istack::kIrqStack, istack::range(istack::kIrqStack))) {
+        gxos_amd64_irq_nesting_fatal(irq_number, 1);
+    }
+    gxos_amd64_irq_depth = 0;
+#endif
 }
 
 // ----------------------------------------------------------------
@@ -511,7 +557,8 @@ extern "C" void irq_dispatch(uint32_t irq_number)
 #if defined(__x86_64__)
 
 // 64-bit ISR stubs
-// The configured IST stack top is 16-byte aligned. A 64-bit stack switch
+// The PIC gates select IST1, the dedicated IRQ stack (CPU7C2), whose top is
+// 16-byte aligned and never shared with exception dispatch. A 64-bit stack switch
 // pushes SS/RSP/RFLAGS/CS/RIP, then this stub saves volatile GPRs. Align each
 // ABI call explicitly and restore the exact interrupted frame pointer.
 // CPU7C1: both ABIs require DF=0 at a call, and an interrupted context may
@@ -688,12 +735,183 @@ uint64_t s_selftest_dispatcher_rflags = 0;
 uint32_t s_selftest_intercepts = 0;
 }
 
+#if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
+// CPU7C2 opt-in guest diagnostic (STACK_ISOLATION_DIAGNOSTIC=1|2). From the
+// first PIT IRQ0 dispatch, on the IRQ stack, one INT3 is raised at a fixed
+// site. The armed intercept below records where the CPU frame and the C++
+// dispatcher ran and resumes it. Mode 2 then raises a second INT3 from the
+// same site whose intercept raises a third INT3 while the dispatcher is
+// active; the production common entry must reject that nested entry, report
+// it on the nested-fatal stack and fail-stop. Mode 2 never reaches the
+// desktop by design.
+extern "C" {
+volatile uint64_t gxos_cpu7c2_armed_rsp = 0;
+kernel::native_elf::NativeExceptionFrame gxos_cpu7c2_expected_active_frame = {};
+volatile uint64_t gxos_cpu7c2_dispatcher_sentinel_address = 0;
+volatile uint64_t gxos_cpu7c2_nested_armed = 0;
+}
+extern "C" void gxos_cpu7c2_bp_resume();
+extern "C" void gxos_cpu7c2_nested_bp_resume();
+
+namespace {
+enum class Cpu7c2Arm : uint32_t { None = 0, IrqBreakpoint = 1, NestedOuter = 2 };
+volatile Cpu7c2Arm s_cpu7c2_arm = Cpu7c2Arm::None;
+struct Cpu7c2Observation {
+    uint64_t frameAddress;
+    uint64_t frameRsp;
+    uint64_t dispatcherRsp;
+    uint64_t exceptionDepth;
+    uint64_t activeFrame;
+    uint32_t irqDepth;
+    uint32_t intercepts;
+};
+Cpu7c2Observation s_cpu7c2{};
+constexpr uint64_t kCpu7c2IrqSentinel = 0xC7C2150A7E5E47A1ull;
+constexpr uint64_t kCpu7c2DispatcherSentinel = 0xC7C2D15FA7C4E2A1ull;
+}
+
+[[noreturn]] static void cpu7c2_fail(const char* what)
+{
+    serial::puts("[CPU7C2] stack-isolation-diagnostic=FAILED check=");
+    serial::puts(what);
+    serial::puts(" fail-stop=1\n");
+    asm volatile("cli");
+    for (;;) arch::halt();
+}
+
+// The only INT3 sites of this diagnostic. #BP is a trap: the saved RIP is
+// the label after each INT3.
+__attribute__((noinline, noclone)) static void cpu7c2_raise_bp()
+{
+    asm volatile(
+        "movq %%rsp, gxos_cpu7c2_armed_rsp(%%rip)\n\t"
+        "int3\n\t"
+        ".global gxos_cpu7c2_bp_resume\n"
+        "gxos_cpu7c2_bp_resume:\n\t"
+        "movq $0, gxos_cpu7c2_armed_rsp(%%rip)\n\t"
+        ::: "memory");
+}
+
+__attribute__((noinline, noclone)) static void cpu7c2_raise_nested_bp()
+{
+    asm volatile(
+        "int3\n\t"
+        ".global gxos_cpu7c2_nested_bp_resume\n"
+        "gxos_cpu7c2_nested_bp_resume:\n\t"
+        ::: "memory");
+}
+
+static uint64_t cpu7c2_current_rsp()
+{
+    uint64_t rsp = 0;
+    asm volatile("mov %%rsp, %0" : "=r"(rsp));
+    return rsp;
+}
+
+static bool cpu7c2_intercept(kernel::native_elf::NativeExceptionFrame* frame)
+{
+    const Cpu7c2Arm arm = s_cpu7c2_arm;
+    if (arm == Cpu7c2Arm::None || frame->vector != 3 || frame->errorCode != 0 ||
+        frame->cs != amd64_protected_task::kKernelCodeSelector ||
+        gxos_cpu7c2_armed_rsp == 0 || frame->rsp != gxos_cpu7c2_armed_rsp ||
+        frame->rip != reinterpret_cast<uint64_t>(gxos_cpu7c2_bp_resume)) {
+        return false;
+    }
+    s_cpu7c2_arm = Cpu7c2Arm::None;
+    s_cpu7c2.frameAddress = reinterpret_cast<uint64_t>(frame);
+    s_cpu7c2.frameRsp = frame->rsp;
+    s_cpu7c2.dispatcherRsp = cpu7c2_current_rsp();
+    s_cpu7c2.exceptionDepth = gxos_amd64_exception_depth;
+    s_cpu7c2.activeFrame = gxos_amd64_exception_active_frame;
+    s_cpu7c2.irqDepth = gxos_amd64_irq_depth;
+    ++s_cpu7c2.intercepts;
+    if (arm == Cpu7c2Arm::IrqBreakpoint) return true;
+
+    // NestedOuter: keep this dispatch active and raise a nested #BP on the
+    // exception stack. The production entry must not return here.
+    volatile uint64_t sentinel = kCpu7c2DispatcherSentinel;
+    gxos_cpu7c2_expected_active_frame = *frame;
+    gxos_cpu7c2_dispatcher_sentinel_address = reinterpret_cast<uint64_t>(&sentinel);
+    gxos_cpu7c2_nested_armed = 1;
+    serial::puts("[CPU7C2] nested-exception=armed active-frame=0x");
+    serial::put_hex64(s_cpu7c2.frameAddress);
+    serial::puts(" active-rip=0x"); serial::put_hex64(frame->rip);
+    serial::puts(" active-rsp=0x"); serial::put_hex64(frame->rsp);
+    serial::puts(" dispatcher-rsp=0x"); serial::put_hex64(s_cpu7c2.dispatcherRsp);
+    serial::puts(" sentinel=0x"); serial::put_hex64(gxos_cpu7c2_dispatcher_sentinel_address);
+    serial::puts(" expected=fail-stop\n");
+    cpu7c2_raise_nested_bp();
+    (void)sentinel;
+    cpu7c2_fail("nested-exception-resumed");
+}
+
+static const char* cpu7c2_stack(uint64_t address)
+{
+    istack::StackRange layout[istack::kStackCount];
+    istack::linked_layout(layout);
+    const uint32_t id = istack::owning_stack(layout, address);
+    return id == istack::kStackCount ? "other" : istack::stack_name(id);
+}
+
+static void cpu7c2_irq_probe(uint32_t irq_number)
+{
+    volatile uint64_t irqSentinel[4] = { kCpu7c2IrqSentinel, kCpu7c2IrqSentinel + 1,
+                                         kCpu7c2IrqSentinel + 2, kCpu7c2IrqSentinel + 3 };
+    const uint64_t probeRsp = cpu7c2_current_rsp();
+    s_cpu7c2 = {};
+    s_cpu7c2_arm = Cpu7c2Arm::IrqBreakpoint;
+    cpu7c2_raise_bp();
+    bool sentinelOk = true;
+    for (uint32_t i = 0; i < 4; ++i) sentinelOk = sentinelOk && irqSentinel[i] == kCpu7c2IrqSentinel + i;
+    const auto& irq = istack::range(istack::kIrqStack);
+    const auto& exc = istack::range(istack::kExceptionStack);
+    const bool frameOnIrq = istack::rsp_on_stack(irq, s_cpu7c2.frameAddress) &&
+                            istack::rsp_on_stack(irq, s_cpu7c2.frameRsp);
+    const bool dispatcherOnException = istack::rsp_on_stack(exc, s_cpu7c2.dispatcherRsp);
+    serial::puts("[CPU7C2] irq-exception-nesting=");
+    serial::puts(s_cpu7c2.intercepts == 1 ? "resumed" : "NOT-RESUMED");
+    serial::puts(" irq=0x"); serial::put_hex8(static_cast<uint8_t>(irq_number));
+    serial::puts(" probe-rsp=0x"); serial::put_hex64(probeRsp);
+    serial::puts(" probe-stack="); serial::puts(cpu7c2_stack(probeRsp));
+    serial::puts(" frame=0x"); serial::put_hex64(s_cpu7c2.frameAddress);
+    serial::puts(" frame-stack="); serial::puts(cpu7c2_stack(s_cpu7c2.frameAddress));
+    serial::puts(" dispatcher-rsp=0x"); serial::put_hex64(s_cpu7c2.dispatcherRsp);
+    serial::puts(" dispatcher-stack="); serial::puts(cpu7c2_stack(s_cpu7c2.dispatcherRsp));
+    serial::puts(" exception-depth=0x"); serial::put_hex64(s_cpu7c2.exceptionDepth);
+    serial::puts(" irq-depth=0x"); serial::put_hex32(s_cpu7c2.irqDepth);
+    serial::puts(" irq-sentinel="); serial::puts(sentinelOk ? "intact" : "CORRUPT");
+    serial::puts(" depth-after=0x"); serial::put_hex64(gxos_amd64_exception_depth);
+    serial::puts(" canaries=");
+    serial::puts(istack::canary_intact(istack::kIrqStack, irq) &&
+                 istack::canary_intact(istack::kExceptionStack, exc) ? "intact" : "CORRUPT");
+    serial::putc('\n');
+    if (s_cpu7c2.intercepts != 1 || !sentinelOk || !frameOnIrq || !dispatcherOnException ||
+        s_cpu7c2.exceptionDepth != 1 || s_cpu7c2.activeFrame != s_cpu7c2.frameAddress ||
+        s_cpu7c2.irqDepth != 1 || gxos_amd64_exception_depth != 0 ||
+        gxos_amd64_exception_active_frame != 0 || gxos_amd64_fatal_latch != 0 ||
+        !istack::canary_intact(istack::kIrqStack, irq) ||
+        !istack::canary_intact(istack::kExceptionStack, exc)) {
+        cpu7c2_fail("irq-exception-nesting");
+    }
+    serial::puts("[CPU7C2] irq-exception-nesting=passed\n");
+#if GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC == 2
+    serial::puts("[CPU7C2] nested-exception probe begins; expected result is a fail-stop\n");
+    s_cpu7c2_arm = Cpu7c2Arm::NestedOuter;
+    cpu7c2_raise_bp();
+    cpu7c2_fail("nested-outer-returned");
+#endif
+}
+#endif // GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC
+
 // Called by gxos_native_exception_dispatch for a classified-valid frame. It
 // accepts exactly one armed exception at the probe's own RIP and RSP and
 // nothing else; every other exception keeps its normal fail-stop path.
 extern "C" bool gxos_exception_entry_selftest_intercept(
     kernel::native_elf::NativeExceptionFrame* frame)
 {
+#if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
+    if (cpu7c2_intercept(frame)) return true;
+#endif
     const SelftestArm arm = s_selftest_arm;
     if (arm == SelftestArm::None || frame->vector != static_cast<uint64_t>(arm) ||
         frame->errorCode != 0 || frame->cs != amd64_protected_task::kKernelCodeSelector ||
@@ -950,8 +1168,8 @@ static ApicBaseProbeStatus read_boot_apic_base(uint64_t& value)
     // restores the original IDTR before exposing a result.
     for (int i = 0; i < kIDTSize; ++i) s_apic_probe_idt[i] = s_idt[i];
     const auto emergency = reinterpret_cast<uint64_t>(gxos_amd64_apic_base_emergency_stop);
-    set_idt_entry(2, emergency, 0x8E, 2, s_apic_probe_idt);
-    set_idt_entry(8, emergency, 0x8E, 3, s_apic_probe_idt);
+    set_idt_entry(2, emergency, 0x8E, istack::vector_ist(2), s_apic_probe_idt);
+    set_idt_entry(8, emergency, 0x8E, istack::vector_ist(8), s_apic_probe_idt);
     set_idt_entry(13, reinterpret_cast<uint64_t>(gxos_amd64_apic_base_gp),
                   0x8E, 0, s_apic_probe_idt);
     const IDTPtr probe_idtr{sizeof(s_apic_probe_idt) - 1u,
@@ -997,8 +1215,10 @@ void init()
     }
 
 #if defined(__x86_64__)
+    // CPU7C2: NMI IST2, #DF IST3, #MC IST4; every other exception IST0.
     for (int i = 0; i < 32; ++i) {
-        set_idt_entry(i, reinterpret_cast<uint64_t>(s_exception_stubs[i]), 0x8E);
+        set_idt_entry(i, reinterpret_cast<uint64_t>(s_exception_stubs[i]), 0x8E,
+                      istack::vector_ist(static_cast<uint32_t>(i)));
     }
 #endif
 
@@ -1008,7 +1228,7 @@ void init()
 #if defined(__x86_64__) || defined(_M_X64)
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint64_t>(s_stubs[i]),
-                      0x8E, 1);
+                      0x8E, istack::vector_ist(static_cast<uint32_t>(kIRQBase + i)));
 #else
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint32_t>(s_stubs[i]),
@@ -1031,6 +1251,29 @@ void init()
 #endif
 
     load_idt();
+#if defined(__x86_64__)
+    // CPU7C2: verify the loaded TSS and every installed gate against the
+    // stack contract before anything can be delivered on an IST stack.
+    {
+        bool idt_ok = true;
+        for (int v = 0; v < 32; ++v) {
+            idt_ok = idt_ok && s_idt[v].ist == istack::vector_ist(static_cast<uint32_t>(v));
+        }
+        for (int i = 0; i < 16; ++i) {
+            idt_ok = idt_ok && s_idt[kIRQBase + i].ist == istack::kStackIst[istack::kIrqStack];
+        }
+        idt_ok = idt_ok && s_idt[0x80].ist == 0;
+        const uint64_t tss_ist[7] = { s_tss.ist1, s_tss.ist2, s_tss.ist3, s_tss.ist4,
+                                      s_tss.ist5, s_tss.ist6, s_tss.ist7 };
+        istack::report_layout(tss_ist, idt_ok);
+        istack::StackRange layout[istack::kStackCount];
+        istack::linked_layout(layout);
+        if (!idt_ok || !istack::ist_table_matches(tss_ist, layout)) {
+            asm volatile("cli");
+            for (;;) arch::halt();
+        }
+    }
+#endif
 #if defined(__x86_64__) && defined(GXOS_ENABLE_EXCEPTION_ENTRY_DIAGNOSTIC)
     // Cold BSP, live IDT loaded, interrupts still disabled.
     run_exception_entry_selftest();
@@ -1049,6 +1292,10 @@ void init()
         arch::amd64::report_bsp_xapic_admission(roster,
             guideXOS::bootinfo_acpi_interrupt_topology(probe_boot), sample.observation());
     }
+#endif
+#if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
+    // Runs from the first IRQ0 dispatch once the PIT handler is registered.
+    s_cpu7c2_irq_probe_pending = true;
 #endif
     arch::enable_interrupts();
 

@@ -29,6 +29,9 @@
 
 extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t vector, uint64_t errorCode, uint64_t rip, uint64_t cs, uint64_t cr2);
+#if defined(ARCH_AMD64) && defined(__x86_64__)
+extern "C" volatile uint32_t gxos_amd64_irq_depth;  // arch/amd64/interrupt_stacks.cpp
+#endif
 #if defined(GXOS_ENABLE_EXCEPTION_ENTRY_DIAGNOSTIC)
 extern "C" bool gxos_exception_entry_selftest_intercept(
     kernel::native_elf::NativeExceptionFrame* frame);
@@ -2642,6 +2645,16 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
         }
         serial::putc('\n');
     }
+
+#if defined(__x86_64__)
+    // CPU7C2: the recovery continuation abandons the interrupted context. An
+    // exception taken during PIC dispatch would abandon an IRQ frame on the
+    // IRQ stack and its EOI; never treat that as recoverable.
+    if (gxos_amd64_irq_depth != 0) {
+        serial::puts("[KERNEL-FAULT] panic=exception-during-irq-dispatch containment=kernel-fault halted=1\n");
+        for (;;) arch::halt();
+    }
+#endif
 
     // Recover only a fault that occurred while an active Native ELF owns the
     // app stack.  A fault with no active runtime remains a kernel fault and is
