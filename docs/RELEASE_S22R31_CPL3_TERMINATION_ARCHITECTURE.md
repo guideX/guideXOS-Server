@@ -1,11 +1,11 @@
 # S22R31 CPL3 Termination Architecture
 
-Status: **DIAGNOSTIC FOUNDATION IMPLEMENTED; GUEST QUALIFICATION PENDING**
-Outcome at this closeout: **QAC_UNAVAILABLE**. The S22R31 diagnostic ISO is built and verified, but no S22R31 guest was launched because another owner held the managed QAC acceptance reservation.
+Status: **DIAGNOSTIC FOUNDATION AND CONTROLLED GUEST TERMINATION VERIFIED**
+Outcome: **NONCOOPERATIVE_CPL3_TERMINATION_GUEST_VERIFIED**. The result is limited to the opt-in integer-only diagnostic task. Guest-requested shutdown, a known post-termination document write, Settings interaction and mouse input remain unqualified.
 
 ## Provenance and scope
 
-S22R31 starts from the accepted S22R30 documentation head 7df44761eeaf7bbc93662b21a82fb651e63bcf12, with S22R30 implementation 1135bbb70510b98478b2e6d88bc0bc652e2c6c22 and accepted diagnostic ISO SHA-256 4ac47c8276950ffa36d3cf5d49228e8c100ae9e0aed2c57279371bbd6f2ebf9c preserved unchanged. The S22R31 implementation is source commit 6ff44ff2ec4c69e491ae8e784f2f59c400cabed0 (tree a5d31e53cb14d850d973c61ff92e6b75bd4e333a). It extends the existing protected-task descriptor and lifecycle; it does not create a second task registry.
+S22R31 starts from the accepted S22R30 documentation head 7df44761eeaf7bbc93662b21a82fb651e63bcf12, with S22R30 implementation 1135bbb70510b98478b2e6d88bc0bc652e2c6c22 and accepted diagnostic ISO SHA-256 4ac47c8276950ffa36d3cf5d49228e8c100ae9e0aed2c57279371bbd6f2ebf9c preserved unchanged. The S22R31 implementation and Gate A ordering correction are source commit dfe5a2a995db701fe5949a6308c1274aac4aa50d (tree d1e0146701d71caceaf6d223ced81058cf5aa3fe). It extends the existing protected-task descriptor and lifecycle; it does not create a second task registry.
 
 The only eligible workload is the opt-in, integer-only CPL3 diagnostic loop allocated in task-owned code and data frames. It has no syscall, yield, fault injection, voluntary exit, or arbitrary application entry. This work does not authorize termination of arbitrary Native ELF applications, does not migrate PacMan to CPL3, and does not establish x87/SSE/AVX or general application context handling.
 
@@ -58,7 +58,7 @@ The lifecycle continuation resumes after the original gxos_amd64_enter_user call
 
 The interrupt gate and CLI keep maskable IRQs from nesting inside the cancellation commit and handoff. The handoff restores the saved kernel RFLAGS only after kernel CR3, kernel selectors/FS/GS and the lifecycle RSP are active; pending maskable interrupts then run in kernel context with no active task. The PIC EOI was already sent before cancellation was decided.
 
-CLI does not block NMI. Vector 2 uses IST index 0 in the current IDT, so an NMI would nest on the currently active IST2 or lifecycle stack and return before the handoff continues. The 16 KiB stacks have headroom for the reviewed maskable path, but no nested-NMI stress test was run. S22R31 also assumes the existing single-CPU diagnostic execution model; it does not establish SMP-safe task or frame ownership. NMI and SMP behavior require explicit qualification before general preemptive scheduling.
+CLI does not block NMI. Vector 2 uses IST index 0 in the current IDT, so an NMI would nest on the currently active IST2 or lifecycle stack and return before the handoff continues. The 16 KiB stacks have headroom for the reviewed maskable path, but no nested-NMI stress test was run. The QAC guest used QEMU `-smp 2`; the diagnostic path did not exercise concurrent scheduling or cross-CPU task/frame ownership. S22R31 does not establish SMP safety. NMI and SMP behavior require explicit qualification before general preemptive scheduling.
 
 ## Address-space and resource ownership
 
@@ -72,8 +72,20 @@ The IRQ contract preserves all integer GPRs, RIP, RSP, RFLAGS, CS and SS. The ta
 
 No general extended-state policy is implemented. The kernel does not establish arbitrary CPUID/XCR0-dependent XSAVE state for protected tasks, and this work makes no claim about arbitrary application use of x87, MMX, SSE, AVX, PKRU, or other extended state. Before general preemptive applications, define per-task FPU state ownership, CPUID and OSXSAVE checks, a supported XCR0 mask, aligned XSAVE storage and save/restore rules; define FS/GS base ownership per task and kernel entry/exit rules.
 
+## Guest evidence
+
+Run `S22R31-CPL3-TERMINATION-20261129T125000PST-R2` booted the exact dfe5a2a9 candidate through QAC acceptance reservation `0dfa31039ead4e9f81f5b0d0049a1d8e`. Gate A validated the trusted RAMDISK root, `/Apps`, `GXOS-DATA-V1`, `/Documents`, `/AppData`, PacMan package discovery, three normal result-42 CPL3 cycles and the finite S22R30 timer test before entering the S22R31 task.
+
+The guest then entered task `0x00523100`, generation `0x00000005`, as a non-cooperative infinite integer loop with no exit path. On the fourth validated user IRQ0, after three committed scheduler resumes, kernel policy requested termination. The serial log records `resume=forbidden`, IRQ EOI complete, the same nonzero private counter at request and continuation, `IRETQ-to-task=0`, and `user-exit-dispatches=0`. The saved kernel lifecycle continuation ran with kernel CR3 and reaped code, data, stack and page tables off-stack. The reaper reported frames at baseline, shared mappings retained and no duplicate reap. A fresh task `0x00523200` entered CPL3, returned result 42 through the normal exit path, and passed CR3/frame checks. The guest emitted `[S22R31] status=PASS` and continued PIT heartbeat and desktop execution.
+
+The guest also passed the four gated exception stages (#PF, #UD, #GP and repeated #PF), each followed by a normal protected task. QMP keyboard input launched the existing PacMan CPL0 app; the guest processed Escape and reported its clean lifecycle and `[PACMAN-SMOKE] result=PASS`. This remains a CPL0 application regression and does not establish CPL3 Native ELF execution. Desktop screenshots and full serial/QMP/QAC evidence are retained under `E:\CodexArtifacts\S22R31\candidate-diagnostic-dfe5a2a9\guest-run\S22R31-CPL3-TERMINATION-20261129T125000PST-R2`.
+
+The accepted source data image SHA-256 stayed `3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148`. After host cleanup, a read-only FAT32 inspection of the disposable copy found the `GXOSDATA` volume, marker, `/APPDATA` directory and the same pre-existing file paths/content hashes as the accepted source. No known post-termination document was created, so durable post-termination writes are not qualified. The desktop Start menu was displayed and keyboard input was processed, but a Settings interaction and successful mouse click were not established. The guest did not request shutdown: QMP recorded `SHUTDOWN` with `guest=false` and reason `host-qmp-quit`; guest shutdown remains unqualified.
+
+Run 1 stopped after the host runner's parser failed to account for a PIT heartbeat splitting the reaper marker. Its serial record already shows the cancellation and reaping markers. The failure was in the runner's line parser, not a guest cancellation rejection or restoration failure. Run 2 used a fresh disposable data copy and parsed the full marker after removing only the heartbeat record. No failed guest cancellation was repeated.
+
 ## Limits and next milestone
 
-The hosted tests prove lifecycle predicates and cleanup preconditions; they do not prove hardware IRQ delivery or guest termination. S22R31 guest Gate A (baseline), Gate B (cancellation), Gate C (fresh protected task), and Gate D (fault, desktop, application, shutdown and persistent-data checks) remain pending because the exclusive QAC lane was occupied at this closeout.
+S22R31 qualifies only the opt-in integer-only diagnostic task in the QEMU reference environment (`-smp 2`); concurrent SMP scheduling and ownership were not exercised. It does not establish arbitrary task termination, arbitrary Native ELF execution, CPL3 PacMan, x87/SSE/AVX save/restore, SMP-safe ownership, or nested-NMI stress safety. Settings interaction, successful mouse input, guest-requested shutdown and durable document writes remain unqualified. The host QMP quit is recorded separately and is not guest shutdown evidence.
 
-Recommended S22R32 scope: add a bounded runnable queue for multiple protected diagnostic-class tasks and real task-to-task integer context switching, retaining generation-bound ownership and off-stack reaping. Establish blocking/wakeup and kernel-mediated service contracts separately. Full x87/SSE/AVX and FS/GS handling, window/application handles, protected Native ELF execution, and general application termination remain separate prerequisites.
+Recommended S22R32 scope: add a bounded runnable queue for multiple protected diagnostic-class tasks and real task-to-task integer context switching, retaining generation-bound ownership and off-stack reaping. Establish blocking/wakeup and kernel-mediated service contracts separately. Full x87/SSE/AVX and FS/GS handling, window/application handles, protected Native ELF execution, and general application termination remain separate prerequisites. Do not broaden S22R31's diagnostic cancellation authorization into an arbitrary `KillTask` API.
