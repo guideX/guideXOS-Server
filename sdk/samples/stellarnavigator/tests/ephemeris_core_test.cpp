@@ -1,10 +1,12 @@
 #include "../ephemeris_core.h"
+#include "../explorer_state.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <string>
 
 struct FileReader {
     std::ifstream file;
@@ -73,6 +75,19 @@ static bool has_progress_stage(stellar_native::ProgressStage stage) {
     return false;
 }
 
+static const stellar_native::Segment* find_segment(int32_t targetId) {
+    for (uint32_t i = 0; i < g_context.segmentCount; ++i)
+        if (g_context.segments[i].targetId == targetId) return &g_context.segments[i];
+    return nullptr;
+}
+
+static bool near_reference(const stellar_native::Vector3& value,
+                           double x, double y, double z) {
+    return std::fabs(value.x - x) <= 0.0005 &&
+           std::fabs(value.y - y) <= 0.0005 &&
+           std::fabs(value.z - z) <= 0.0005;
+}
+
 int main(int argc, char** argv) {
     if (argc != 2) {
         std::cerr << "usage: ephemeris_core_test <ephemeris_de440s_chebyshev.sn4bin>\n";
@@ -89,6 +104,66 @@ int main(int argc, char** argv) {
         "authenticate and initialize bounded dataset index");
     check(g_context.segmentCount == 13u, "validate all 13 indexed segments");
 
+    const int32_t expectedTargets[6] = { 10, 399, 301, 4, 5, 3 };
+    const char* expectedLabels[6] = {
+        "Sun", "Earth geocenter", "Moon", "Mars system barycenter",
+        "Jupiter system barycenter", "Earth-Moon barycenter"
+    };
+    const stellar_explorer::TargetOption* options = stellar_explorer::targetOptions();
+    bool targetLabelsMatch = true;
+    for (uint32_t i = 0; i < 6u; ++i)
+        if (options[i].naifId != expectedTargets[i] ||
+            std::string(options[i].label) != expectedLabels[i]) targetLabelsMatch = false;
+    check(targetLabelsMatch && stellar_explorer::centerLabel(0) == std::string("Solar-system barycenter") &&
+          stellar_explorer::centerLabel(3) == std::string("Earth-Moon barycenter"),
+        "label only indexed targets and identify supported centers accurately");
+
+    const int32_t segmentTargets[6] = { 3, 4, 5, 10, 301, 399 };
+    const int32_t segmentCenters[6] = { 0, 0, 0, 0, 3, 3 };
+    const char* segmentNames[6] = { "emb", "mars", "jupiter", "sun", "moon", "earth" };
+    bool frameAndCenterLabelsMatch = true;
+    for (uint32_t i = 0; i < 6u; ++i) {
+        const stellar_native::Segment* segment = find_segment(segmentTargets[i]);
+        if (!segment || segment->centerId != segmentCenters[i] || segment->frameId != 1 ||
+            std::string(segment->bodyId) != segmentNames[i] ||
+            std::string(segment->centerBodyId) != (segmentCenters[i] == 0 ? "ssb" : "emb"))
+            frameAndCenterLabelsMatch = false;
+    }
+    check(frameAndCenterLabelsMatch,
+        "keep each displayed NAIF target, immediate center, and J2000 frame tied to its DE440s segment");
+
+    stellar_explorer::State uiState = {};
+    check(stellar_explorer::initialize(&uiState, 6u) &&
+          uiState.selectedTargetIndex == 1u && uiState.etTdbSeconds == 0.0,
+        "initialize bounded explorer state at Earth and ET/TDB zero");
+    check(stellar_explorer::stepTarget(&uiState, 1, 6u) && uiState.selectedTargetIndex == 2u &&
+          stellar_explorer::stepTarget(&uiState, -1, 6u) && uiState.selectedTargetIndex == 1u,
+        "cycle forward and backward through supported target selections");
+    const uint32_t oldTargetIndex = uiState.selectedTargetIndex;
+    check(!stellar_explorer::selectTarget(&uiState, 6u, 6u) &&
+          !stellar_explorer::stepTarget(&uiState, 0, 6u) &&
+          !stellar_explorer::stepTarget(&uiState, 1, 0u) &&
+          uiState.selectedTargetIndex == oldTargetIndex,
+        "reject unsupported and out-of-bounds UI target transitions");
+    check(stellar_explorer::stepEpoch(&uiState, 1) && uiState.etTdbSeconds == 86400.0 &&
+          stellar_explorer::stepEpoch(&uiState, -1) && uiState.etTdbSeconds == 0.0 &&
+          stellar_explorer::stepEpoch(&uiState, -1) && uiState.etTdbSeconds == -86400.0 &&
+          stellar_explorer::resetEpoch(&uiState) && uiState.etTdbSeconds == 0.0,
+        "step epoch by plus/minus one TDB day and reset to the default");
+    uiState.etTdbSeconds = std::numeric_limits<double>::infinity();
+    check(!stellar_explorer::stepEpoch(&uiState, 1) &&
+          !stellar_explorer::stepEpoch(&uiState, 0) &&
+          stellar_explorer::resetEpoch(&uiState) && uiState.etTdbSeconds == 0.0,
+        "reject invalid UI epoch transitions and recover through reset");
+    bool repeatedStateSafe = stellar_explorer::initialize(&uiState, 6u);
+    for (uint32_t i = 0; i < 10000u && repeatedStateSafe; ++i) {
+        repeatedStateSafe = stellar_explorer::stepTarget(&uiState, 1, 6u) &&
+            stellar_explorer::stepEpoch(&uiState, (i & 1u) ? -1 : 1);
+    }
+    check(repeatedStateSafe && uiState.selectedTargetIndex < 6u &&
+          uiState.etTdbSeconds == 0.0,
+        "keep repeated bounded selection and epoch changes finite and allocation-free");
+
     stellar_native::Vector3 position = {};
     check(stellar_native::evaluatePosition(&g_context, 399, 0.0, &position) == stellar_native::Error::Ok,
         "evaluate Earth at fixed ET 0");
@@ -96,6 +171,32 @@ int main(int argc, char** argv) {
           std::fabs(position.y - 132361381.154) <= 0.0005 &&
           std::fabs(position.z - 57418653.286) <= 0.0005,
         "match hosted SN4 Earth position at ET 0 within 0.001 km display precision");
+
+    // Independent expected positions are from CSPICE spkezr on NASA/JPL
+    // de440s.bsp (SHA-256 c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2),
+    // J2000, NONE, observer 0, using the authentic NAIF target IDs. These
+    // references are independent of the native Chebyshev evaluator.
+    struct ReferenceCase { int32_t target; double et; double x; double y; double z; };
+    const ReferenceCase references[] = {
+        { 10, 0.0, -1067706.805380953, -396036.184795946, -138065.184286881 },
+        { 399, 0.0, -27566740.482806046, 132361381.15354352, 57418653.286251314 },
+        { 301, 0.0, -27858348.86743948, 132094664.32014929, 57342550.79915141 },
+        { 4, 0.0, 206980433.8364514, -186417.01143718, -5667227.497526179 },
+        { 5, 0.0, 597499876.792548, 408990313.93175864, 160756281.9387201 },
+        { 3, 0.0, -27570283.695094064, 132358140.38814957, 57417728.59655908 },
+        { 399, 86400.0, -30135977.940415323, 131906095.86075625, 57221275.65356393 },
+        { 399, -86400.0, -24989417.632734716, 132775202.38835955, 57598076.33298487 }
+    };
+    bool independentReferencesMatch = true;
+    for (uint32_t i = 0; i < sizeof(references) / sizeof(references[0]); ++i) {
+        stellar_native::Vector3 actual = {};
+        if (stellar_native::evaluatePosition(&g_context, references[i].target,
+                references[i].et, &actual) != stellar_native::Error::Ok ||
+            !near_reference(actual, references[i].x, references[i].y, references[i].z))
+            independentReferencesMatch = false;
+    }
+    check(independentReferencesMatch,
+        "match independent CSPICE references for all six supported targets and Earth at plus/minus one day");
     check(g_progressCount >= 10u &&
           g_progressStages[0] == stellar_native::ProgressStage::AuthenticationStarted &&
           has_progress_stage(stellar_native::ProgressStage::AuthenticationProgress) &&
@@ -122,6 +223,19 @@ int main(int argc, char** argv) {
     check(stellar_native::evaluatePosition(&g_context, 399, 5000000000.0, &repeated) ==
           stellar_native::Error::EpochOutOfCoverage,
         "reject out-of-coverage ET without extrapolation");
+
+    file.zeroProgressAt = 0u;
+    file.zeroProgress = true;
+    check(stellar_native::evaluatePosition(&g_context, 399, 0.0, &repeated) ==
+          stellar_native::Error::ReadFailure,
+        "propagate record-read failures to the interactive calculation status");
+    file.zeroProgress = false;
+    file.zeroProgressAt = 0u;
+
+    check(stellar_native::evaluatePosition(&g_context, 399, 86400.0, &repeated) ==
+              stellar_native::Error::Ok &&
+          near_reference(repeated, -30135977.940415323, 131906095.86075625, 57221275.65356393),
+        "recalculate after repeated UI epoch and target changes without corrupting core state");
 
     stellar_native::shutdown(&g_context);
     check(!g_context.initialized &&
@@ -168,6 +282,6 @@ int main(int argc, char** argv) {
     stellar_native::shutdown(&g_context);
     file.file.close();
 
-    std::cout << "Native ephemeris tests: " << g_checks << " passed, 0 failed.\n";
+    std::cout << "Native explorer and ephemeris tests: " << g_checks << " passed, 0 failed.\n";
     return 0;
 }

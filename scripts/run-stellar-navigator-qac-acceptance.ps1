@@ -7,13 +7,14 @@ param(
     [ValidateSet('none', 'gtk')]
     [string]$DisplayBackend = 'gtk',
     [string]$ArtifactRoot = '',
-    [string]$CandidateEspPath = 'E:\bkup\artifacts\SN10R2_20261020\qemu\20261020T042331758\esp',
-    [string]$CandidateVerificationPath = 'E:\bkup\artifacts\SN10R2_20261020\staged-candidate-verification.json',
-    [string]$CandidateDiskPath = 'E:\bkup\artifacts\SN10R8_20261020\media\stellar-navigator-sn10r8-mbr.raw',
-    [string]$CandidateDiskVerificationPath = 'E:\bkup\artifacts\SN10R8_20261020\media\stellar-navigator-sn10r8-verification.json',
+    [string]$CandidateEspPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\esp',
+    [string]$CandidateVerificationPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\candidate-verification.json',
+    [string]$CandidateDiskPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\media-rebuild\stellar-navigator-sn10r8-mbr.raw',
+    [string]$CandidateDiskVerificationPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\media-rebuild\stellar-navigator-sn10r8-verification.json',
     [string]$KernelArtifactPath = '',
     [string]$ExpectedKernelSha256 = '',
     [string]$ExpectedNativeElfSha256 = '',
+    [string]$ExpectedManifestSha256 = '',
     [string]$ExpectedDiskSha256 = '',
     [switch]$VerifyCandidateOnly,
     [switch]$SelfTest
@@ -33,12 +34,12 @@ $Bootloader = Join-Path $Root 'out\mc7-proof\esp\EFI\BOOT\BOOTX64.EFI'
 
 $Expected = @{
     Kernel = '3aea5f9f10734dc6f248c6bdc05379d3b69a8d0d4b2ad3ec689f4dc71cb9ea1a'
-    NativeElf = '6d5f1ca1b04a9ddbaf08e2eed8600ffaf776c06b6e45aab435f61fda9c2e66eb'
+    NativeElf = 'b767e43e23d34508be9affb77a97aab81fc0dc5156df9304c5460bf801581aed'
     Dataset = 'd52b91573c29e6a4e5b6dc19c4af4d9747f6da2122f5b3aff4503684a96d2c0a'
-    Manifest = '08b43a2e0ddb05550d8ee02733b0ebbcc109556a29f685d6cfe54280b6a8df7c'
+    Manifest = '5c0f836f2b82fcde4561b63da6cbbc09b43de7be28364dab5f3910c431610cee'
     Bootloader = '07e5350656e93e28f30cda66bbb924aef7d3d7053498547b27cc469b88d21783'
     Ovmf = '2df617a6fd1bae41ec7c0e3bceca96c928a5a88d8dc198468d34733393ab2792'
-    Disk = '29d060d068edc81daf720ca314e7b9dd9a3bbd376a053d1c0cb903de0c00a8a5'
+    Disk = '4e92f18a1269918a8ee7dea0f653a3667cb45c0f16a1eb4e0116cc9ea4447884'
 }
 
 if ($KernelArtifactPath) { $Kernel = [IO.Path]::GetFullPath($KernelArtifactPath) }
@@ -49,6 +50,10 @@ if ($ExpectedKernelSha256) {
 if ($ExpectedNativeElfSha256) {
     if ($ExpectedNativeElfSha256 -notmatch '^[0-9a-fA-F]{64}$') { throw 'ExpectedNativeElfSha256 must be a 64-digit SHA-256 value.' }
     $Expected.NativeElf = $ExpectedNativeElfSha256.ToLowerInvariant()
+}
+if ($ExpectedManifestSha256) {
+    if ($ExpectedManifestSha256 -notmatch '^[0-9a-fA-F]{64}$') { throw 'ExpectedManifestSha256 must be a 64-digit SHA-256 value.' }
+    $Expected.Manifest = $ExpectedManifestSha256.ToLowerInvariant()
 }
 if ($ExpectedDiskSha256) {
     if ($ExpectedDiskSha256 -notmatch '^[0-9a-fA-F]{64}$') { throw 'ExpectedDiskSha256 must be a 64-digit SHA-256 value.' }
@@ -421,7 +426,7 @@ function New-QemuArguments([string]$DiskPath, [int]$SerialPort, [int]$MonitorPor
 
 function New-RunDirectory {
     if (-not $ArtifactRoot) {
-        $ArtifactRoot = Join-Path $env:USERPROFILE ('.codex\artifacts\SN10R8_' + (Get-Date -Format 'yyyyMMdd'))
+        $ArtifactRoot = Join-Path $env:USERPROFILE ('.codex\artifacts\SN11R1_' + (Get-Date -Format 'yyyyMMdd'))
     }
     $full = [IO.Path]::GetFullPath($ArtifactRoot)
     $id = Get-Date -Format 'yyyyMMddTHHmmssfff'
@@ -767,31 +772,52 @@ function Get-QacReservationCleanupAction($Reservation, [string]$ReservationId, [
     return 'DoNotTouch'
 }
 
-function Get-VerifiedGuestEphemeris([string]$Text) {
-    $pattern = 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=earth target_naif=399 et_tdb_s=0\.000000 frame=J2000_SSB units=km position_km=\(([-+0-9.]+),([-+0-9.]+),([-+0-9.]+)\) sha256=' + $Expected.Dataset
-    $line = [regex]::Match($Text, 'STELLAR_NAVIGATOR_EPHEMERIS status=available[^\r\n]+').Value
-    if ($Text -notmatch $pattern) {
-        if ($Text -match 'STELLAR_NAVIGATOR_EPHEMERIS status=') { throw 'NATIVE_EPHEMERIS_RECORD_INVALID: guest emitted an unavailable, malformed, or unauthenticated ephemeris record.' }
+function Get-VerifiedGuestEphemeris(
+    [string]$Text,
+    [int]$ExpectedTargetId = 399,
+    [double]$ExpectedEpochEtTdbSeconds = 0.0,
+    [double[]]$Reference = @(-27566740.483, 132361381.154, 57418653.286)) {
+    $expectedEpoch = $ExpectedEpochEtTdbSeconds.ToString('+0.000000;-0.000000;+0.000000', [Globalization.CultureInfo]::InvariantCulture)
+    $pattern = 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=(?<body>.+?) target_naif=' + $ExpectedTargetId +
+        ' center=(?<center>[a-z-]+) center_naif=(?<centerId>-?[0-9]+) origin=ssb origin_naif=0 et_tdb_s=(?<epoch>[+-]?[0-9]+\.[0-9]{6}) frame=J2000_SSB units=km position_km=\((?<x>[-+0-9.]+),(?<y>[-+0-9.]+),(?<z>[-+0-9.]+)\) sha256=' + $Expected.Dataset
+    $line = $null
+    foreach ($candidate in ($Text -split "`r?`n")) {
+        $match = [regex]::Match($candidate, $pattern)
+        if (-not $match.Success) { continue }
+        $actualEpoch = [double]::Parse($match.Groups['epoch'].Value, [Globalization.CultureInfo]::InvariantCulture)
+        if ([Math]::Abs($actualEpoch - $ExpectedEpochEtTdbSeconds) -le 0.0000005) {
+            $line = $candidate
+            break
+        }
+    }
+    if (-not $line) {
+        if ($Text -match 'STELLAR_NAVIGATOR_EPHEMERIS status=') { throw "NATIVE_EPHEMERIS_RECORD_INVALID: no authenticated target $ExpectedTargetId at ET/TDB $expectedEpoch was reported." }
         throw 'NATIVE_EPHEMERIS_RECORD_MISSING: guest did not emit an ephemeris result record.'
     }
+    $match = [regex]::Match($line, $pattern)
     $record = [regex]::Match($line, 'STELLAR_NAVIGATOR_EPHEMERIS[^\r\n]*').Value
     if ($record.Length -gt 512 -or $record -match '[^\x20-\x7E]') { throw 'NATIVE_EPHEMERIS_RECORD_INVALID: guest result record is not bounded printable ASCII.' }
-    $position = [regex]::Match($line, 'position_km=\(([-+0-9.]+),([-+0-9.]+),([-+0-9.]+)\)')
-    if (-not $position.Success) { throw 'Native guest ephemeris coordinate tuple is malformed.' }
+    $expectedCenter = 'ssb'
+    if ($ExpectedTargetId -eq 399 -or $ExpectedTargetId -eq 301) { $expectedCenter = 'emb' }
+    if (-not $expectedCenter -or $match.Groups['center'].Value -cne $expectedCenter -or
+        [int]$match.Groups['centerId'].Value -ne $(if ($expectedCenter -ceq 'emb') { 3 } else { 0 }) -or
+        $match.Groups['body'].Value -notmatch '^(Sun|Earth geocenter|Moon|Mars system barycenter|Jupiter system barycenter|Earth-Moon barycenter)$') {
+        throw 'NATIVE_EPHEMERIS_RECORD_INVALID: target, immediate center, or body label does not match the supported DE440s segment.'
+    }
     $observed = @(
-        [double]::Parse($position.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture),
-        [double]::Parse($position.Groups[2].Value, [Globalization.CultureInfo]::InvariantCulture),
-        [double]::Parse($position.Groups[3].Value, [Globalization.CultureInfo]::InvariantCulture)
+        [double]::Parse($match.Groups['x'].Value, [Globalization.CultureInfo]::InvariantCulture),
+        [double]::Parse($match.Groups['y'].Value, [Globalization.CultureInfo]::InvariantCulture),
+        [double]::Parse($match.Groups['z'].Value, [Globalization.CultureInfo]::InvariantCulture)
     )
-    $reference = @(-27566740.483, 132361381.154, 57418653.286)
+    if ($Reference.Count -ne 3) { throw 'NATIVE_EPHEMERIS_RECORD_INVALID: independent reference must contain three coordinates.' }
     $components = @('X', 'Y', 'Z')
     $comparison = @()
     for ($i = 0; $i -lt 3; $i++) {
-        $delta = [Math]::Abs($observed[$i] - $reference[$i])
-        $comparison += [pscustomobject]@{ component = $components[$i]; observedKm = $observed[$i]; trustedKm = $reference[$i]; absoluteDifferenceKm = $delta; toleranceKm = 0.0005; passed = ($delta -le 0.0005) }
+        $delta = [Math]::Abs($observed[$i] - $Reference[$i])
+        $comparison += [pscustomobject]@{ component = $components[$i]; observedKm = $observed[$i]; trustedKm = $Reference[$i]; absoluteDifferenceKm = $delta; toleranceKm = 0.0005; passed = ($delta -le 0.0005) }
     }
-    if (@($comparison | Where-Object { -not $_.passed }).Count -gt 0) { throw 'Guest ephemeris coordinates exceed the established 0.0005 km displayed-value tolerance.' }
-    return [pscustomobject]@{ line = $line; recordLengthBytes = [Text.Encoding]::ASCII.GetByteCount($record); recordPrintableAscii = $true; recordWithin512ByteBound = $true; comparison = $comparison; frame = 'J2000_SSB'; units = 'km'; epochEtTdbSeconds = 0; evaluatorMarkerObserved = $true }
+    if (@($comparison | Where-Object { -not $_.passed }).Count -gt 0) { throw 'Guest ephemeris coordinates exceed the 0.0005 km CSPICE-reference tolerance.' }
+    return [pscustomobject]@{ line = $line; targetNaifId = $ExpectedTargetId; center = $expectedCenter; epochEtTdbSeconds = $ExpectedEpochEtTdbSeconds; recordLengthBytes = [Text.Encoding]::ASCII.GetByteCount($record); recordPrintableAscii = $true; recordWithin512ByteBound = $true; comparison = $comparison; frame = 'J2000_SSB'; units = 'km'; evaluatorMarkerObserved = $true }
 }
 
 function Get-NativeElfLayout {
@@ -851,7 +877,7 @@ function Get-VerifiedGuestWindowTitle([string]$Text) {
     $match = [regex]::Match($Text, '(?m)^\[NATIVE-ELF\] window PASS app=Stellar Navigator title=(?<title>.*?) size=(?<width>[0-9]+)x(?<height>[0-9]+) compositor\s*$')
     if (-not $match.Success) { throw 'NATIVE_WINDOW_TITLE_RECORD_MISSING: guest did not report the native window title and dimensions.' }
     $title = $match.Groups['title'].Value
-    if ($title -cne 'Stellar Navigator SN10') { throw "NATIVE_WINDOW_TITLE_INVALID: guest reported title=[$title]." }
+    if ($title -cne 'Stellar Navigator SN11') { throw "NATIVE_WINDOW_TITLE_INVALID: guest reported title=[$title]." }
     return [pscustomobject]@{ passed = $true; title = $title; width = [int]$match.Groups['width'].Value; height = [int]$match.Groups['height'].Value; nonemptyGuestCopiedTitleVerified = $true }
 }
 
@@ -887,7 +913,7 @@ try {
     $stream = $client.GetStream()
     $lines = switch ($Scenario) {
         'Markers' { @('[TEST] boot-ready', '[TEST] app-visible', '[TEST] first-ephemeris-evaluated', '[TEST] first-close-requested', '[TEST] first-shutdown-complete', '[TEST] first-appmodel-return', '[TEST] reopen-command-dispatched', '[TEST] second-window-created', '[TEST] second-ephemeris-evaluated', '[TEST] second-close-requested', '[TEST] second-shutdown-complete', '[TEST] second-cleanup-complete', 'partial-after-nonzero-exit') }
-        'BootLaunch' { @('[KERNEL] Desktop drawn', '[KERNEL] VFS layer initialized', '[NATIVE-ELF] App Model package discovered package=StellarNavigator id=com.guidexos.stellarnavigator displayName=Stellar Navigator', '[KERNEL] PS/2 mouse init complete', '[KERNEL] IRQ12 handler registered and unmasked', '[PS2KB] Keyboard initialized (scancode set 2)', '[KERNEL] IRQ1 (keyboard) handler registered', '[KERNEL] Input manager initialized', '[KERNEL] Entering main loop (waiting for input)...', '[SN10-GUEST] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational', '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator', 'STELLAR_NAVIGATOR_UI status=window-created', 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=earth target_naif=399 et_tdb_s=0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=fixture', 'STELLAR_NAVIGATOR_UI status=initial-content-drawn', 'STELLAR_NAVIGATOR_LIFECYCLE status=initialized-evaluated-shutdown', 'lifecycle PASS window/resource cleanup complete', '[SN10-GUEST] appmodel-launch result=success', '[SN10-GUEST] desktop-loop-resumed input=active') }
+        'BootLaunch' { @('[KERNEL] Desktop drawn', '[KERNEL] VFS layer initialized', '[NATIVE-ELF] App Model package discovered package=StellarNavigator id=com.guidexos.stellarnavigator displayName=Stellar Navigator', '[KERNEL] PS/2 mouse init complete', '[KERNEL] IRQ12 handler registered and unmasked', '[PS2KB] Keyboard initialized (scancode set 2)', '[KERNEL] IRQ1 (keyboard) handler registered', '[KERNEL] Input manager initialized', '[KERNEL] Entering main loop (waiting for input)...', '[SN10-GUEST] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational', '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator', 'STELLAR_NAVIGATOR_UI status=window-created', 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=fixture', 'STELLAR_NAVIGATOR_UI status=initial-content-drawn', 'STELLAR_NAVIGATOR_LIFECYCLE status=initialized-evaluated-shutdown', 'lifecycle PASS window/resource cleanup complete', '[SN10-GUEST] appmodel-launch result=success', '[SN10-GUEST] desktop-loop-resumed input=active') }
         'Partial' { @('[TEST] partial-progress') }
         'PartialHold' { @('[TEST] partial-progress') }
         'Fatal' { @('[KERNEL-PANIC] assertion=offline-fixture halted=1') }
@@ -919,7 +945,7 @@ exit $ExitCode
 
 function Assert-CandidateIdentity {
     $required = @($Kernel, $App, $AppManifest, $Dataset, $Ovmf, $Bootloader, $CandidateEspPath, $CandidateVerificationPath, $CandidateDiskPath, $CandidateDiskVerificationPath)
-    foreach ($path in $required) { if (-not (Test-Path -LiteralPath $path)) { throw "SN10 immutable candidate input is missing: $path" } }
+    foreach ($path in $required) { if (-not (Test-Path -LiteralPath $path)) { throw "SN11R1 candidate input is missing: $path" } }
     $verification = Get-Content -LiteralPath $CandidateVerificationPath -Raw | ConvertFrom-Json
     $espFull = [IO.Path]::GetFullPath($CandidateEspPath).TrimEnd('\')
     $recordedEsp = [IO.Path]::GetFullPath([string]$verification.stagedEsp).TrimEnd('\')
@@ -955,7 +981,7 @@ function Assert-CandidateIdentity {
     if ([string]$diskVerification.format -cne 'raw' -or [string]$diskVerification.partitionTable -cne 'MBR' -or [string]$diskVerification.fatType -cne 'FAT32' -or [int]$diskVerification.sectorSizeBytes -ne 512) { throw 'Candidate disk does not have the verified raw/MBR/FAT32/512-byte layout.' }
     if ([int64]$diskVerification.imageBytes -ne (Get-Item -LiteralPath $diskFull).Length -or [string]$diskVerification.imageSha256 -notmatch '^[0-9a-f]{64}$') { throw 'Candidate disk geometry or recorded SHA-256 is invalid.' }
     $diskHash = Get-Sha256 $diskFull
-    if ($diskHash -cne [string]$diskVerification.imageSha256 -or $diskHash -cne $Expected.Disk) { throw 'Candidate raw disk SHA-256 does not match its verification record and accepted SN10R8 identity.' }
+    if ($diskHash -cne [string]$diskVerification.imageSha256 -or $diskHash -cne $Expected.Disk) { throw 'Candidate raw disk SHA-256 does not match its verification record and SN11R1 identity.' }
     if ([IO.Path]::GetFullPath([string]$diskVerification.sourceEsp).TrimEnd('\') -cne $espFull) { throw 'Candidate disk was not built from the validated staged ESP.' }
     $rootPartition = $diskVerification.rootPartition
     $efiPartition = $diskVerification.efiPartition
@@ -1428,8 +1454,8 @@ function Invoke-SelfTest {
         $fixtureEntry = $fixtureBase + ($elfLayout.entry - $elfLayout.minimumVaddr)
         $placementFixture = "[NATIVE-ELF] runtime=0000000000000001 load PASS format=ELF64 machine=amd64 segments=0x{0:X8} source=/Apps/StellarNavigator/bin/amd64/stellarnavigator.elf imageBytes=0x0000000000019000 minVaddr=0x{1:X16} maxVaddr=0x{2:X16} relocatedBase=0x{3:X16} loadAlignment=0x{4:X16} allocationBytes=0x0000000000019FFF rebasedAbsoluteWords=0x0000000000000071 entry=0x{5:X16} stack=app-owned" -f $elfLayout.loadSegmentCount,$elfLayout.minimumVaddr,$fixtureMappedMaximum,$fixtureBase,$elfLayout.maximumLoadAlignment,$fixtureEntry
         $fixturePlacement = Get-VerifiedGuestLoadPlacement $placementFixture $elfLayout
-        $titleFixture = Get-VerifiedGuestWindowTitle '[NATIVE-ELF] window PASS app=Stellar Navigator title=Stellar Navigator SN10 size=560x340 compositor'
-        $ephemerisFixtureText = "[NATIVE-ELF] app=Stellar Navigator STELLAR_NAVIGATOR_EPHEMERIS status=available body=earth target_naif=399 et_tdb_s=0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=$($Expected.Dataset)"
+        $titleFixture = Get-VerifiedGuestWindowTitle '[NATIVE-ELF] window PASS app=Stellar Navigator title=Stellar Navigator SN11 size=640x480 compositor'
+        $ephemerisFixtureText = "[NATIVE-ELF] app=Stellar Navigator STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=$($Expected.Dataset)"
         $ephemerisFixture = Get-VerifiedGuestEphemeris $ephemerisFixtureText
         if (-not $fixturePlacement.passed -or -not $fixturePlacement.pageRoundedMappedExtentVerified -or -not $titleFixture.nonemptyGuestCopiedTitleVerified -or -not $ephemerisFixture.recordPrintableAscii -or -not $ephemerisFixture.recordWithin512ByteBound) { throw 'Guest load/title/serial record parser fixtures failed.' }
         $runnerResult.checks.guestRecordParsers = [ordered]@{ passed = $true; actualElfProgramHeadersUsed = $true; pageRoundedMappedExtentAccepted = $true; runtimeBaseAndEntryTranslationChecked = $true; exactNonemptyTitleChecked = $true; boundedPrintableEphemerisRecordChecked = $true; coordinateReferenceFixtureParsed = $true; guestLifecycleAcceptanceClaimed = $false }
@@ -1556,7 +1582,7 @@ function Invoke-SelfTest {
         $runnerResult.finishedAtLocal = (Get-Date).ToString('o')
         $runnerResult.resultPath = Join-Path $script:RunRoot 'runner-selftest.json'
         $runnerResult | ConvertTo-Json -Depth 14 | Set-Content -LiteralPath $runnerResult.resultPath -Encoding utf8
-        Write-Host "[SN10R8] offline runner self-test PASS: $($runnerResult.resultPath)"
+        Write-Host "[SN11R1] offline runner self-test PASS: $($runnerResult.resultPath)"
         return 0
     } catch {
         if ($capture1) { $capture1.Dispose() }
@@ -1571,8 +1597,8 @@ function Invoke-SelfTest {
         $runnerResult.finishedAtLocal = (Get-Date).ToString('o')
         $runnerResult.resultPath = Join-Path $script:RunRoot 'runner-selftest.json'
         $runnerResult | ConvertTo-Json -Depth 14 | Set-Content -LiteralPath $runnerResult.resultPath -Encoding utf8
-        Write-Host "[SN10R8] offline runner self-test FAIL: $($runnerResult.error)"
-        Write-Host "[SN10R8] evidence: $($runnerResult.resultPath)"
+        Write-Host "[SN11R1] offline runner self-test FAIL: $($runnerResult.error)"
+        Write-Host "[SN11R1] evidence: $($runnerResult.resultPath)"
         return 1
     }
 }
@@ -1582,12 +1608,12 @@ if ($SelfTest) { exit (Invoke-SelfTest) }
 if ($VerifyCandidateOnly) {
     try {
         [void](Assert-CandidateIdentity)
-        Write-Host "[SN10R8] candidate, staged ESP, and raw disk verification PASS: $(Join-Path $script:RunRoot 'candidate-verification.json')"
+        Write-Host "[SN11R1] candidate, staged ESP, and raw disk verification PASS: $(Join-Path $script:RunRoot 'candidate-verification.json')"
         exit 0
     } catch {
         [ordered]@{ passed = $false; classification = 'FAIL'; error = $_.Exception.Message; candidateEsp = $CandidateEspPath; candidateDisk = $CandidateDiskPath; capturedAtLocal = (Get-Date).ToString('o') } |
             ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $script:RunRoot 'candidate-verification.json') -Encoding utf8
-        Write-Host "[SN10R8] candidate verification FAIL: $($_.Exception.Message)"
+        Write-Host "[SN11R1] candidate verification FAIL: $($_.Exception.Message)"
         exit 1
     }
 }
@@ -1615,8 +1641,8 @@ $overall = [ordered]@{
 $script:RunDeadline = [DateTimeOffset]::UtcNow.AddSeconds($TimeoutSeconds)
 
 try {
-    if ($overall.branch -cne 'STELLAR_NAVIGATOR' -or $overall.phase -cne 'SN10') {
-        throw 'Repository branch or phase does not match the authorized SN10 acceptance lane.'
+    if ($overall.branch -cne 'STELLAR_NAVIGATOR' -or $overall.phase -cne 'SN11') {
+        throw 'Repository branch or phase does not match the authorized SN11R1 acceptance lane.'
     }
     if (-not (Test-Path -LiteralPath $Qemu) -or -not (Test-Path -LiteralPath $QacCli)) { throw 'Installed QEMU or QAC CLI is unavailable.' }
     $candidateCheck = Assert-CandidateIdentity
@@ -1863,6 +1889,38 @@ try {
         inputEventLog = Join-Path $script:RunRoot 'guest-input-events.jsonl'
     }
 
+    $targetChangeStartIndex = $capture.Snapshot().Length
+    $targetChangeInjection = Send-OwnedGuestKey 'right' 120
+    $targetChangeText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'interactive target selection to the Moon' -StartIndex $targetChangeStartIndex
+    $moonAtDefaultEpoch = Get-VerifiedGuestEphemeris $targetChangeText 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
+    $overall.checks.targetSelection = [ordered]@{ passed = $true; input = $targetChangeInjection; key = 'Right'; targetNaifId = 301; selectedBody = 'Moon'; immediateCenter = 'Earth-Moon barycenter (NAIF 3)'; epochEtTdbSeconds = 0; result = $moonAtDefaultEpoch.comparison }
+    $overall.checks.screenshotTargetChanged = Save-Screenshot 'stellar-navigator-moon-et0.ppm'
+    if (-not $overall.checks.screenshotTargetChanged.captured) { throw 'Guest screenshot after changing the selected body was not captured.' }
+
+    $forwardStartIndex = $capture.Snapshot().Length
+    $forwardInjection = Send-OwnedGuestKey 'up' 120
+    $forwardText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'positive one-day ET/TDB navigation' -StartIndex $forwardStartIndex
+    $moonAtPlusOneDay = Get-VerifiedGuestEphemeris $forwardText 301 86400.0 @(-30365675.15358944, 131588312.03236857, 57121047.22411914)
+    $overall.checks.epochForward = [ordered]@{ passed = $true; input = $forwardInjection; key = 'Up'; stepSeconds = 86400; result = $moonAtPlusOneDay.comparison }
+    $overall.checks.screenshotEpochChanged = Save-Screenshot 'stellar-navigator-moon-et-plus-1-day.ppm'
+    if (-not $overall.checks.screenshotEpochChanged.captured) { throw 'Guest screenshot after changing ET/TDB was not captured.' }
+
+    $backwardStartIndex = $capture.Snapshot().Length
+    $backwardInjection = Send-OwnedGuestKey 'down' 120
+    $backwardText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'negative one-day ET/TDB navigation' -StartIndex $backwardStartIndex
+    $moonAfterBackwardStep = Get-VerifiedGuestEphemeris $backwardText 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
+    $overall.checks.epochBackward = [ordered]@{ passed = $true; input = $backwardInjection; key = 'Down'; stepSeconds = -86400; result = $moonAfterBackwardStep.comparison }
+
+    $resetForwardStartIndex = $capture.Snapshot().Length
+    [void](Send-OwnedGuestKey 'up' 120)
+    [void](Wait-SerialPattern -Capture $capture -Pattern 'body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB' -Seconds 8 -Description 'prepare non-default epoch for reset' -StartIndex $resetForwardStartIndex)
+    $resetStartIndex = $capture.Snapshot().Length
+    $resetInjection = Send-OwnedGuestKey 'r' 120
+    $resetText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'reset epoch to ET/TDB zero' -StartIndex $resetStartIndex
+    $moonAfterReset = Get-VerifiedGuestEphemeris $resetText 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
+    $overall.checks.epochReset = [ordered]@{ passed = $true; input = $resetInjection; key = 'R'; defaultEpochEtTdbSeconds = 0; result = $moonAfterReset.comparison }
+    $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; resetEpoch = 'PASS: R returned Moon to ET/TDB zero'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path }
+
     $firstCloseStartIndex = $capture.Snapshot().Length
     $firstCloseInjection = Send-OwnedGuestKey 'esc' 120
     $firstCloseInput = Wait-GuestInputObservation -Capture $capture -KeyHex '1B' -Action down -Seconds 8 -StartIndex $firstCloseStartIndex
@@ -1891,12 +1949,12 @@ try {
     $secondAppText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_UI status=initial-content-drawn' -Seconds $remaining -Description 'second native application initial content draw' -StartIndex $reopenStartIndex
     if ($secondAppText -notmatch 'STELLAR_NAVIGATOR_UI status=window-created') { throw 'Second launch did not create a new native application window through the guest desktop dispatcher.' }
     $remaining = [Math]::Max(1, [int][Math]::Ceiling(($script:RunDeadline - [DateTimeOffset]::UtcNow).TotalSeconds))
-    $secondAppText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=earth target_naif=399 et_tdb_s=0\.000000 frame=J2000_SSB units=km position_km=' -Seconds $remaining -Description 'second native application ephemeris evaluation' -StartIndex $reopenStartIndex
+    $secondAppText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds $remaining -Description 'second native application ephemeris evaluation' -StartIndex $reopenStartIndex
     $secondInputLoopReady = Wait-GuestInputReadiness -Capture $capture -Seconds $remaining -StartIndex $reopenStartIndex
     $overall.checks.secondAppInputLoopReady = $secondInputLoopReady
     $secondLoadPlacement = Get-VerifiedGuestLoadPlacement $secondAppText $nativeElfLayout
     $secondWindowTitle = Get-VerifiedGuestWindowTitle $secondAppText
-    $secondEphemeris = Get-VerifiedGuestEphemeris $secondAppText
+    $secondEphemeris = Get-VerifiedGuestEphemeris $secondAppText 399 0.0 @(-27566740.482806046, 132361381.15354352, 57418653.286251314)
     $overall.checks.reopen = [ordered]@{
         attempted = $true
         passed = $true
@@ -2033,8 +2091,8 @@ try {
     $overall.serialLog = if ($serialLog) { $serialLog } else { $null }
     $overall.resultPath = Join-Path $script:RunRoot 'acceptance-result.json'
     $overall | ConvertTo-Json -Depth 18 | Set-Content -LiteralPath $overall.resultPath -Encoding utf8
-    Write-Host "[SN10R8] $($overall.classification): $($overall.resultPath)"
-    if ($overall.blocker) { Write-Host "[SN10R8] blocker=$($overall.blocker)" }
+    Write-Host "[SN11R1] $($overall.classification): $($overall.resultPath)"
+    if ($overall.blocker) { Write-Host "[SN11R1] blocker=$($overall.blocker)" }
 }
 
 if ($overall.classification -eq 'PASS') { exit 0 }

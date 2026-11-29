@@ -4,7 +4,7 @@
   "displayName": "Stellar Navigator",
   "version": "0.1.0",
   "publisher": "guideXOS",
-  "description": "Read-only J2000 Earth ephemeris at a fixed TDB epoch, evaluated from authenticated DE440s data.",
+  "description": "Interactive native DE440s ephemeris explorer with supported target selection and ET/TDB day stepping.",
   "category": "Science",
   "kind": "NativeElf",
   "icon": "",
@@ -29,8 +29,8 @@
   "appearsInStartMenu": true,
   "fileAssociations": [],
   "defaultWindow": {
-    "width": 560,
-    "height": 340,
+    "width": 640,
+    "height": 480,
     "resizable": false
   }
 }

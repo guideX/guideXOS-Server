@@ -322,6 +322,7 @@ def prepare(args: argparse.Namespace) -> dict[str, Any]:
     override_hashes = {
         "kernel.elf": args.expected_kernel_sha256,
         "Apps/StellarNavigator/bin/amd64/stellarnavigator.elf": args.expected_native_elf_sha256,
+        "Apps/StellarNavigator/app.json": args.expected_manifest_sha256,
     }
     for name, digest in override_hashes.items():
         if digest:
@@ -503,6 +504,7 @@ def parser() -> argparse.ArgumentParser:
     command.add_argument("--expected-original-gpt-sha256", required=True)
     command.add_argument("--expected-kernel-sha256", default="")
     command.add_argument("--expected-native-elf-sha256", default="")
+    command.add_argument("--expected-manifest-sha256", default="")
     command.add_argument("--output-dir", type=Path, required=True)
     return command
 

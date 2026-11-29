@@ -1,3 +1,9 @@
+## SN10R29 final native guest acceptance (2026-11-21)
+
+**Outcome A � `SN10_NATIVE_GUEST_ACCEPTED`.** The SN10R28 stack correction preserved the VFS root mount through the typography smoke test and enabled deferred Native ELF launch in an authentic QAC-managed QEMU guest. Interactive gates A�D passed, including input, normal close, supported reopen, second close, and post-close desktop stability. `.phase` advanced from `SN10` to `SN11`. The complete evidence is in [the SN10R29 acceptance report](STELLAR_NAVIGATOR_SN10R29_NATIVE_GUEST_ACCEPTANCE.md).
+
+The earlier entries below remain point-in-time records of their respective intermediate results; SN10R29 is the final SN10 acceptance decision.
+
 ### SN10R24R1 candidate recovery and guest qualification (2026-11-16)
 
 **Outcome B — `SN10_CANDIDATE_RECOVERED_GUEST_PENDING`.** The complete SN10R23 candidate was recovered from the Codex visualization artifact directory `C:\Users\guideX\.codex\visualizations\2026\11\15\01a1dca5-5bdf-73b1-a897-9a324ca4a3cf\SN10R23`; it was not reconstructed. The original prepared disk is now durably staged at `E:\bkup\artifacts\SN10R23_20261114\recovered-candidate\media\stellar-navigator-sn10r8-mbr.raw` with SHA-256 `964ac6c0c27ca9cbf67aaf0a6752e15118d92eb713c5fbe1e55b14a484211284` (270,532,608 bytes). Its raw MBR/FAT32 layout and both partitions match the preserved disk verification record. The candidate includes the R23 proof kernel (`42db838d0396810abd82c423b97738825a4f773963308470ae6c698a67697cd6`), native ELF (`dad4c22ac323f82865c3fb205dd2c9a78899c106ee2096d71ac7c850cc43ea63`), Stellar Navigator manifest, DE440s resource (`d52b91573c29e6a4e5b6dc19c4af4d9747f6da2122f5b3aff4503684a96d2c0a`), and UEFI boot image. All 15 candidate payload files match the full-tree manifest; the recovered candidate manifest, verification inputs, and `SHA256SUMS.txt` are under `E:\bkup\artifacts\SN10R23_20261114\recovered-candidate\`.
@@ -694,9 +700,6 @@ The Windows Forms application and its host-only behavior were not changed.
 
 The QEMU runner uses OVMF and the repository's UEFI bootloader path, an isolated writable FAT ESP, serial logs, and the AppModel proof hook. The earlier report had no guest evidence because the proof kernel had not built and another project's QEMU occupied the lane. SN10R1 fixes the kernel build; the foreign QEMU session still prevents this task from launching a guest.
 
-## Remaining SN10 gates
+## SN10 closeout state
 
-1. Run the already-built proof kernel and native package through an available exclusive QEMU lane.
-2. Confirm package discovery and AppModel dispatch, authentic guest ephemeris evaluation and numerical parity, successful first draw, controlled invalid-data behavior, close/reopen, loader cleanup, and desktop stability from guest evidence.
-
-Keep `.phase` at `SN10` until these gates pass. Once SN10 is accepted, a suitable SN11 scope is adding user-selected targets and ET epochs to the native read-only viewer, with coverage-aware errors and parity checks against the managed provider.
+SN10R29 completed the native guest acceptance gates and advanced `.phase` to `SN11`. The earlier entries in this document preserve their historical results. A suitable SN11 scope is adding user-selected targets and ET epochs to the native read-only viewer, with coverage-aware errors and parity checks against the managed provider.

@@ -94,7 +94,7 @@ foreach ($match in [regex]::Matches($disassembly, '(?im)\bmovabs\s+[a-z0-9]+\s*,
 }
 
 $requiredStrings = @(
-    [pscustomobject]@{ Name = 'window title'; Text = 'Stellar Navigator SN10' }
+    [pscustomobject]@{ Name = 'window title'; Text = 'Stellar Navigator SN11' }
     [pscustomobject]@{ Name = 'DE440s file path'; Text = 'Astronomy.Ephemeris/Data/ephemeris_de440s_chebyshev.sn4bin' }
     [pscustomobject]@{ Name = 'available result status'; Text = 'available' }
     [pscustomobject]@{ Name = 'unavailable result status'; Text = 'unavailable' }
@@ -144,5 +144,5 @@ if ($LASTEXITCODE -ne 0 -or $relocations -notmatch 'There are no relocations') {
     throw 'Native ELF relocation contract changed; this package expects a static ET_EXEC with no runtime relocation table.'
 }
 
-Write-Host ('[SN10] native ELF relocation contract PASS: minVaddr=0x{0:X} maxVaddr=0x{1:X} runtimeBase=0x{2:X}; {3}' -f `
+Write-Host ('[SN11R1] native ELF relocation contract PASS: minVaddr=0x{0:X} maxVaddr=0x{1:X} runtimeBase=0x{2:X}; {3}' -f `
     $minimum, $maximum, $RuntimeImageBase, ($translations -join ', '))

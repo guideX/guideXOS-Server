@@ -18,7 +18,7 @@ foreach ($tool in @($Clang, $Lld, $ReadElf)) {
 }
 
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
-$BuildDir = Join-Path $env:TEMP ('stellar-navigator-sn10-' + [Guid]::NewGuid().ToString('N'))
+$BuildDir = Join-Path $env:TEMP ('stellar-navigator-sn11r1-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $BuildDir | Out-Null
 # The bare-metal loader rebases MOVABS pointers, but small-model ET_EXEC output
 # can encode static string addresses as unsupported 32-bit immediates.
