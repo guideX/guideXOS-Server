@@ -935,6 +935,29 @@ uint32_t Runtime::preemptionDisableDepth() const
     return m_preemptionDisableDepth;
 }
 
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+PreemptionDiagnosticSnapshot Runtime::preemptionDiagnosticSnapshot() const
+{
+    PreemptionDiagnosticSnapshot snapshot = {};
+    snapshot.currentSlot = m_currentSlot;
+    snapshot.dispatching = m_dispatching;
+    snapshot.transition = m_transition;
+    snapshot.preemptionPending = m_preemptionPending;
+    snapshot.preemptionDisableDepth = m_preemptionDisableDepth;
+    if (m_currentSlot < kMaximumContexts) {
+        const Context& context = m_contexts[m_currentSlot];
+        snapshot.currentState = context.state;
+        snapshot.currentOwnerKind = context.ownerKind;
+        snapshot.preemptionEligible = context.preemptionEligible;
+    } else {
+        snapshot.currentState = State::Empty;
+        snapshot.currentOwnerKind = OwnerKind::TrustedKernelSystem;
+        snapshot.preemptionEligible = false;
+    }
+    return snapshot;
+}
+#endif
+
 Result Runtime::requestTermination(Handle handle) const
 {
     if (!validHandle(handle)) return Result::InvalidHandle;

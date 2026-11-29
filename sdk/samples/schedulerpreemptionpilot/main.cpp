@@ -1,16 +1,46 @@
 #include <guidexos/abi.h>
 #include <guidexos/scheduler.h>
+#include <stddef.h>
 
 namespace {
 
-static const uint64_t kInitialState = 0x5333474E4F4E5949ull;
-static const uint64_t kExpectedState = 0xE74DA1AC535EAC4Dull;
+static const uint64_t kExpectedPassChecksum = 0xE74DA1AC535EAC4Dull;
 static const uint64_t kMarker = 0x5345435552495459ull;
+static const uint64_t kIterationsPerPass = 8000000ull;
+static const uint64_t kMaximumPasses = 64ull;
 static const uint32_t kMaximumEventPolls = 50u;
 
-extern "C" void GX_CALL security3g_run_workload(uint64_t* checksum,
-                                                 uint64_t* xmm6Observed,
-                                                 uint32_t* xstateProofMask);
+#ifndef SECURITY3G_PILOT_PASSES
+#define SECURITY3G_PILOT_PASSES 32
+#endif
+
+struct WorkloadResult {
+    uint64_t checksum;
+    uint64_t observedXmm6;
+    uint32_t xstateProofMask;
+    uint32_t reserved;
+    uint64_t iterationsRun;
+    uint64_t rflagsIfEntry;
+    uint64_t rflagsIfMidpoint;
+    uint64_t rflagsIfExit;
+    uint64_t tscStart;
+    uint64_t tscEnd;
+    uint32_t gprProofMask;
+    uint32_t padding;
+};
+static_assert(sizeof(WorkloadResult) == 80u,
+    "The SECURITY3G workload result layout must match workload.S");
+static_assert(offsetof(WorkloadResult, iterationsRun) == 24u &&
+              offsetof(WorkloadResult, rflagsIfEntry) == 32u &&
+              offsetof(WorkloadResult, rflagsIfMidpoint) == 40u &&
+              offsetof(WorkloadResult, rflagsIfExit) == 48u &&
+              offsetof(WorkloadResult, tscStart) == 56u &&
+              offsetof(WorkloadResult, tscEnd) == 64u &&
+              offsetof(WorkloadResult, gprProofMask) == 72u,
+    "The SECURITY3G workload result offsets must match workload.S");
+
+extern "C" void GX_CALL security3g_run_workload(WorkloadResult* result,
+                                                 uint64_t passes);
 
 static void clear_event(gx_event* event)
 {
@@ -24,6 +54,30 @@ static void clear_event(gx_event* event)
     event->param4 = 0;
 }
 
+static uint64_t guest_tsc_frequency_hz()
+{
+    uint32_t eax = 0u, ebx = 0u, ecx = 0u, edx = 0u;
+    asm volatile("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx)
+        : "a"(0u), "c"(0u) : "memory");
+    const uint32_t maximumLeaf = eax;
+    if (maximumLeaf >= 0x15u) {
+        eax = 0x15u;
+        ecx = 0u;
+        asm volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx)
+            : : "memory");
+        if (eax != 0u && ebx != 0u && ecx != 0u)
+            return (static_cast<uint64_t>(ecx) * ebx) / eax;
+    }
+    if (maximumLeaf >= 0x16u) {
+        eax = 0x16u;
+        ecx = 0u;
+        asm volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx)
+            : : "memory");
+        if (eax != 0u) return static_cast<uint64_t>(eax) * 1000000u;
+    }
+    return 0u;
+}
+
 static void to_hex(uint64_t value, char* output, uint32_t capacity)
 {
     static const char digits[] = "0123456789ABCDEF";
@@ -35,6 +89,23 @@ static void to_hex(uint64_t value, char* output, uint32_t capacity)
         output[i + 2u] = digits[(value >> shift) & 0xFu];
     }
     output[18] = '\0';
+}
+
+static uint32_t append_text(char* output, uint32_t offset, uint32_t capacity,
+                            const char* value)
+{
+    if (!output || !value || offset >= capacity) return offset;
+    while (*value && offset + 1u < capacity) output[offset++] = *value++;
+    output[offset] = '\0';
+    return offset;
+}
+
+static uint32_t append_hex(char* output, uint32_t offset, uint32_t capacity,
+                           uint64_t value)
+{
+    char text[19] = {};
+    to_hex(value, text, sizeof(text));
+    return append_text(output, offset, capacity, text);
 }
 
 } // namespace
@@ -60,34 +131,104 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* context)
     // The runtime recognizes these two host-log markers to bound the
     // measured interval. There are no host calls or cooperative yields in
     // the deterministic loop between them.
+    volatile uint64_t stackLocalProof = 0x533347535441434Bull;
+    WorkloadResult workload = {};
+    const uint64_t tscFrequencyHz = guest_tsc_frequency_hz();
+    uint64_t passes = SECURITY3G_PILOT_PASSES;
+    if (passes == 0u) passes = 1u;
+    if (passes > kMaximumPasses) passes = kMaximumPasses;
     if (host->log(context, "SECURITY3G-NONYIELD-BEGIN") != GX_OK)
         return GX_ERROR_INTERNAL;
-
-    volatile uint64_t stackLocalProof = 0x533347535441434Bull;
-    uint64_t checksum = 0u;
-    uint64_t observedXmm6 = 0u;
-    uint32_t xstateProofMask = 0u;
-    security3g_run_workload(&checksum, &observedXmm6, &xstateProofMask);
-    const bool workloadPassed = checksum == kExpectedState &&
-        observedXmm6 == kMarker &&
-        (xstateProofMask & 1u) != 0u &&
-        stackLocalProof == 0x533347535441434Bull;
+    security3g_run_workload(&workload, passes);
     if (host->log(context, "SECURITY3G-NONYIELD-END") != GX_OK)
         return GX_ERROR_INTERNAL;
 
+    const uint64_t expectedChecksum = kExpectedPassChecksum * passes;
+    const uint64_t tscDelta = workload.tscEnd >= workload.tscStart
+        ? workload.tscEnd - workload.tscStart : 0u;
+    const uint64_t elapsedMicroseconds = tscFrequencyHz != 0u
+        ? ((tscDelta / tscFrequencyHz) * 1000000u +
+           ((tscDelta % tscFrequencyHz) * 1000000u) / tscFrequencyHz)
+        : 0u;
+    const bool workloadPassed = workload.checksum == expectedChecksum &&
+        workload.observedXmm6 == kMarker &&
+        (workload.xstateProofMask & 1u) != 0u &&
+        workload.gprProofMask == 0xFFu &&
+        workload.iterationsRun == kIterationsPerPass * passes &&
+        workload.rflagsIfEntry == 0x200u &&
+        workload.rflagsIfMidpoint == 0x200u &&
+        workload.rflagsIfExit == 0x200u &&
+        workload.tscEnd >= workload.tscStart &&
+        stackLocalProof == 0x533347535441434Bull;
+
+    char measurementLine[384];
+    uint32_t measurementOffset = append_text(measurementLine, 0u,
+        sizeof(measurementLine), "SECURITY3G-R6-WORKLOAD passes=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), passes);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " iterations=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.iterationsRun);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " tscStart=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.tscStart);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " tscEnd=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.tscEnd);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " tscDelta=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), tscDelta);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " tscHz=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), tscFrequencyHz);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " elapsedUs=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), elapsedMicroseconds);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " IF=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.rflagsIfEntry);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), "/");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.rflagsIfMidpoint);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), "/");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.rflagsIfExit);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " gprMask=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.gprProofMask);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " xstateMask=");
+    measurementOffset = append_hex(measurementLine, measurementOffset,
+        sizeof(measurementLine), workload.xstateProofMask);
+    measurementOffset = append_text(measurementLine, measurementOffset,
+        sizeof(measurementLine), " checksum=");
+    append_hex(measurementLine, measurementOffset, sizeof(measurementLine),
+        workload.checksum);
+    host->log(context, measurementLine);
+
     char checksumText[19] = {};
-    to_hex(checksum, checksumText, sizeof(checksumText));
     (void)host->draw_text(context, window, 18, 142,
-        workloadPassed ? ((xstateProofMask & 2u)
+        workloadPassed ? ((workload.xstateProofMask & 2u)
             ? "Checksum, XMM6 and YMM6 state preserved"
             : "Checksum and XMM6 state preserved; AVX unavailable")
             : "CPU state check failed");
+    to_hex(workload.checksum, checksumText, sizeof(checksumText));
     (void)host->draw_text(context, window, 18, 174, checksumText);
     char xstateText[19] = {};
-    to_hex(xstateProofMask, xstateText, sizeof(xstateText));
+    to_hex(workload.xstateProofMask, xstateText, sizeof(xstateText));
     (void)host->draw_text(context, window, 18, 206, xstateText);
     host->log(context, workloadPassed
-        ? ((xstateProofMask & 2u)
+        ? ((workload.xstateProofMask & 2u)
             ? "SECURITY3G bounded checksum, XMM6 and YMM6 proofs passed"
             : "SECURITY3G bounded checksum and XMM6 proofs passed; AVX unavailable")
         : "SECURITY3G bounded no-yield workload or SIMD proof failed");

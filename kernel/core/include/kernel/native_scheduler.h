@@ -45,6 +45,19 @@ enum class OwnerKind : uint8_t {
     NativeElfApplication
 };
 
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+struct PreemptionDiagnosticSnapshot {
+    uint32_t currentSlot;
+    State currentState;
+    OwnerKind currentOwnerKind;
+    bool preemptionEligible;
+    bool dispatching;
+    bool transition;
+    bool preemptionPending;
+    uint32_t preemptionDisableDepth;
+};
+#endif
+
 enum class FaultKind : uint8_t {
     None = 0,
     StackGuardCorruption,
@@ -118,6 +131,9 @@ public:
     uint64_t trustedKernelDispatchCount() const;
     PreemptionStats preemptionStats() const;
     uint32_t preemptionDisableDepth() const;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    PreemptionDiagnosticSnapshot preemptionDiagnosticSnapshot() const;
+#endif
 
     // Termination is deliberately unsupported. A cooperative context can
     // only finish by returning from its entry function.

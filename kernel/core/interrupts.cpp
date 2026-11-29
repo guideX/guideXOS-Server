@@ -157,6 +157,9 @@ static GDTPtr   s_gdtPtr;
 static IDTEntry s_idt[kIDTSize];
 static IDTPtr   s_idtPtr;
 static irq_handler_t s_handlers[16] = { 0 };
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+static volatile uint64_t s_irq0DispatchCount = 0;
+#endif
 static volatile uint32_t s_irqDepth = 0u;
 
 #if defined(__x86_64__) || defined(_M_X64)
@@ -366,6 +369,10 @@ static void set_idt_entry(int index, uint32_t addr, uint8_t type_attr)
 extern "C" void irq_dispatch(uint32_t irq_number)
 {
     ++s_irqDepth;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    if (irq_number == 0u && s_irq0DispatchCount != UINT64_MAX)
+        ++s_irq0DispatchCount;
+#endif
     static uint32_t irq_total = 0;
     irq_total++;
     if (irq_total <= 10) {
@@ -728,6 +735,9 @@ static void load_idt()
 
 void init()
 {
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    s_irq0DispatchCount = 0;
+#endif
     // CRITICAL: Set up our own GDT first, before any interrupt handling.
     // The UEFI-provided GDT may not be accessible after ExitBootServices
     // or may not be mapped in the kernel's page tables.
@@ -767,6 +777,18 @@ void init()
     serial::put_hex8(arch::inb(kPICSlaveData));
     serial::putc('\n');
 }
+
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+uint64_t irq_dispatch_count(uint8_t irq)
+{
+    return irq == 0u ? s_irq0DispatchCount : 0u;
+}
+
+uint8_t pic_master_mask_state()
+{
+    return arch::inb(kPICMasterData);
+}
+#endif
 
 void register_irq(uint8_t irq, irq_handler_t handler)
 {

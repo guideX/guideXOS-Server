@@ -22,6 +22,12 @@ void init();
 typedef void (*irq_handler_t)();
 void register_irq(uint8_t irq, irq_handler_t handler);
 
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+// Read-only observations reserved for the SECURITY3G guest-proof build.
+uint64_t irq_dispatch_count(uint8_t irq);
+uint8_t pic_master_mask_state();
+#endif
+
 // Send End-of-Interrupt to PIC for a given IRQ
 void eoi(uint8_t irq);
 

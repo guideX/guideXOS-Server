@@ -5,6 +5,7 @@
 #include "include/kernel/desktop.h"
 #include "include/kernel/framebuffer.h"
 #include "include/kernel/input_manager.h"
+#include "include/kernel/interrupts.h"
 #include "include/kernel/kernel_app.h"
 #include "include/kernel/kernel_compositor.h"
 #include "include/kernel/file_clipboard.h"
@@ -359,6 +360,20 @@ struct Runtime {
     bool preemptionPilotStarted;
     bool preemptionPilotEnded;
     bool preemptionPilotEligible;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    bool preemptionPilotAwaitingWorkloadStart;
+    bool preemptionPilotStartCaptured;
+    uint64_t preemptionPilotStartPitTicks;
+    uint64_t preemptionPilotEndPitTicks;
+    uint64_t preemptionPilotStartIrq0Dispatches;
+    uint64_t preemptionPilotEndIrq0Dispatches;
+    bool preemptionPilotStartIfEnabled;
+    bool preemptionPilotEndIfEnabled;
+    uint8_t preemptionPilotStartPicMasterMask;
+    uint8_t preemptionPilotEndPicMasterMask;
+    native_scheduler::PreemptionDiagnosticSnapshot preemptionPilotStartScheduler;
+    native_scheduler::PreemptionDiagnosticSnapshot preemptionPilotEndScheduler;
+#endif
     bool entryStarted;
     bool entryReturned;
     bool entryStackVerified;
@@ -645,6 +660,84 @@ static bool enter_native_preemption_guard(Runtime* runtime) {
     return true;
 }
 
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+static uint64_t preemption_pilot_disable_interrupts() {
+    uint64_t flags = 0u;
+    asm volatile("pushfq; cli; popq %0" : "=r"(flags) : : "memory", "cc");
+    return flags;
+}
+
+static void preemption_pilot_restore_interrupts(uint64_t flags) {
+    asm volatile("pushq %0; popfq" : : "r"(flags) : "memory", "cc");
+}
+
+static void preemption_pilot_capture_start(Runtime* runtime) {
+    native_scheduler::Runtime& scheduler = native_scheduler::runtime();
+    const uint64_t flags = preemption_pilot_disable_interrupts();
+    const native_scheduler::PreemptionStats stats = scheduler.preemptionStats();
+    runtime->preemptionPilotStartYieldCount = runtime->yieldCount;
+    runtime->preemptionPilotStartTimerInterrupts = stats.timerInterrupts;
+    runtime->preemptionPilotStartDecisions = stats.preemptionDecisions;
+    runtime->preemptionPilotStartRejections = stats.eligibilityRejections;
+    runtime->preemptionPilotStartTimerSwitches = stats.preemptiveSwitches;
+    runtime->preemptionPilotStartDeferred = stats.deferredPreemptions;
+    runtime->preemptionPilotStartResumptions = stats.applicationResumptions;
+    runtime->preemptionPilotStartKernelDispatches =
+        scheduler.trustedKernelDispatchCount();
+    runtime->preemptionPilotStartDesktopPumps =
+        runtime->preemptionPilotDesktopPumpCount;
+    runtime->preemptionPilotStartDesktopInput =
+        runtime->preemptionPilotDesktopInputCount;
+    runtime->preemptionPilotStartPitTicks = pit::ticks();
+    runtime->preemptionPilotStartIrq0Dispatches =
+        interrupts::irq_dispatch_count(0u);
+    runtime->preemptionPilotStartIfEnabled =
+        (flags & 0x200u) != 0u;
+    runtime->preemptionPilotStartPicMasterMask =
+        interrupts::pic_master_mask_state();
+    runtime->preemptionPilotStartScheduler =
+        scheduler.preemptionDiagnosticSnapshot();
+    runtime->preemptionPilotStartCaptured = true;
+    runtime->preemptionPilotAwaitingWorkloadStart = false;
+    preemption_pilot_restore_interrupts(flags);
+}
+
+static void preemption_pilot_log_boundary(
+    const char* label, uint64_t pitTicks, uint64_t irq0Dispatches,
+    uint64_t timerInterrupts, bool ifEnabled, uint8_t picMasterMask,
+    const native_scheduler::PreemptionDiagnosticSnapshot& snapshot) {
+    serial::puts("[NATIVE-ELF-PREEMPTION-DIAG] ");
+    serial::puts(label);
+    serial::puts(" pitTicks=0x");
+    serial::put_hex64(pitTicks);
+    serial::puts(" irq0Dispatches=0x");
+    serial::put_hex64(irq0Dispatches);
+    serial::puts(" schedulerTimerInterrupts=0x");
+    serial::put_hex64(timerInterrupts);
+    serial::puts(" RFLAGS.IF=");
+    serial::puts(ifEnabled ? "1" : "0");
+    serial::puts(" picMasterMask=0x");
+    serial::put_hex8(picMasterMask);
+    serial::puts(" currentSlot=0x");
+    serial::put_hex32(snapshot.currentSlot);
+    serial::puts(" state=");
+    serial::puts(native_scheduler::stateName(snapshot.currentState));
+    serial::puts(" owner=");
+    serial::puts(snapshot.currentOwnerKind ==
+        native_scheduler::OwnerKind::NativeElfApplication ? "NativeElf" : "TrustedKernel");
+    serial::puts(" eligible=");
+    serial::puts(snapshot.preemptionEligible ? "yes" : "no");
+    serial::puts(" preemptionDisableDepth=0x");
+    serial::put_hex32(snapshot.preemptionDisableDepth);
+    serial::puts(" transition=");
+    serial::puts(snapshot.transition ? "yes" : "no");
+    serial::puts(" dispatching=");
+    serial::puts(snapshot.dispatching ? "yes" : "no");
+    serial::puts(" pending=");
+    serial::puts(snapshot.preemptionPending ? "yes\n" : "no\n");
+}
+#endif
+
 static void leave_native_preemption_guard(Runtime* runtime, bool active) {
     if (!active || !runtime) return;
     if (native_scheduler::runtime().leaveNonPreemptible() !=
@@ -652,6 +745,12 @@ static void leave_native_preemption_guard(Runtime* runtime, bool active) {
         serial::puts("[NATIVE-ELF-SCHEDULER] preemption guard exit failed; kernel halted\n");
         for (;;) arch::halt();
     }
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    if (runtime->preemptionPilot && runtime->preemptionPilotActive &&
+        runtime->preemptionPilotAwaitingWorkloadStart) {
+        preemption_pilot_capture_start(runtime);
+    }
+#endif
 }
 
 class ScopedNativePreemptionDisable {
@@ -2095,6 +2194,17 @@ static gx_result GX_CALL host_log(gx_app_context* context, const char* message) 
         text_equal(message, "SECURITY3G-NONYIELD-BEGIN")) {
         if (runtime->preemptionPilotStarted || runtime->preemptionPilotEnded)
             return GX_ERROR_BUSY;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+        const native_scheduler::Result eligibility =
+            native_scheduler::runtime().setCurrentPreemptionEligible(true);
+        if (eligibility != native_scheduler::Result::Ok)
+            return GX_ERROR_INTERNAL;
+        runtime->preemptionPilotStarted = true;
+        runtime->preemptionPilotActive = true;
+        runtime->preemptionPilotEligible = true;
+        runtime->preemptionPilotAwaitingWorkloadStart = true;
+        serial::puts("[SECURITY3G-R6-WORKLOAD-BEGIN]\n");
+#else
         const native_scheduler::PreemptionStats stats =
             native_scheduler::runtime().preemptionStats();
         runtime->preemptionPilotStartYieldCount = runtime->yieldCount;
@@ -2116,12 +2226,43 @@ static gx_result GX_CALL host_log(gx_app_context* context, const char* message) 
             native_scheduler::runtime().setCurrentPreemptionEligible(true);
         runtime->preemptionPilotEligible = eligibility ==
             native_scheduler::Result::Ok;
-        return runtime->preemptionPilotEligible ? GX_OK : GX_ERROR_INTERNAL;
+        if (!runtime->preemptionPilotEligible) return GX_ERROR_INTERNAL;
+#endif
+        return GX_OK;
     }
     if (runtime && runtime->preemptionPilot &&
         text_equal(message, "SECURITY3G-NONYIELD-END")) {
         if (!runtime->preemptionPilotStarted || runtime->preemptionPilotEnded)
             return GX_ERROR_INVALID_ARGUMENT;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+        native_scheduler::Runtime& scheduler = native_scheduler::runtime();
+        const uint64_t flags = preemption_pilot_disable_interrupts();
+        const native_scheduler::PreemptionStats stats =
+            scheduler.preemptionStats();
+        runtime->preemptionPilotEndPitTicks = pit::ticks();
+        runtime->preemptionPilotEndIrq0Dispatches =
+            interrupts::irq_dispatch_count(0u);
+        runtime->preemptionPilotEndIfEnabled =
+            (flags & 0x200u) != 0u;
+        runtime->preemptionPilotEndPicMasterMask =
+            interrupts::pic_master_mask_state();
+        runtime->preemptionPilotEndScheduler = scheduler.preemptionDiagnosticSnapshot();
+        runtime->preemptionPilotEndYieldCount = runtime->yieldCount;
+        runtime->preemptionPilotEndTimerInterrupts = stats.timerInterrupts;
+        runtime->preemptionPilotEndDecisions = stats.preemptionDecisions;
+        runtime->preemptionPilotEndRejections = stats.eligibilityRejections;
+        runtime->preemptionPilotEndTimerSwitches = stats.preemptiveSwitches;
+        runtime->preemptionPilotEndDeferred = stats.deferredPreemptions;
+        runtime->preemptionPilotEndResumptions = stats.applicationResumptions;
+        runtime->preemptionPilotEndKernelDispatches =
+            scheduler.trustedKernelDispatchCount();
+        runtime->preemptionPilotEndDesktopPumps =
+            runtime->preemptionPilotDesktopPumpCount;
+        runtime->preemptionPilotEndDesktopInput =
+            runtime->preemptionPilotDesktopInputCount;
+        preemption_pilot_restore_interrupts(flags);
+        serial::puts("[SECURITY3G-R6-WORKLOAD-END]\n");
+#else
         const native_scheduler::PreemptionStats stats =
             native_scheduler::runtime().preemptionStats();
         runtime->preemptionPilotEndYieldCount = runtime->yieldCount;
@@ -2137,6 +2278,7 @@ static gx_result GX_CALL host_log(gx_app_context* context, const char* message) 
             runtime->preemptionPilotDesktopPumpCount;
         runtime->preemptionPilotEndDesktopInput =
             runtime->preemptionPilotDesktopInputCount;
+#endif
         const native_scheduler::Result eligibility =
             native_scheduler::runtime().setCurrentPreemptionEligible(false);
         runtime->preemptionPilotEligible = false;
@@ -3313,6 +3455,67 @@ static bool run_package(Package* package) {
                 runtime.preemptionPilotStartDesktopInput);
             const bool noVoluntaryYield = runtime.preemptionPilotEndYieldCount ==
                 runtime.preemptionPilotStartYieldCount;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+            const uint64_t pitTickDelta = counter_delta(
+                runtime.preemptionPilotEndPitTicks,
+                runtime.preemptionPilotStartPitTicks);
+            const uint64_t irq0DispatchDelta = counter_delta(
+                runtime.preemptionPilotEndIrq0Dispatches,
+                runtime.preemptionPilotStartIrq0Dispatches);
+            const native_scheduler::PreemptionDiagnosticSnapshot& beginState =
+                runtime.preemptionPilotStartScheduler;
+            const native_scheduler::PreemptionDiagnosticSnapshot& endState =
+                runtime.preemptionPilotEndScheduler;
+            const bool beginStateValid = runtime.preemptionPilotStartCaptured &&
+                beginState.currentSlot < native_scheduler::Runtime::kMaximumContexts &&
+                beginState.currentState == native_scheduler::State::Running &&
+                beginState.currentOwnerKind ==
+                    native_scheduler::OwnerKind::NativeElfApplication &&
+                beginState.preemptionEligible && beginState.dispatching &&
+                !beginState.transition && !beginState.preemptionPending &&
+                beginState.preemptionDisableDepth == 0u;
+            const bool endStateValid =
+                endState.currentState == native_scheduler::State::Running &&
+                endState.currentOwnerKind ==
+                    native_scheduler::OwnerKind::NativeElfApplication &&
+                endState.preemptionEligible && endState.dispatching &&
+                !endState.transition;
+            const bool irqChainConsistent = pitTickDelta >= 3u &&
+                irq0DispatchDelta == pitTickDelta &&
+                timerInterrupts == irq0DispatchDelta;
+            const bool interruptStateValid =
+                runtime.preemptionPilotStartIfEnabled &&
+                runtime.preemptionPilotEndIfEnabled &&
+                (runtime.preemptionPilotStartPicMasterMask & 1u) == 0u &&
+                (runtime.preemptionPilotEndPicMasterMask & 1u) == 0u;
+            preemptionPilotPassed = runtime.preemptionPilotStarted &&
+                runtime.preemptionPilotEnded && irqChainConsistent &&
+                timerSwitches >= 3u && resumptions >= 3u &&
+                trustedDispatches != 0u && desktopPumps != 0u &&
+                noVoluntaryYield && beginStateValid && endStateValid &&
+                interruptStateValid && !runtime.preemptionPilotEligible &&
+                !runtime.preemptionPilotActive && scheduledResult == GX_OK;
+            preemption_pilot_log_boundary("begin",
+                runtime.preemptionPilotStartPitTicks,
+                runtime.preemptionPilotStartIrq0Dispatches,
+                runtime.preemptionPilotStartTimerInterrupts,
+                runtime.preemptionPilotStartIfEnabled,
+                runtime.preemptionPilotStartPicMasterMask, beginState);
+            preemption_pilot_log_boundary("end",
+                runtime.preemptionPilotEndPitTicks,
+                runtime.preemptionPilotEndIrq0Dispatches,
+                runtime.preemptionPilotEndTimerInterrupts,
+                runtime.preemptionPilotEndIfEnabled,
+                runtime.preemptionPilotEndPicMasterMask, endState);
+            serial::puts("[NATIVE-ELF-PREEMPTION-DIAG] deltas pitTicks=0x");
+            serial::put_hex64(pitTickDelta);
+            serial::puts(" irq0Dispatches=0x");
+            serial::put_hex64(irq0DispatchDelta);
+            serial::puts(" schedulerTimerInterrupts=0x");
+            serial::put_hex64(timerInterrupts);
+            serial::puts(" chainConsistent=");
+            serial::puts(irqChainConsistent ? "yes\n" : "no\n");
+#else
             preemptionPilotPassed = runtime.preemptionPilotStarted &&
                 runtime.preemptionPilotEnded && timerInterrupts >= 3u &&
                 timerSwitches >= 3u && resumptions >= 3u &&
@@ -3320,6 +3523,7 @@ static bool run_package(Package* package) {
                 desktopPumps != 0u && noVoluntaryYield &&
                 !runtime.preemptionPilotEligible &&
                 !runtime.preemptionPilotActive && scheduledResult == GX_OK;
+#endif
             serial::puts("[NATIVE-ELF-PREEMPTION] appId=");
             serial::puts(package->id);
             serial::puts(" result=");

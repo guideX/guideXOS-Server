@@ -2,54 +2,57 @@
     .globl security3g_run_workload
     .type security3g_run_workload, @function
 security3g_run_workload:
-    # Microsoft x64 ABI: RCX/RDX/R8 are output pointers. CPUID/XGETBV gates
-    # YMM use, so this test remains safe when AVX is unavailable.
-    # Entry RSP is 8 mod 16. Saving RBX and subtracting this 16-byte multiple
-    # keeps the private frame aligned without touching the caller's home area.
-    .equ SECURITY3G_STACK_FRAME_BYTES, 112
-    .equ SECURITY3G_CHECKSUM_POINTER_OFFSET, 0
-    .equ SECURITY3G_XMM6_POINTER_OFFSET, 8
-    .equ SECURITY3G_XSTATE_POINTER_OFFSET, 16
-    .equ SECURITY3G_XMM6_SAVE_OFFSET, 24
-    .equ SECURITY3G_YMM6_SAVE_OFFSET, 40
-    .equ SECURITY3G_YMM6_PROOF_OFFSET, 72
-    .equ SECURITY3G_AVX_ENABLED_OFFSET, 104
-    .equ SECURITY3G_XSTATE_PROOF_MASK_OFFSET, 108
+    # Microsoft x64 ABI: RCX is a result pointer and RDX is a capped pass
+    # count. Each pass performs the original deterministic 8,000,000-step
+    # computation. There are no calls, yields, or serial writes in the loop.
+    .equ SECURITY3G_STACK_FRAME_BYTES, 128
+    .equ SECURITY3G_RESULT_POINTER_OFFSET, 0
+    .equ SECURITY3G_PASS_COUNT_OFFSET, 8
+    .equ SECURITY3G_XMM6_SAVE_OFFSET, 16
+    .equ SECURITY3G_YMM6_SAVE_OFFSET, 32
+    .equ SECURITY3G_AVX_ENABLED_OFFSET, 64
+    .equ SECURITY3G_MIDPOINT_CAPTURED_OFFSET, 68
+    .equ SECURITY3G_PASS_INDEX_OFFSET, 72
+    .equ SECURITY3G_CHECKSUM_ACCUMULATOR_OFFSET, 80
+    .equ SECURITY3G_YMM6_PROOF_OFFSET, 96
 
-    # Assemble-time frame assertions prevent locals from overlapping saved
-    # arguments/registers or extending beyond the allocated frame.
-    .if SECURITY3G_CHECKSUM_POINTER_OFFSET + 8 > SECURITY3G_XMM6_POINTER_OFFSET
-    .error "SECURITY3G checksum and XMM6 pointer slots overlap"
+    .equ SECURITY3G_RESULT_CHECKSUM_OFFSET, 0
+    .equ SECURITY3G_RESULT_XMM6_OFFSET, 8
+    .equ SECURITY3G_RESULT_XSTATE_MASK_OFFSET, 16
+    .equ SECURITY3G_RESULT_ITERATIONS_OFFSET, 24
+    .equ SECURITY3G_RESULT_IF_ENTRY_OFFSET, 32
+    .equ SECURITY3G_RESULT_IF_MIDPOINT_OFFSET, 40
+    .equ SECURITY3G_RESULT_IF_EXIT_OFFSET, 48
+    .equ SECURITY3G_RESULT_TSC_START_OFFSET, 56
+    .equ SECURITY3G_RESULT_TSC_END_OFFSET, 64
+    .equ SECURITY3G_RESULT_GPR_MASK_OFFSET, 72
+    .equ SECURITY3G_RESULT_BYTES, 80
+
+    .if SECURITY3G_RESULT_GPR_MASK_OFFSET + 8 > SECURITY3G_RESULT_BYTES
+    .error "SECURITY3G result fields exceed the result structure"
     .endif
-    .if SECURITY3G_XMM6_POINTER_OFFSET + 8 > SECURITY3G_XSTATE_POINTER_OFFSET
-    .error "SECURITY3G XMM6 and xstate pointer slots overlap"
-    .endif
-    .if SECURITY3G_XSTATE_POINTER_OFFSET + 8 > SECURITY3G_XMM6_SAVE_OFFSET
-    .error "SECURITY3G xstate pointer overlaps the saved XMM6 slot"
-    .endif
-    .if SECURITY3G_XMM6_SAVE_OFFSET + 16 > SECURITY3G_YMM6_SAVE_OFFSET
-    .error "SECURITY3G saved XMM6 and YMM6 slots overlap"
-    .endif
-    .if SECURITY3G_YMM6_SAVE_OFFSET + 32 > SECURITY3G_YMM6_PROOF_OFFSET
-    .error "SECURITY3G saved YMM6 and proof slots overlap"
-    .endif
-    .if SECURITY3G_YMM6_PROOF_OFFSET + 32 > SECURITY3G_AVX_ENABLED_OFFSET
-    .error "SECURITY3G YMM6 proof overlaps the AVX flag"
-    .endif
-    .if SECURITY3G_AVX_ENABLED_OFFSET + 4 > SECURITY3G_XSTATE_PROOF_MASK_OFFSET
-    .error "SECURITY3G AVX flag overlaps the xstate proof mask"
-    .endif
-    .if SECURITY3G_XSTATE_PROOF_MASK_OFFSET + 4 > SECURITY3G_STACK_FRAME_BYTES
-    .error "SECURITY3G xstate proof mask exceeds the stack frame"
+    .if SECURITY3G_YMM6_PROOF_OFFSET + 32 > SECURITY3G_STACK_FRAME_BYTES
+    .error "SECURITY3G YMM6 proof exceeds the private stack frame"
     .endif
 
+    # Preserve the caller's complete AMD64 nonvolatile GPR set. The sentinels
+    # below remain live through the non-yielding interval and prove that real
+    # timer delivery and resumption preserve those registers.
     pushq %rbx
+    pushq %rbp
+    pushq %rsi
+    pushq %rdi
+    pushq %r12
+    pushq %r13
+    pushq %r14
+    pushq %r15
     subq $SECURITY3G_STACK_FRAME_BYTES, %rsp
-    movq %rcx, SECURITY3G_CHECKSUM_POINTER_OFFSET(%rsp)
-    movq %rdx, SECURITY3G_XMM6_POINTER_OFFSET(%rsp)
-    movq %r8, SECURITY3G_XSTATE_POINTER_OFFSET(%rsp)
-    movdqu %xmm6, SECURITY3G_XMM6_SAVE_OFFSET(%rsp)
+    movq %rcx, SECURITY3G_RESULT_POINTER_OFFSET(%rsp)
+    movq %rdx, SECURITY3G_PASS_COUNT_OFFSET(%rsp)
+    movl $0, SECURITY3G_MIDPOINT_CAPTURED_OFFSET(%rsp)
 
+    # Preserve the app's XMM6/YMM6 state, then install the known proof marker.
+    movdqu %xmm6, SECURITY3G_XMM6_SAVE_OFFSET(%rsp)
     xorl %r11d, %r11d
     movl $1, %eax
     cpuid
@@ -64,23 +67,80 @@ security3g_run_workload:
 
     vmovdqu %ymm6, SECURITY3G_YMM6_SAVE_OFFSET(%rsp)
     vmovdqu .Lsecurity3g_xstate_marker(%rip), %ymm6
-    movl $3, %r11d
     movl $1, SECURITY3G_AVX_ENABLED_OFFSET(%rsp)
-    jmp .Lsecurity3g_xstate_ready
+    jmp .Lsecurity3g_state_ready
 .Lsecurity3g_no_avx:
     movabsq $0x5345435552495459, %r10
     movq %r10, %xmm6
-    movl $1, %r11d
     movl $0, SECURITY3G_AVX_ENABLED_OFFSET(%rsp)
-.Lsecurity3g_xstate_ready:
-    movl %r11d, SECURITY3G_XSTATE_PROOF_MASK_OFFSET(%rsp)
+.Lsecurity3g_state_ready:
 
+    # Keep all nonvolatile sentinels live across the real timer interrupts.
+    movabsq $0x1122334455667788, %rbx
+    movabsq $0x2233445566778899, %rbp
+    movabsq $0x33445566778899AA, %rsi
+    movabsq $0x445566778899AABB, %rdi
+    movabsq $0x5566778899AABBCC, %r12
+    movabsq $0x66778899AABBCCDD, %r13
+    movabsq $0x778899AABBCCDDEE, %r14
+    movabsq $0x8899AABBCCDDEEFF, %r15
+
+    pushfq
+    popq %rax
+    andq $0x200, %rax
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movq %rax, SECURITY3G_RESULT_IF_ENTRY_OFFSET(%r11)
+    lfence
+    rdtsc
+    shlq $32, %rdx
+    orq %rdx, %rax
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movq %rax, SECURITY3G_RESULT_TSC_START_OFFSET(%r11)
+
+    movq $0, SECURITY3G_PASS_INDEX_OFFSET(%rsp)
+    movq $0, SECURITY3G_CHECKSUM_ACCUMULATOR_OFFSET(%rsp)
+.Lsecurity3g_outer:
+    # For multiple passes, sample IF at the beginning of the middle pass. For
+    # a single pass, the inner loop samples it at its halfway point.
+    movq SECURITY3G_PASS_COUNT_OFFSET(%rsp), %r11
+    cmpq $1, %r11
+    je .Lsecurity3g_single_pass
+    shrq $1, %r11
+    cmpq SECURITY3G_PASS_INDEX_OFFSET(%rsp), %r11
+    jne .Lsecurity3g_begin_pass
+    jmp .Lsecurity3g_capture_midpoint
+.Lsecurity3g_single_pass:
+    cmpq $0, SECURITY3G_PASS_INDEX_OFFSET(%rsp)
+    jne .Lsecurity3g_begin_pass
+    jmp .Lsecurity3g_begin_pass
+.Lsecurity3g_capture_midpoint:
+    pushfq
+    popq %rax
+    andq $0x200, %rax
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movq %rax, SECURITY3G_RESULT_IF_MIDPOINT_OFFSET(%r11)
+    movl $1, SECURITY3G_MIDPOINT_CAPTURED_OFFSET(%rsp)
+.Lsecurity3g_begin_pass:
     movabsq $0x5333474E4F4E5949, %rax
     movabsq $0x9E3779B97F4A7C15, %r8
     movabsq $0xBF58476D1CE4E5B9, %r9
-    movabsq $8000000, %r10
     xorq %rcx, %rcx
 .Lsecurity3g_work:
+    # Single-pass diagnostic configurations capture IF at the center of the
+    # loop body; the default multi-pass case captures at the center pass.
+    cmpq $1, SECURITY3G_PASS_COUNT_OFFSET(%rsp)
+    jne .Lsecurity3g_work_body
+    cmpl $0, SECURITY3G_MIDPOINT_CAPTURED_OFFSET(%rsp)
+    jne .Lsecurity3g_work_body
+    cmpq $4000000, %rcx
+    jne .Lsecurity3g_work_body
+    pushfq
+    popq %rdx
+    andq $0x200, %rdx
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movq %rdx, SECURITY3G_RESULT_IF_MIDPOINT_OFFSET(%r11)
+    movl $1, SECURITY3G_MIDPOINT_CAPTURED_OFFSET(%rsp)
+.Lsecurity3g_work_body:
     leaq (%rcx,%r8), %r11
     xorq %r11, %rax
     imulq %r9, %rax
@@ -92,46 +152,117 @@ security3g_run_workload:
     shrq $51, %rdx
     orq %rdx, %rax
     incq %rcx
-    cmpq %r10, %rcx
+    cmpq $8000000, %rcx
     jb .Lsecurity3g_work
 
-    movq SECURITY3G_CHECKSUM_POINTER_OFFSET(%rsp), %r10
-    movq %rax, (%r10)
-    movq SECURITY3G_XMM6_POINTER_OFFSET(%rsp), %r10
-    movq %xmm6, %r11
-    movq %r11, (%r10)
-    movq SECURITY3G_XSTATE_POINTER_OFFSET(%rsp), %r10
-    movl SECURITY3G_XSTATE_PROOF_MASK_OFFSET(%rsp), %r11d
-    movl %r11d, (%r10)
-    cmpl $3, %r11d
-    jne .Lsecurity3g_restore
+    movq SECURITY3G_CHECKSUM_ACCUMULATOR_OFFSET(%rsp), %r11
+    addq %rax, %r11
+    movq %r11, SECURITY3G_CHECKSUM_ACCUMULATOR_OFFSET(%rsp)
+    incq SECURITY3G_PASS_INDEX_OFFSET(%rsp)
+    movq SECURITY3G_PASS_INDEX_OFFSET(%rsp), %r10
+    cmpq SECURITY3G_PASS_COUNT_OFFSET(%rsp), %r10
+    jb .Lsecurity3g_outer
+
+    lfence
+    rdtsc
+    shlq $32, %rdx
+    orq %rdx, %rax
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movq %rax, SECURITY3G_RESULT_TSC_END_OFFSET(%r11)
+    pushfq
+    popq %rax
+    andq $0x200, %rax
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movq %rax, SECURITY3G_RESULT_IF_EXIT_OFFSET(%r11)
+    movq SECURITY3G_CHECKSUM_ACCUMULATOR_OFFSET(%rsp), %rax
+    movq %rax, SECURITY3G_RESULT_CHECKSUM_OFFSET(%r11)
+    movq SECURITY3G_PASS_COUNT_OFFSET(%rsp), %r10
+    imulq $8000000, %r10, %r10
+    movq %r10, SECURITY3G_RESULT_ITERATIONS_OFFSET(%r11)
+    movq %xmm6, %r10
+    movq %r10, SECURITY3G_RESULT_XMM6_OFFSET(%r11)
+    movl $1, SECURITY3G_RESULT_XSTATE_MASK_OFFSET(%r11)
+
+    cmpl $0, SECURITY3G_AVX_ENABLED_OFFSET(%rsp)
+    je .Lsecurity3g_check_gprs
     vmovdqu %ymm6, SECURITY3G_YMM6_PROOF_OFFSET(%rsp)
     movq SECURITY3G_YMM6_PROOF_OFFSET(%rsp), %r10
     movabsq $0x5345435552495459, %r11
     cmpq %r11, %r10
-    jne .Lsecurity3g_clear_avx_proof
+    jne .Lsecurity3g_check_gprs
     movq SECURITY3G_YMM6_PROOF_OFFSET + 8(%rsp), %r10
     movabsq $0xA5A55A5A11223344, %r11
     cmpq %r11, %r10
-    jne .Lsecurity3g_clear_avx_proof
+    jne .Lsecurity3g_check_gprs
     movq SECURITY3G_YMM6_PROOF_OFFSET + 16(%rsp), %r10
     movabsq $0x0123456789ABCDEF, %r11
     cmpq %r11, %r10
-    jne .Lsecurity3g_clear_avx_proof
+    jne .Lsecurity3g_check_gprs
     movq SECURITY3G_YMM6_PROOF_OFFSET + 24(%rsp), %r10
     movabsq $0xFEDCBA9876543210, %r11
     cmpq %r11, %r10
+    jne .Lsecurity3g_check_gprs
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movl $3, SECURITY3G_RESULT_XSTATE_MASK_OFFSET(%r11)
+
+.Lsecurity3g_check_gprs:
+    xorl %r10d, %r10d
+    movabsq $0x1122334455667788, %rax
+    cmpq %rax, %rbx
+    jne .Lgpr_rbp
+    orl $1, %r10d
+.Lgpr_rbp:
+    movabsq $0x2233445566778899, %rax
+    cmpq %rax, %rbp
+    jne .Lgpr_rsi
+    orl $2, %r10d
+.Lgpr_rsi:
+    movabsq $0x33445566778899AA, %rax
+    cmpq %rax, %rsi
+    jne .Lgpr_rdi
+    orl $4, %r10d
+.Lgpr_rdi:
+    movabsq $0x445566778899AABB, %rax
+    cmpq %rax, %rdi
+    jne .Lgpr_r12
+    orl $8, %r10d
+.Lgpr_r12:
+    movabsq $0x5566778899AABBCC, %rax
+    cmpq %rax, %r12
+    jne .Lgpr_r13
+    orl $16, %r10d
+.Lgpr_r13:
+    movabsq $0x66778899AABBCCDD, %rax
+    cmpq %rax, %r13
+    jne .Lgpr_r14
+    orl $32, %r10d
+.Lgpr_r14:
+    movabsq $0x778899AABBCCDDEE, %rax
+    cmpq %rax, %r14
+    jne .Lgpr_r15
+    orl $64, %r10d
+.Lgpr_r15:
+    movabsq $0x8899AABBCCDDEEFF, %rax
+    cmpq %rax, %r15
+    jne .Lgpr_store
+    orl $128, %r10d
+.Lgpr_store:
+    movq SECURITY3G_RESULT_POINTER_OFFSET(%rsp), %r11
+    movl %r10d, SECURITY3G_RESULT_GPR_MASK_OFFSET(%r11)
+
+    cmpl $0, SECURITY3G_AVX_ENABLED_OFFSET(%rsp)
     je .Lsecurity3g_restore
-.Lsecurity3g_clear_avx_proof:
-    movq SECURITY3G_XSTATE_POINTER_OFFSET(%rsp), %r10
-    movl $0, (%r10)
-.Lsecurity3g_restore:
-    cmpl $1, SECURITY3G_AVX_ENABLED_OFFSET(%rsp)
-    jne .Lsecurity3g_restore_xmm
     vmovdqu SECURITY3G_YMM6_SAVE_OFFSET(%rsp), %ymm6
-.Lsecurity3g_restore_xmm:
+.Lsecurity3g_restore:
     movdqu SECURITY3G_XMM6_SAVE_OFFSET(%rsp), %xmm6
     addq $SECURITY3G_STACK_FRAME_BYTES, %rsp
+    popq %r15
+    popq %r14
+    popq %r13
+    popq %r12
+    popq %rdi
+    popq %rsi
+    popq %rbp
     popq %rbx
     ret
     .size security3g_run_workload, .-security3g_run_workload
