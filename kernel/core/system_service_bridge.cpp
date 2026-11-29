@@ -51,7 +51,8 @@ void serialIrqHandler()
             s_rxHead = next;
         }
     }
-    interrupts::eoi(kCom2Irq);
+    // Device-level acknowledgment only: draining RBR clears the UART's
+    // receive-data interrupt. irq_dispatch owns the PIC EOI (CPU7C3).
 }
 
 bool tryReadByte(uint8_t* output)

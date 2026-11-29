@@ -12,6 +12,7 @@
 //
 
 #include "include/kernel/interrupts.h"
+#include "include/kernel/pic8259.h"
 #include "include/kernel/arch.h"
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/serial_debug.h"
@@ -424,25 +425,24 @@ static void gdt_init()
 // PIC helpers
 // ----------------------------------------------------------------
 
-static void io_wait()
-{
-    arch::outb(0x80, 0);
-}
+// CPU7C3: kernel/core/include/kernel/pic8259.h owns the ICW sequence and
+// every PIC command-port write (EOI, OCW3). This is its real port I/O.
+namespace {
+struct PicPortIo {
+    void out8(uint16_t port, uint8_t value) { arch::outb(port, value); }
+    uint8_t in8(uint16_t port) { return arch::inb(port); }
+};
+} // namespace
+
+static_assert(kPICMaster == pic8259::kMasterCommand && kPICSlave == pic8259::kSlaveCommand &&
+              kPICMasterData == pic8259::kMasterData && kPICSlaveData == pic8259::kSlaveData &&
+              kIRQBase == pic8259::kVectorBase, "interrupts.cpp and pic8259.h disagree on the PIC layout");
 
 static void pic_remap()
 {
-    arch::outb(kPICMaster,     0x11); io_wait();
-    arch::outb(kPICSlave,      0x11); io_wait();
-    arch::outb(kPICMasterData, kIRQBase); io_wait();
-    arch::outb(kPICSlaveData,  kIRQBase + 8); io_wait();
-    arch::outb(kPICMasterData, 0x04); io_wait();
-    arch::outb(kPICSlaveData,  0x02); io_wait();
-    arch::outb(kPICMasterData, 0x01); io_wait();
-    arch::outb(kPICSlaveData,  0x01); io_wait();
-
-    // Mask all IRQs after remap; register_irq() will unmask as needed
-    arch::outb(kPICMasterData, 0xFF);
-    arch::outb(kPICSlaveData,  0xFF);
+    // ICW1-ICW4 as before CPU7C3, then mask all IRQs; register_irq() unmasks.
+    PicPortIo io;
+    pic8259::program(io);
 }
 
 static void pic_unmask_irq(uint8_t irq)
@@ -462,13 +462,9 @@ static void pic_unmask_irq(uint8_t irq)
     }
 }
 
-void eoi(uint8_t irq)
-{
-    if (irq >= 8) {
-        arch::outb(kPICSlave, 0x20);
-    }
-    arch::outb(kPICMaster, 0x20);
-}
+// CPU7C3: there is no public PIC EOI. irq_dispatch (through
+// pic8259::dispatch) acknowledges every PIC IRQ exactly once; device
+// handlers only clear their own device's interrupt condition.
 
 // ----------------------------------------------------------------
 // IDT helpers
@@ -513,40 +509,328 @@ static void cpu7c2_irq_probe(uint32_t irq_number);
 static volatile bool s_cpu7c2_irq_probe_pending = false;
 #endif
 
-extern "C" void irq_dispatch(uint32_t irq_number)
-{
+// CPU7C3 acknowledgment accounting. Written only by irq_dispatch (IF=0,
+// single BSP, never nested); read through pic_ack_counters().
+static pic8259::AckCounters s_pic_ack = {};
+
+#if defined(GXOS_ENABLE_PIC_ACK_DIAGNOSTIC)
+static void cpu7c3_report_counters(const char* when);
+#endif
+
+namespace {
+// The kernel side of pic8259::dispatch: real port I/O plus the CPU7C2
+// dispatch-ownership guard around it.
+struct PicDispatchPlatform : PicPortIo {
+    void enter(uint32_t irq_number)
+    {
 #if defined(__x86_64__)
-    // CPU7C2: PIC stubs run on IST1 (the IRQ stack), which the CPU reloads
-    // on every entry. Interrupt gates keep IF clear for the whole dispatch,
-    // so a second IRQ cannot arrive; if one ever did, its frame has already
-    // overwritten this one and the only safe outcome is a fail-stop.
-    if (gxos_amd64_irq_depth != 0) gxos_amd64_irq_nesting_fatal(irq_number, 0);
-    gxos_amd64_irq_depth = 1;
+        // CPU7C2: PIC stubs run on IST1 (the IRQ stack), which the CPU reloads
+        // on every entry. Interrupt gates keep IF clear for the whole dispatch,
+        // so a second IRQ cannot arrive; if one ever did, its frame has already
+        // overwritten this one and the only safe outcome is a fail-stop.
+        if (gxos_amd64_irq_depth != 0) gxos_amd64_irq_nesting_fatal(irq_number, 0);
+        gxos_amd64_irq_depth = 1;
 #endif
 #if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
-    if (irq_number == 0 && s_cpu7c2_irq_probe_pending) {
-        s_cpu7c2_irq_probe_pending = false;
-        cpu7c2_irq_probe(irq_number);
-    }
+        if (irq_number == 0 && s_cpu7c2_irq_probe_pending) {
+            s_cpu7c2_irq_probe_pending = false;
+            cpu7c2_irq_probe(irq_number);
+        }
 #endif
-    static uint32_t irq_total = 0;
-    irq_total++;
-    if (irq_total <= 10) {
-        serial::puts("[IRQ] dispatch irq=");
-        serial::put_hex8(static_cast<uint8_t>(irq_number));
-        serial::putc('\n');
+        static uint32_t irq_total = 0;
+        irq_total++;
+        if (irq_total <= 10) {
+            serial::puts("[IRQ] dispatch irq=");
+            serial::put_hex8(static_cast<uint8_t>(irq_number));
+            serial::putc('\n');
+        }
     }
-    if (irq_number < 16 && s_handlers[irq_number]) {
-        s_handlers[irq_number]();
-    }
-    eoi(static_cast<uint8_t>(irq_number));
+
+    void leave(uint32_t irq_number, pic8259::IrqClass cls)
+    {
+        // Bounded log: the first four spurious or invalid dispatches of each kind.
+        if (cls != pic8259::IrqClass::Genuine) {
+            const uint32_t seen = cls == pic8259::IrqClass::SpuriousMaster ? s_pic_ack.spurious_master
+                                : cls == pic8259::IrqClass::SpuriousSlave  ? s_pic_ack.spurious_slave
+                                                                           : s_pic_ack.invalid;
+            if (seen <= 4u) {
+                serial::puts(cls == pic8259::IrqClass::Invalid ? "[IRQ] invalid irq=0x"
+                                                               : "[IRQ] spurious irq=0x");
+                serial::put_hex32(irq_number);
+                if (cls != pic8259::IrqClass::Invalid) {
+                    serial::puts(" isr=0x");
+                    serial::put_hex8(cls == pic8259::IrqClass::SpuriousSlave ? s_pic_ack.last_slave_isr
+                                                                             : s_pic_ack.last_master_isr);
+                }
+                serial::puts(" handler=skipped eoi=");
+                serial::puts(cls == pic8259::IrqClass::SpuriousSlave ? "master-cascade" : "none");
+                serial::puts(" count=0x");
+                serial::put_hex32(seen);
+                serial::putc('\n');
+            }
+        }
+#if defined(GXOS_ENABLE_PIC_ACK_DIAGNOSTIC)
+        if (irq_number == 0 && cls == pic8259::IrqClass::Genuine && (s_pic_ack.genuine[0] % 500u) == 0u) {
+            cpu7c3_report_counters("periodic");
+        }
+#endif
 #if defined(__x86_64__)
-    if (!istack::canary_intact(istack::kIrqStack, istack::range(istack::kIrqStack))) {
-        gxos_amd64_irq_nesting_fatal(irq_number, 1);
-    }
-    gxos_amd64_irq_depth = 0;
+        // Ownership is released only after the PIC acknowledgment.
+        if (!istack::canary_intact(istack::kIrqStack, istack::range(istack::kIrqStack))) {
+            gxos_amd64_irq_nesting_fatal(irq_number, 1);
+        }
+        gxos_amd64_irq_depth = 0;
+#else
+        (void)irq_number;
 #endif
+    }
+};
+} // namespace
+
+extern "C" void irq_dispatch(uint32_t irq_number)
+{
+    PicDispatchPlatform platform;
+    (void)pic8259::dispatch(platform, irq_number, s_handlers, s_pic_ack);
 }
+
+const pic8259::AckCounters& pic_ack_counters()
+{
+    return s_pic_ack;
+}
+
+#if defined(GXOS_ENABLE_PIC_ACK_DIAGNOSTIC)
+// ----------------------------------------------------------------
+// CPU7C3 opt-in PIC acknowledgment diagnostic (PIC_ACK_DIAGNOSTIC=1).
+//
+// Runs once at the end of init(), before any device IRQ is registered:
+//   A. synthetic delivery: INT 0x27 / INT 0x2F with IF=0 and both ISRs
+//      empty. Delivery is software; the ISR values that drive the
+//      classification come from the real (emulated) controller.
+//   B. genuine IRQ7 from the ISA parallel port (QEMU -parallel null), first
+//      with a handler that clears the device condition, then with none.
+//   C. genuine IRQ15 from the secondary IDE channel (QEMU ide-cd on ide.1):
+//      ATAPI IDENTIFY PACKET DEVICE with nIEN=0.
+// Each phase reports counter deltas; masks and handlers are restored after.
+// ----------------------------------------------------------------
+namespace {
+constexpr uint16_t kLptStatus   = 0x379;
+constexpr uint16_t kLptControl  = 0x37A;
+constexpr uint8_t  kLptIdle     = 0x0C;   // INIT (not reset) | SELECT IN
+constexpr uint8_t  kLptIrqArm   = 0x1C;   // ... | IRQ enable
+constexpr uint8_t  kLptStrobe   = 0x0D;   // ... | STROBE (no IRQ request)
+constexpr uint16_t kAta2Data    = 0x170;
+constexpr uint16_t kAta2Drive   = 0x176;
+constexpr uint16_t kAta2Status  = 0x177;
+constexpr uint16_t kAta2Command = 0x177;
+constexpr uint16_t kAta2Control = 0x376;  // write: device control, read: alt status
+constexpr uint32_t kSpinLimit   = 50000000u;
+
+volatile uint32_t s_cpu7c3_irq7_calls = 0;
+volatile uint32_t s_cpu7c3_irq15_calls = 0;
+volatile uint8_t  s_cpu7c3_irq7_status = 0;
+volatile uint8_t  s_cpu7c3_irq15_status = 0;
+
+// Device-level acknowledgment only. The PIC EOI belongs to the dispatcher.
+void cpu7c3_irq7_handler()
+{
+    s_cpu7c3_irq7_status = arch::inb(kLptStatus);   // clears the port's IRQ request
+    s_cpu7c3_irq7_calls = s_cpu7c3_irq7_calls + 1u;
+}
+
+void cpu7c3_irq15_handler()
+{
+    s_cpu7c3_irq15_status = arch::inb(kAta2Status); // clears the drive's INTRQ
+    s_cpu7c3_irq15_calls = s_cpu7c3_irq15_calls + 1u;
+}
+
+bool cpu7c3_wait(const volatile uint32_t& value, uint32_t target)
+{
+    for (uint32_t i = 0; i < kSpinLimit; ++i) {
+        if (value >= target) return true;
+        asm volatile("pause" ::: "memory");
+    }
+    return value >= target;
+}
+
+uint8_t cpu7c3_isr(uint16_t command_port)
+{
+    PicPortIo io;
+    return pic8259::read_isr(io, command_port);
+}
+
+struct Cpu7c3Delta {
+    uint32_t genuine7, genuine15, unhandled, spurious7, spurious15, master_eoi, slave_eoi, invalid;
+};
+
+Cpu7c3Delta cpu7c3_delta(const pic8259::AckCounters& before)
+{
+    const volatile pic8259::AckCounters& now = s_pic_ack;
+    Cpu7c3Delta d;
+    d.genuine7   = now.genuine[7] - before.genuine[7];
+    d.genuine15  = now.genuine[15] - before.genuine[15];
+    d.unhandled  = now.unhandled - before.unhandled;
+    d.spurious7  = now.spurious_master - before.spurious_master;
+    d.spurious15 = now.spurious_slave - before.spurious_slave;
+    d.master_eoi = now.master_eoi - before.master_eoi;
+    d.slave_eoi  = now.slave_eoi - before.slave_eoi;
+    d.invalid    = now.invalid - before.invalid;
+    return d;
+}
+
+pic8259::AckCounters cpu7c3_snapshot()
+{
+    arch::disable_interrupts();
+    const pic8259::AckCounters copy = s_pic_ack;
+    return copy;
+}
+
+void cpu7c3_print_delta(const Cpu7c3Delta& d)
+{
+    serial::puts(" d-genuine7=0x");   serial::put_hex32(d.genuine7);
+    serial::puts(" d-genuine15=0x");  serial::put_hex32(d.genuine15);
+    serial::puts(" d-unhandled=0x");  serial::put_hex32(d.unhandled);
+    serial::puts(" d-spurious7=0x");  serial::put_hex32(d.spurious7);
+    serial::puts(" d-spurious15=0x"); serial::put_hex32(d.spurious15);
+    serial::puts(" d-master-eoi=0x"); serial::put_hex32(d.master_eoi);
+    serial::puts(" d-slave-eoi=0x");  serial::put_hex32(d.slave_eoi);
+    serial::puts(" d-invalid=0x");    serial::put_hex32(d.invalid);
+}
+} // namespace
+
+static void cpu7c3_report_counters(const char* when)
+{
+    const pic8259::AckCounters& c = s_pic_ack;
+    serial::puts("[CPU7C3] pic-ack when=");
+    serial::puts(when);
+    serial::puts(" irq0=0x");  serial::put_hex32(c.genuine[0]);
+    serial::puts(" irq1=0x");  serial::put_hex32(c.genuine[1]);
+    serial::puts(" irq3=0x");  serial::put_hex32(c.genuine[3]);
+    serial::puts(" irq7=0x");  serial::put_hex32(c.genuine[7]);
+    serial::puts(" irq12=0x"); serial::put_hex32(c.genuine[12]);
+    serial::puts(" irq15=0x"); serial::put_hex32(c.genuine[15]);
+    serial::puts(" genuine=0x"); serial::put_hex32(pic8259::genuine_total(c, 0, 15));
+    serial::puts(" unhandled=0x"); serial::put_hex32(c.unhandled);
+    serial::puts(" spurious7=0x"); serial::put_hex32(c.spurious_master);
+    serial::puts(" spurious15=0x"); serial::put_hex32(c.spurious_slave);
+    serial::puts(" master-eoi=0x"); serial::put_hex32(c.master_eoi);
+    serial::puts(" slave-eoi=0x"); serial::put_hex32(c.slave_eoi);
+    serial::puts(" invalid=0x"); serial::put_hex32(c.invalid);
+    serial::puts(" isr-reads=0x"); serial::put_hex32(c.isr_reads);
+    serial::puts(" consistent=");
+    serial::puts(pic8259::counters_consistent(c) ? "1" : "0");
+    serial::putc('\n');
+}
+
+static void run_pic_ack_diagnostic()
+{
+    bool ok = true;
+    const uint8_t saved_master_mask = arch::inb(kPICMasterData);
+    const uint8_t saved_slave_mask  = arch::inb(kPICSlaveData);
+
+    // A. Synthetic delivery against the real ISRs (IF=0, nothing in service).
+    pic8259::AckCounters before = cpu7c3_snapshot();
+    const uint8_t isr_m0 = cpu7c3_isr(kPICMaster);
+    const uint8_t isr_s0 = cpu7c3_isr(kPICSlave);
+    s_handlers[7] = cpu7c3_irq7_handler;    // installed but the lines stay masked
+    s_handlers[15] = cpu7c3_irq15_handler;
+    asm volatile("int $0x27" ::: "memory");
+    asm volatile("int $0x2F" ::: "memory");
+    Cpu7c3Delta d = cpu7c3_delta(before);
+    const bool synthetic_ok = isr_m0 == 0u && isr_s0 == 0u &&
+        d.spurious7 == 1u && d.spurious15 == 1u && d.genuine7 == 0u && d.genuine15 == 0u &&
+        s_cpu7c3_irq7_calls == 0u && s_cpu7c3_irq15_calls == 0u &&
+        d.master_eoi == 1u && d.slave_eoi == 0u &&
+        s_pic_ack.last_master_isr == 0u && s_pic_ack.last_slave_isr == 0u &&
+        cpu7c3_isr(kPICMaster) == 0u && cpu7c3_isr(kPICSlave) == 0u;
+    ok = ok && synthetic_ok;
+    serial::puts("[CPU7C3] synthetic-spurious delivery=software-int vectors=0x27,0x2F isr-before=0x");
+    serial::put_hex8(isr_m0); serial::putc('/'); serial::put_hex8(isr_s0);
+    serial::puts(" handler-calls=0x"); serial::put_hex32(s_cpu7c3_irq7_calls + s_cpu7c3_irq15_calls);
+    cpu7c3_print_delta(d);
+    serial::puts(synthetic_ok ? " result=classified-spurious\n" : " result=FAILED\n");
+
+    // B. Genuine IRQ7 from the parallel port.
+    before = cpu7c3_snapshot();
+    arch::outb(kLptControl, kLptIdle);
+    pic_unmask_irq(7);
+    arch::enable_interrupts();
+    arch::outb(kLptControl, kLptIrqArm);    // enable the port IRQ (no request yet)
+    arch::outb(kLptControl, kLptIrqArm);    // ACK cycle: request IRQ7
+    const bool irq7_handled = cpu7c3_wait(s_cpu7c3_irq7_calls, 1u);
+    arch::disable_interrupts();
+    s_handlers[7] = nullptr;                // genuine IRQ with no registered handler
+    const uint32_t unhandled_target = s_pic_ack.unhandled + 1u;
+    arch::enable_interrupts();
+    if (irq7_handled) arch::outb(kLptControl, kLptIrqArm);
+    const bool irq7_unhandled = irq7_handled && cpu7c3_wait(*reinterpret_cast<volatile uint32_t*>(&s_pic_ack.unhandled), unhandled_target);
+    arch::disable_interrupts();
+    (void)arch::inb(kLptStatus);            // device acknowledgment for the unhandled request
+    arch::outb(kLptControl, kLptStrobe);    // IRQ enable off without a new request
+    arch::outb(kLptControl, kLptIdle);
+    arch::outb(kPICMasterData, saved_master_mask);
+    d = cpu7c3_delta(before);
+    const uint8_t isr_m7 = cpu7c3_isr(kPICMaster);
+    const bool irq7_ok = irq7_handled && irq7_unhandled && s_cpu7c3_irq7_calls == 1u &&
+        d.genuine7 == 2u && d.unhandled == 1u && d.spurious7 == 0u && d.master_eoi == 2u &&
+        d.slave_eoi == 0u && (isr_m7 & 0x80u) == 0u;
+    ok = ok && irq7_ok;
+    serial::puts("[CPU7C3] genuine-irq7 source=lpt1 handled=");
+    serial::puts(irq7_handled ? "1" : "0");
+    serial::puts(" unhandled=");
+    serial::puts(irq7_unhandled ? "1" : "0");
+    serial::puts(" classify-isr=0x"); serial::put_hex8(s_pic_ack.last_master_isr);
+    serial::puts(" device-status=0x"); serial::put_hex8(s_cpu7c3_irq7_status);
+    serial::puts(" isr-after=0x"); serial::put_hex8(isr_m7);
+    cpu7c3_print_delta(d);
+    serial::puts(irq7_ok ? " result=acknowledged\n" : " result=FAILED\n");
+
+    // C. Genuine IRQ15 from the secondary IDE channel.
+    before = cpu7c3_snapshot();
+    arch::outb(kAta2Drive, 0xA0);
+    for (int i = 0; i < 4; ++i) (void)arch::inb(kAta2Control);
+    const uint8_t ata_status = arch::inb(kAta2Status);
+    bool irq15_handled = false;
+    if (ata_status != 0xFFu && ata_status != 0x00u) {
+        pic_unmask_irq(15);
+        arch::outb(kAta2Control, 0x00);    // nIEN=0: drive may assert INTRQ
+        for (uint32_t i = 0; i < kSpinLimit && (arch::inb(kAta2Control) & 0x80u); ++i) { }
+        arch::enable_interrupts();
+        arch::outb(kAta2Command, 0xA1);    // IDENTIFY PACKET DEVICE
+        irq15_handled = cpu7c3_wait(s_cpu7c3_irq15_calls, 1u);
+        for (int w = 0; w < 256 && (arch::inb(kAta2Control) & 0x08u); ++w) (void)arch::inw(kAta2Data);
+        for (uint32_t i = 0; i < 2000000u; ++i) asm volatile("pause" ::: "memory");
+        arch::disable_interrupts();
+        arch::outb(kAta2Control, 0x02);    // nIEN=1 again
+    }
+    arch::outb(kPICMasterData, saved_master_mask);
+    arch::outb(kPICSlaveData, saved_slave_mask);
+    s_handlers[15] = nullptr;
+    d = cpu7c3_delta(before);
+    const uint8_t isr_m15 = cpu7c3_isr(kPICMaster);
+    const uint8_t isr_s15 = cpu7c3_isr(kPICSlave);
+    const bool irq15_ok = irq15_handled && d.genuine15 >= 1u && d.genuine15 == s_cpu7c3_irq15_calls &&
+        d.unhandled == 0u && d.spurious15 == 0u && d.slave_eoi == d.genuine15 &&
+        d.master_eoi == d.genuine15 && isr_m15 == 0u && isr_s15 == 0u;
+    ok = ok && irq15_ok;
+    serial::puts("[CPU7C3] genuine-irq15 source=ide-secondary drive-status=0x");
+    serial::put_hex8(ata_status);
+    serial::puts(" handled=");
+    serial::puts(irq15_handled ? "1" : "0");
+    serial::puts(" classify-isr=0x"); serial::put_hex8(s_pic_ack.last_slave_isr);
+    serial::puts(" device-status=0x"); serial::put_hex8(s_cpu7c3_irq15_status);
+    serial::puts(" isr-after=0x"); serial::put_hex8(isr_m15); serial::putc('/'); serial::put_hex8(isr_s15);
+    cpu7c3_print_delta(d);
+    serial::puts(irq15_ok ? " result=acknowledged\n" : " result=FAILED\n");
+
+    cpu7c3_report_counters("diagnostic");
+    serial::puts("[CPU7C3] pic-ack-diagnostic=");
+    serial::puts(ok ? "passed" : "FAILED");
+    serial::puts(" masks-restored=0x");
+    serial::put_hex8(arch::inb(kPICMasterData)); serial::putc('/'); serial::put_hex8(arch::inb(kPICSlaveData));
+    serial::putc('\n');
+    arch::enable_interrupts();
+}
+#endif // GXOS_ENABLE_PIC_ACK_DIAGNOSTIC
 
 // ----------------------------------------------------------------
 // ISR stubs
@@ -1305,6 +1589,9 @@ void init()
     serial::puts(" Slave PIC mask: 0x");
     serial::put_hex8(arch::inb(kPICSlaveData));
     serial::putc('\n');
+#if defined(GXOS_ENABLE_PIC_ACK_DIAGNOSTIC)
+    run_pic_ack_diagnostic();
+#endif
 }
 
 #if defined(GXOS_ENABLE_BSP_APIC_BASE_PROBE_DIAGNOSTIC)
@@ -1387,7 +1674,7 @@ bool user_exit_gate_valid()
 
 static irq_handler_t s_handlers[16] = { 0 };
 
-void eoi(uint8_t irq)
+static void eoi(uint8_t irq)
 {
 #if defined(ARCH_SPARC)
     arch::slavio_eoi(static_cast<uint32_t>(irq));

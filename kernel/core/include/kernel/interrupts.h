@@ -11,6 +11,7 @@
 #define KERNEL_INTERRUPTS_H
 
 #include "kernel/types.h"
+#include "kernel/pic8259.h"
 
 #if defined(GXOS_ENABLE_BSP_APIC_BASE_PROBE_DIAGNOSTIC)
 namespace guideXOS { struct BootInfo; }
@@ -31,8 +32,14 @@ void init_with_bsp_apic_base_probe(const guideXOS::BootInfo* boot);
 typedef void (*irq_handler_t)();
 void register_irq(uint8_t irq, irq_handler_t handler);
 
-// Send End-of-Interrupt to PIC for a given IRQ
-void eoi(uint8_t irq);
+// CPU7C3: PIC acknowledgment has a single owner, the common IRQ dispatcher
+// (kernel/core/include/kernel/pic8259.h). Handlers registered here clear
+// their device's interrupt condition and must not acknowledge the PIC, so
+// there is deliberately no public EOI function.
+
+// Read-only PIC acknowledgment accounting (x86/amd64 8259 builds only):
+// genuine IRQs, spurious IRQ7/IRQ15, master/slave EOIs, invalid IRQ numbers.
+const pic8259::AckCounters& pic_ack_counters();
 
 } // namespace interrupts
 } // namespace kernel

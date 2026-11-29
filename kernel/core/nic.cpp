@@ -830,10 +830,9 @@ void irq_handler()
     // receive_frame() to drain them.  No action needed here beyond
     // acknowledging the interrupt.
 
-    // Send EOI to PIC
-#if ARCH_HAS_PIC_8259
-    interrupts::eoi(s_device.irqLine);
-#endif
+    // Device-level acknowledgment is the ICR read above (clear on read).
+    // irq_dispatch owns the PIC EOI (CPU7C3); an EOI here would be a second
+    // acknowledgment of the same IRQ.
 
 #endif // ARCH_HAS_PORT_IO
 }
