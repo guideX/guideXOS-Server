@@ -78,6 +78,13 @@ void draw(uint32_t x, uint32_t y, uint32_t w, uint32_t h);
 // Execute a command string directly
 void execute(const char* cmd);
 
+#if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
+// Narrow services used by the optional, AMD64-only REXX shell bridge.
+bool write_rexx_output(const char* bytes, size_t length);
+bool resolve_rexx_script_path(const char* path, char* output, size_t outputSize);
+bool write_rexx_kernel_version();
+#endif
+
 // Get current working directory
 const char* get_cwd();
 

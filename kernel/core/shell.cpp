@@ -21,6 +21,9 @@
 #include "include/kernel/kernel_app.h"
 #include "include/kernel/app_launch_target_resolver.h"
 #include "include/kernel/serial_debug.h"
+#if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
+#include "../shell/rexx_shell_cmd.h"
+#endif
 
 // Forward declarations for power functions (defined in desktop.cpp, outside any namespace)
 extern void perform_shutdown();
@@ -297,6 +300,27 @@ static void output_string(const char* str) {
         output_line(line);
     }
 }
+
+#if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
+bool write_rexx_output(const char* bytes, size_t length) {
+    char chunk[MAX_LINE_LENGTH];
+    size_t offset = 0;
+
+    if (bytes == NULL && length != 0u) return false;
+    while (offset < length) {
+        size_t count = length - offset;
+        if (count >= sizeof(chunk)) count = sizeof(chunk) - 1u;
+        for (size_t index = 0; index < count; ++index) {
+            if (bytes[offset + index] == '\0') return false;
+            chunk[index] = bytes[offset + index];
+        }
+        chunk[count] = '\0';
+        output_string(chunk);
+        offset += count;
+    }
+    return true;
+}
+#endif
 
 static void output_prompt() {
     char prompt[128];
@@ -610,6 +634,14 @@ static bool resolve_cd_target_path(const char* path, char* targetPath, size_t ta
     return targetPath[0] != '\0';
 }
 
+#if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
+bool resolve_rexx_script_path(const char* path, char* output,
+                             size_t outputSize) {
+    if (path == NULL || output == NULL || outputSize == 0u) return false;
+    return resolve_cd_target_path(path, output, outputSize);
+}
+#endif
+
 static bool cd_target_is_directory(const char* targetPath)
 {
     if (!targetPath || !targetPath[0]) return false;
@@ -870,6 +902,13 @@ static void cmd_version() {
     output_string("\n");
     output_string("Copyright (c) 2026 guideX\n");
 }
+
+#if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
+bool write_rexx_kernel_version() {
+    cmd_version();
+    return true;
+}
+#endif
 
 static void cmd_about() {
     output_string("??????????????????????????????????????????????\n");
@@ -2894,6 +2933,20 @@ static void execute_command(const char* cmd) {
     
     const char* command = args[0];
     const char* arg1 = (argCount > 1) ? args[1] : "";
+
+#if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
+    if (str_eq(command, "rexx")) {
+        int rexxExitCode = 127;
+        const RexxShellTokenizeStatus status =
+            shell_cmd_rexx_line(cmd, &rexxExitCode);
+        if (status == RexxShellTokenizeStatus::InvalidInput) {
+            output_string("rexx: invalid command line (check quoting and argument limits)\n");
+        } else if (status == RexxShellTokenizeStatus::OutOfMemory) {
+            output_string("rexx: out of memory while preparing arguments\n");
+        }
+        return;
+    }
+#endif
     
     // POSIX commands
     if (str_eq(command, "help") || str_eq(command, "?")) {
