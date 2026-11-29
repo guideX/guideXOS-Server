@@ -1,83 +1,79 @@
-# S22R31 Cancellation and Reaping Implementation
+# S22R31 CPL3 Termination Architecture
 
-Status: **OFFLINE IMPLEMENTATION AND HOSTED REGRESSIONS PASS; GUEST ACCEPTANCE PENDING**
-Implementation source commit: 6ff44ff2ec4c69e491ae8e784f2f59c400cabed0
-Base source head: 7df44761eeaf7bbc93662b21a82fb651e63bcf12
+Status: **DIAGNOSTIC FOUNDATION IMPLEMENTED; GUEST QUALIFICATION PENDING**
+Outcome at this closeout: **QAC_UNAVAILABLE**. The S22R31 diagnostic ISO is built and verified, but no S22R31 guest was launched because another owner held the managed QAC acceptance reservation.
 
-## Code changes
+## Provenance and scope
 
-- kernel/core/include/kernel/amd64_protected_task_contract.h adds TerminationRequested and Quiesced, terminal-state predicates, scheduler selection/resumption predicates, and legal state transitions.
-- kernel/core/include/kernel/amd64_task_termination_contract.h contains production cancellation and reap eligibility predicates with named rejection reasons. Identity and generation must match exactly; duplicate requests and reaps are rejected.
-- kernel/core/protected_task.cpp adds task generations and a diagnostic-only TimerTermination workload. It arms a kernel-owned four-IRQ policy, logs the eligible context, commits terminal state, and moves to off-stack cleanup. The CPL3 loop only increments an owned private data word and jumps back; it cannot voluntarily exit. The result path proves nonzero progress stayed unchanged across the kernel continuation and that the user-exit dispatcher was not called.
-- kernel/arch/amd64/protected_task.asm adds the diagnostic-only one-way handoff to the saved kernel lifecycle continuation. It restores kernel CR3, selectors and FS/GS bases and does not fabricate an interrupt frame or use IRETQ.
-- kernel/Makefile adds S22R31_CPL3_TERMINATION_DIAGNOSTIC=1; it is off by default and cannot be enabled without the CPL3, fault-recovery and S22R30 timer diagnostic prerequisites.
-- tests/amd64_task_termination_contract_test.cpp and scripts/test-amd64-task-termination-contract.ps1 exercise the production contracts and inspect the assembly handoff shape.
+S22R31 starts from the accepted S22R30 documentation head 7df44761eeaf7bbc93662b21a82fb651e63bcf12, with S22R30 implementation 1135bbb70510b98478b2e6d88bc0bc652e2c6c22 and accepted diagnostic ISO SHA-256 4ac47c8276950ffa36d3cf5d49228e8c100ae9e0aed2c57279371bbd6f2ebf9c preserved unchanged. The S22R31 implementation is source commit 6ff44ff2ec4c69e491ae8e784f2f59c400cabed0 (tree a5d31e53cb14d850d973c61ff92e6b75bd4e333a). It extends the existing protected-task descriptor and lifecycle; it does not create a second task registry.
 
-The cancellation decision is currently made in the acknowledged IRQ handler on IST2 after the existing scheduler has demonstrated three successful resume commits. On the fourth validated user IRQ0, the kernel commits the request and bypasses the normal resume path. The first three IRQs continue to use the S22R30 independent scheduler stack. Cancellation then switches directly from the IRQ handler to the saved lifecycle continuation; both the IRQ and scheduler stacks remain allocated kernel storage and are checked for intact canaries before reaping.
+The only eligible workload is the opt-in, integer-only CPL3 diagnostic loop allocated in task-owned code and data frames. It has no syscall, yield, fault injection, voluntary exit, or arbitrary application entry. This work does not authorize termination of arbitrary Native ELF applications, does not migrate PacMan to CPL3, and does not establish x87/SSE/AVX or general application context handling.
 
-The teardown additionally checks there is no active task and the current CR3 is not the address space being destroyed. The freestanding-only stack-range assertion recognizes the 16 KiB lifecycle stack; hosted memory-foundation tests execute the same cleanup implementation on a host stack, so that physical stack-range predicate is not applied to hosted builds. All identity, active-task, CR3 and frame-owner checks remain in the production cleanup path.
+Production builds leave S22R31_CPL3_TERMINATION_DIAGNOSTIC disabled. The opt-in flag requires the existing CPL3 fault-recovery and S22R30 timer-preemption diagnostics.
 
-## Source and dependency provenance
+## S22R30 behavior retained
 
-The source commit is 6ff44ff2ec4c69e491ae8e784f2f59c400cabed0 on main, tree a5d31e53cb14d850d973c61ff92e6b75bd4e333a. S22R30 source 1135bbb70510b98478b2e6d88bc0bc652e2c6c22 and docs head 7df44761eeaf7bbc93662b21a82fb651e63bcf12 remain in its ancestry. The pinned Mbed TLS profile is 4.1.0 at 0fe989b6b514192783c469039edd325fd0989806; TF-PSA-Crypto is 1.1.0 at 29160dd877d29658279fd683b2ae57b320ddcf09. Profile verification passed.
+The S22R30 path still captures all 15 general-purpose registers and the normalized interrupt frame on IST2, validates CPL3 origin and CR3 ownership, executes scheduler work on an independent stack, and resumes through the hardware interrupt frame with IRETQ. Its finite 100,000,000-iteration integer workload remains a separate diagnostic. Its existing fault recovery, PIC EOI order, frame owner, address-space and default-off behavior remain in place.
 
-Toolchain: MinGW-W64 g++ 15.2.0 (x86_64-msvcrt-posix-seh), GNU ld 2.46.0.20260210, NASM 2.16.03; loader remains Release-x64 BootInfo v3. ESP generation uses pinned pyfatfs 1.1.0 / fs 2.4.16; ISO generation uses pycdlib 1.16.0 and the independent raw ISO verifier.
+The S22R31 timer loop resets its own scheduler counters. The first three validated user-origin IRQ0s each enter the existing scheduler path and commit a resume. On the fourth, the kernel's armed diagnostic policy requests cancellation before normal resume selection. The request depends on IRQ count and kernel-owned state; user code never observes or acknowledges a kill flag.
 
-## Freestanding profiles and symbols
+## Lifecycle and scheduler contract
 
-Both AMD64 profiles built successfully from the committed source:
+The protected-task state machine now includes:
 
-| Profile | Enablement | ELF SHA-256 | PE SHA-256 | Symbol audit |
-| --- | --- | --- | --- | --- |
-| Default preview, S22R31 off | GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE | e50a784e76a04f01e676df28bd5cf72bb56096b5dd2921200a063d94abe9d7e6 | 1c649d5fa8ec4cb868e98b1524485c2f263643ee8e66cdf9d215ed5f19c34f3e | 53 UND rows / 22 distinct; no imports or relocations |
-| S22R31 diagnostic on | Preview profile + CPL3 fault recovery + S22R30 preemption + S22R31 termination + RAMDISK/FAT diagnostics | 78a38ee890e754719b0b18221afa2343a9f3d586871bb63b37233f73fbedd3ff | 98258633663ec6f5fbeceb5041442944e7594111208049b248306a86d246cb54 | 57 UND rows / 22 distinct; no imports or relocations |
+    Created -> Ready -> Running -> TerminationRequested -> Quiesced -> Reaped
+                               \-> Exited or Faulted -> Reaped
 
-Both images pass the AMD64 ELF64 executable and PE dependency checks. The default profile contains no S22R31 enablement. Audit reports and build logs are stored under E:\CodexArtifacts\S22R31.
+A cancellation request is bound to both task identity and a monotonically increasing generation in the existing descriptor. The cancellation gate requires:
 
-## Stack and ABI audit
+- The S22R31 diagnostic class is armed and has not consumed a request.
+- The active descriptor, task identity and generation all match.
+- The descriptor is Running; the interrupt frame is a validated CPL3 IRQ0 frame on IST2.
+- The active CR3 is the task-owned root and the address-space owner matches the task.
+- The lifecycle continuation points into the 16 KiB lifecycle stack and its saved RIP is the existing gxos_amd64_user_kernel_resume.
+- Reaper ownership and the IRQ acknowledgement have already been established.
+- Scheduler counters prove the three earlier decision/resume commits and the scheduler stack canary is intact.
 
-All four assembly stacks remain 16 KiB: IST2 IRQ stack, independent S22R30 scheduler stack, lifecycle continuation stack and user-entry stack. The IRQ context is 176 bytes. The IRQ stub saves 15 GPRs and reserves Microsoft x64 shadow space; the scheduler-stack helper saves eight nonvolatile GPRs (64 bytes) and reserves 32 bytes of shadow space before its C++ call. The lifecycle helper also reserves 32 bytes before calling the diagnostic lifecycle. C++ code is built without a red zone and without MMX/SSE/SSE2.
+Rejected predicates are logged by name. A duplicate request, stale generation, CPL0 frame, inconsistent CR3, invalid continuation, corrupted scheduler state, or unowned frames fail closed. This policy is diagnostic-specific; it is not a general KillTask API.
 
-The S22R31 diagnostic .su report records run_one_cycle at 992 bytes, handle_s22r30_irq0 at 176 bytes, irq_dispatch at 128 bytes, s22r31_task_resources_owned at 112 bytes, cleanup_task at 144 bytes, and the scheduler callback at 48 bytes. The cancellation IRQ stays on IST2 until the handoff. The reviewed logging path estimate is 751 bytes: 176-byte normalized frame + up to 55 bytes of IRQ-stub alignment/shadow/return + 128-byte irq_dispatch frame + 8-byte C++ call return + 176-byte handler frame + 8-byte formatter call return + 128-byte hex formatter frame + 8-byte character call return + 64-byte putc frame. The ownership-check path is 663 bytes by the same accounting. These maskable-path estimates exclude a nested NMI. The three pre-cancellation scheduler entries use the separate scheduler stack: the bridge saves eight nonvolatile GPRs (64 bytes) on IST2, while the scheduler stack uses 32 bytes of shadow space + 8-byte call return + 48-byte callback frame = 88 bytes. The saved lifecycle continuation runs on its separate 16 KiB stack; the compiler reports the main lifecycle frame below 1 KiB. IRQ gates suppress maskable nesting until the transition restores kernel RFLAGS; NMI uses IST index 0 and was not stress-tested. The diagnostic state is single-CPU only.
+TerminationRequested, Quiesced, Exited, Faulted and Reaped are terminal for scheduler selection. Only Ready is selectable and only Running is resumable. The cancellation path clears the active descriptor before abandoning the interrupt path, so no later scheduler decision can select the task.
 
-The separate default-off stack-analysis build used the same source profile with compiler stack/callgraph flags and produced ELF SHA-256 9629d4304c3a23d769bb816f56dfcebb7ec777b0f10f61ddd83b2a355e312cd5 and PE SHA-256 4b9c30dcb22984d4e770b58cda32ba98261c0052c18b6b172772947e3cc060b7; its audit passed with 52 UND rows / 22 distinct entries and no imports or relocations. It is a separate analysis artifact, not the diagnostic ISO kernel. The .su reports contain 163 function records in each profile. Whole-kernel high-stack warnings remain, including 10,272 bytes in display-configuration startup restore, 9,232 bytes in fallback apply, 8,928 bytes in a Navigator path, and 8,672 bytes in desktop shortcut loading, all outside the S22R31 cancellation call graph. Passing these focused paths is not a whole-kernel stack-safety claim. No new large stack-local buffer was added.
+## IRQ-to-lifecycle continuation
 
-## Hosted results
+The IRQ0 stub normalizes the hardware frame and preserves the complete InterruptContext (176 bytes). The IDT uses interrupt gates, so maskable interrupts remain disabled while the IRQ handler evaluates cancellation. irq_dispatch invokes the task handler only for a user-origin frame and only after the PIC EOI. The kernel validates and records the interrupted context, commits Running -> TerminationRequested, sets terminal status, clears the active descriptor, and disables the diagnostic scheduler path.
 
-Focused termination contract: PASS. The test covers valid cancellation, invalid eligibility predicates, identity/generation mismatch, descriptor reuse, duplicate request, CPL0 rejection, invalid context/CR3/continuation/scheduler/reaper ownership/acknowledgement, state transitions, terminal scheduler exclusion, off-stack reap preconditions and duplicate reap. The assembly source audit confirms kernel CR3/segment/FS/GS restoration, saved continuation use and no handoff IRETQ.
+The S22R31-only assembly handoff then:
 
-Other hosted regressions passed:
+1. Disables maskable interrupts.
+2. Loads the recorded kernel CR3 and verifies the active root.
+3. Restores kernel data selectors and saved kernel FS/GS base MSRs.
+4. Loads the already-saved lifecycle continuation RSP.
+5. Restores the saved kernel RFLAGS and jumps to the already-existing continuation RIP.
 
-- AMD64 memory foundation and real production cleanup paths, including frame ownership/rollback and CPL3 #PF/#UD/#GP recovery followed by normal tasks.
-- Protected-task, S22R30 timer-preemption, exception-recovery, CPL3 fault-recovery and context-switch ABI contracts.
-- Native ELF security policy, RAMDISK integrity/mount, FAT mount diagnostics, VFS mount-table and hosted-read tests, UserDataVolume policy and FAT persistence.
-- FAT persistence: 44 checks; Settings native runtime: 908; presentation core: 3,659; native layout: 1,037; Settings Center: 89; Default Apps model: 39 plus 9 interaction checks and 100 lifecycle cycles; inventory: 21 device and 24 storage checks; S6: 42; S7: 21 accessibility + 23 developer + 14 navigation/search; Users: 11 model + 8 navigation + 13 interaction/layout; Network Settings: 45.
+No interrupt frame is fabricated and the handoff never executes IRETQ. It abandons both the IST2 dispatcher frames and any IRQ-local state. Before entering the handoff, C++ has validated the saved RSP range and exact continuation symbol. This is a one-way termination transfer; failure to verify the kernel CR3 halts with interrupts disabled rather than returning to unknown state.
 
-Hosted fixtures use copies outside the accepted source image. The accepted source image remains E:\CodexArtifacts\S22R22\persistent-data\guidexos-user-data.img, SHA-256 3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148. Hosted checks do not establish QEMU guest behavior.
+The lifecycle continuation resumes after the original gxos_amd64_enter_user call on the kernel-owned lifecycle stack. It verifies kernel CR3, inactive task identity, terminal generation, intact IRQ/scheduler canaries, unchanged nonzero user progress and an unchanged voluntary-exit dispatch count. It then commits Quiesced and reaps. The lifecycle continuation is the smallest existing safe continuation that can be reused; the task's active user stack, IST2 stack and scheduler stack are not reclaimed.
 
-## Diagnostic artifact
+## Interrupt nesting assumptions
 
-The separately identified candidate is:
+The interrupt gate and CLI keep maskable IRQs from nesting inside the cancellation commit and handoff. The handoff restores the saved kernel RFLAGS only after kernel CR3, kernel selectors/FS/GS and the lifecycle RSP are active; pending maskable interrupts then run in kernel context with no active task. The PIC EOI was already sent before cancellation was decided.
 
-E:\CodexArtifacts\S22R31\candidate-diagnostic-6ff44ff2\artifacts\guideXOS-S22R31-CPL3-TERMINATION-DIAGNOSTIC-NOT-PUBLIC-RELEASE.iso
+CLI does not block NMI. Vector 2 uses IST index 0 in the current IDT, so an NMI would nest on the currently active IST2 or lifecycle stack and return before the handoff continues. The 16 KiB stacks have headroom for the reviewed maskable path, but no nested-NMI stress test was run. S22R31 also assumes the existing single-CPU diagnostic execution model; it does not establish SMP-safe task or frame ownership. NMI and SMP behavior require explicit qualification before general preemptive scheduling.
 
-Identity:
+## Address-space and resource ownership
 
-- Kernel ELF: 78a38ee890e754719b0b18221afa2343a9f3d586871bb63b37233f73fbedd3ff
-- Loader: ac55ce9ed59f09ab4489b944fab31176b97691f1702c5da4150655fc1455772d
-- RAMDISK: ead5105aa131dee575e0021fac1650a28330df422bd211ca6baccdd267179f05
-- Embedded ESP, 90,177,536 bytes: acf7d587a33c45410b6516ce516f16a3572e81dbda34460b2220d32de8a518bc
-- ISO, 90,245,120 bytes: 321660b3c96fd1e476d7676af8b2669fba068cc78448481baa85b0c1ab9a5ec3
+The interrupted task runs on its private page-table root with owned code, data and user-stack frames. Kernel code and the lifecycle continuation are mapped in the task address space for interrupt handling, but they are kernel-owned shared mappings. The kernel root is restored before teardown, s_activeTask is cleared, and the current RSP is proven to be on the lifecycle stack.
 
-The ESP was built from a new copy of the S22R30 candidate ESP; the S22R30 ISO and its embedded ESP were not modified. Both ESP create/verify and ISO create/independent raw verification passed. The candidate and README are labeled DIAGNOSTIC — NOT PUBLIC RELEASE.
+The reaper checks task identity/generation, committed terminal state, kernel CR3, absence of an active descriptor, lifecycle-stack activity, inactive IRQ/scheduler/user-entry stack ranges, frame ownership, and duplicate-reap state. Existing cleanup releases the task's code, data and stack frames and destroys task-owned page tables. It checks frame accounting returns to the pre-creation baseline and leaves shared kernel mappings intact. No task-private heap allocation is used by this diagnostic. The descriptor is reset only after Reaped is confirmed.
 
-## Guest and QAC gate
+## CPU-state policy
 
-At the latest read-only QAC preflight, coordinator guideXOS QAC 2.0.0 was online with one managed QEMU, one running acceptance reservation (a0923d437e114c5b9faa13f142aa4b3c) held by another owner, one queued acceptance request (01e57a4b03264d35ab86570b454fd6e1), zero blocked requests, and zero foreign QEMU processes. An earlier snapshot showed the previous active reservation 8123c8b07e474b859352460b8c022d0a with an empty queue. S22R31 did not request a reservation or queue entry, launch QEMU, stop another owner's session, or use host stop as task evidence. The non-cooperative guest workload has not been run. A final read-only census still showed one other managed acceptance reservation (e33a66c5932d4beb855f5f2ff8021c75, child QEMU PID 16252), zero queued/blocked requests, and zero foreign QEMU processes.
+The IRQ contract preserves all integer GPRs, RIP, RSP, RFLAGS, CS and SS. The task starts with sanitized RFLAGS and zero user FS/GS bases; the cancellation handoff restores kernel FS/GS bases before kernel continuation. The AMD64 kernel is compiled with -mno-mmx -mno-sse -mno-sse2; the diagnostic payload is integer-only and contains no x87/MMX/SSE/AVX instructions. This avoids requiring extended-state save/restore for this particular test.
 
-Guest Gates A–D remain pending: baseline, controlled termination, post-termination fresh CPL3 task, and fault/desktop/application/shutdown/data checks. No S22R31 serial cancellation evidence, frame-baseline evidence, desktop responsiveness, guest-requested shutdown, or durable post-termination write is claimed. The accepted data image was not attached writable. QAC state must be checked again before any future guest attempt.
-## Repository synchronization
+No general extended-state policy is implemented. The kernel does not establish arbitrary CPUID/XCR0-dependent XSAVE state for protected tasks, and this work makes no claim about arbitrary application use of x87, MMX, SSE, AVX, PKRU, or other extended state. Before general preemptive applications, define per-task FPU state ownership, CPUID and OSXSAVE checks, a supported XCR0 mask, aligned XSAVE storage and save/restore rules; define FS/GS base ownership per task and kernel entry/exit rules.
 
-A live GitHub comparison of main against expected baseline 7df44761eeaf7bbc93662b21a82fb651e63bcf12 reported identical ancestry before push. Local main contains the S22R31 implementation and documentation commits above that baseline and is a strict fast-forward candidate.
+## Limits and next milestone
 
-The ordinary SSH push was attempted without force and failed with "Permission denied (publickey)". The ordinary HTTPS push was also attempted without force and failed because Git could not obtain a password from an interactive user. Remote main was not changed. Local commits are preserved; no force push, rebase, reset, or cleanup was performed. The worktree is clean. The remote must be rechecked and the same local commit chain pushed through an authorized Git transport when credentials are available.
+The hosted tests prove lifecycle predicates and cleanup preconditions; they do not prove hardware IRQ delivery or guest termination. S22R31 guest Gate A (baseline), Gate B (cancellation), Gate C (fresh protected task), and Gate D (fault, desktop, application, shutdown and persistent-data checks) remain pending because the exclusive QAC lane was occupied at this closeout.
+
+Recommended S22R32 scope: add a bounded runnable queue for multiple protected diagnostic-class tasks and real task-to-task integer context switching, retaining generation-bound ownership and off-stack reaping. Establish blocking/wakeup and kernel-mediated service contracts separately. Full x87/SSE/AVX and FS/GS handling, window/application handles, protected Native ELF execution, and general application termination remain separate prerequisites.
