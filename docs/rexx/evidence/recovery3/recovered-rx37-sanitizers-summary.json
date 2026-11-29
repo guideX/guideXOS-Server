@@ -1,0 +1,24 @@
+﻿[
+    {
+        "Kind":  "Address",
+        "Compiler":  "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+        "CompilerVersion":  "Microsoft (R) C/C++ Optimizing Compiler Version 19.51.36263 for x64",
+        "EvidenceDir":  "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery3-sanitizers\\sanitizer-address-8daad30cbc90402497fa54dd170d7ccc\\logs",
+        "BuildDir":  "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery3-sanitizers\\sanitizer-address-8daad30cbc90402497fa54dd170d7ccc\\bin",
+        "RunDir":  "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery3-sanitizers\\sanitizer-address-8daad30cbc90402497fa54dd170d7ccc",
+        "DurableEvidence":  "E:\\dev\\guideXOSServer_REXX\\docs\\rexx\\evidence\\rx37\\sanitizer-address-8daad30cbc90402497fa54dd170d7ccc",
+        "InstallationPath":  "C:\\Program Files\\Microsoft Visual Studio\\18\\Community",
+        "VCToolsVersion":  "14.51.36231"
+    },
+    {
+        "Kind":  "Undefined",
+        "Compiler":  "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+        "CompilerVersion":  "clang version 22.1.8 (https://github.com/llvm/llvm-project ca7933e47d3a3451d81e72ac174dcb5aa28b59d1)",
+        "EvidenceDir":  "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery3-sanitizers\\sanitizer-undefined-dd6c8e590105402393ff6fe4bae385be\\logs",
+        "BuildDir":  "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery3-sanitizers\\sanitizer-undefined-dd6c8e590105402393ff6fe4bae385be\\bin",
+        "RunDir":  "E:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery3-sanitizers\\sanitizer-undefined-dd6c8e590105402393ff6fe4bae385be",
+        "DurableEvidence":  "E:\\dev\\guideXOSServer_REXX\\docs\\rexx\\evidence\\rx37\\sanitizer-undefined-dd6c8e590105402393ff6fe4bae385be",
+        "InstallationPath":  "C:\\Program Files\\Microsoft Visual Studio\\18\\Community",
+        "VCToolsVersion":  "14.51.36231"
+    }
+]

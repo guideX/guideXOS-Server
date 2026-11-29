@@ -1,0 +1,33 @@
+{
+  "schema": "guidexos.rexx.recovery3.freestanding-build.v1",
+  "baseline": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+  "command": "mingw32-make -C kernel ARCH=amd64 BUILD_DIR=build/recovery3/amd64-7df-clean1 REXX_INTEGRATION=1 SHELL=cmd.exe -j4 all",
+  "exit_code": 0,
+  "compiler": "g++.exe 15.2.0",
+  "architecture": "AMD64",
+  "rexx_integration": true,
+  "rexx_c_translation_units": 10,
+  "rexx_cpp_bridge_objects": 3,
+  "rexx_objects_linked": 13,
+  "rexx_c_language_standard": "C11",
+  "s22r30_timer_preemption_diagnostic": false,
+  "cpl3_diagnostics": false,
+  "output_directory": "kernel/build/recovery3/amd64-7df-clean1/bin",
+  "artifacts": {
+    "kernel.elf": {
+      "bytes": 3082872,
+      "sha256": "4d015717e0aa5cf59c6b2bd6d24b5f2b9e28d93e1023b3307b62204202999b82d"
+    },
+    "kernel.pe": {
+      "bytes": 3217816,
+      "sha256": "fc6558f2d80decdb3ff0a34dcda23b3899039ce993d0f8f8a3b9ddfe8fedd023"
+    }
+  },
+  "default_build_dry_run": {
+    "exit_code": 0,
+    "rexx_objects_present": false,
+    "s22r30_timer_preemption_macro_present": false
+  },
+  "build_log": "docs/rexx/evidence/recovery3/freestanding-build-7df.log",
+  "release_packaging_modified": false
+}

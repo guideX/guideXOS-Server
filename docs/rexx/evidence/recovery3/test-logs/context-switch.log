@@ -1,0 +1,8 @@
+PASS: Microsoft x64 voluntary context entry, stack alignment, shadow space, repeated switches, and 8 nonvolatile GPRs
+LIMIT: hosted ABI/context test only; no timer preemption, CPL3, FPU state, or guest scheduling claim
+TEST_EXE=E:\dev\guideXOSServer_REXX_INTEGRATION\build\recovery3\tests\7df\context\amd64_context_switch_test.exe
+TEST_EXE_SHA256=d05ec5bcf84b616ecc661d720f695ea00b637f7ccec5ae2ed883aab7ebfb15ac
+CONTEXT_OBJECT=E:\dev\guideXOSServer_REXX_INTEGRATION\build\recovery3\tests\7df\context\context_switch_asm.obj
+CONTEXT_OBJECT_SHA256=c2e60f040a93b138928b65321e3984c32ccc0696da00a8df884c08b4432ec020
+PROBE_OBJECT=E:\dev\guideXOSServer_REXX_INTEGRATION\build\recovery3\tests\7df\context\context_switch_probe.obj
+PROBE_OBJECT_SHA256=e229a855633fda4d3e783047298f3156414bb3726dd9db82cb6784662b2aeadd

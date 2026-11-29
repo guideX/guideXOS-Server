@@ -1,0 +1,86 @@
+{
+  "schema": "guidexos.rexx.recovery3.scorecard.v1",
+  "assessment_date": "2026-11-29",
+  "outcome": "B — Partial reconstruction",
+  "outcome_reason": "Recovered interpreter source, opt-in build integration, allocator/VFS/security boundaries, and offline hosted/freestanding checks are present. Production shell execution remains disabled because a safe private-stack ABI and complete cumulative bound are not qualified.",
+  "source_heads": {
+    "rexx_support": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+    "mainline_selected_baseline": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+    "integration_parent": "7df44761eeaf7bbc93662b21a82fb651e63bcf12"
+  },
+  "integration": {
+    "path": "E:\\dev\\guideXOSServer_REXX_INTEGRATION",
+    "branch": "integration/rexx-recovery3",
+    "independent_clone": true,
+    "object_database_independent": true,
+    "initial_worktree_clean": true,
+    "native_qac": "NOT_RUN"
+  },
+  "active_mainline_ownership": {
+    "path": "E:\\dev\\guideXOSServer",
+    "head": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+    "worktree_clean": false,
+    "edit_owner": "unknown",
+    "modified_by_recovery3": false,
+    "uncommitted_paths": [
+      "kernel/Makefile",
+      "kernel/arch/amd64/protected_task.asm",
+      "kernel/core/include/kernel/amd64_protected_task_contract.h",
+      "kernel/core/protected_task.cpp",
+      "kernel/core/include/kernel/amd64_task_termination_contract.h",
+      "scripts/test-amd64-task-termination-contract.ps1",
+      "tests/amd64_task_termination_contract_test.cpp"
+    ],
+    "future_mainline_merge_requires_owner_reconciliation": true
+  },
+  "source_import": {
+    "source_commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+    "files": 23,
+    "interpreter_c_translation_units": 10,
+    "headers": 11,
+    "shell_adapter_files": 2,
+    "adapted_files": 4,
+    "manifest": "docs/rexx/evidence/recovery3/source-import-manifest.json",
+    "language_semantics_changed": false,
+    "new_builtins": 0
+  },
+  "build": {
+    "rexx_integration_default": 0,
+    "amd64_opt_in_build": "PASS",
+    "rexx_objects_linked": 13,
+    "fresh_output_directory": "kernel/build/recovery3/amd64-7df-clean1",
+    "kernel_elf_sha256": "4d015717e0aa5cf59c6b2bd6d24b5f2b9e28d93e1023b3307b62204202999b82d",
+    "kernel_pe_sha256": "fc6558f2d80decdb3ff0a34dcda23b3899039ce993d0f8f8a3b9ddfe8fedd023",
+    "default_build_rexx_objects": false,
+    "s22r30_timer_diagnostic_enabled": false,
+    "frozen_release_files_changed": false
+  },
+  "runtime": {
+    "cli_lifecycle_hosted": "PASS",
+    "production_shell_command": "DISABLED_RC_127",
+    "address_kernel_policy": "PASS_HOSTED_CALLBACK",
+    "vfs_bridge": "PASS_MOCKED",
+    "allocator": "PASS_HOSTED",
+    "private_stack": "NOT_QUALIFIED",
+    "stack_envelope_bytes": 110272,
+    "stack_envelope_is_acceptance_bound": false
+  },
+  "offline_qualification": {
+    "rexx_hosted_rx37": "PASS_4203_ASSERTIONS",
+    "rexx_asan": "PASS_36_OF_36_TARGETS",
+    "rexx_ubsan": "PASS_36_OF_36_TARGETS",
+    "bridge_specific_sanitizers": "NOT_RUN_MINGW_RUNTIME_UNAVAILABLE",
+    "mainline_ownership_exception_abi_appmodel_release_tests": "PASS",
+    "freestanding_amd64": "PASS",
+    "regina_differential": "NOT_RUN_196_CASES",
+    "qac": "NOT_RUN",
+    "native_guest": "NOT_RUN"
+  },
+  "remaining_gates": [
+    "Design and test an invocation-owned private REXX stack switch with Microsoft x64 alignment, 32-byte shadow space, required register preservation, exact original-stack restoration, and safe nested ownership.",
+    "Establish a source/compiler-current cumulative stack bound including interpreter recursion, callbacks, external callees, switch frames, and fault paths with margin.",
+    "Enable the shell CLI only after the private-stack gate passes.",
+    "Run broader hosted and sanitizer qualification for the kernel shell/VFS/allocator bridge with an available sanitizer runtime.",
+    "Complete a later authorized native QAC/guest qualification; RECOVERY3 did not run QAC."
+  ]
+}

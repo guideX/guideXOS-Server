@@ -1,0 +1,3 @@
+RECOVERY3_BRIDGE=PASS
+OUTPUT_ROOT=E:\dev\guideXOSServer_REXX_INTEGRATION\build\rexx\recovery3-bridge-c67f6586bd084dac96f37d07a385a6df
+SANITIZER=none

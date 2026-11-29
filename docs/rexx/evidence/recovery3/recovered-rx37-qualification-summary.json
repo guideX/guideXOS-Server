@@ -1,0 +1,21 @@
+{
+  "schema": "guidexos.rexx.recovery3.recovered-rx37-summary.v1",
+  "source_checkout": "E:/dev/guideXOSServer_REXX",
+  "source_commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "runner_phase": "RX37 (RX38 production source delta is empty)",
+  "hosted_command_exit_code": 0,
+  "focused_assertions": 4203,
+  "focused_failures": 0,
+  "hosted_cli_cases": "28/28",
+  "asan": "PASS 36/36 build and run targets",
+  "ubsan": "PASS 36/36 build and run targets",
+  "regina_differential": "NOT_RUN; 196 cases; Regina unavailable",
+  "hosted_output_root": "E:/dev/guideXOSServer_REXX/build/rexx/rx37/hosted-587dbced84084bec922d549f336189c8",
+  "sanitizer_output_roots": [
+    "E:/dev/guideXOSServer_REXX/build/rexx/rx37/recovery3-sanitizers/sanitizer-address-8daad30cbc90402497fa54dd170d7ccc",
+    "E:/dev/guideXOSServer_REXX/build/rexx/rx37/recovery3-sanitizers/sanitizer-undefined-dd6c8e590105402393ff6fe4bae385be"
+  ],
+  "sanitizer_run_metadata": "recovered-rx37-sanitizers-summary.json",
+  "qac": "NOT_RUN",
+  "native_guest": "NOT_RUN"
+}

@@ -1,0 +1,15 @@
+graph: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c"
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:append_unsigned.constprop.0" label: "append_unsigned.constprop\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:34:12\n64 bytes (static)" }
+node: { title: "rexx_output_init" label: "rexx_output_init\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:135:6\n8 bytes (static)" }
+node: { title: "rexx_output_write" label: "rexx_output_write\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:144:5\n64 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "rexx_output_write" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:172:18" }
+node: { title: "rexx_output_flush" label: "rexx_output_flush\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:186:5\n48 bytes (static)" }
+edge: { sourcename: "rexx_output_flush" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:190:16" }
+node: { title: "rexx_output_format" label: "rexx_output_format\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:199:5\n608 bytes (static)" }
+edge: { sourcename: "rexx_output_format" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:append_unsigned.constprop.0" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:65:12" }
+edge: { sourcename: "rexx_output_format" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:append_unsigned.constprop.0" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:116:30" }
+edge: { sourcename: "rexx_output_format" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:append_unsigned.constprop.0" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:119:33" }
+edge: { sourcename: "rexx_output_format" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:append_unsigned.constprop.0" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:122:29" }
+edge: { sourcename: "rexx_output_format" targetname: "rexx_output_write" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:212:25" }
+}

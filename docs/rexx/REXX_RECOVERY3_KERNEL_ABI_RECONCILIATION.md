@@ -1,0 +1,21 @@
+# REXX RECOVERY3 — Kernel ABI Reconciliation
+
+## Current Mainline invariants
+
+The selected baseline is 7df44761eeaf7bbc93662b21a82fb651e63bcf12. The only change from b22803be... is documentation, so the inspected kernel/build source is identical. RECOVERY3 did not edit interrupt, IDT, GDT, TSS, protected-task, Native ELF, or task-frame ownership production source.
+
+Current selectors are kernel code 0x08, kernel data 0x10, user data 0x1B, user code 0x23, and TSS 0x28. TSS RSP0 is set to the owned CPL3 entry-stack top only after selector/TSS checks. IST1 points to the 16 KiB exception stack. IST2 and the separate 16 KiB timer IRQ stack are configured only when S22R30_TIMER_PREEMPTION_DIAGNOSTIC is enabled; the REXX integration build leaves it off.
+
+The exception IDT entries use IST0 and normalized stubs that push vector/error and all 15 GPRs before switching to the kernel-owned exception-dispatch stack. The software frame is 176 bytes with offsets: vector 120, error 128, RIP 136, CS 144, RFLAGS 152, RSP 160, SS 168. The current exception and timer contract headers use static assertions for this layout. The stub has a nested-exception guard, aligns the Microsoft x64 call stack, reserves 32-byte shadow space, and either restores the original frame or follows the current Native ELF/CPL3 recovery continuation.
+
+IRQ IDT entries use IST1 in the ordinary build. The optional S22R30 diagnostic routes IRQ0 to IST2, saves a normalized interrupt frame, checks CPL3/task eligibility, and uses a separate scheduler stack. Its finite diagnostic evidence does not establish general timer scheduling. Vector 0x80 and its DPL3 protected-task exit gate/continuation remain in current source under the CPL3 diagnostic build; RECOVERY3 does not alter that contract.
+
+The voluntary context switch saves Microsoft x64 nonvolatile GPRs and restores a saved continuation; it is not an interrupt-frame switch and does not preserve RFLAGS or SIMD state. The kernel build disables MMX/SSE/SSE2 and red-zone use. Its hosted ABI test passed alignment, 32-byte shadow space, repeated voluntary switches, and nonvolatile GPR preservation. The lifecycle stack helper also saves the original RSP in a preserved register, aligns the shared lifecycle stack, reserves 32-byte shadow space, and restores the original RSP before popping registers. That helper is shared and 16 KiB; it is not the historical private 64 KiB REXX stack and has not been qualified for REXX nesting or ownership.
+
+## Stack-use analysis and decision
+
+The selected GCC 15.2.0 compiler compiled all 13 REXX translation units using the actual integration -O2 freestanding AMD64 flags plus -fstack-usage and -fcallgraph-info=su. The recorded .su and .ci output is under docs/rexx/evidence/recovery3/stack-usage/. The largest individual REXX-defined frames were 6,368 bytes for rexx_compiler_compile and rexx_decimal_multiply, 5,392 bytes for rexx_decimal_add, and 5,344 bytes for rexx_cli_execute_source.
+
+The call graph contains seven recursive strongly connected groups. Existing parser/compiler limits cap recursive nesting at 128, with related VM limits for routines, DO, and INTERPRET. Multiplying each recursive group independently by its ceiling and taking the longest internal CLI path gives a conservative 110,272-byte REXX-defined envelope from guide_rexx_main_with_address_dispatcher. That number is not an exact runtime maximum: independent parser/compiler phases do not all coexist, while external library/kernel callees, the shell wrapper, switch assembly, and final alignment/shadow-space margin are not fully bounded by this envelope. It exceeds the nominal historical 64 KiB stack size and cannot be treated as a safe bound.
+
+No reconstructed stack switch was added. Current context-switch ABI tests do not prove a synchronous REXX call/return switch, and no private-stack red zone/canary, reentrancy owner, worst-case execution trace, or complete external-callee bound has been established. Production REXX execution therefore remains disabled with RC 127 until a separate stack/callback qualification closes these items.

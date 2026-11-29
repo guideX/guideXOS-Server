@@ -1,0 +1,74 @@
+[CPL3] entry task=0x00522800 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522800 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3] entry task=0x00522801 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522801 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3] entry task=0x00522802 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522802 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3] status=passed cycles=3 nonfaulting=1 preemption=0
+
+[CPL3] entry task=0x00522900 scenario=page-fault CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3-FAULT] recovery-rejected check=address-space-cr3
+[CPL3-FAULT] recovery-rejected check=fault-address
+[CPL3-FAULT] recovery-rejected check=active-task-slot
+[CPL3-FAULT] recovered task=0x00522900 vector=0x000000000000000E error=0x0000000000000004 RIP=0x00007F800000000A CS=0x0000000000000023 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x00007F8000002000 task-CR3=0x0000000020001000 kernel-CR3=0x0000000010000000 free-frames-baseline=0x000000000000003D continuation=kernel cleanup=verified state=reaped accounting=baseline
+
+[CPL3] entry task=0x00522901 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522901 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3-FAULT] status=passed normal-after-fault=1 preemption=0
+
+[CPL3] entry task=0x00522902 scenario=invalid-opcode CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3-FAULT] recovery-rejected check=address-space-cr3
+[CPL3-FAULT] recovery-rejected check=fault-address
+[CPL3-FAULT] recovery-rejected check=active-task-slot
+[CPL3-FAULT] recovered task=0x00522902 vector=0x0000000000000006 error=0x0000000000000000 RIP=0x00007F8000000000 CS=0x0000000000000023 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x0000000000000000 task-CR3=0x0000000020001000 kernel-CR3=0x0000000010000000 free-frames-baseline=0x000000000000003D continuation=kernel cleanup=verified state=reaped accounting=baseline
+
+[CPL3] entry task=0x00522903 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522903 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3-FAULT] status=passed normal-after-fault=1 preemption=0
+
+[CPL3] entry task=0x00522904 scenario=general-protection CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3-FAULT] recovery-rejected check=address-space-cr3
+[CPL3-FAULT] recovery-rejected check=fault-address
+[CPL3-FAULT] recovery-rejected check=active-task-slot
+[CPL3-FAULT] recovered task=0x00522904 vector=0x000000000000000D error=0x000000000000040A RIP=0x00007F8000000000 CS=0x0000000000000023 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x0000000000000000 task-CR3=0x0000000020001000 kernel-CR3=0x0000000010000000 free-frames-baseline=0x000000000000003D continuation=kernel cleanup=verified state=reaped accounting=baseline
+
+[CPL3] entry task=0x00522905 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522905 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3-FAULT] status=passed normal-after-fault=1 preemption=0
+
+[CPL3] entry task=0x00522906 scenario=page-fault CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3-FAULT] recovery-rejected check=address-space-cr3
+[CPL3-FAULT] recovery-rejected check=fault-address
+[CPL3-FAULT] recovery-rejected check=active-task-slot
+[CPL3-FAULT] recovered task=0x00522906 vector=0x000000000000000E error=0x0000000000000004 RIP=0x00007F800000000A CS=0x0000000000000023 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x00007F8000002000 task-CR3=0x0000000020001000 kernel-CR3=0x0000000010000000 free-frames-baseline=0x000000000000003D continuation=kernel cleanup=verified state=reaped accounting=baseline
+
+[CPL3] entry task=0x00522907 scenario=normal-exit CR3=0x0000000020001000 RIP=0x00007F8000000000 RSP=0x00007F8000003FF0 CS=0x0023 SS=0x001B IF=00
+[CPL3] trap origin=CPL3 vector=0x80 kernel-stack=verified CR3=restored
+
+[CPL3] exit task=0x00522907 actual-CS=0x0000000000000023 result=0x000000000000002A cleanup=verified state=reaped
+
+[CPL3-FAULT] status=passed normal-after-fault=1 preemption=0
+
+PASS: bounded frame ownership, rollback, effective AMD64 permissions, shared kernel mappings, and repeated teardown
+PASS: protected task publication, exception-time ownership, kernel restore, off-dispatch reaping, and result 42 after each fault
+LIMIT: hosted lifecycle and memory code with simulated CPU entry
+TEST_EXE=E:\dev\guideXOSServer_REXX_INTEGRATION\build\recovery3\tests\7df\memory\amd64_memory_foundation_test.exe
+TEST_EXE_SHA256=007d22282bdbd875b74edc09c731d5a7799a2eb18f06c73656b372fb040a47a3

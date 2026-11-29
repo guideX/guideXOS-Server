@@ -1,0 +1,72 @@
+{
+  "schema": "guidexos.rexx.recovery3.stack-usage.v1",
+  "baseline": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+  "source_commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "compiler": "g++.exe 15.2.0 (MinGW-W64 x86_64-msvcrt-posix-seh)",
+  "compiler_configuration": {
+    "optimization": "-O2",
+    "language": "C11 for ten interpreter C units; C++14 for three bridge units",
+    "inherited_flags": [
+      "-ffreestanding",
+      "-fno-builtin",
+      "-nostdlib",
+      "-m64",
+      "-mcmodel=large",
+      "-mno-red-zone",
+      "-mno-mmx",
+      "-mno-sse",
+      "-mno-sse2",
+      "-fno-pic",
+      "-fno-pie",
+      "-mno-stack-arg-probe",
+      "-fno-stack-check",
+      "-fno-stack-protector",
+      "-DGXOS_REXX_INTEGRATION"
+    ],
+    "measurement_flags": [
+      "-fstack-usage",
+      "-fcallgraph-info=su"
+    ],
+    "objects": 13
+  },
+  "call_graph": {
+    "function_nodes_with_static_usage": 312,
+    "direct_edges_between_measured_functions": 523,
+    "recursive_strongly_connected_groups": 7,
+    "dynamic_stack_usage_entries": 0,
+    "entry": "guide_rexx_main_with_address_dispatcher",
+    "internal_rexx_defined_envelope_bytes": 110272,
+    "envelope_method": "For each recursive strongly connected group, multiply the sum of its measured static frames by the applicable nesting ceiling of 128, collapse the groups, then take the longest CLI call path.",
+    "envelope_limitations": [
+      "The independent parser, compiler, cleanup, and VM recursion groups do not all coexist at their maximum depth, so the envelope is intentionally conservative rather than an exact execution maximum.",
+      "External library and kernel callback frames, the shell wrapper, assembly stack-switch frame, and final ABI/alignment margin are not included as a complete bound.",
+      "The existing 128 ceilings are source-level resource limits, not evidence that a 64 KiB stack is sufficient."
+    ]
+  },
+  "largest_measured_static_frames": [
+    {"function": "rexx_compiler_compile", "bytes": 6368},
+    {"function": "rexx_decimal_multiply", "bytes": 6368},
+    {"function": "rexx_decimal_add", "bytes": 5392},
+    {"function": "rexx_cli_execute_source", "bytes": 5344},
+    {"function": "decimal_integer_operation", "bytes": 3424},
+    {"function": "binary_decimal", "bytes": 2400},
+    {"function": "rexx_decimal_power", "bytes": 2288},
+    {"function": "rexx_builtin_random.part.0", "bytes": 2272},
+    {"function": "rexx_decimal_divide", "bytes": 1760},
+    {"function": "compare_values.constprop", "bytes": 1744}
+  ],
+  "recursive_groups": [
+    {"frames_bytes": 80, "depth_ceiling": 128, "envelope_bytes": 10240, "functions": ["rexx_parser_free_expression.part.0"]},
+    {"frames_bytes": 112, "depth_ceiling": 128, "envelope_bytes": 14336, "functions": ["rexx_parser_free_clause_list"]},
+    {"frames_bytes": 208, "depth_ceiling": 128, "envelope_bytes": 26624, "functions": ["rexx_compiler_compile_expression", "rexx_compiler_emit_call"]},
+    {"frames_bytes": 240, "depth_ceiling": 128, "envelope_bytes": 30720, "functions": ["rexx_compiler_compile_clause_list"]},
+    {"frames_bytes": 352, "depth_ceiling": 128, "envelope_bytes": 45056, "functions": ["rexx_parser_parse_call_after_name", "rexx_parser_parse_expression_internal"]},
+    {"frames_bytes": 448, "depth_ceiling": 128, "envelope_bytes": 57344, "functions": ["rexx_parser_parse_clause", "rexx_parser_parse_clause_list"]},
+    {"frames_bytes": 80, "depth_ceiling": 128, "envelope_bytes": 10240, "functions": ["ast_clause_list_has_label"]}
+  ],
+  "decision": "NOT_QUALIFIED",
+  "runtime_shell_command": "DISABLED_RC_127",
+  "historical_private_stack_reference_bytes": 65536,
+  "historical_65327_byte_bound_reused": false,
+  "evidence_directory": "docs/rexx/evidence/recovery3/stack-usage/"
+}

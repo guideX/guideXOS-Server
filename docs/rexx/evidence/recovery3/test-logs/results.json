@@ -1,0 +1,67 @@
+[
+  {
+    "name": "timer-contract",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\timer-contract.log"
+  },
+  {
+    "name": "memory-foundation",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\memory-foundation.log"
+  },
+  {
+    "name": "protected-task",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\protected-task.log"
+  },
+  {
+    "name": "exception-recovery",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\exception-recovery.log"
+  },
+  {
+    "name": "context-switch",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\context-switch.log"
+  },
+  {
+    "name": "cpl3-diagnostic-gate",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\cpl3-diagnostic-gate.log"
+  },
+  {
+    "name": "native-elf-policy",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\native-elf-policy.log"
+  },
+  {
+    "name": "system-service-bridge",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\system-service-bridge.log"
+  },
+  {
+    "name": "appmodel-default-handlers",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\appmodel-default-handlers.log"
+  },
+  {
+    "name": "release-build-integrity",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\release-build-integrity.log"
+  },
+  {
+    "name": "rexx-bridge",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\rexx-bridge.log"
+  },
+  {
+    "name": "rexx-allocator",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\rexx-allocator.log"
+  },
+  {
+    "name": "mbedtls-profile",
+    "exit_code": 0,
+    "log": "docs\\rexx\\evidence\\recovery3\\test-logs\\mbedtls-profile.log"
+  }
+]

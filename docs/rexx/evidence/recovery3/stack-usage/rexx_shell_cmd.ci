@@ -1,0 +1,21 @@
+graph: { title: "../kernel/shell/rexx_shell_cmd.cpp"
+node: { title: "../kernel/shell/rexx_shell_cmd.cpp:_ZN6kernel5shell12_GLOBAL__N_1L11text_equalsEPKcS3_.constprop.0" label: "bool kernel::shell::{anonymous}::text_equals(const char*, const char*)\n../kernel/shell/rexx_shell_cmd.cpp:177:13\n8 bytes (static)" }
+node: { title: "_ZN6kernel5shell18rexx_cli_availableEv" label: "bool kernel::shell::rexx_cli_available()\n../kernel/shell/rexx_shell_cmd.cpp:353:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel5shell27shell_rexx_address_dispatchEPvPKcyS3_y" label: "int32_t kernel::shell::shell_rexx_address_dispatch(void*, const char*, size_t, const char*, size_t)\n../kernel/shell/rexx_shell_cmd.cpp:362:9\n48 bytes (static)" }
+node: { title: "_ZN6kernel5shell25write_rexx_kernel_versionEv" label: "bool kernel::shell::write_rexx_kernel_version()\ncore/include/kernel/shell.h:85:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell27shell_rexx_address_dispatchEPvPKcyS3_y" targetname: "_ZN6kernel5shell25write_rexx_kernel_versionEv" label: "../kernel/shell/rexx_shell_cmd.cpp:375:52" }
+node: { title: "_ZN6kernel5shell14shell_cmd_rexxEiPPc" label: "int kernel::shell::shell_cmd_rexx(int, char**)\n../kernel/shell/rexx_shell_cmd.cpp:378:5\n48 bytes (static)" }
+edge: { sourcename: "_ZN6kernel5shell14shell_cmd_rexxEiPPc" targetname: "../kernel/shell/rexx_shell_cmd.cpp:_ZN6kernel5shell12_GLOBAL__N_1L11text_equalsEPKcS3_.constprop.0" label: "../kernel/shell/rexx_shell_cmd.cpp:188:23" }
+node: { title: "_ZN6kernel5shell17write_rexx_outputEPKcy" label: "bool kernel::shell::write_rexx_output(const char*, size_t)\ncore/include/kernel/shell.h:83:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell14shell_cmd_rexxEiPPc" targetname: "_ZN6kernel5shell17write_rexx_outputEPKcy" label: "../kernel/shell/rexx_shell_cmd.cpp:170:44" }
+node: { title: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" label: "kernel::shell::RexxShellTokenizeStatus kernel::shell::shell_cmd_rexx_line(const char*, int*)\n../kernel/shell/rexx_shell_cmd.cpp:394:25\n128 bytes (static)" }
+node: { title: "guidexos_rexx_free" label: "void guidexos_rexx_free(void*)\n../kernel/shell/rexx_alloc.h:12:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_shell_cmd.cpp:270:31" }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "../kernel/shell/rexx_shell_cmd.cpp:_ZN6kernel5shell12_GLOBAL__N_1L11text_equalsEPKcS3_.constprop.0" label: "../kernel/shell/rexx_shell_cmd.cpp:188:23" }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_shell_cmd.cpp:342:27" }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "_ZN6kernel5shell14shell_cmd_rexxEiPPc" label: "../kernel/shell/rexx_shell_cmd.cpp:410:32" }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_shell_cmd.cpp:411:23" }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_shell_cmd.cpp:334:31" }
+node: { title: "guidexos_rexx_malloc" label: "void* guidexos_rexx_malloc(size_t)\n../kernel/shell/rexx_alloc.h:9:7" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell19shell_cmd_rexx_lineEPKcPi" targetname: "guidexos_rexx_malloc" label: "../kernel/shell/rexx_shell_cmd.cpp:257:40" }
+}

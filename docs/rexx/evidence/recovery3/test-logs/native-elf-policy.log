@@ -1,0 +1,30 @@
+PASS approved PacMan on read-only release image is allowed
+PASS approved policy reaches the synthetic native-entry sentinel
+PASS writable package storage is rejected before entry
+PASS writable backing device is rejected despite read-only mount metadata
+PASS altered executable identity is rejected before entry
+PASS unexpected Native ELF package is rejected before entry
+PASS ambiguous package inventory fails closed
+PASS single approved package inventory is accepted
+PASS unsupported Server version contract is rejected before entry
+PASS incompatible host ABI layout is rejected before entry
+PASS unsupported CPU architecture is rejected before entry
+PASS missing executable is rejected before entry
+PASS missing or invalid manifest integrity metadata is rejected before entry
+PASS writable alias is rejected before entry
+PASS an AppData configuration filename cannot impersonate the approved executable
+PASS normalized writable AppData paths cannot impersonate the approved package executable
+PASS the writable AppData mount and backing disk cannot become an approved package source
+PASS alternate Apps mount or overlay is rejected before entry
+PASS unresolvable mount ownership is rejected before entry
+PASS missing backing-device ownership is rejected before entry
+PASS storage generation change invalidates verification
+PASS storage replacement between validation and execution is rejected
+PASS all nine PacMan runtime resources have pinned integrity identities
+PASS runtime resource pins are complete and bounded
+PASS all nine PacMan resource pins match the approved package asset hashes
+PASS guest smoke pass requires approved PacMan, a clean exit, a frame, and key input
+PASS guest smoke pass fails closed when any qualification proof is missing
+PASS rejected package does not corrupt the registry or reach entry
+PASS repeated authorized launches pass the same policy gate
+Security policy regression result: PASS failures=0 nativeEntryCalls=4

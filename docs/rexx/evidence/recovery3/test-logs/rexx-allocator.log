@@ -1,0 +1,5 @@
+REXX kernel-heap adapter allocator test: PASS
+PASS: zeroing, overflow, realloc preservation/failure, free accounting, and kernel allocation failure
+SANITIZERS=none
+TEST_EXE=E:\dev\guideXOSServer_REXX_INTEGRATION\build\rexx\recovery3-allocator-b168d3aa937448c9ab399798560be569\rexx_recovery3_allocator_test.exe
+TEST_EXE_SHA256=d092228a3aa801063116ab05131262b112b537c7458ce0c5ca1d1d86132ea49c

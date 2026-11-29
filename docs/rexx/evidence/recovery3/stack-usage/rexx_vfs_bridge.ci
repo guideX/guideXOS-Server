@@ -1,0 +1,18 @@
+graph: { title: "../kernel/shell/rexx_vfs_bridge.cpp"
+node: { title: "guidexos_rexx_vfs_open" label: "int32_t guidexos_rexx_vfs_open(const char*, uint8_t*)\n../kernel/shell/rexx_vfs_bridge.cpp:8:20\n320 bytes (static)" }
+node: { title: "_ZN6kernel5shell24resolve_rexx_script_pathEPKcPcy" label: "bool kernel::shell::resolve_rexx_script_path(const char*, char*, size_t)\ncore/include/kernel/shell.h:84:6" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_vfs_open" targetname: "_ZN6kernel5shell24resolve_rexx_script_pathEPKcPcy" label: "../kernel/shell/rexx_vfs_bridge.cpp:22:49" }
+node: { title: "_ZN6kernel3vfs4openEPKct" label: "uint8_t kernel::vfs::open(const char*, uint16_t)\ncore/include/kernel/vfs.h:287:9" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_vfs_open" targetname: "_ZN6kernel3vfs4openEPKct" label: "../kernel/shell/rexx_vfs_bridge.cpp:27:45" }
+node: { title: "_ZN6kernel3vfs16last_open_statusEv" label: "kernel::vfs::Status kernel::vfs::last_open_status()\ncore/include/kernel/vfs.h:291:8" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_vfs_open" targetname: "_ZN6kernel3vfs16last_open_statusEv" label: "../kernel/shell/rexx_vfs_bridge.cpp:30:73" }
+node: { title: "guidexos_rexx_vfs_size" label: "int64_t guidexos_rexx_vfs_size(uint8_t)\n../kernel/shell/rexx_vfs_bridge.cpp:38:20\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs9file_sizeEh" label: "int64_t kernel::vfs::file_size(uint8_t)\ncore/include/kernel/vfs.h:309:9" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_vfs_size" targetname: "_ZN6kernel3vfs9file_sizeEh" label: "../kernel/shell/rexx_vfs_bridge.cpp:39:34" }
+node: { title: "guidexos_rexx_vfs_read" label: "int32_t guidexos_rexx_vfs_read(uint8_t, void*, uint32_t)\n../kernel/shell/rexx_vfs_bridge.cpp:42:20\n48 bytes (static)" }
+node: { title: "_ZN6kernel3vfs4readEhPvj" label: "int32_t kernel::vfs::read(uint8_t, void*, uint32_t)\ncore/include/kernel/vfs.h:297:9" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_vfs_read" targetname: "_ZN6kernel3vfs4readEhPvj" label: "../kernel/shell/rexx_vfs_bridge.cpp:46:44" }
+node: { title: "guidexos_rexx_vfs_close" label: "int32_t guidexos_rexx_vfs_close(uint8_t)\n../kernel/shell/rexx_vfs_bridge.cpp:51:20\n48 bytes (static)" }
+node: { title: "_ZN6kernel3vfs5closeEh" label: "kernel::vfs::Status kernel::vfs::close(uint8_t)\ncore/include/kernel/vfs.h:294:8" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_vfs_close" targetname: "_ZN6kernel3vfs5closeEh" label: "../kernel/shell/rexx_vfs_bridge.cpp:52:30" }
+}

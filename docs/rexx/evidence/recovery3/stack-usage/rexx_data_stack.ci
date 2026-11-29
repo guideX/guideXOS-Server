@@ -1,0 +1,24 @@
+graph: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c"
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0" label: "insert.part.0\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:54:28\n64 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:76:33" }
+node: { title: "memcpy" label: "memcpy\ncore/include/string.h:13:7" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:80:23" }
+node: { title: "rexx_data_stack_init" label: "rexx_data_stack_init\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:21:21\n48 bytes (static)" }
+node: { title: "memset" label: "memset\ncore/include/string.h:14:7" shape : ellipse }
+edge: { sourcename: "rexx_data_stack_init" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:27:5" }
+node: { title: "rexx_data_stack_destroy" label: "rexx_data_stack_destroy\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:35:6\n80 bytes (static)" }
+edge: { sourcename: "rexx_data_stack_destroy" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:48:33" }
+edge: { sourcename: "rexx_data_stack_destroy" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:51:5" }
+node: { title: "rexx_data_stack_push" label: "rexx_data_stack_push\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:100:21\n8 bytes (static)" }
+edge: { sourcename: "rexx_data_stack_push" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0" }
+node: { title: "rexx_data_stack_queue" label: "rexx_data_stack_queue\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:106:21\n8 bytes (static)" }
+edge: { sourcename: "rexx_data_stack_queue" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0" }
+node: { title: "rexx_data_stack_take_head" label: "rexx_data_stack_take_head\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:112:21\n64 bytes (static)" }
+edge: { sourcename: "rexx_data_stack_take_head" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:119:5" }
+node: { title: "rexx_data_stack_item_clear" label: "rexx_data_stack_item_clear\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:146:6\n64 bytes (static)" }
+edge: { sourcename: "rexx_data_stack_item_clear" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:150:9" }
+edge: { sourcename: "rexx_data_stack_item_clear" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:151:5" }
+node: { title: "rexx_data_stack_get_count" label: "rexx_data_stack_get_count\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:154:21\n8 bytes (static)" }
+node: { title: "rexx_data_stack_peek" label: "rexx_data_stack_peek\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:168:21\n32 bytes (static)" }
+}
