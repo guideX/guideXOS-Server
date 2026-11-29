@@ -10,6 +10,9 @@ global gxos_amd64_call_on_lifecycle_stack
 %ifdef GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC
 global gxos_amd64_call_s22r30_scheduler_stack
 %endif
+%ifdef GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC
+global gxos_amd64_abandon_irq0_to_kernel_continuation
+%endif
 global gxos_amd64_enter_user
 global gxos_amd64_user_exit_stub
 global gxos_amd64_user_exit_stub_end
@@ -84,6 +87,50 @@ gxos_amd64_call_s22r30_scheduler_stack:
     pop rbx
     pop rbp
     ret
+%endif
+
+%ifdef GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC
+; Called only after IRQ0 has been acknowledged and the kernel has committed a
+; generation-checked terminal state. Abandon the active IST2/dispatcher frames,
+; switch to the kernel root, restore kernel segment bases, then rejoin the
+; existing continuation saved by gxos_amd64_enter_user. No interrupt frame is
+; fabricated and this path never executes IRETQ.
+gxos_amd64_abandon_irq0_to_kernel_continuation:
+    cli
+    mov r12, rcx
+    mov cr3, r12
+    mov rax, cr3
+    cmp rax, r12
+    jne .s22r31_bad_kernel_cr3
+
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+
+    mov ecx, 0xC0000100
+    mov rax, [rel gxos_protected_task_kernel_fs_base]
+    mov rdx, rax
+    shr rdx, 32
+    wrmsr
+    mov ecx, 0xC0000101
+    mov rax, [rel gxos_protected_task_kernel_gs_base]
+    mov rdx, rax
+    shr rdx, 32
+    wrmsr
+
+    mov rsp, [rel gxos_protected_task_kernel_resume_rsp]
+    push qword [rel gxos_protected_task_kernel_resume_rflags]
+    popfq
+    ; The validated saved RIP is gxos_amd64_user_kernel_resume.
+    jmp qword [rel gxos_protected_task_kernel_resume_rip]
+
+.s22r31_bad_kernel_cr3:
+    cli
+.s22r31_bad_kernel_cr3_halt:
+    hlt
+    jmp .s22r31_bad_kernel_cr3_halt
 %endif
 
 ; void gxos_amd64_enter_user(uint64_t entry, uint64_t userRsp, uint64_t flags)

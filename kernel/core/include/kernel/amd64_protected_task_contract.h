@@ -108,10 +108,29 @@ enum class TaskState : uint8_t {
     Created,
     Ready,
     Running,
+    TerminationRequested,
+    Quiesced,
     Exited,
     Faulted,
     Reaped
 };
+
+inline bool is_terminal_state(TaskState state)
+{
+    return state == TaskState::TerminationRequested ||
+           state == TaskState::Quiesced || state == TaskState::Exited ||
+           state == TaskState::Faulted || state == TaskState::Reaped;
+}
+
+inline bool scheduler_may_select(TaskState state)
+{
+    return state == TaskState::Ready;
+}
+
+inline bool scheduler_may_resume(TaskState state)
+{
+    return state == TaskState::Running;
+}
 
 inline bool canonical_user_address(uint64_t address)
 {
@@ -173,7 +192,10 @@ inline bool can_transition(TaskState from, TaskState to)
     if (from == TaskState::Created) return to == TaskState::Ready || to == TaskState::Reaped;
     if (from == TaskState::Ready) return to == TaskState::Running || to == TaskState::Reaped;
     if (from == TaskState::Running) return to == TaskState::Ready ||
+        to == TaskState::TerminationRequested ||
         to == TaskState::Exited || to == TaskState::Faulted;
+    if (from == TaskState::TerminationRequested) return to == TaskState::Quiesced;
+    if (from == TaskState::Quiesced) return to == TaskState::Reaped;
     if (from == TaskState::Exited || from == TaskState::Faulted) return to == TaskState::Reaped;
     return false;
 }

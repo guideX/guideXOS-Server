@@ -5,6 +5,9 @@
 #include "include/kernel/amd64_timer_preemption_contract.h"
 #include "include/kernel/pit.h"
 #endif
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+#include "include/kernel/amd64_task_termination_contract.h"
+#endif
 #include "include/kernel/arch.h"
 #include "include/kernel/interrupts.h"
 #include "include/kernel/native_elf_fault.h"
@@ -25,9 +28,11 @@ extern uint8_t gxos_task_lifecycle_stack_bottom[];
 extern uint8_t gxos_task_lifecycle_stack_top[];
 extern uint8_t gxos_s22r30_scheduler_stack_bottom[];
 extern uint8_t gxos_s22r30_scheduler_stack_top[];
+extern uint8_t gxos_s22r30_irq_stack[];
 extern uint8_t gxos_amd64_user_kernel_resume[];
 void gxos_amd64_call_s22r30_scheduler_stack(void (*entry)(void*), void* arg,
                                              uint64_t stackTop);
+[[noreturn]] void gxos_amd64_abandon_irq0_to_kernel_continuation(uint64_t kernelCr3);
 }
 #endif
 
@@ -64,7 +69,8 @@ static const uint64_t kGeneralProtectionError = (0x81u << 3u) | 0x2u;
 enum class TerminalStatus : uint8_t {
     None = 0,
     Exited,
-    Faulted
+    Faulted,
+    Terminated
 };
 
 enum class DiagnosticKind : uint8_t {
@@ -72,11 +78,13 @@ enum class DiagnosticKind : uint8_t {
     PageFault,
     InvalidOpcode,
     GeneralProtection,
-    TimerPreemption
+    TimerPreemption,
+    TimerTermination
 };
 
 struct ProtectedTaskDescriptor {
     uint32_t identity;
+    uint32_t generation;
     amd64_protected_task::TaskState state;
     memory::TaskAddressSpace addressSpace;
     uint64_t kernelCr3;
@@ -105,6 +113,7 @@ struct ProtectedTaskDescriptor {
 static ProtectedTaskDescriptor s_task{};
 static ProtectedTaskDescriptor* s_activeTask = nullptr;
 static bool s_cycleFailed = false;
+static uint32_t s_taskGeneration = 0u;
 
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 static const uint64_t kS22R30WorkloadIterations = 100000000u;
@@ -135,6 +144,34 @@ struct S22R30Counters {
 };
 
 static S22R30Counters s_s22r30Counters{};
+#endif
+
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+static const uint64_t kS22R31CancellationIrqBudget = 4u;
+
+struct S22R31TerminationRecord {
+    uint32_t taskIdentity;
+    uint32_t taskGeneration;
+    uint64_t requestIrqCount;
+    uint64_t taskCr3;
+    uint64_t kernelCr3;
+    uint64_t progressAtRequest;
+    uint64_t progressAtContinuation;
+    uint64_t exitDispatchesAtStart;
+    uint64_t exitDispatchesAtContinuation;
+    amd64_task_termination::CancellationRejection eligibilityResult;
+    amd64_timer_preemption::InterruptContext interruptedContext;
+    bool armed;
+    bool requestCommitted;
+    bool quiesced;
+    bool reapingStarted;
+    bool reaped;
+};
+
+static S22R31TerminationRecord s_s22r31Termination{};
+static volatile uint64_t s_s22r31EligibleIrqCount = 0u;
+static volatile uint64_t s_s22r31ExitDispatchCount = 0u;
+static bool s_s22r31CancellationConsumed = false;
 #endif
 
 extern "C" void gxos_amd64_call_on_lifecycle_stack(void (*entry)(void*), void* context);
@@ -369,6 +406,274 @@ static void s22r30_scheduler_step(void* argument)
     }
 }
 
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+static uint64_t s22r31_current_rsp()
+{
+    uint64_t value = 0u;
+    asm volatile("mov %%rsp, %0" : "=r"(value) : : "memory");
+    return value;
+}
+
+static bool s22r31_pointer_in_range(uint64_t pointer, uint64_t base, uint64_t top)
+{
+    return top >= base && pointer >= base && pointer < top;
+}
+
+static bool s22r31_irq_stack_intact()
+{
+    const uint64_t* words = reinterpret_cast<const uint64_t*>(gxos_s22r30_irq_stack);
+    const uint64_t canary = 0x5332325233304951ull;
+    for (uint32_t i = 0u; i < 8u; ++i) {
+        if (words[i] != (canary ^ i)) return false;
+    }
+    return true;
+}
+
+static bool s22r31_interrupt_frame_on_ist2(
+    const amd64_timer_preemption::InterruptContext* context)
+{
+    const uint64_t base = reinterpret_cast<uintptr_t>(gxos_s22r30_irq_stack);
+    const uint64_t top = base + 16u * 1024u;
+    const uint64_t pointer = reinterpret_cast<uintptr_t>(context);
+    return pointer >= base + 64u && pointer <= top - sizeof(*context);
+}
+
+static bool s22r31_saved_lifecycle_continuation_valid()
+{
+    const uint64_t base = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_bottom);
+    const uint64_t top = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_top);
+    const uint64_t rsp = gxos_protected_task_kernel_resume_rsp;
+    const uint64_t flags = gxos_protected_task_kernel_resume_rflags;
+    const uint64_t forbidden = amd64_timer_preemption::kTrapFlag |
+        amd64_timer_preemption::kDirectionFlag |
+        amd64_timer_preemption::kIoPrivilegeLevel |
+        amd64_timer_preemption::kNestedTaskFlag |
+        amd64_timer_preemption::kVirtual8086Flag;
+    return s22r31_pointer_in_range(rsp, base + 64u, top) &&
+           (rsp & 0xFu) == 8u &&
+           gxos_protected_task_kernel_resume_rip ==
+               reinterpret_cast<uintptr_t>(gxos_amd64_user_kernel_resume) &&
+           (flags & 0x2u) != 0u && (flags & forbidden) == 0u;
+}
+
+static bool s22r31_task_resources_owned()
+{
+    if (!s_task.addressSpace.initialized ||
+        s_task.addressSpace.taskId != s_task.identity ||
+        (s_task.addressSpace.rootPhysicalAddress & kCr3AddressMask) == 0u) {
+        return false;
+    }
+    memory::FrameInfo root{};
+    memory::FrameInfo code{};
+    memory::FrameInfo data{};
+    memory::FrameInfo stack{};
+    return memory::query_frame(s_task.addressSpace.rootPhysicalAddress, &root) ==
+               memory::FrameStatus::Ok &&
+           root.kind == memory::FrameKind::PageTableStorage &&
+           root.taskId == s_task.identity &&
+           memory::query_frame(s_task.codeFrame, &code) == memory::FrameStatus::Ok &&
+           code.kind == memory::FrameKind::TaskPrivateCode &&
+           code.taskId == s_task.identity && code.mapped &&
+           memory::query_frame(s_task.dataFrame, &data) == memory::FrameStatus::Ok &&
+           data.kind == memory::FrameKind::TaskPrivateData &&
+           data.taskId == s_task.identity && data.mapped &&
+           memory::query_frame(s_task.stackFrame, &stack) == memory::FrameStatus::Ok &&
+           stack.kind == memory::FrameKind::TaskPrivateStack &&
+           stack.taskId == s_task.identity && stack.mapped;
+}
+
+static void s22r31_log_cancellation_rejection(
+    amd64_task_termination::CancellationRejection reason)
+{
+    serial::puts("[S22R31-CANCEL] decision=REJECTED predicate=");
+    serial::puts(amd64_task_termination::cancellation_rejection_name(reason));
+    serial::puts(" task=0x"); serial::put_hex32(s_task.identity);
+    serial::puts(" generation=0x"); serial::put_hex32(s_task.generation);
+    serial::puts(" state=0x"); serial::put_hex8(static_cast<uint8_t>(s_task.state));
+    serial::puts(" CR3=0x"); serial::put_hex64(arch::read_cr3() & kCr3AddressMask);
+    serial::putc('\n');
+}
+
+[[noreturn]] static void s22r31_termination_fail(
+    const char* reason,
+    const amd64_timer_preemption::InterruptContext* context)
+{
+    serial::puts("[S22R31-CANCEL] failure="); serial::puts(reason);
+    serial::puts(" task=0x"); serial::put_hex32(s_task.identity);
+    serial::puts(" generation=0x"); serial::put_hex32(s_task.generation);
+    serial::puts(" state=0x"); serial::put_hex8(static_cast<uint8_t>(s_task.state));
+    serial::puts(" CR3=0x"); serial::put_hex64(arch::read_cr3() & kCr3AddressMask);
+    serial::puts(" RSP=0x"); serial::put_hex64(s22r31_current_rsp());
+    if (context) {
+        serial::puts(" vector=0x"); serial::put_hex64(context->vector);
+        serial::puts(" RIP=0x"); serial::put_hex64(context->rip);
+        serial::puts(" CS=0x"); serial::put_hex64(context->cs);
+        serial::puts(" RFLAGS=0x"); serial::put_hex64(context->rflags);
+    }
+    serial::putc('\n');
+    halt_forever();
+}
+
+static bool s22r31_reap_contract_valid()
+{
+    const uint64_t rsp = s22r31_current_rsp();
+    const uint64_t lifecycleBase = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_bottom);
+    const uint64_t lifecycleTop = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_top);
+    const uint64_t irqBase = reinterpret_cast<uintptr_t>(gxos_s22r30_irq_stack);
+    const uint64_t irqTop = irqBase + 16u * 1024u;
+    const uint64_t schedulerBase = reinterpret_cast<uintptr_t>(gxos_s22r30_scheduler_stack_bottom);
+    const uint64_t schedulerTop = reinterpret_cast<uintptr_t>(gxos_s22r30_scheduler_stack_top);
+    const uint64_t entryBase = reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_bottom);
+    const uint64_t entryTop = reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_top);
+
+    amd64_task_termination::ReapEligibility eligibility{};
+    eligibility.taskIdentity = s_task.identity;
+    eligibility.requestTaskIdentity = s_s22r31Termination.taskIdentity;
+    eligibility.taskGeneration = s_task.generation;
+    eligibility.requestGeneration = s_s22r31Termination.taskGeneration;
+    eligibility.taskState = s_task.state;
+    eligibility.activeCr3 = arch::read_cr3();
+    eligibility.kernelCr3 = s_task.kernelCr3;
+    eligibility.activeTaskAbsent = s_activeTask == nullptr;
+    eligibility.lifecycleStackActive =
+        s22r31_pointer_in_range(rsp, lifecycleBase, lifecycleTop);
+    eligibility.irqStackInactive = !s22r31_pointer_in_range(rsp, irqBase, irqTop) &&
+                                   s22r31_irq_stack_intact();
+    eligibility.schedulerStackInactive =
+        !s22r31_pointer_in_range(rsp, schedulerBase, schedulerTop) &&
+        s22r30_scheduler_stack_intact();
+    eligibility.userEntryStackInactive =
+        !s22r31_pointer_in_range(rsp, entryBase, entryTop);
+    eligibility.terminationCommitted = s_s22r31Termination.requestCommitted &&
+        s_task.terminalStatus == TerminalStatus::Terminated;
+    eligibility.resourceOwnershipValid = s22r31_task_resources_owned();
+    eligibility.reapingAlreadyStarted = s_s22r31Termination.reapingStarted;
+    const amd64_task_termination::ReapRejection rejection =
+        amd64_task_termination::reap_rejection(eligibility);
+    if (rejection != amd64_task_termination::ReapRejection::None) {
+        serial::puts("[S22R31-REAP] decision=REJECTED predicate=");
+        serial::puts(amd64_task_termination::reap_rejection_name(rejection));
+        serial::puts(" task=0x"); serial::put_hex32(s_task.identity);
+        serial::puts(" generation=0x"); serial::put_hex32(s_task.generation);
+        serial::puts(" CR3=0x"); serial::put_hex64(arch::read_cr3() & kCr3AddressMask);
+        serial::puts(" RSP=0x"); serial::put_hex64(rsp);
+        serial::putc('\n');
+        return false;
+    }
+    return true;
+}
+
+[[noreturn]] static void s22r31_cancel_to_lifecycle()
+{
+    if (!s22r31_irq_stack_intact() || !s22r30_scheduler_stack_intact()) {
+        s22r30_preemption_fail("cancellation-stack-canary", &s_s22r31Termination.interruptedContext);
+    }
+    gxos_amd64_abandon_irq0_to_kernel_continuation(s_task.kernelCr3);
+}
+
+static bool s22r31_request_cancellation(
+    const amd64_timer_preemption::InterruptContext* context)
+{
+    if (!s_s22r31Termination.armed || s_s22r31CancellationConsumed) return false;
+    if (s_s22r31EligibleIrqCount != ~static_cast<uint64_t>(0u))
+        ++s_s22r31EligibleIrqCount;
+    if (s_s22r31EligibleIrqCount < kS22R31CancellationIrqBudget) return false;
+
+    amd64_task_termination::CancellationEligibility eligibility{};
+    eligibility.taskIdentity = s_task.identity;
+    eligibility.activeTaskIdentity = s_activeTask ? s_activeTask->identity : 0u;
+    eligibility.requestTaskIdentity = s_s22r31Termination.taskIdentity;
+    eligibility.taskGeneration = s_task.generation;
+    eligibility.activeGeneration = s_activeTask ? s_activeTask->generation : 0u;
+    eligibility.requestGeneration = s_s22r31Termination.taskGeneration;
+    eligibility.taskState = s_task.state;
+    eligibility.diagnosticClassEligible =
+        s_task.diagnosticKind == DiagnosticKind::TimerTermination &&
+        s_s22r31Termination.armed;
+    eligibility.activeDescriptor = s_activeTask == &s_task;
+    eligibility.userOrigin = context &&
+        amd64_protected_task::is_user_origin(context->cs);
+    eligibility.interruptedContextValid = context &&
+        s22r31_interrupt_frame_on_ist2(context) &&
+        amd64_timer_preemption::valid_user_irq0_context({
+            context, s_task.identity,
+            s_activeTask ? s_activeTask->identity : 0u,
+            s_task.state, s_task.addressSpace.rootPhysicalAddress,
+            arch::read_cr3(), memory::kTaskUserCodeAddress,
+            memory::kOwnedFrameBytes, memory::kTaskUserStackAddress,
+            memory::kOwnedFrameBytes});
+    eligibility.cr3OwnershipValid =
+        (arch::read_cr3() & kCr3AddressMask) ==
+            (s_task.addressSpace.rootPhysicalAddress & kCr3AddressMask) &&
+        s_task.addressSpace.taskId == s_task.identity;
+    eligibility.continuationValid = s22r31_saved_lifecycle_continuation_valid() &&
+        (s_task.kernelCr3 & kCr3AddressMask) != 0u;
+    eligibility.schedulerHealthy = s_s22r30Counters.cpl3TimerInterrupts ==
+            kS22R31CancellationIrqBudget &&
+        s_s22r30Counters.eligibleDecisions + 1u == kS22R31CancellationIrqBudget &&
+        s_s22r30Counters.schedulerEntries == s_s22r30Counters.eligibleDecisions &&
+        s_s22r30Counters.contextSwitches == s_s22r30Counters.eligibleDecisions &&
+        s_s22r30Counters.kernelProgress == s_s22r30Counters.eligibleDecisions &&
+        s_s22r30Counters.resumeCommits == s_s22r30Counters.eligibleDecisions &&
+        s22r30_scheduler_stack_intact();
+    eligibility.reaperOwnershipValid = s22r31_task_resources_owned();
+    eligibility.irqAcknowledged = true; // irq_dispatch calls this only after PIC EOI.
+    eligibility.requestAlreadyPending = s_s22r31Termination.requestCommitted ||
+        s_task.state == amd64_protected_task::TaskState::TerminationRequested ||
+        s_task.state == amd64_protected_task::TaskState::Quiesced ||
+        s_task.state == amd64_protected_task::TaskState::Reaped;
+    const amd64_task_termination::CancellationRejection rejection =
+        amd64_task_termination::cancellation_rejection(eligibility);
+    s_s22r31Termination.eligibilityResult = rejection;
+    if (rejection != amd64_task_termination::CancellationRejection::None) {
+        s_s22r31CancellationConsumed = true;
+        s22r31_log_cancellation_rejection(rejection);
+        return false;
+    }
+
+    uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
+        s_task.dataFrame, memory::FrameKind::TaskPrivateData, s_task.identity));
+    if (!data || context->rip < memory::kTaskUserCodeAddress + 10u ||
+        context->rip > memory::kTaskUserCodeAddress + 15u || data[0] == 0u) {
+        s_s22r31CancellationConsumed = true;
+        s_s22r31Termination.eligibilityResult =
+            amd64_task_termination::CancellationRejection::InvalidInterruptedContext;
+        s22r31_log_cancellation_rejection(s_s22r31Termination.eligibilityResult);
+        return false;
+    }
+
+    s_s22r31Termination.requestIrqCount = interrupts::irq0_dispatch_count();
+    s_s22r31Termination.taskCr3 = arch::read_cr3() & kCr3AddressMask;
+    s_s22r31Termination.kernelCr3 = s_task.kernelCr3;
+    s_s22r31Termination.progressAtRequest = data[0];
+    s_s22r31Termination.interruptedContext = *context;
+    s_s22r31Termination.requestCommitted = true;
+    s_s22r31Termination.armed = false;
+    s_s22r31CancellationConsumed = true;
+    s22r30_increment(&s_s22r30Counters.terminationRequests);
+    s_task.terminalStatus = TerminalStatus::Terminated;
+    if (!transition_task(amd64_protected_task::TaskState::TerminationRequested)) {
+        s_s22r31Termination.requestCommitted = false;
+        s22r30_preemption_fail("cancellation-state-transition", context);
+    }
+
+    serial::puts("[S22R31-CANCEL] request task=0x"); serial::put_hex32(s_task.identity);
+    serial::puts(" generation=0x"); serial::put_hex32(s_task.generation);
+    serial::puts(" source=kernel-irq0-budget irq=0x");
+    serial::put_hex64(s_s22r31Termination.requestIrqCount);
+    serial::puts(" eligible-user-irqs=0x"); serial::put_hex64(s_s22r31EligibleIrqCount);
+    serial::puts(" prior-resume-commits=0x");
+    serial::put_hex64(s_s22r30Counters.resumeCommits);
+    serial::puts(" active-state=Running eligibility=PASS decision=TERMINATE progress=0x");
+    serial::put_hex64(s_s22r31Termination.progressAtRequest);
+    serial::puts(" resume=forbidden eoi=complete\n");
+
+    s_activeTask = nullptr;
+    s_s22r30PreemptionActive = false;
+    s22r31_cancel_to_lifecycle();
+}
+#endif
+
 static void s22r30_handle_irq0(
     const amd64_timer_preemption::InterruptContext* context)
 {
@@ -389,6 +694,13 @@ static void s22r30_handle_irq0(
     if (!amd64_timer_preemption::valid_user_irq0_context(eligibility)) {
         s22r30_preemption_fail("ineligible-user-interrupt-frame", context);
     }
+
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+    if (s_task.diagnosticKind == DiagnosticKind::TimerTermination &&
+        s22r31_request_cancellation(context)) {
+        s22r30_preemption_fail("cancellation-returned-to-irq", context);
+    }
+#endif
 
     const uint64_t loopBegin = memory::kTaskUserCodeAddress + 14u;
     const uint64_t loopEnd = memory::kTaskUserCodeAddress + 25u;
@@ -533,6 +845,21 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
     }
 #endif
 
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+    if (kind == DiagnosticKind::TimerTermination) {
+        // Non-cooperative, integer-only loop. There is no syscall or exit path;
+        // each iteration advances a task-private counter visible to the IRQ handler.
+        static const uint8_t payload[] = {
+            0x48u, 0xB8u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, // movabs rax,userData
+            0x48u, 0xFFu, 0x00u,                             // loop: inc qword [rax]
+            0xEBu, 0xFBu                                    // jmp loop
+        };
+        for (uint32_t i = 0u; i < sizeof(payload); ++i) code[i] = payload[i];
+        write_u64(code + 2u, memory::kTaskUserDataAddress);
+        return memory::kTaskUserCodeAddress + 10u;
+    }
+#endif
+
     // movabs rbx, userData; mov rax,[rbx]; inc rax; mov [rbx],rax;
     // xor ecx,ecx; mov cx,cs; movabs rdx,userData+8; mov [rdx],rcx;
     // mov eax,exit-operation; mov edi,magic; int 0x80; ud2.
@@ -616,6 +943,26 @@ static bool release_unmapped_frame(uint64_t physical,
 static bool cleanup_task(const memory::AddressSpacePlatform& platform,
                          const memory::FrameAccounting& baseline)
 {
+    uint64_t currentRsp = 0u;
+    asm volatile("mov %%rsp, %0" : "=r"(currentRsp) : : "memory");
+    const uint64_t lifecycleBase = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_bottom);
+    const uint64_t lifecycleTop = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_top);
+    bool safeOffStackContext = s_activeTask == nullptr;
+#if defined(GXOS_BARE_METAL)
+    safeOffStackContext = safeOffStackContext && currentRsp >= lifecycleBase &&
+                          currentRsp < lifecycleTop;
+#else
+    (void)currentRsp;
+    (void)lifecycleBase;
+    (void)lifecycleTop;
+#endif
+    if (!safeOffStackContext ||
+        (s_task.addressSpace.initialized &&
+         (arch::read_cr3() & kCr3AddressMask) ==
+             (s_task.addressSpace.rootPhysicalAddress & kCr3AddressMask))) {
+        serial::puts("[CPL3] cleanup rejected predicate=active-task-cr3-or-stack\n");
+        return false;
+    }
     if (s_task.addressSpace.initialized) {
         const memory::AddressSpaceStatus status =
             memory::destroy_task_address_space(&s_task.addressSpace, platform);
@@ -682,6 +1029,7 @@ static const char* diagnostic_name(DiagnosticKind kind)
     case DiagnosticKind::InvalidOpcode: return "invalid-opcode";
     case DiagnosticKind::GeneralProtection: return "general-protection";
     case DiagnosticKind::TimerPreemption: return "timer-preemption";
+    case DiagnosticKind::TimerTermination: return "timer-termination";
     default: return "normal-exit";
     }
 }
@@ -725,11 +1073,25 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
     memory::FrameAccounting baseline{};
     memory::get_frame_accounting(&baseline);
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
-    if (kind == DiagnosticKind::TimerPreemption) reset_s22r30_counters();
+    if (kind == DiagnosticKind::TimerPreemption ||
+        kind == DiagnosticKind::TimerTermination) reset_s22r30_counters();
+#endif
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+    if (kind == DiagnosticKind::TimerTermination) {
+        s_s22r31Termination = S22R31TerminationRecord{};
+        s_s22r31EligibleIrqCount = 0u;
+        s_s22r31ExitDispatchCount = 0u;
+        s_s22r31CancellationConsumed = false;
+    }
 #endif
 
     s_task = ProtectedTaskDescriptor{};
     s_task.identity = taskIdBase + cycle;
+    if (s_taskGeneration == ~static_cast<uint32_t>(0u)) {
+        serial::puts("[CPL3] task creation status=generation-exhausted\n");
+        return false;
+    }
+    s_task.generation = ++s_taskGeneration;
     s_task.diagnosticKind = kind;
     s_task.expectedFaultVector = expected_vector(kind);
     s_task.expectedFaultError = expected_error(kind);
@@ -744,7 +1106,8 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
 
     s_task.expectedUserRflags = amd64_protected_task::kUserRflags;
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
-    if (kind == DiagnosticKind::TimerPreemption) {
+    if (kind == DiagnosticKind::TimerPreemption ||
+        kind == DiagnosticKind::TimerTermination) {
         s_task.expectedUserRflags = amd64_protected_task::kUserRflags |
             amd64_timer_preemption::kInterruptEnableFlag;
     }
@@ -780,7 +1143,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
         return false;
     }
     s_task.expectedExitRip = fill_diagnostic_payload(code, kind);
-    data[0] = 41u;
+    data[0] = kind == DiagnosticKind::TimerTermination ? 0u : 41u;
     data[1] = 0u;
     data[2] = 0u;
 
@@ -836,6 +1199,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
     }
 
     serial::puts("[CPL3] entry task=0x"); serial::put_hex32(s_task.identity);
+    serial::puts(" generation=0x"); serial::put_hex32(s_task.generation);
     serial::puts(" scenario="); serial::puts(diagnostic_name(kind));
     serial::puts(" CR3=0x"); serial::put_hex64(arch::read_cr3() & kCr3AddressMask);
     serial::puts(" RIP=0x"); serial::put_hex64(memory::kTaskUserCodeAddress);
@@ -852,14 +1216,28 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
     uint8_t previousMasterMask = 0u;
     uint8_t previousSlaveMask = 0u;
     const bool isS22R30Workload = kind == DiagnosticKind::TimerPreemption;
-    if (isS22R30Workload) {
+    const bool isS22R31Workload = kind == DiagnosticKind::TimerTermination;
+    if (isS22R30Workload || isS22R31Workload) {
         interrupts::get_pic_masks(&previousMasterMask, &previousSlaveMask);
         interrupts::set_pic_masks(0xFEu, 0xFFu);
         initialize_s22r30_scheduler_stack();
         s_s22r30PreemptionActive = true;
+        if (isS22R31Workload) {
+            s_s22r31Termination.taskIdentity = s_task.identity;
+            s_s22r31Termination.taskGeneration = s_task.generation;
+            s_s22r31Termination.taskCr3 = s_task.addressSpace.rootPhysicalAddress & kCr3AddressMask;
+            s_s22r31Termination.kernelCr3 = s_task.kernelCr3;
+            s_s22r31Termination.exitDispatchesAtStart = s_s22r31ExitDispatchCount;
+            s_s22r31Termination.eligibilityResult =
+                amd64_task_termination::CancellationRejection::None;
+            s_s22r31Termination.armed = true;
+            serial::puts("[S22R31-WORKLOAD] id=integer-private-counter-loop mode=non-cooperative infinite=1 exit-path=none trigger=verified-user-irq0-count:4\n");
+        }
         s22r30Begin = take_s22r30_snapshot();
         print_s22r30_snapshot("BEGIN", s22r30Begin);
-        serial::puts("[S22R30-WORKLOAD] id=integer-xor-100m mode=non-yielding finite=1\n");
+        if (isS22R30Workload) {
+            serial::puts("[S22R30-WORKLOAD] id=integer-xor-100m mode=non-yielding finite=1\n");
+        }
     }
 #endif
 
@@ -867,11 +1245,82 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
                            s_task.expectedUserRflags);
 
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
-    if (isS22R30Workload) {
-        s22r30End = take_s22r30_snapshot();
+    if (isS22R30Workload || isS22R31Workload) {
+        if (isS22R30Workload) s22r30End = take_s22r30_snapshot();
         s_s22r30PreemptionActive = false;
         interrupts::set_pic_masks(previousMasterMask, previousSlaveMask);
-        print_s22r30_snapshot("END", s22r30End);
+        if (isS22R30Workload) print_s22r30_snapshot("END", s22r30End);
+    }
+#endif
+
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+    if (isS22R31Workload) {
+        const uint64_t currentRsp = s22r31_current_rsp();
+        const uint64_t lifecycleBase = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_bottom);
+        const uint64_t lifecycleTop = reinterpret_cast<uintptr_t>(gxos_task_lifecycle_stack_top);
+        if (arch::read_cr3() != s_task.kernelCr3 || s_activeTask != nullptr ||
+            s_task.state != amd64_protected_task::TaskState::TerminationRequested ||
+            s_task.terminalStatus != TerminalStatus::Terminated ||
+            !s_s22r31Termination.requestCommitted || s_s22r31Termination.armed ||
+            !s_s22r31CancellationConsumed ||
+            s_s22r31Termination.taskIdentity != s_task.identity ||
+            s_s22r31Termination.taskGeneration != s_task.generation ||
+            currentRsp < lifecycleBase || currentRsp >= lifecycleTop ||
+            !s22r31_irq_stack_intact() || !s22r30_scheduler_stack_intact()) {
+            s22r31_termination_fail("lifecycle-continuation-validation",
+                                    &s_s22r31Termination.interruptedContext);
+        }
+
+        uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
+            s_task.dataFrame, memory::FrameKind::TaskPrivateData, s_task.identity));
+        s_s22r31Termination.progressAtContinuation = data ? data[0] : 0u;
+        s_s22r31Termination.exitDispatchesAtContinuation = s_s22r31ExitDispatchCount;
+        if (!data || s_s22r31Termination.progressAtContinuation == 0u ||
+            s_s22r31Termination.progressAtContinuation !=
+                s_s22r31Termination.progressAtRequest ||
+            s_s22r31Termination.exitDispatchesAtContinuation !=
+                s_s22r31Termination.exitDispatchesAtStart) {
+            s22r31_termination_fail("user-resumed-or-exit-dispatched",
+                                    &s_s22r31Termination.interruptedContext);
+        }
+        if (!transition_task(amd64_protected_task::TaskState::Quiesced)) {
+            s22r31_termination_fail("quiesced-transition", nullptr);
+        }
+        s_s22r31Termination.quiesced = true;
+        if (!s22r31_reap_contract_valid()) {
+            s22r31_termination_fail("off-stack-reap-contract", nullptr);
+        }
+
+        serial::puts("[S22R31-CANCEL] acknowledged task=0x");
+        serial::put_hex32(s_task.identity);
+        serial::puts(" generation=0x"); serial::put_hex32(s_task.generation);
+        serial::puts(" state=Quiesced continuation=saved-kernel-lifecycle");
+        serial::puts(" kernel-CR3=restored RSP=0x"); serial::put_hex64(currentRsp);
+        serial::puts(" IRQ0-EOI=complete IRETQ-to-task=0 user-exit-dispatches=0");
+        serial::puts(" progress-at-request=0x");
+        serial::put_hex64(s_s22r31Termination.progressAtRequest);
+        serial::puts(" progress-at-continuation=0x");
+        serial::put_hex64(s_s22r31Termination.progressAtContinuation);
+        serial::putc('\n');
+
+        s_s22r31Termination.reapingStarted = true;
+        if (!cleanup_task(platform, baseline)) {
+            s22r31_termination_fail("resource-reclamation-failed", nullptr);
+        }
+        s_s22r31Termination.reaped =
+            s_task.state == amd64_protected_task::TaskState::Reaped;
+        if (!s_s22r31Termination.reaped) {
+            s22r31_termination_fail("reaped-state-missing", nullptr);
+        }
+        s22r30_increment(&s_s22r30Counters.reapingEvents);
+        serial::puts("[S22R31-REAP] result=PASS task=0x");
+        serial::put_hex32(s_s22r31Termination.taskIdentity);
+        serial::puts(" generation=0x"); serial::put_hex32(s_s22r31Termination.taskGeneration);
+        serial::puts(" state=Reaped active-task=0 active-CR3=kernel");
+        serial::puts(" code-data-stack=freed page-tables=freed private-allocations=0");
+        serial::puts(" frames=baseline shared-kernel-mappings=retained double-reap=0\n");
+        s_task = ProtectedTaskDescriptor{};
+        return true;
     }
 #endif
 
@@ -993,6 +1442,22 @@ static void run_diagnostic_cycles(void*)
         s_cycleFailed = true;
     }
 #endif
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+    if (!s_cycleFailed &&
+        !run_one_cycle(0u, 0x523100u, DiagnosticKind::TimerTermination)) {
+        s_cycleFailed = true;
+    }
+    if (!s_cycleFailed &&
+        !run_one_cycle(0u, 0x523200u, DiagnosticKind::Normal)) {
+        s_cycleFailed = true;
+    }
+    if (!s_cycleFailed && s_s22r31Termination.requestCommitted &&
+        s_s22r31Termination.quiesced && s_s22r31Termination.reaped) {
+        serial::puts("[S22R31] status=PASS cancellation=kernel-owned noncooperative=1");
+        serial::puts(" request-count=1 reaped=1 fresh-task=0x523200 fresh-result=0x2A");
+        serial::puts(" pre-cycles=3 post-task-cr3=restored frame-accounting=baseline\n");
+    }
+#endif
 }
 
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
@@ -1037,6 +1502,14 @@ bool s22r30_preemption_active()
 extern "C" void gxos_amd64_user_exit_dispatch(
     const amd64_protected_task::UserExitFrame* frame)
 {
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+    if (s_task.diagnosticKind == DiagnosticKind::TimerTermination) {
+        if (s_s22r31ExitDispatchCount != ~static_cast<uint64_t>(0u))
+            ++s_s22r31ExitDispatchCount;
+        serial::puts("[S22R31-CANCEL] failure=diagnostic-reached-voluntary-exit-gate\n");
+        halt_forever();
+    }
+#endif
     ProtectedTaskDescriptor* task = s_activeTask;
     if (!frame || !task || task != &s_task ||
         task->state != amd64_protected_task::TaskState::Running ||
