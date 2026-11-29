@@ -239,3 +239,16 @@ The fresh disposable copy started at SHA-256 `3ee67553ab9bece4130e4aa84ec4ed0d34
 Focused hosted checks passed: QAC launcher 167/167; persistent QAC profile 8/8; UserDataVolume policy; FAT/VFS persistence 44 checks with 0 failures; CPL3 task and exception contracts; AMD64 memory ownership; Native ELF authorization; Settings runtime 908/908; Navigator local documents 19/19; embedded RAMDISK mount 12/12; RAMDISK integrity helper; and FAT mount diagnostics 15/15 enabled plus 7/7 disabled. No runtime or kernel source changed, so no new kernel pair, symbol audit, or ISO was built. The companion report `RELEASE_S22R29R1R2_DATA_DEVICE_DISCOVERY_AND_FAULT_READINESS.md` contains the detailed attachment, filesystem, hash, mutation, and verification record.
 
 **Latest disposition:** the persistent data device is discovered and mounted when launched through the qualified profile; the pre-fault filesystem readiness gate is satisfied. Overall acceptance remains `DATA_DEVICE_OR_RECOVERY_BLOCKER` because the first processor-generated #PF was rejected before recovery and reaping. No other fault class is qualified. The next milestone is to identify the first failing recovery-eligibility predicate in a separate diagnostic build, then requalify only the bounded #PF path before continuing the remaining fault and desktop gates.
+
+### 11.1 Git synchronization after qualification
+
+The connected GitHub history confirmed remote `main` at `ab212fd4363324e62f588f4d718270b77782c44f` before the qualification commit, so the local `be449b58` change was a fast-forward candidate. An ordinary `git push origin main` produced no output for 35 seconds and was interrupted; a bounded noninteractive retry using the same SSH transport then returned:
+
+```text
+git@github.com: Permission denied (publickey).
+fatal: Could not read from remote repository.
+Please make sure you have the correct access rights
+and the repository exists.
+```
+
+No remote ref update was reported. Remote configuration and local history were not rewritten. The owner can push the resulting local `main` interactively through PowerShell after authenticating.
