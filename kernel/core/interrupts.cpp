@@ -19,6 +19,19 @@
 #include "include/kernel/amd64_privilege_foundation.h"
 #include "include/kernel/protected_task_foundation.h"
 #endif
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+// DOTNET_RECOVERY3-R2: opt-in CPU7C2 exception-entry port (kernel/Makefile
+// EXCEPTION_ENTRY_PORT=1). The production profile compiles none of it.
+#if !defined(__x86_64__)
+#error "GXOS_ENABLE_EXCEPTION_ENTRY_PORT is AMD64 only"
+#endif
+#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+#error "EXCEPTION_ENTRY_PORT=1 cannot be combined with CPL3_DIAGNOSTIC=1 in RECOVERY3-R2"
+#endif
+#include "../arch/amd64/include/arch/interrupt_stacks.h"
+#include "include/kernel/amd64_exception_frame.h"
+#include "include/kernel/amd64_exception_port_foundation.h"
+#endif
 
 namespace kernel {
 namespace interrupts {
@@ -166,6 +179,7 @@ static GDTEntry s_gdt[3];
 static GDTPtr   s_gdtPtr;
 
 #if defined(__x86_64__)
+#if !defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
 // Kernel-owned 16 KiB exception stack published as TSS.IST1, matching the
 // shared Main/CPU Improvements symbol. R1 routes no IDT gate through IST1;
 // adopting the CPU7C1 exception entry (and its IST policy) is RECOVERY3-R2.
@@ -174,6 +188,15 @@ alignas(16) uint8_t gxos_exception_stack[16u * 1024u] = {};
 }
 static_assert(sizeof(gxos_exception_stack) == privilege::kExceptionStackBytes,
               "exception stack size diverges from the shared IST contract");
+#else
+// R2 port profile: exception_entry.asm owns gxos_exception_stack and the
+// other CPU7C2 stacks (arch/interrupt_stacks.h). IST1 is the IRQ stack.
+namespace istack = ::kernel::arch::amd64::interrupt_stacks;
+namespace port = ::kernel::amd64_exception_port;
+static uint64_t s_published_ist[7] = {};
+static_assert(istack::kStackBytes[istack::kExceptionStack] == privilege::kExceptionStackBytes,
+              "exception stack size diverges from the shared IST contract");
+#endif
 
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
 // Defined by protected_task.asm, which is assembled only in the diagnostic
@@ -205,6 +228,30 @@ static irq_handler_t s_handlers[16] = { 0 };
     }
 }
 
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+[[noreturn]] static void exception_port_fail_stop(const char* stage, const char* reason)
+{
+    s_privilege_foundation_valid = false;
+    serial::puts("[EXC] exception-entry-port=FAILED stage=");
+    serial::puts(stage);
+    serial::puts(" reason=");
+    serial::puts(reason);
+    serial::puts(" action=halt\n");
+    arch::disable_interrupts();
+    for (;;) {
+        arch::halt();
+    }
+}
+
+static void exception_port_check_tss(const char* stage)
+{
+    const port::PortFault fault = port::validate_tss(&s_tss, s_published_ist);
+    if (fault != port::PortFault::None) {
+        exception_port_fail_stop(stage, port::port_fault_name(fault));
+    }
+}
+#endif
+
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
 static uint64_t transition_stack_top()
 {
@@ -218,22 +265,38 @@ static void gdt_init()
     s_privilege_fault = privilege::FoundationFault::NullState;
 
     const uint64_t tssBase = reinterpret_cast<uintptr_t>(&s_tss);
+#if !defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
     const uint64_t exceptionStackBase = reinterpret_cast<uintptr_t>(gxos_exception_stack);
     privilege::build_tss(&s_tss, exceptionStackBase, sizeof(gxos_exception_stack));
+#else
+    // CPU7C2 publication order: validate the linked stacks, write their
+    // canaries and compute IST1-IST7 before the TSS is built and loaded.
+    // No IDT gate exists yet and interrupts are still disabled.
+    if (!istack::prepare_and_publish(s_published_ist)) {
+        exception_port_fail_stop("publish", port::port_fault_name(
+            port::PortFault::InterruptStacksInvalid));
+    }
+    port::build_tss(&s_tss, s_published_ist);
+#endif
     // Writing the descriptor as "available" also makes a repeated init()
     // safe: LTR of a busy descriptor would #GP.
     privilege::build_gdt(s_gdt, tssBase);
 
     privilege::FoundationFault fault = privilege::validate_gdt(
         s_gdt, privilege::kGdtEntryCount, tssBase, false);
+#if !defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
     if (fault == privilege::FoundationFault::None) {
         fault = privilege::validate_tss(&s_tss, exceptionStackBase,
                                         sizeof(gxos_exception_stack), false, 0u);
     }
+#endif
     if (fault != privilege::FoundationFault::None) {
         // Nothing has been loaded yet; the firmware/boot GDT is still live.
         privilege_foundation_fail_stop(fault);
     }
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    exception_port_check_tss("pre-load");
+#endif
 
     s_gdtPtr.limit = privilege::kGdtLimit;
     s_gdtPtr.base = reinterpret_cast<uint64_t>(&s_gdt[0]);
@@ -279,20 +342,30 @@ static void gdt_init()
         // LTR marks the in-memory descriptor busy.
         fault = privilege::validate_gdt(s_gdt, privilege::kGdtEntryCount, tssBase, true);
     }
+#if !defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
     if (fault == privilege::FoundationFault::None) {
         fault = privilege::validate_tss(&s_tss, exceptionStackBase,
                                         sizeof(gxos_exception_stack), false, 0u);
     }
+#endif
     if (fault != privilege::FoundationFault::None) {
         privilege_foundation_fail_stop(fault);
     }
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    exception_port_check_tss("post-load");
+#endif
 
     s_privilege_fault = privilege::FoundationFault::None;
     s_privilege_foundation_valid = true;
     serial::puts("[GDT] GDT loaded with code/data/TSS entries, segments reloaded\n");
     serial::puts("[PRIV] foundation=valid cpu=0 gdt=7 tr=0x");
     serial::put_hex16(taskRegister);
+#if !defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
     serial::puts(" iopb=closed rsp0=disarmed ist1=exception-stack ist2=reserved ist3=reserved\n");
+#else
+    serial::puts(" iopb=closed rsp0=disarmed ist1=irq ist2=nmi ist3=double-fault"
+                 " ist4=machine-check ist5-7=unused\n");
+#endif
 }
 #else
 static void set_gdt_entry(int index, uint32_t base, uint32_t limit, uint8_t access, uint8_t flags)
@@ -413,6 +486,13 @@ static void set_idt_entry(int index, uint64_t addr, uint8_t type_attr)
     s_idt[index].offset_high = (uint32_t)((addr >> 32) & 0xFFFFFFFF);
     s_idt[index].reserved    = 0;
 }
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+static void set_idt_entry_ist(int index, uint64_t addr, uint8_t type_attr, uint8_t ist)
+{
+    set_idt_entry(index, addr, type_attr);
+    s_idt[index].ist = static_cast<uint8_t>(ist & 0x07u);
+}
+#endif
 #else
 static void set_idt_entry(int index, uint32_t addr, uint8_t type_attr)
 {
@@ -430,6 +510,14 @@ static void set_idt_entry(int index, uint32_t addr, uint8_t type_attr)
 
 extern "C" void irq_dispatch(uint32_t irq_number)
 {
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    // CPU7C2: PIC stubs run on IST1 (the IRQ stack), which the CPU reloads
+    // on every entry. Interrupt gates keep IF clear for the whole dispatch,
+    // so a second IRQ cannot arrive; if one ever did, its frame has already
+    // overwritten this one and the only safe outcome is a fail-stop.
+    if (gxos_amd64_irq_depth != 0) gxos_amd64_irq_nesting_fatal(irq_number, 0);
+    gxos_amd64_irq_depth = 1;
+#endif
     static uint32_t irq_total = 0;
     irq_total++;
     if (irq_total <= 10) {
@@ -441,6 +529,12 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         s_handlers[irq_number]();
     }
     eoi(static_cast<uint8_t>(irq_number));
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    if (!istack::canary_intact(istack::kIrqStack, istack::range(istack::kIrqStack))) {
+        gxos_amd64_irq_nesting_fatal(irq_number, 1);
+    }
+    gxos_amd64_irq_depth = 0;
+#endif
 }
 
 // ----------------------------------------------------------------
@@ -458,7 +552,49 @@ extern "C" void irq_dispatch(uint32_t irq_number)
 //
 // MinGW uses Microsoft x64 ABI (first arg in RCX)
 // Linux/ELF uses System V ABI (first arg in RDI)
-#if defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64)
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+// DOTNET_RECOVERY3-R2 port profile: the CPU7C2 / Main S22R28 Microsoft x64
+// stub, verbatim. The PIC gates select IST1 (the IRQ stack, 16-byte aligned
+// top). The CPU pushes 40 bytes (8 mod 16) and the stub 72, so RSP is 0 mod
+// 16 after the pushes and stays 16-aligned with the 32-byte home area at the
+// CALL. CLD (CPU7C1) runs after the saves; IRETQ restores the interrupted DF.
+// The production stub below reserves 40 bytes and therefore calls
+// irq_dispatch with RSP 8 mod 16; it is left unchanged until the port is
+// guest-qualified (DOTNET_RECOVERY3_R2 report, residual risks).
+#if !(defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64))
+#error "the EXCEPTION_ENTRY_PORT profile supports only the Microsoft x64 (MinGW) kernel ABI"
+#endif
+#define MAKE_IRQ_STUB(n)                                   \
+    extern "C" void irq_stub_##n();                        \
+    asm(                                                   \
+        ".global irq_stub_" #n "\n"                        \
+        "irq_stub_" #n ":\n"                               \
+        "    push %rax\n"                                  \
+        "    push %rcx\n"                                  \
+        "    push %rdx\n"                                  \
+        "    push %rsi\n"                                  \
+        "    push %rdi\n"                                  \
+        "    push %r8\n"                                   \
+        "    push %r9\n"                                   \
+        "    push %r10\n"                                  \
+        "    push %r11\n"                                  \
+        "    sub $32, %rsp\n"                              \
+        "    cld\n"                                        \
+        "    mov $" #n ", %ecx\n"                          \
+        "    call irq_dispatch\n"                          \
+        "    add $32, %rsp\n"                              \
+        "    pop %r11\n"                                   \
+        "    pop %r10\n"                                   \
+        "    pop %r9\n"                                    \
+        "    pop %r8\n"                                    \
+        "    pop %rdi\n"                                   \
+        "    pop %rsi\n"                                   \
+        "    pop %rdx\n"                                   \
+        "    pop %rcx\n"                                   \
+        "    pop %rax\n"                                   \
+        "    iretq\n"                                      \
+    );
+#elif defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64)
 // Microsoft x64 ABI: first argument in RCX
 #define MAKE_IRQ_STUB(n)                                   \
     extern "C" void irq_stub_##n();                        \
@@ -557,6 +693,37 @@ MAKE_IRQ_STUB(13)
 MAKE_IRQ_STUB(14)
 MAKE_IRQ_STUB(15)
 
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+// DOTNET_RECOVERY3-R2 port profile: the 32 CPU7C2 exception stubs
+// (arch/amd64/exception_entry.asm) replace page_fault_stub. Vector 14 reaches
+// gxos_amd64_exception_dispatch, which consults the same expected-PF hook.
+#define DECLARE_EXCEPTION_STUB(n) extern "C" void exception_stub_##n();
+DECLARE_EXCEPTION_STUB(0)  DECLARE_EXCEPTION_STUB(1)  DECLARE_EXCEPTION_STUB(2)
+DECLARE_EXCEPTION_STUB(3)  DECLARE_EXCEPTION_STUB(4)  DECLARE_EXCEPTION_STUB(5)
+DECLARE_EXCEPTION_STUB(6)  DECLARE_EXCEPTION_STUB(7)  DECLARE_EXCEPTION_STUB(8)
+DECLARE_EXCEPTION_STUB(9)  DECLARE_EXCEPTION_STUB(10) DECLARE_EXCEPTION_STUB(11)
+DECLARE_EXCEPTION_STUB(12) DECLARE_EXCEPTION_STUB(13) DECLARE_EXCEPTION_STUB(14)
+DECLARE_EXCEPTION_STUB(15) DECLARE_EXCEPTION_STUB(16) DECLARE_EXCEPTION_STUB(17)
+DECLARE_EXCEPTION_STUB(18) DECLARE_EXCEPTION_STUB(19) DECLARE_EXCEPTION_STUB(20)
+DECLARE_EXCEPTION_STUB(21) DECLARE_EXCEPTION_STUB(22) DECLARE_EXCEPTION_STUB(23)
+DECLARE_EXCEPTION_STUB(24) DECLARE_EXCEPTION_STUB(25) DECLARE_EXCEPTION_STUB(26)
+DECLARE_EXCEPTION_STUB(27) DECLARE_EXCEPTION_STUB(28) DECLARE_EXCEPTION_STUB(29)
+DECLARE_EXCEPTION_STUB(30) DECLARE_EXCEPTION_STUB(31)
+#undef DECLARE_EXCEPTION_STUB
+extern "C" uint8_t gxos_amd64_exception_entry_begin[];
+extern "C" uint8_t gxos_amd64_exception_entry_end[];
+typedef void (*exception_stub_fn)();
+static exception_stub_fn s_exception_stubs[32] = {
+    exception_stub_0,  exception_stub_1,  exception_stub_2,  exception_stub_3,
+    exception_stub_4,  exception_stub_5,  exception_stub_6,  exception_stub_7,
+    exception_stub_8,  exception_stub_9,  exception_stub_10, exception_stub_11,
+    exception_stub_12, exception_stub_13, exception_stub_14, exception_stub_15,
+    exception_stub_16, exception_stub_17, exception_stub_18, exception_stub_19,
+    exception_stub_20, exception_stub_21, exception_stub_22, exception_stub_23,
+    exception_stub_24, exception_stub_25, exception_stub_26, exception_stub_27,
+    exception_stub_28, exception_stub_29, exception_stub_30, exception_stub_31
+};
+#else
 // Page faults push an error code before entering this stub. The expected-fault
 // hook may return a replacement RIP; all other page faults remain fatal in
 // the architecture dispatcher. This is deliberately separate from IRQ stubs.
@@ -647,6 +814,7 @@ asm(
     "    jmp 2b\n"
 );
 #endif
+#endif // GXOS_ENABLE_EXCEPTION_ENTRY_PORT
 
 typedef void (*stub_fn)();
 static stub_fn s_stubs[16] = {
@@ -695,6 +863,67 @@ static void load_idt()
 
 #endif
 
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+static uint64_t idt_gate_offset(int v)
+{
+    return static_cast<uint64_t>(s_idt[v].offset_low) |
+           (static_cast<uint64_t>(s_idt[v].offset_mid) << 16) |
+           (static_cast<uint64_t>(s_idt[v].offset_high) << 32);
+}
+
+static bool idt_gate_is(int v, uint64_t target, uint8_t ist)
+{
+    return idt_gate_offset(v) == target && target != 0u &&
+           s_idt[v].selector == amd64_protected_task::kKernelCodeSelector &&
+           s_idt[v].type_attr == 0x8Eu && s_idt[v].ist == ist && s_idt[v].reserved == 0u;
+}
+
+// CPU7C2 post-LIDT verification, plus the R2 rule that no gate other than
+// the 32 exception and 16 PIC gates is present (in particular no vector 0x80
+// user-exit gate). Runs with interrupts disabled; any mismatch halts.
+static void exception_port_verify_idt()
+{
+    const uint64_t entryBegin = reinterpret_cast<uint64_t>(gxos_amd64_exception_entry_begin);
+    const uint64_t entryEnd = reinterpret_cast<uint64_t>(gxos_amd64_exception_entry_end);
+    bool exceptionGates = entryEnd > entryBegin;
+    for (int v = 0; v < 32; ++v) {
+        const uint64_t stub = reinterpret_cast<uint64_t>(s_exception_stubs[v]);
+        exceptionGates = exceptionGates && stub >= entryBegin && stub < entryEnd &&
+            idt_gate_is(v, stub, istack::vector_ist(static_cast<uint32_t>(v)));
+    }
+    bool irqGates = true;
+    for (int i = 0; i < 16; ++i) {
+        irqGates = irqGates && idt_gate_is(kIRQBase + i, reinterpret_cast<uint64_t>(s_stubs[i]),
+                                           istack::kStackIst[istack::kIrqStack]);
+    }
+    bool otherGatesAbsent = true;
+    for (int v = kIRQBase + 16; v < kIDTSize; ++v) {
+        otherGatesAbsent = otherGatesAbsent && s_idt[v].type_attr == 0u &&
+                           idt_gate_offset(v) == 0u && s_idt[v].ist == 0u;
+    }
+    IDTPtr loaded = {};
+    asm volatile ("sidt %0" : "=m"(loaded));
+    const bool idtrOk = loaded.base == reinterpret_cast<uint64_t>(&s_idt[0]) &&
+                        loaded.limit == sizeof(s_idt) - 1u;
+    const bool idtOk = exceptionGates && irqGates && otherGatesAbsent && idtrOk;
+
+    const uint64_t tssIst[7] = { s_tss.ist1, s_tss.ist2, s_tss.ist3, s_tss.ist4,
+                                 s_tss.ist5, s_tss.ist6, s_tss.ist7 };
+    istack::report_layout(tssIst, idtOk);
+    istack::StackRange layout[istack::kStackCount];
+    istack::linked_layout(layout);
+    if (!exceptionGates) exception_port_fail_stop("idt", "exception-gates");
+    if (!irqGates) exception_port_fail_stop("idt", "irq-gates");
+    if (!otherGatesAbsent) exception_port_fail_stop("idt", "unexpected-gate");
+    if (!idtrOk) exception_port_fail_stop("idt", "idtr");
+    if (!istack::ist_table_matches(tssIst, layout)) exception_port_fail_stop("tss", "ist-table");
+    exception_port_check_tss("post-lidt");
+    serial::puts("[EXC] exception-entry-port=installed vectors=32 irq-ist=1 nmi-ist=2"
+                 " df-ist=3 mc-ist=4 vector14=exception_stub_14 gate0x80=absent"
+                 " cpl3-entry=disabled recovery=none\n");
+}
+#endif
+
 // ----------------------------------------------------------------
 // Public API  (x86 / amd64)
 // ----------------------------------------------------------------
@@ -713,10 +942,22 @@ void init()
         set_idt_entry(i, 0, 0);
     }
 
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    // CPU7C2: NMI IST2, #DF IST3, #MC IST4; every other exception IST0.
+    for (int i = 0; i < 32; ++i) {
+        set_idt_entry_ist(i, reinterpret_cast<uint64_t>(s_exception_stubs[i]), 0x8E,
+                          istack::vector_ist(static_cast<uint32_t>(i)));
+    }
+#endif
+
     pic_remap();
 
     for (int i = 0; i < 16; ++i) {
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+        // CPU7C2: PIC gates select IST1, the dedicated IRQ stack.
+        set_idt_entry_ist(kIRQBase + i, reinterpret_cast<uint64_t>(s_stubs[i]), 0x8E,
+                          istack::vector_ist(static_cast<uint32_t>(kIRQBase + i)));
+#elif defined(__x86_64__) || defined(_M_X64)
         set_idt_entry(kIRQBase + i,
                       reinterpret_cast<uint64_t>(s_stubs[i]),
                       0x8E);
@@ -726,11 +967,17 @@ void init()
                       0x8E);
 #endif
     }
-#if defined(__x86_64__) || defined(_M_X64)
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    // Vector 14 is exception_stub_14 (installed above); page_fault_stub is
+    // not linked in this profile.
+#elif defined(__x86_64__) || defined(_M_X64)
     set_idt_entry(14, reinterpret_cast<uint64_t>(page_fault_stub), 0x8E);
 #endif
 
     load_idt();
+#if defined(GXOS_ENABLE_EXCEPTION_ENTRY_PORT)
+    exception_port_verify_idt();
+#endif
     arch::enable_interrupts();
 
     serial::puts("[IRQ] IDT loaded, PIC remapped, interrupts enabled\n");

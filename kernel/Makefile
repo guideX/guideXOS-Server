@@ -121,6 +121,30 @@ ASFLAGS += -DGXOS_ENABLE_CPL3_DIAGNOSTIC
 else ifneq ($(CPL3_DIAGNOSTIC),0)
 $(error CPL3_DIAGNOSTIC must be 0 or 1)
 endif
+
+# DOTNET_RECOVERY3-R2: CPU7C2 exception-entry port profile (default off).
+# EXCEPTION_ENTRY_PORT=1 assembles arch/amd64/exception_entry.asm, links the
+# CPU7C2 interrupt/exception stacks and the C++ dispatcher, installs the 32
+# exception gates and moves the PIC gates to IST1. It never enters CPL3 and
+# installs no vector 0x80 gate. The define may only come from this switch so
+# the assembly and C++ sides cannot disagree, and it cannot be combined with
+# CPL3_DIAGNOSTIC=1 in R2.
+EXCEPTION_ENTRY_PORT ?= 0
+ifneq ($(filter -DGXOS_ENABLE_EXCEPTION_ENTRY_PORT%,$(EXTRA_CFLAGS)),)
+$(error GXOS_ENABLE_EXCEPTION_ENTRY_PORT must be selected with EXCEPTION_ENTRY_PORT=1, not EXTRA_CFLAGS)
+endif
+ifeq ($(EXCEPTION_ENTRY_PORT),1)
+ifneq ($(ARCH),amd64)
+$(error EXCEPTION_ENTRY_PORT=1 is AMD64 only)
+endif
+ifeq ($(CPL3_DIAGNOSTIC),1)
+$(error EXCEPTION_ENTRY_PORT=1 cannot be combined with CPL3_DIAGNOSTIC=1 in RECOVERY3-R2)
+endif
+CFLAGS += -DGXOS_ENABLE_EXCEPTION_ENTRY_PORT
+ASFLAGS += -DGXOS_ENABLE_EXCEPTION_ENTRY_PORT
+else ifneq ($(EXCEPTION_ENTRY_PORT),0)
+$(error EXCEPTION_ENTRY_PORT must be 0 or 1)
+endif
 ifeq ($(ARCH),amd64)
 ASFLAGS += -Iarch/$(ARCH)/
 endif
@@ -138,6 +162,13 @@ ARCH_SOURCES := $(wildcard arch/$(ARCH)/*.cpp)
 ASM_SOURCES := $(wildcard arch/$(ARCH)/*.asm) $(wildcard arch/$(ARCH)/*.s)
 ifneq ($(CPL3_DIAGNOSTIC),1)
 ASM_SOURCES := $(filter-out arch/amd64/protected_task.asm,$(ASM_SOURCES))
+endif
+# The port sources are left out of the default profile entirely (not just
+# compiled empty), so the production link and kernel image stay identical
+# to RECOVERY3-R1.
+ifneq ($(EXCEPTION_ENTRY_PORT),1)
+ASM_SOURCES := $(filter-out arch/amd64/exception_entry.asm,$(ASM_SOURCES))
+ARCH_SOURCES := $(filter-out arch/amd64/exception_dispatch.cpp arch/amd64/interrupt_stacks.cpp,$(ARCH_SOURCES))
 endif
 MBEDTLS_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_LINK_ENABLED)),$(MBEDTLS_GUIDEXOS_C_SOURCES))
 MBEDTLS_COMPILE_PROBE_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED)),$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_C_SOURCES))
