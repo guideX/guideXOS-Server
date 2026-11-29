@@ -119,6 +119,11 @@ struct RecoveryContract {
 inline bool can_recover_diagnostic_fault(const RecoveryContract& contract)
 {
     static const uint64_t kCr3AddressMask = 0x000FFFFFFFFFF000ull;
+    // AMD64 saves RF=1 in the return frame for fault-class exceptions. The
+    // diagnostic set (#UD, #GP, #PF) contains only fault-class exceptions, so
+    // require that architectural bit while keeping every other user flag
+    // pinned to the protected task's launch value.
+    static const uint64_t kFaultFrameResumeFlag = 1ull << 16u;
     static const uint64_t kForbiddenKernelRflags =
         (1ull << 8) | (1ull << 10) | (3ull << 12) | (1ull << 14) | (1ull << 17);
     const NormalizedFrame* frame = contract.frame;
@@ -128,7 +133,8 @@ inline bool can_recover_diagnostic_fault(const RecoveryContract& contract)
         frame->errorCode != contract.expectedFaultErrorCode ||
         frame->cs != amd64_protected_task::kUserCodeSelector ||
         frame->userSs != amd64_protected_task::kUserDataSelector ||
-        frame->rflags != amd64_protected_task::kUserRflags ||
+        frame->rflags != (amd64_protected_task::kUserRflags |
+                          kFaultFrameResumeFlag) ||
         contract.taskState != amd64_protected_task::TaskState::Running ||
         contract.taskId == 0u || contract.taskId != contract.activeTaskId ||
         contract.taskId != contract.addressSpaceTaskId ||

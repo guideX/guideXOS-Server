@@ -26,7 +26,9 @@ static RecoveryContract make_page_fault_contract(NormalizedFrame* frame)
     frame->errorCode = 0x4u;
     frame->rip = kCode + 10u;
     frame->cs = 0x23u;
-    frame->rflags = 0x2u;
+    // A processor-saved #PF frame carries RF=1; the other supported
+    // diagnostic fault frames below use the same architectural bit.
+    frame->rflags = 0x10002u;
     frame->userRsp = kStack + 0xFF0u;
     frame->userSs = 0x1Bu;
 
@@ -100,6 +102,13 @@ int main()
     assert(kernel::amd64_exception::supported_diagnostic_fault(14u));
     assert(!kernel::amd64_exception::supported_diagnostic_fault(8u));
     assert(kernel::amd64_exception::can_recover_diagnostic_fault(contract));
+
+    frame.rflags = 0x2u;
+    assert(!kernel::amd64_exception::can_recover_diagnostic_fault(contract));
+    frame.rflags = 0x10002u;
+    frame.rflags |= 1ull << 9u;
+    assert(!kernel::amd64_exception::can_recover_diagnostic_fault(contract));
+    frame.rflags = 0x10002u;
 
     NormalizedFrame opcodeFrame = frame;
     opcodeFrame.vector = 6u;
