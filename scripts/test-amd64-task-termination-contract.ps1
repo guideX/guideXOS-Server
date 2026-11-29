@@ -46,8 +46,46 @@ if ($handoffInstructions -match '(?i)\biretq\b') {
     throw 'The cancellation handoff must not return through an interrupt frame.'
 }
 
+$mainSource = [IO.File]::ReadAllText((Join-Path $repoRoot 'kernel\core\main.cpp'))
+$earlyDiagnosticMatch = [regex]::Match(
+    $mainSource,
+    '(?s)#if defined\(GXOS_ENABLE_CPL3_DIAGNOSTIC\).*?run_cpl3_diagnostic\(\).*?#endif')
+if (-not $earlyDiagnosticMatch.Success -or
+    $earlyDiagnosticMatch.Value -notmatch 'GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC') {
+    throw 'The early diagnostic path must exclude S22R31 before storage and UserDataVolume initialization.'
+}
+$startupGate = [regex]::Match(
+    $mainSource,
+    '(?s)const bool s22r31StartupReady = cpl3_diagnostic_readiness\(.*?\);(?<gate>.*?)#endif')
+if (-not $startupGate.Success -or
+    $startupGate.Groups['gate'].Value -notmatch '(?s)if \(s22r31StartupReady\).*?run_cpl3_diagnostic\(\)') {
+    throw 'S22R31 must enter CPL3 only after its post-mount/package readiness gate passes.'
+}
+$discoveryIndex = $mainSource.IndexOf('kernel::native_elf::discover();', [StringComparison]::Ordinal)
+$startupIndex = $mainSource.IndexOf('const bool s22r31StartupReady', [StringComparison]::Ordinal)
+if ($discoveryIndex -lt 0 -or $startupIndex -le $discoveryIndex) {
+    throw 'S22R31 startup readiness must follow VFS mount and Native ELF package discovery.'
+}
+
+$taskSource = [IO.File]::ReadAllText((Join-Path $repoRoot 'kernel\core\protected_task.cpp'))
+$cycleStart = $taskSource.IndexOf('static void run_diagnostic_cycles(void*)', [StringComparison]::Ordinal)
+$cycleEnd = $taskSource.IndexOf('static void run_fault_recovery_stage(void* context)', [StringComparison]::Ordinal)
+if ($cycleStart -lt 0 -or $cycleEnd -le $cycleStart) {
+    throw 'Could not locate the diagnostic task sequencing implementation.'
+}
+$cycleSequence = $taskSource.Substring($cycleStart, $cycleEnd - $cycleStart)
+$normalCyclesIndex = $cycleSequence.IndexOf('for (uint32_t cycle', [StringComparison]::Ordinal)
+$timerPreemptionIndex = $cycleSequence.IndexOf('DiagnosticKind::TimerPreemption', [StringComparison]::Ordinal)
+$gatePassIndex = $cycleSequence.IndexOf('[S22R31-GATE-A] mounts=PASS', [StringComparison]::Ordinal)
+$terminationIndex = $cycleSequence.IndexOf('DiagnosticKind::TimerTermination', [StringComparison]::Ordinal)
+if ($normalCyclesIndex -lt 0 -or $timerPreemptionIndex -le $normalCyclesIndex -or
+    $gatePassIndex -le $timerPreemptionIndex -or $terminationIndex -le $gatePassIndex) {
+    throw 'The non-cooperative task must remain behind three normal cycles, timer-preemption success, and Gate A.'
+}
+
 Write-Output 'PASS: cancellation identity/generation, lifecycle, eligibility, off-stack reap, and continuation contracts'
 Write-Output 'PASS: assembly handoff restores kernel CR3/segments/FS/GS and enters the saved lifecycle continuation without IRETQ'
+Write-Output 'PASS: S22R31 boot gate waits for post-mount/package readiness and normal task baselines before non-cooperative entry'
 Write-Output 'LIMIT: hosted contract and source audit only; guest execution remains separate evidence'
 Write-Output "TEST_EXE=$testExecutable"
 Write-Output "TEST_EXE_SHA256=$((Get-FileHash -LiteralPath $testExecutable -Algorithm SHA256).Hash.ToLowerInvariant())"

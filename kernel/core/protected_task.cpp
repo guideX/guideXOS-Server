@@ -1443,9 +1443,12 @@ static void run_diagnostic_cycles(void*)
     }
 #endif
 #if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
-    if (!s_cycleFailed &&
-        !run_one_cycle(0u, 0x523100u, DiagnosticKind::TimerTermination)) {
-        s_cycleFailed = true;
+    if (!s_cycleFailed) {
+        serial::puts("[S22R31-GATE-A] mounts=PASS normal-cpl3-cycles=3 result-42=verified ");
+        serial::puts("cr3-restoration=verified frame-accounting=baseline timer-preemption=verified status=PASS\n");
+        if (!run_one_cycle(0u, 0x523100u, DiagnosticKind::TimerTermination)) {
+            s_cycleFailed = true;
+        }
     }
     if (!s_cycleFailed &&
         !run_one_cycle(0u, 0x523200u, DiagnosticKind::Normal)) {

@@ -1055,12 +1055,14 @@ static bool cpl3_diagnostic_directory_ready(const char* label, const char* path)
     return ready;
 }
 
-static bool cpl3_diagnostic_readiness(const char* phase)
+static bool cpl3_diagnostic_readiness(const char* phase,
+                                     bool requireNormalCpl3Baseline = true)
 {
     kernel::serial::puts("[CPL3-FAULT-GATE] readiness phase=");
     kernel::serial::puts(phase);
     kernel::serial::puts(" normalCpl3Baseline=");
-    kernel::serial::puts(s_cpl3NormalTaskBaselinePassed ? "PASS\n" : "FAIL\n");
+    kernel::serial::puts(!requireNormalCpl3Baseline ? "DEFERRED\n" :
+        (s_cpl3NormalTaskBaselinePassed ? "PASS\n" : "FAIL\n"));
 
     const bool rootMountReady = cpl3_diagnostic_mount_is_fat32(
         "root", "/", "/", false, false, nullptr);
@@ -1158,7 +1160,9 @@ static bool cpl3_diagnostic_readiness(const char* phase)
     kernel::serial::puts(" result=");
     kernel::serial::puts(discoveryReady ? "PASS\n" : "FAIL\n");
 
-    const bool ready = s_cpl3NormalTaskBaselinePassed && rootMountReady && trustedRootReady &&
+    const bool normalBaselineReady = !requireNormalCpl3Baseline ||
+        s_cpl3NormalTaskBaselinePassed;
+    const bool ready = normalBaselineReady && rootMountReady && trustedRootReady &&
         appsMountReady && userDataMountReady &&
         documentsMountReady && appDataMountReady && rootPathReady && appsPathReady &&
         documentsPathReady && appDataPathReady && packagePathReady && manifestReady &&
@@ -1348,7 +1352,8 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::interrupts::register_irq(0, kernel::pit::irq_handler);
         kernel::serial::puts("[KERNEL] PIT timer initialized, IRQ0 registered\n");
 
-#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC) && \
+    !defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
         // Development-only, bounded CPL3 proof. The task runs on dedicated
         // kernel lifecycle/entry stacks and exits before normal services start.
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
@@ -1480,6 +1485,27 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // The first desktop draw happens before VFS and the boot ramdisk are ready.
         // Redraw now so bare-metal thumbnails and the selected wallpaper use /system/wallpapers.
         kernel::desktop::draw();
+
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+        // S22R31's task sequence includes a non-cooperative workload. Do not
+        // enter CPL3 until the trusted root, /Apps, disposable user-data mounts,
+        // and package discovery have passed the same checks used by fault
+        // recovery. The task runner itself performs the three normal cycles
+        // before it can reach the S22R31 cancellation workload.
+        const bool s22r31StartupReady = cpl3_diagnostic_readiness(
+            "before-gate-a-normal-cycles", false);
+        kernel::serial::puts("[S22R31-GATE-A] startup-mounts-and-app-discovery=");
+        kernel::serial::puts(s22r31StartupReady ? "PASS\n" : "BLOCKED no-CPL3-task-started\n");
+        if (s22r31StartupReady) {
+            s_cpl3NormalTaskBaselinePassed =
+                kernel::protected_task::run_cpl3_diagnostic();
+            kernel::serial::puts("[S22R31] diagnostic-sequence=");
+            kernel::serial::puts(s_cpl3NormalTaskBaselinePassed
+                ? "PASS\n" : "FAIL later-stage-stopped\n");
+        } else {
+            s_cpl3NormalTaskBaselinePassed = false;
+        }
+#endif
 
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
         // Keep deliberate faults behind the normal CPL3 baseline, completed
