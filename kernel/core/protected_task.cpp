@@ -1312,6 +1312,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
         interrupts::set_pic_masks(0xFEu, 0xFFu);
         initialize_s22r30_scheduler_stack();
         s_s22r30PreemptionActive = true;
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
         if (isS22R31Workload) {
             s_s22r31Termination.taskIdentity = s_task.identity;
             s_s22r31Termination.taskGeneration = s_task.generation;
@@ -1323,6 +1324,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
             s_s22r31Termination.armed = true;
             serial::puts("[S22R31-WORKLOAD] id=integer-private-counter-loop mode=non-cooperative infinite=1 exit-path=none trigger=verified-user-irq0-count:4\n");
         }
+#endif
         s22r30Begin = take_s22r30_snapshot();
         print_s22r30_snapshot("BEGIN", s22r30Begin);
         if (isS22R30Workload) {
@@ -2336,9 +2338,29 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t cr2, uint64_t taskCr3)
 {
     ProtectedTaskDescriptor* task = s_activeTask;
-    if (!task || task != &s_task) return reject_user_fault("active-task-slot");
-    if (task->terminalStatus != TerminalStatus::None)
-        return reject_user_fault("terminal-state");
+    const bool activeTaskValid = frame && task && task == &s_task &&
+        task->state == amd64_protected_task::TaskState::Running &&
+        task->terminalStatus == TerminalStatus::None;
+    if (!activeTaskValid) {
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+        serial::puts("[CPL3-FAULT-REJECT] phase=active-task frame=");
+        serial::putc(frame ? '1' : '0');
+        serial::puts(" active=");
+        serial::putc(task ? '1' : '0');
+        serial::puts(" matches=");
+        serial::putc(task == &s_task ? '1' : '0');
+        serial::puts(" state=0x");
+        serial::put_hex8(task ? static_cast<uint8_t>(task->state) : 0xFFu);
+        serial::puts(" terminal=0x");
+        serial::put_hex8(task ? static_cast<uint8_t>(task->terminalStatus) : 0xFFu);
+        serial::putc('\n');
+#endif
+        const char* reason = !frame ? "null-frame" :
+            (!task || task != &s_task) ? "active-task-slot" :
+            task->state != amd64_protected_task::TaskState::Running ? "task-state" :
+            "terminal-state";
+        return reject_user_fault(reason);
+    }
 
     amd64_exception::RecoveryContract contract{};
     contract.frame = frame;
