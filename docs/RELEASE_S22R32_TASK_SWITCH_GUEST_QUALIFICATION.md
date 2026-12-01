@@ -13,8 +13,8 @@ Its ISO is labeled **DIAGNOSTIC — NOT PUBLIC RELEASE**. The candidate uses the
 ## Offline results
 
 - New queue/context contract and 13 related hosted regressions: PASS.
-- Default diagnostic-off AMD64 freestanding build: PASS.
-- S22R32 diagnostic-on AMD64 freestanding build: PASS; S22R32 is opt-in and requires S22R31 termination support.
+- Default diagnostic-off AMD64 freestanding build with the Public Preview security profile: PASS.
+- S22R32 diagnostic-on AMD64 freestanding build with the Public Preview security profile and S22R31 FAT/RAMDISK diagnostics: PASS; S22R32 is opt-in and requires S22R31 termination support.
 - Diagnostic stack-usage/call-graph build: PASS; targeted frames and kernel-wide caveats are recorded in [the implementation note](RELEASE_S22R32_RUNNABLE_QUEUE_IMPLEMENTATION.md).
 - ELF/PE symbol audits: PASS; no relocations or dynamic imports/dependencies remained in either pair.
 - New UEFI El Torito ISO creation and independent structural verification: PASS.

@@ -7,6 +7,8 @@
 - `kernel/Makefile` adds `S22R32_MULTITASK_DIAGNOSTIC=1`, which requires the S22R31 termination diagnostic and leaves the new path off by default.
 - `tests/amd64_multitask_scheduler_contract_test.cpp` and `scripts/test-amd64-multitask-scheduler-contract.ps1` exercise the queue and context contract.
 
+The default-off AMD64 profile uses `-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE` with all CPL3 diagnostics disabled. The opt-in profile retains that security flag and enables CPL3, fault-recovery, S22R30 timer preemption, S22R31 termination, S22R32 multitasking, FAT mount, and RAMDISK integrity/stage diagnostics.
+
 ## Queue and identity rules
 
 Capacity is deliberately fixed at two. A handle contains the existing task identity, generation, and task-slot index. `enqueue_ready` accepts only `Ready` tasks; duplicate handles are rejected; a full queue returns `Full`; an empty dequeue returns `Empty`; removal preserves FIFO order. Selection resolves the handle back to the existing task slot and checks identity, generation, state, terminal status, resource ownership, context validity, and CR3 before any restore. Reaping requires an empty queue and no active task. A stale generation cannot resolve as a current task.
@@ -29,7 +31,7 @@ The diagnostic supports normal completion only. Fault recovery, cancellation, an
 
 ## Stack analysis
 
-The diagnostic stack-audit build completed with `-fstack-usage -fcallgraph-info=su -Wframe-larger-than=4096 -Wstack-usage=8192`. It emitted 3,638 per-function records across the AMD64 diagnostic build and no dynamic-size records. In `protected_task.cpp`, the largest S22R32 frame was 720 bytes (`initialize_s22r32_task`); `reap_s22r32_task` used 672 bytes, `run_diagnostic_cycles` 400 bytes, and `s22r32_scheduler_step` 192 bytes. `irq_dispatch` used 128 bytes and `handle_s22r30_irq0` 176 bytes. The 208-byte `SavedTaskContext` objects and two-task slots are static storage.
+The diagnostic stack-audit build completed with `-fstack-usage -fcallgraph-info=su -Wframe-larger-than=4096 -Wstack-usage=8192`. It emitted 3,655 per-function records across the AMD64 diagnostic build and no dynamic-size records. In `protected_task.cpp`, the largest S22R32 frame was 720 bytes (`initialize_s22r32_task`); `reap_s22r32_task` used 672 bytes, `run_diagnostic_cycles` 400 bytes, and `s22r32_scheduler_step` 192 bytes. `irq_dispatch` used 128 bytes and `handle_s22r30_irq0` 176 bytes. The 208-byte `SavedTaskContext` objects and two-task slots are static storage.
 
 The IRQ stub saves 15 GPRs plus the normalized vector/error slots and the CPU's user IRET frame on the 16 KiB IST2 stack. It then calls dispatch with Microsoft x64 shadow space. The scheduler-stack trampoline saves its nonvolatile registers on the interrupted IST2 stack and switches to a distinct 16 KiB stack with shadow space before entering C++. Lifecycle work resumes on a separate 16 KiB lifecycle stack. TSS RSP0 names the separate 16 KiB user-entry stack. Each user stack is one owned 4 KiB frame, mapped privately under its task CR3.
 

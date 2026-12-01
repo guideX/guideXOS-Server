@@ -2,7 +2,7 @@
 
 ## Scope and provenance
 
-S22R32 adds a fixed two-task, integer-only protected diagnostic on top of the S22R30 timer path and the S22R31 termination lifecycle. The starting checkout was `main` at `817e5958b7ddfff81523612cae2c558e86e0e4ce`, clean and equal to the live GitHub `main` at the start of this work. The D: checkout is authoritative; the historical E: checkout was not modified. The committed implementation source commit and tree used for the candidate are recorded in `D:\CodexArtifacts\S22R32\candidate-diagnostic-s22r32-multitask-20261130\artifacts\build-identity.txt`.
+S22R32 adds a fixed two-task, integer-only protected diagnostic on top of the S22R30 timer path and the S22R31 termination lifecycle. Both build profiles retain the Public Preview security profile. The diagnostic profile also retains S22R31's FAT and RAMDISK diagnostics. The starting checkout was `main` at `817e5958b7ddfff81523612cae2c558e86e0e4ce`, clean and equal to the live GitHub `main` at the start of this work. The D: checkout is authoritative; the historical E: checkout was not modified. The committed implementation source commit and tree used for the candidate are recorded in `D:\CodexArtifacts\S22R32\candidate-diagnostic-s22r32-multitask-20261130\artifacts\build-identity.txt`.
 
 This is a diagnostic scheduler foundation. It does not enable general application multitasking or change release-readiness markers.
 
