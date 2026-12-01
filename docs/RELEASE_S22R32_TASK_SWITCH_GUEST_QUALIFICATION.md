@@ -12,7 +12,7 @@ Its ISO is labeled **DIAGNOSTIC — NOT PUBLIC RELEASE**. The candidate uses the
 
 ## Offline results
 
-- New queue/context contract and 13 related hosted regressions: PASS.
+- New queue/context contract and 19 related hosted regressions: PASS.
 - Default diagnostic-off AMD64 freestanding build with the Public Preview security profile: PASS.
 - S22R32 diagnostic-on AMD64 freestanding build with the Public Preview security profile and S22R31 FAT/RAMDISK diagnostics: PASS; S22R32 is opt-in and requires S22R31 termination support.
 - Diagnostic stack-usage/call-graph build: PASS; targeted frames and kernel-wide caveats are recorded in [the implementation note](RELEASE_S22R32_RUNNABLE_QUEUE_IMPLEMENTATION.md).
@@ -34,7 +34,7 @@ When an exclusive managed session is available, use the exact candidate ISO read
 
 ## Unqualified guest gates
 
-No evidence is available for Gate A boot/storage readiness, Gate B genuine switching, Gate C guest cleanup, Gate D fault/cancel isolation, or Gate E desktop/input/settings behavior. Hosted RAMDISK/VFS, Native ELF policy, and settings model checks passed, but they do not replace guest checks. Normal shutdown, QEMU exit, QAC release, and offline user-data readback were also not observed.
+No evidence is available for Gate A boot/storage readiness, Gate B genuine switching, Gate C guest cleanup, Gate D fault/cancel isolation, or Gate E desktop/input/settings behavior. Hosted checks passed for RAMDISK/FAT/VFS, UserDataVolume policy, 44 FAT-persistence checks on an isolated image copy, Native ELF policy, Settings inventory/presentation/runtime (including 908 runtime checks), and compositor pointer/resize/window interaction contracts. They do not replace guest checks. Normal shutdown, QEMU exit, QAC release, live desktop response, and offline guest user-data readback were not observed.
 
 ## Next milestone
 
