@@ -1,188 +1,158 @@
-# TASKBAR-INTEGRATION5 — Mainline Merge Qualification
+# TASKBAR-INTEGRATION5 - Final Mainline Merge, Current-Main Reconciliation & Post-Merge Qualification
 
-**Outcome: `TASKBAR_INTEGRATION5_READY_PENDING_DELIVERY`**
+**Status:** Technically qualified for a normal fast-forward delivery. Recheck GitHub main immediately before pushing the report-bearing staging branch. No release promotion is included.
 
-**Qualified staging branch:** `integration/taskbar-integration5-current-main-817e-20261130`
+- Repository: guideX/guideXOS-Server
+- Remote: origin (git@github.com:guideX/guideXOS-Server.git)
+- Staging branch: integration/taskbar-integration5-current-main-0d073-20261201
+- Source merge: 89033d252de35efc5f9c20aaece707ccf9c42cee
 
-**Staging worktree:** `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5_CURRENT_REMOTE_MAIN_20261129`
+## 1. Starting state and preservation
 
-**Current-main reconciliation merge:** `e0a05c42861d2267bc8efee6f69e6300f314fc8f`
+GitHub API reads during final qualification reported:
 
-**Integration merge:** `38a44265f677fbaceefde953af2a7faf2cfe9ba5`
+| Ref | Commit | Note |
+| --- | --- | --- |
+| main | 0d07384131e7f032b161ac707a8aab6518c421cd | S22R32: record expanded hosted regressions, authored 2026-12-01 04:03:11Z. |
+| integration/taskbar-integration4 | 348e04c70705d9ccc25dcb4e5e09e22ca4c701af | Final Integration4 documentation commit. |
 
-The original Integration5 candidate passed production, storage, persistence, and CPL3 qualification. After GitHub `main` advanced to `817e5958`, a fresh reconciliation merge was created with that commit as first parent and the original qualified candidate as second parent. The advanced commit adds S22R31 documents and its QAC runner, with no product or build source changes. The reconciliation was requalified with a fresh production build and a QAC boot smoke on the resulting ISO. No release promotion was performed.
+The Integration4 qualified product source is 5392312c213d1e946959ae127a0dfdb8dbfeb9a6; it and the current Integration4 remote tip are ancestors of this candidate. Their merge base is ab212fd4363324e62f588f4d718270b77782c44f.
 
-## 1. Starting Git state and preservation
+The user's push attempt from the older ...current-main-817e-20261130 branch was correctly rejected because main had advanced to 0d073. The new candidate reconciles onto that exact head. No force push or history rewrite was used.
 
-The remote is `origin` (`git@github.com:guideX/guideXOS-Server.git`). The GitHub connector independently resolved these branch heads during qualification and again before recording this result:
+The protected checkout D:\dev\guideXOSServer remains clean on main at local-only commit f4f48595cd92cacd706e911d9cb56ddbbf49f174, one commit ahead of its recorded origin/main at preflight. That S22R32 work is intentionally not included in this taskbar merge. The checkout was not reset, switched, or synced. After GitHub delivery, preserve f4f48595 and review it on a branch based on the new origin/main before integrating it.
 
-| Reference | Verified commit |
-| --- | --- |
-| GitHub `main` | `817e5958b7ddfff81523612cae2c558e86e0e4ce` |
-| GitHub `integration/taskbar-integration4` | `348e04c70705d9ccc25dcb4e5e09e22ca4c701af` |
-| Protected checkout `D:\dev\guideXOSServer` | `0d07384131e7f032b161ac707a8aab6518c421cd` |
+The existing D:\dev\guideXOSServer_TASKBAR_INTEGRATION5 checkout and branch were inspected previously and left untouched. The pinned PacMan checkout path D:\dev\pacman\guidexos already exists; there is no need to recreate it. Its repository working tree is clean, with a local-only repository commit preserved.
 
-The original candidate push was safely rejected as non-fast-forward after `main` advanced. The user's SSH-authenticated `git ls-remote` and the GitHub read API both confirmed `main=817e5958`; no force update was used.
+## 2. Mainline reconciliation and ancestry
 
-The protected checkout `D:\dev\guideXOSServer` is clean on `main` at `0d073841`, three commits ahead of its `origin/main` tracking ref (`817e5958`). Its local S22R32 sequence is `8e954d85` (scheduler diagnostic, tests, `protected_task.cpp` changes), `e40e98ec` (build-profile documentation), and `0d073841` (hosted-regression documentation). These commits were not included in this candidate and remain untouched.
+The staging merge 89033d252de35efc5f9c20aaece707ccf9c42cee is a normal two-parent merge:
 
-The Integration4 worktree remains clean at `348e04c7`. The original Integration5 branch remains at `25d16fdd`; the new reconciliation branch is `integration/taskbar-integration5-current-main-817e-20261130`. Other existing D-drive Integration3/Integration4/Integration5 worktrees and external qualification artifacts were preserved. No stale worktree metadata was pruned after the drive move.
+1. First parent: current GitHub main, 0d07384131e7f032b161ac707a8aab6518c421cd.
+2. Second parent: the previously qualified taskbar candidate, d6f54dbdc67aa4996e0e61abe586da9be83b3d31.
 
-The pre-existing requested path `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5` and branch `integration/taskbar-integration5` already exist at `88d11981` and were inspected clean; they were preserved. The current reconciliation candidate uses a separate branch and worktree because the original candidate push was rejected after `main` advanced. Candidate `git diff --check` passed. `git fsck --full --no-reflogs --connectivity-only` exited 0; it reported dangling objects but no missing or corrupt object. No garbage collection, pruning, reset, stash, branch deletion, or artifact overwrite was performed. Qualification outputs remain in ignored `out/` directories or their separate `E:\CodexArtifacts` locations.
+The merge base of those parents is 817e5958b7ddfff81523612cae2c558e86e0e4ce, which explains the rejected old push and the newer reconciliation. Integration4 source merge 8d5858b4090ea236ff617fd9facb2de1eabb61d1, final remote tip 348e04c7, and RF fix 5392312c all remain in the candidate's ancestry. No squash was performed.
 
-## 2. Mainline changes and merge ancestry
+The Integration5 source corrections retained in the candidate are:
 
-The earlier candidate was based on `dfe5a2a9`; the user's rejected push then reported current GitHub `main` at `817e5958b7ddfff81523612cae2c558e86e0e4ce`. A fresh GitHub ref read during this reconciliation again confirmed `main=817e5958`; Integration4 remains `348e04c70705d9ccc25dcb4e5e09e22ca4c701af`. Their merge base is `ab212fd4363324e62f588f4d718270b77782c44f`; since that base, current main contains 20 commits and Integration4 contains 40. The newer mainline includes the S22R29 fault-recovery closure, S22R30 timer-preemption diagnostics, S22R31 controlled CPL3 termination, and subsequent exception, protected-task, memory, QAC, and data-device changes.
+- d77c21ad moves taskbar settings and pin persistence to the supported /AppData VFS paths.
+- 4f005111 guards the S22R31-only diagnostic state when that opt-in feature is disabled.
+- The later mainline commits through 0d073841 remain reachable and unchanged. The update from the old 817e5958 base adds current S22R32 qualification records; no additional product-source correction was needed during this final reconciliation.
 
-The first Integration5 merge `38a44265` remains in the candidate's history, with:
+git diff --check passed on the staging tree. No product source was edited after the qualified builds and guest runs.
 
-1. First parent: then-current main `dfe5a2a995db701fe5949a6308c1274aac4aa50d`.
-2. Second parent: verified Integration4 `348e04c70705d9ccc25dcb4e5e09e22ca4c701af`.
+## 3. CPL3 compatibility and fault recovery
 
-The current-main reconciliation merge `e0a05c42861d2267bc8efee6f69e6300f314fc8f` is a normal two-parent merge with current GitHub main `817e5958` first and the original qualified candidate `25d16fddc886af39108fb67bd2fcfe4a18b400a4` second. Both parents are in its ancestry. Integration4's taskbar history, including source merge `8d5858b4` and RF correction `5392312c`, remains in ancestry. The source corrections after `38a44265` are `d77c21ad` (persist taskbar state through `/AppData`) and `4f005111` (guard S22R31-only diagnostic state when that opt-in feature is disabled).
+Integration4 diagnosed the earlier task=0 #PF recovery rejection: the processor-saved RFLAGS included the architectural Resume Flag (RF), which the validator rejected. Commit 5392312c accepts RF where appropriate while retaining task ownership, selector, frame-shape, fault-class, and recovery-context validation. Eligibility was not broadened to arbitrary kernel exceptions, and CPL0/unclassified fatal faults remain fatal.
 
-The product-source and build-input diff from `4f005111` to `e0a05c42` contains only the three S22R31 documents, its QAC runner, and this merge record; no kernel, application, taskbar, storage, package, or build-configuration input changed. The added runner passed Python AST parsing and static review; details are in Section 10.
+The exact merged source passed the hosted CPL3 exception-recovery, protected-task, task-termination, and diagnostic-gate contracts. The QAC diagnostic guest at D:\dev\I5_MAIN_0D073_PP_BUILD\out\qac-taskbar-integration5\diagnostic-89033-r4-20261201 exercised genuine CPL3 faults after the S22R31/S22R32 nonfaulting workloads:
 
-## 3. CPL3 compatibility and safety
+| Stage | Record | Result |
+| --- | --- | --- |
+| #PF | Task 0x522900, vector 14, error 0x4, CR2=0x7F8000002000, saved RFLAGS=0x10002. | Correct task attribution, kernel continuation, cleanup/reap, frame accounting baseline. |
+| #UD | Task 0x522902, vector 6. | Recovered and reaped; baseline accounting. |
+| #GP | Task 0x522904, vector 13, error 0x40A. | Recovered and reaped; baseline accounting. |
+| Repeated #PF | Task 0x522906, vector 14, error 0x4. | Recovered and reaped; baseline accounting. |
 
-Integration4 isolated the prior `task=0` rejection to the architectural resume flag in the processor-saved RFLAGS value. The merged validator accepts the permitted RF bit while retaining the existing checks for task ownership, selectors, frame structure, exception class, and recovery context. Eligibility was not broadened to arbitrary kernel exceptions.
+All four stages recorded kernel continuation, normal-after-fault=1, and the fault gate completed PASS. The heartbeat continued. S22R31 termination and S22R32 round-robin A/B workloads passed before fault injection.
 
-The current-mainline Guest C run reproduced the relevant architectural frame: a genuine CPL3 #PF with `RFLAGS=0x10002`. The merged implementation attributed it to task `0x522900`, recorded vector `0x0E`, error `0x4`, and `CR2=0x00007F8000002000`, then restored kernel CR3, reaped the faulted task, and returned frame accounting to baseline. The normal protected task returned result 42 afterward.
+R4's helper summary records guestShutdownObserved=false; this diagnostic run is not used as evidence for S5. Its guest fault results, QAC exit 0, release, and empty final inventory are preserved separately. The persistence guest C below independently demonstrated the normal UI S5 path.
 
-The same QAC guest recovered #UD (task `0x522902`, vector 6), #GP (task `0x522904`, vector 13, error `0x40A`), and a repeated #PF (task `0x522906`, vector 14). Each record reported verified task ownership, kernel continuation, cleanup/reaping, and baseline accounting. The diagnostic gate completed with `result=PASS`, normal-after-fault checks passed, and the PIT heartbeat continued. A real desktop Start menu was also shown after recovery.
+## 4. Persistent-data architecture and native taskbar flows
 
-Hosted exception-frame, protected-task, termination/lifecycle, and fault-gate contract executables all exited 0 from the exact qualified source. The termination contract retains S22R31 readiness coverage. The CPL3 guest used the fault-recovery diagnostic profile with S22R31 termination opt-in disabled; production defaults also keep diagnostics disabled.
+The merged external-data profile keeps / on the read-only release RAMDISK and /Apps on the trusted release image. The device with stable identity GXOS-DATA-V1 supplies writable /Documents and /AppData; AppData is the supported alias for /Documents/APPDATA. Taskbar settings use /AppData/desktop.cfg and pins use /AppData/taskbar.pin through the existing Settings/VFS/FAT path. Writable data is not treated as a trusted executable package root.
 
-## 4. Persistent-data architecture
+### Production guest A
 
-The candidate stores taskbar presentation settings and pin records through the existing VFS `/AppData` paths. In the supported external-data profile, `/AppData` is an alias to `/Documents/APPDATA` on the writable data device. `/Apps` remains under the trusted read-only release RAMDISK. The taskbar persistence code does not treat writable user data as an executable package source or bypass VFS with direct disk writes.
+QAC acceptance reservation 9ac318edf83f44b19e175cb37f3daed9, QEMU PID 8136, booted the exact production ServerV03PacManOnly ISO. The real File Explorer launched from Start and appeared as a running taskbar entry. Minimize/restore, app context menu, pin, and clean close were exercised. Settings were changed in the GUI to top/expanded/icons-only/auto-hide-on; the pin was saved to /AppData/taskbar.pin. Shutdown serial recorded normal desktop shutdown, ATA flush status 0x00, VFS sync, and ACPI S5. QAC reported exit 0 and Released.
 
-The current user-data selection policy still requires stable identity `GXOS-DATA-V1`, rejects missing or duplicate identities, prevents the trusted system device from being reused as user data, and rejects unsupported write/flush/controller/geometry cases. Hosted FAT/VFS persistence exercised the production FAT and VFS sources against a disposable copy, including existing document preservation, settings and taskbar pin readback, restart reload, rename rollback, flush failure, and shutdown sync.
+### Public Preview split-volume guests B and C
 
-## 5. Native ELF and taskbar lifecycle
+B and C used the same 128 MiB disposable FAT32 image with QEMU TCG, one vCPU, networking disabled, and ide-hd,serial=GXOS-DATA-V1. The accepted source image remained read-only and unchanged.
 
-The production guest launched the real File Explorer from Start. Evidence includes the real window and running taskbar entry, minimize and restore, the taskbar context menu, pin and unpin, and close cleanup. The after-close screenshot shows the desktop with only Start in the taskbar; clicking the Files taskbar item subsequently reopened the real Explorer window. Screenshots are under `E:\CodexArtifacts\TASKBAR-INTEGRATION5\qac\guest-a-production-current-main-20261129\output\screenshots`.
+- **Guest B:** QAC reservation ece4b92fe3e94c169d2e25aba29f0e75, PID 11456. Cold boot restored Guest A's saved settings and File Explorer pin through the split-volume /AppData alias. The GUI changed settings to bottom/standard/icons-and-labels/auto-hide-off; File Explorer was unpinned and closed. Serial recorded the save through /APPDATA/desktop.cfg and an empty pin set. Normal UI shutdown flushed and synced the data before ACPI S5; QAC exit 0 and Released.
+- **Guest C:** QAC reservation ff88e4898d2540cfbb1ed1b788677ade, PID 8700. Cold boot of the same image restored bottom/standard/icons-and-labels/auto-hide-off, and the desktop taskbar showed no pinned or running Files entry. The taskbar context menu visibly confirmed bottom, standard, auto-hide off, and application labels on. S22R31 and S22R32 diagnostic workloads also passed. Normal UI shutdown recorded ATA flush status 0x00, VFS sync on /Documents, and poweroff_request ... method=acpi-s5. The QEMU command used -no-shutdown, so QMP quit was sent only after the guest S5 marker. QAC recorded child exit 0, Released, and the final coordinator inventory was empty.
 
-Guest B independently closed a pinned Files window and relaunched it from its pinned taskbar item. Guest C's post-recovery screenshot and serial record show that the desktop remained responsive after fault recovery. The hosted Native ELF security-policy regression passed 29 policy cases with zero failures, including rejection of writable package storage, writable aliases, AppData impersonation, altered executable identity, changed storage generation, and incomplete runtime resource pins.
+The Integration-specific Guest D condition was not triggered by the final current-main merge: the newer 817e5958-to-0d073841 reconciliation introduced no application-lifecycle, memory-ownership, or settings-source changes. The actual /AppData correction is covered by the native B-to-C cold-boot, setting-restore, and unpin checks above.
 
-The following remain partial, as in Integration4: full hover-preview popup interaction, same-AppID multiwindow grouping, taskbar overflow/pagination, and genuine File Explorer copy-progress display. These were not fabricated, and no serious new defect was observed in the accepted taskbar flows.
+## 5. Builds and hosted regression suites
 
-## 6. Memory, paging, and RAMDISK
+All listed builds use source merge 89033d252de35efc5f9c20aaece707ccf9c42cee and isolated D: worktrees:
 
-The UEFI paging-alias regression passed, including validation of noncanonical, overflowing, misaligned, and conflicting mappings before mutation, followed by a 16,385-page alias with 525 page tables. RAMDISK integrity helpers passed 17 assertions. The release RAMDISK mount test passed 9/9 checks against the exact production image, including read-only ownership, root registration, `/Apps` enumeration, and PacMan manifest identity.
+| Profile | Build identity | ISO |
+| --- | --- | --- |
+| Production ServerV03PacManOnly | Build 281b385b-79ec-4639-8bff-0deb5a808ac0. | 90,245,120 bytes; SHA-256 c912d35454311d97b3bb6170aaeb914496e0b7f6c91fb0bdfe9b1c248327a0e8. |
+| Public Preview with S22R31/S22R32/CPL3 and storage diagnostics | Build 56378224-e6c4-408d-b92e-74b40d8c1052. | SHA-256 888001e41a41dc792bb618bcbefecf125406b6848a05febd4cd37a0cda51ce13. |
+| Combined CPL3 diagnostic variant | Build fc01d589-09ce-4717-8121-99c5fe748576. | SHA-256 3274c0eeee847823ac4a9d7e471237fdb4be567575921df77fa0f85bc998ad96. |
 
-The 16 KiB GCC stack-budget guard passed using `.su` records from the exact `4f005111` diagnostic worktree. The guarded worst CPL3 lifecycle/reaper path measured 3,384 bytes, leaving 13,000 bytes of the 16,384-byte stack; exception dispatch measured 1,640 bytes, and readiness measured 3,592 bytes. All guarded paths exceeded the required 4,096-byte headroom. The hosted context-switch ABI test passed; it does not claim timer preemption or guest scheduling coverage.
+The production package profile uses pinned Mbed TLS 4.1.0 / TF-PSA-Crypto 1.1.0 (profile SHA-256 960888bc747745d97fe104e0552c2602eeb57ef32b4f79f2d7bfa6121a945055) and the pinned PacMan source revision. The UEFI firmware hash used by the native guests was 33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a.
 
-## 7. Builds and artifacts
+Hosted regressions executed against the exact source merge all passed:
 
-The original qualification artifacts below were built from source `4f005111668329e2ac0ef1037256bdeaa3899edb`; no stale binary substitution was used.
+- test-amd64-multitask-scheduler-contract.ps1
+- test-amd64-protected-task-contract.ps1
+- test-amd64-task-termination-contract.ps1
+- test-amd64-exception-recovery-contract.ps1
+- test-cpl3-fault-recovery-diagnostic-gate.ps1
+- test-amd64-memory-foundation.ps1
+- test-kernel-make-shells.ps1: Git POSIX shell and Windows cmd both passed.
+- test-native-elf-security-policy.ps1: 29 policy cases, zero failures.
 
-| Profile | Build identity and result |
-| --- | --- |
-| Production `ServerV03PacManOnly` | Build ID `70e16b2b-e45e-47cb-84eb-c7f3636ac1a2`; success; diagnostics and public-preview mode disabled. UEFI ISO: `E:\gXOS_TASKBAR_I5_PROD\out\release-profile\70e16b2b-e45e-47cb-84eb-c7f3636ac1a2\artifacts\guideXOS-Server-v0.3.0-amd64-pacman-only-candidate.iso`; 90,245,120 bytes; SHA-256 `8a89546ddb3a17507492a7220c9147b10c21d2f7a71561cc1e544413d3b97286`. |
-| Public Preview persistent-data profile | Build ID `a02aefab-1dcb-478a-9e46-4d1666745b87`; production diagnostics off. ISO: `E:\gXOS_TASKBAR_I5_PREVIEW\out\release-profile\a02aefab-1dcb-478a-9e46-4d1666745b87\preview-artifacts\guideXOS-Server-v0.3.0-amd64-public-preview-pacman-only-candidate.iso`; SHA-256 `527ab535e1f4a9103267fe154f33c0fbaa44fcbf1ecb4f9afb4e763c38011061`; 90,245,120 bytes. |
-| CPL3 fault-recovery diagnostic | Build ID `de9ee0dc-5a6c-4714-8f0c-d4f09336ccec`; CPL3 fault diagnostics enabled and S22R31 termination opt-in absent. ISO SHA-256 `735b8ab9c0c01fe95674c59eeb20df2efa5be8dc2c3c625294bd1e6a454531dc`. |
-| Reconciled production `ServerV03PacManOnly` | Build ID `92f69b40-281b-49f6-b18e-754516f80a3f`, source commit `9f6103717024e756a7786cdc4b3608d0eb10b82a`, clean detached worktree `D:\dev\I5_MAIN_817E_BUILD`. ISO: `D:\dev\I5_MAIN_817E_BUILD\out\release-profile\92f69b40-281b-49f6-b18e-754516f80a3f\artifacts\guideXOS-Server-v0.3.0-amd64-pacman-only-candidate.iso`; 90,245,120 bytes; SHA-256 `cd43b8843c1a76b659febb0aadae128d7a8ec22beab12da7d7c0058cc7cdcf07`; ISO manifest SHA-256 `43d90d65aaf3935e94da2f95f6125795676657e15e4b7d77439f8a4c0f96636d`. |
+git diff --check passed. These tests were run before this documentation-only update; no source or build input changed afterward.
 
-The reconciliation build ran the canonical `create-release-iso.ps1` with `-RequireCleanWorktree -BootstrapTools`. It exported pinned PacMan commit `8fc2aedd603ddc57e492bdc02c99442bb165109b`, verified the locked Mbed TLS 4.1.0 / TF-PSA-Crypto 1.1.0 tree and three profile patches, and completed all six build stages plus ISO verification. Its manifest records clean packaging start and source commit `9f610371`; the only changes from the prior qualified product-source tip are documentation and the S22R31 runner. The pinned PacMan path was restored at `D:\dev\pacman\guidexos` (repository root `D:\dev\pacman`, clean HEAD `5d6133bfd206ab44d3d369a95b98ee004523936d`).
+## 6. Read-only FAT32 audit
 
-Two earlier rebuild attempts were preserved without substituting artifacts: build ID `158bb30b-7df2-41b6-b510-bfa878aedf62` stopped before ISO creation when the PacMan path was absent; build ID `23381b72-db94-4c55-9553-9739a1644623` hit Windows path-length limits while extracting the committed PacMan archive from the long worktree. A short detached worktree at the exact candidate commit avoided that extraction limit. A subsequent attempt stopped at the missing generated Mbed TLS dependency; the repository's pinned bootstrap then installed and verified it before the successful build above. No failed attempt produced a release ISO.
+The post-Guest-C disposable image is D:\dev\I5_MAIN_0D073_CPL3_BUILD\out\qac-s22r32-guest\TASKBAR-I5-PERSISTENCE-89033-20261201\user-data-disposable.img. Its final SHA-256 is a7c2a5ebb18102902aecb19f25af4fc98c4eee80d3e9caf80992d9bc03155cb7. It began at accepted source hash 3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148; the accepted source image retained that same hash after all runs.
 
-The reconciled production kernel SHA-256 is `12fbfaba80cd963fd4ff6ffffd1ee892e43c5f31dfa9f85b4d42a545b877e0fa`; RAMDISK SHA-256 is `ead5105aa131dee575e0021fac1650a28330df422bd211ca6baccdd267179f05`; UEFI `BOOTX64.EFI` SHA-256 is `17a76c11e202f79b21c59e027d0e744b4c3df62c2c71953ea7694f218c1f636c`; PacMan ELF SHA-256 is `eeb544bbb2e2574eeaed7bb7f0bad61ea24f6945231b7757223a225b30b8e1cc`; PacMan `app.json` SHA-256 is `3f3592e6c76053e323f16d48073e98c67d7f5702b8e47f0b507d6bfb3d126449`. The UEFI loader hash differs from the previous build (`f6de7e3a...`); the new loader was booted through desktop readiness in Guest A2 below. The production packages retain pinned identity checks.
+A read-only raw-image FAT32 audit after Guest C found:
 
-## 8. Hosted regression results
+- FAT32 volume label GXOSDATA; two matching FAT copies.
+- 37 allocated clusters, all reachable; no orphan clusters, invalid links, or bad clusters.
+- APPDATA/DESKTOP.CFG contains taskbarPosition=bottom, taskbarSize=standard, taskbarPresentation=icons-labels, and taskbarAutoHide=0.
+- APPDATA/TASKBAR.PIN contains only the format header version=1 and zero app entries, the expected empty pin set.
 
-Fresh hosted outputs are under the candidate's ignored `out\validation\taskbar-integration5-final` directory. Additional rerun transcripts are under `final-verification-logs-20261129`.
+The audit script and JSON result are in D:\dev\I5_MAIN_0D073_PP_BUILD\out\qac-taskbar-integration5\production-persistence-89033-C-publicpreview-20261201 (audit-fat32-readonly.py and fat32-readonly-audit.json). No mount or write was performed by the audit.
 
-| Area | Result |
-| --- | --- |
-| Taskbar application model | 118 labelled assertions passed. |
-| App Model identity / file activation / application actions | 25/25, 60/60, and 55/55 passed. |
-| Settings native runtime | 908/908 passed; 100 lifecycle repetitions, 250 provider refresh cycles, and 1,000 notification/state transitions. |
-| Window UI, compositor pointer, compositor resize | All three focused executables passed. |
-| CPL3 exception recovery, protected task, task termination, diagnostic fault gate | All four exact-source executables exited 0. |
-| AMD64 memory foundation, paging alias, RAMDISK integrity, context switch | All passed. |
-| Stack-budget guard | Passed with the measurements in Section 6. |
-| ATA PIO flush | 80 checks, 0 failures. |
-| VFS mount table / hosted read | 19/19 and 4/4. |
-| User-data volume policy | All 9 selection and rejection cases passed. |
-| FAT mount diagnostics | Diagnostics off: 7/7; diagnostics on: 15/15. |
-| Release RAMDISK mount | 9/9. |
-| FAT/VFS persistence | 88 checks, 0 failures on a disposable image copy. |
-| Native ELF security policy | 29 cases, 0 failures. |
-| QAC persistent-profile / acceptance-runner / development-launcher contracts | 8/8, 171/171, and 80/80. |
-| Navigator smoke stack contract | 7 heap-scoped fixtures; no automatic kernel-stack `NavigatorApp` objects. |
+## 7. QAC completion and remaining limits
 
-`git diff --check` passed after the source integration and again before documenting this result.
+QAC CLI D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe reported an online coordinator before and after the guests. The exact task-owned production A, split-volume B, split-volume C, and R4 diagnostic sessions were all released. Final status/list/queue: zero QEMU processes, reservations, managed sessions, queued entries, or blocked entries. The unrelated session that appeared after Guest B was left untouched; it cleared before Guest C was admitted.
 
-## 9. QAC native acceptance
+The following taskbar areas remain partial, consistent with the prior accepted Integration4 boundaries: full hover-preview popup behavior, same-AppID multiwindow grouping, overflow/pagination, and genuine File Explorer copy-progress display. No serious new taskbar, kernel-safety, trusted-app, persistence, or shutdown regression was found. These are bounded follow-up qualifications.
 
-QAC 2.0 was online before and after the runs. All QEMU launches were acceptance-mode children registered with QAC; networking was disabled. Guest B used the supported external raw data image with `ide-hd` serial `GXOS-DATA-V1`. The preview ISO, OVMF, and data image were identified before launch. OVMF SHA-256 was `2df617a6fd1bae41ec7c0e3bceca96c928a5a88d8dc198468d34733393ab2792`.
-
-**Guest A — production desktop:** QAC reservation `109ee7d9ad174165abce696fb9544657`, child PID 30148. It reached the UEFI desktop with the real File Explorer and completed the essential taskbar interactions in Section 5. Start-menu shutdown recorded flush status 0, VFS sync completion, and ACPI S5.
-
-**Guest A2 — reconciled production ISO boot smoke:** QAC reservation `d14d99f3f7a64064a6431bf095c8bc1f`, child PID 10016, ran the new ISO from Build ID `92f69b40-281b-49f6-b18e-754516f80a3f` with OVMF SHA-256 `2df617a6fd1bae41ec7c0e3bceca96c928a5a88d8dc198468d34733393ab2792`, TCG, and networking disabled. Serial confirmed the UEFI bootloader, kernel load, 64 MiB RAMDISK, and `desktop_event_loop_active=true`. A QMP screendump was preserved at `D:\dev\I5_MAIN_817E_BUILD\out\validation\taskbar-integration5-reconciled-iso-boot-20261130\production-desktop.ppm`. QMP `quit` ended this bounded bootloader smoke; it does not claim ACPI S5 or repeat the taskbar interaction suite. QAC reported child exit 0 and `inspect` state `Released`.
-
-**Guest B — persistent settings and pins:** The same 128 MiB disposable FAT32 image was used through three cold boots:
-
-1. Boot A reservation `da97b14d6d0b4b8db4a17f5838936530`, child 24876. `ata1s` was selected by stable identity; `/Documents` and `/AppData` mounted on that device while `/Apps` remained on the read-only release RAMDISK. The guest saved top/expanded/icons-only settings and one File Explorer pin, then completed a clean flush/VFS-sync/ACPI-S5 shutdown.
-2. Boot B reservation `9d557cc8d6ba46808f70736b5e45f520`, child 8308. Cold boot restored those settings and the pin. The pin was removed; left/compact/icons-and-labels settings with previews and activity enabled were saved, followed by clean S5.
-3. Boot C reservation `cf2e351c612f45e3b9b48efd842d4813`, child 6956. Cold boot restored the second settings set and an empty pin list. Flush and VFS sync completed before guest shutdown.
-
-Every shutdown recorded ATA flush status `0x00`, VFS sync completion, and an ACPI S5 request. Each reservation is now confirmed `Released`. The image `E:\CodexArtifacts\S22R22\persistent-data\taskbar-integration5-preview-persistence-data-20261129.img` ended at SHA-256 `c8597ef5d29d0696b43916d06c66ff4393491ba1b2b520bb42391cc857b5bb5d`. A byte-identical copy was audited read-only: FAT mirrors match; 26 allocated clusters are all reachable; no orphan, bad, reserved-link, or other FAT errors were found. The pin file contains `version=1`; `DESKTOP.CFG` contains the restored left/compact and presentation values. Audit output is `E:\CodexArtifacts\TASKBAR-INTEGRATION5\storage-audit-20261129\audit-result.json`.
-
-**Guest C — CPL3 fault recovery:** QAC reservation `4a4c8d928a1a413190d7cbac68b541f1`, child PID 30004. The raw guest serial and QMP transcript show the fault recoveries in Section 3, desktop responsiveness after recovery, and a guest-originated ACPI S5 shutdown.
-
-## 10. QAC runner classification and cleanup
-
-The QAC launcher contract passed 171/171 checks, the QAC development launcher contract passed 80/80, and the persistent-data launch-profile contract passed 8/8. The added `scripts/run-s22r31-qac-guest.py` passed Python AST syntax parsing and static review: it checks for an exclusive idle QAC lane, launches QEMU only as a QAC-managed child, controls it through loopback QMP, and verifies QAC reservation release. It was not run because it starts a separate opt-in S22R31 termination guest. The additional Guest A2 boot smoke used a one-off harness whose post-run parser initially looked for QAC output only on stdout; QAC had written its launch/release transcript to stderr, so that harness exited 1 after the child exited. Independent `inspect`, serial milestones, QAC child-exit record, and final coordinator inventory verified this guest run and release. Native evidence came from actual QAC-managed acceptance children.
-
-Guest C's helper `output\execution.json` remains classified `RecoveryRequired` / `INCOMPLETE`; after guest S5, a QMP query returned `VM not running`, so that helper did not record its own child-exit/release fields. This is **not** relabeled as a helper PASS. A fresh QAC `inspect` of the exact reservation later reported `state=Released`, reason `Registered child process exited`; child PID 30004 was absent. The Guest A2 reservation also inspected as `Released`, reason `Managed child exited`. Final QAC `status` showed zero QEMU processes, reservations, managed sessions, queued entries, or blocked entries. The other four original Guest A/B reservations also inspect as `Released`.
-
-Thus QAC ownership cleanup is verified, while Guest C's wrapper-level terminal assessment remains incomplete. The native CPL3 acceptance result is supported separately by the preserved serial, QMP, screenshots, reservation identity, and live QAC release inspection.
-
-## 11. Acceptance matrix
+## 8. Acceptance matrix
 
 | Gate | Status | Evidence |
 | --- | --- | --- |
-| M1 — Current remote main and Integration4 verified | **PASS** | GitHub ref API and the user's SSH read confirmed main `817e5958`; Integration4 is `348e04c7`. |
-| M2 — Existing local work preserved | **PASS** | Existing `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5` at `88d11981` is clean and untouched. Protected `D:\dev\guideXOSServer` remains clean with its three local-only S22R32 commits through `0d073841` preserved. |
-| M3 — Correct isolated merge ancestry | **PASS** | Reconciliation merge `e0a05c42` has `817e5958` first and qualified candidate `25d16fdd` second; the nested `38a44265` preserves Integration4 as its second parent. |
-| M4 — New CPL3 source reconciled | **PASS** | RF frame compatibility retained; S22R31 opt-in state guarded; no recovery-policy broadening. |
-| M5 — Required diagnostic recovery gates | **PASS** | Hosted contracts pass; Guest C recovered #PF, #UD, #GP, and repeated #PF with identity and cleanup. |
-| M6 — Persistent-data architecture preserved | **PASS** | `/AppData` alias and `GXOS-DATA-V1` selection validated; `/Apps` remains trusted/read-only; policy cases pass. |
-| M7 — Native ELF and taskbar lifecycle | **PASS** | Real Explorer launch, running state, minimize/restore, context menu, pin/unpin, close cleanup, and relaunch observed; Native ELF policy tests pass. |
-| M8 — RAMDISK and paging checks | **PASS** | Paging alias, integrity helpers, read-only release mount, and 16 KiB stack budget pass. |
-| M9 — Production AMD64 build | **PASS** | Fresh clean `ServerV03PacManOnly` build ID `92f69b40` from candidate commit `9f610371`; ISO checksum verified and embedded payload identities recorded in Section 7. |
-| M10 — Hosted regression suites | **PASS** | Taskbar, App Model, settings, compositor, CPL3, memory, storage, QAC contracts, and native-ELF policy results in Section 8. |
-| M11 — Native desktop and taskbar | **PASS** | Prior Guest A completed real Explorer/taskbar interactions; Guest A2 booted the freshly built reconciliation ISO through desktop readiness; Guest B closed and relaunched Explorer from its pin. |
-| M12 — Native CPL3 recovery | **PASS** | Guest C genuine fault records, reaping, normal-after-fault tasks, and continued heartbeat. |
-| M13 — Settings and pin persistence | **PASS** | Guest B restored settings/pin A→B and a second settings set/empty pin list B→C. |
-| M14 — FAT integrity and clean S5 | **PASS** | All three Guest B boots flushed and synced before S5; read-only image audit has no FAT errors. |
-| M15 — No serious new integration regression | **PASS** | No new taskbar, kernel-safety, executable-authorization, data-volume, or shutdown regression found. |
-| M16 — QAC fully released | **PASS** | Six exact reservations, including Guest A2 `d14d99f3...`, inspect as `Released`; final QAC status has zero processes, sessions, reservations, or queue entries. Guest C wrapper caveat remains recorded in Section 10. |
-| M17 — Remote main stable during qualification | **PASS** | GitHub ref API immediately before recording this reconciliation still returned `817e5958`. Recheck immediately before push. |
-| M18 — Final integration source and evidence committed | **PASS** | Source merge `e0a05c42` and this report are committed on `integration/taskbar-integration5-current-main-817e-20261130`; the final report commit is the documentation-only branch tip. |
+| M1 - Current remote main and Integration4 verified | **PASS** | GitHub API read confirmed main=0d073841 and Integration4=348e04c7. |
+| M2 - Existing local work preserved | **PASS** | Protected D: main remains clean at local-only f4f48595; other worktrees and PacMan checkout were not modified. |
+| M3 - Isolated merge ancestry | **PASS** | 89033d25 has current 0d073841 first parent and prior candidate d6f54dbd second parent; Integration4 ancestry is retained. |
+| M4 - Current CPL3 source reconciled | **PASS** | RF-frame fix retained; safety validators and fatal-fault policy were not weakened. |
+| M5 - Required diagnostic recovery | **PASS** | Exact-source QAC guest recovered #PF, #UD, #GP, and repeated #PF with correct identity and cleanup. |
+| M6 - Persistent-data architecture | **PASS** | Stable GXOS-DATA-V1; read-only /Apps; VFS-backed /AppData settings/pins. |
+| M7 - Native ELF/taskbar lifecycle | **PASS** | Real Explorer activation, taskbar entry, minimize/restore, context menu, pin/unpin, close, and relaunch observed. |
+| M8 - RAMDISK and paging checks | **PASS** | Memory foundation and fault-readiness suites pass; guest verified read-only release root and /Apps. |
+| M9 - Production AMD64 build | **PASS** | Canonical clean production ISO build succeeded and hash was verified. |
+| M10 - Hosted regressions | **PASS** | Eight exact-source suites listed above passed; Native ELF policy 29/29. |
+| M11 - Native desktop/taskbar | **PASS** | Production Guest A and split-volume Guest B native GUI flows passed. |
+| M12 - Native CPL3 recovery | **PASS** | Four genuine QAC guest faults recovered; kernel continued and accounting returned to baseline. |
+| M13 - Settings/pin persistence | **PASS** | A-to-B restores settings/pin; B-to-C restores updated settings and empty pin set. |
+| M14 - FAT integrity and clean S5 | **PASS** | B and C completed flush/VFS sync/S5; final read-only FAT audit clean. |
+| M15 - No serious integration regression | **PASS** | No serious new correctness, storage, executable-trust, or kernel-safety regression observed. |
+| M16 - QAC fully released | **PASS** | Exact owned sessions Released; final coordinator inventory empty. |
+| M17 - Remote main stable during qualification | **PASS** | Last GitHub API read returned the same 0d073841 base; recheck immediately before push. |
+| M18 - Final source/evidence committed | **PASS after report commit** | This report is committed on the staging branch before delivery. |
 
-## 12. Delivery status and protected local main plan
+## 9. Delivery and post-merge verification
 
-The technical candidate is prepared, but **GitHub `main` has not been updated**. The user's push of the original candidate branch was safely rejected as non-fast-forward after `main` advanced; the user then authenticated a read and confirmed `817e5958`. A noninteractive SSH read from this agent environment failed with `Permission denied (publickey)`, so this environment cannot perform the push. No force update or alternate write identity was used.
+The intended delivery is a normal fast-forward push of the report-bearing staging branch to main. The exact 0d073841 first parent is already an ancestor of the candidate; force push and history rewriting are prohibited. Re-read GitHub main immediately before the push. If it advanced, stop and reconcile. If GitHub rejects the normal update, use the supported PR route.
 
-From the PowerShell prompt, use the reconciliation worktree and push its exact branch:
+The authorized push command, if run manually, is:
 
-```powershell
-Set-Location 'D:\dev\guideXOSServer_TASKBAR_INTEGRATION5_CURRENT_REMOTE_MAIN_20261129'
-git status --short --branch
-git push origin integration/taskbar-integration5-current-main-817e-20261130:main
-git ls-remote origin refs/heads/main
-```
+    Set-Location 'D:\dev\guideXOSServer_TASKBAR_INTEGRATION5_CURRENT_MAIN_0D073_20261201'
+    git status --short --branch
+    git push origin integration/taskbar-integration5-current-main-0d073-20261201:main
+    git ls-remote origin refs/heads/main
 
-This is a normal fast-forward because verified remote `main` `817e5958` is the first parent of merge `e0a05c42`, which is an ancestor of the candidate branch tip. If main advances, stop and reconcile the new commits. If branch protection rejects the update, use the repository's PR workflow; do not force-push or bypass protection. The original `integration/taskbar-integration5` branch and its existing `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5` checkout remain preserved.
+Post-push verification must confirm that GitHub main points at the pushed report-bearing branch tip; the merge commit remains its ancestor with the parents listed in Section 2; Integration4's RF fix and the current-main S22R32 changes remain present; no unrelated refs were changed. The final exact GitHub head and push result are recorded in this task's closeout so a second documentation-only commit is not needed.
 
-Do not reset or fast-forward protected local checkout `D:\dev\guideXOSServer` automatically. It is clean at `0d073841`, three commits ahead of `origin/main`, with the S22R32 sequence `8e954d85` → `e40e98ec` → `0d073841`. Keep the full sequence reachable. Before any later integration into main, review its overlap in `kernel/Makefile` and `kernel/core/protected_task.cpp`, then rerun the S22R32 scheduler contract and guest qualification.
-
-## 13. Remaining limits and next milestone
-
-Native qualification used QEMU TCG with OVMF. It does not claim hardware-accelerated validation. The four bounded taskbar scenarios in Section 5 remain follow-up work. Guest C's QAC helper remains `RecoveryRequired` even though QAC itself later verified the child exit and reservation release; improve that wrapper's handling of guest-originated S5/QMP `VM not running` only in a separate targeted change.
-
-Next milestone: deliver this branch with the normal fast-forward push (or required PR), verify the GitHub `main` SHA and parentage, and perform lightweight post-delivery source/contract checks. Do not promote a v0.3 release from this integration.
+Do not automatically sync protected local D:\dev\guideXOSServer after delivery. Its f4f48595 S22R32 commit remains local and must be reviewed on a branch based on the new origin/main before merge. Do not promote a release ISO as part of this milestone.
