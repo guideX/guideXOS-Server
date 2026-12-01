@@ -1,6 +1,6 @@
 # TASKBAR-INTEGRATION5 - Final Mainline Merge, Current-Main Reconciliation & Post-Merge Qualification
 
-**Status:** Technically qualified for a normal fast-forward delivery. Recheck GitHub main immediately before pushing the report-bearing staging branch. No release promotion is included.
+**Outcome:** TASKBAR_INTEGRATION5_READY_PENDING_DELIVERY. All technical gates passed; GitHub main still needs the report-bearing fast-forward. No release promotion is included.
 
 - Repository: guideX/guideXOS-Server
 - Remote: origin (git@github.com:guideX/guideXOS-Server.git)
@@ -144,15 +144,15 @@ The following taskbar areas remain partial, consistent with the prior accepted I
 
 ## 9. Delivery and post-merge verification
 
-The intended delivery is a normal fast-forward push of the report-bearing staging branch to main. The exact 0d073841 first parent is already an ancestor of the candidate; force push and history rewriting are prohibited. Re-read GitHub main immediately before the push. If it advanced, stop and reconcile. If GitHub rejects the normal update, use the supported PR route.
+GitHub main has not been updated. The final GitHub API read still reports main=0d073841; it is unprotected, and the staging tip is a fast-forward descendant. A standard git push was attempted, but SSH requested the local github_leon2 key passphrase. The tool session could not unlock it and was cancelled before any remote update. A GitHub update_ref request with expected head 0d073841 and force=false returned not_found because the staging commit object has not been uploaded. Neither attempt moved a ref. This is Outcome B: TASKBAR_INTEGRATION5_READY_PENDING_DELIVERY.
 
-The authorized push command, if run manually, is:
+Run this in PowerShell and enter the SSH key passphrase locally if prompted:
 
     Set-Location 'D:\dev\guideXOSServer_TASKBAR_INTEGRATION5_CURRENT_MAIN_0D073_20261201'
     git status --short --branch
     git push origin integration/taskbar-integration5-current-main-0d073-20261201:main
     git ls-remote origin refs/heads/main
 
-Post-push verification must confirm that GitHub main points at the pushed report-bearing branch tip; the merge commit remains its ancestor with the parents listed in Section 2; Integration4's RF fix and the current-main S22R32 changes remain present; no unrelated refs were changed. The final exact GitHub head and push result are recorded in this task's closeout so a second documentation-only commit is not needed.
+After the push, provide the git push output and git ls-remote result for final verification. Confirm that GitHub main points at the report-bearing branch tip; source merge 89033d25 remains its ancestor with the parents listed in Section 2; Integration4's RF fix and the current-main S22R32 changes remain present; and no unrelated refs changed.
 
 Do not automatically sync protected local D:\dev\guideXOSServer after delivery. Its f4f48595 S22R32 commit remains local and must be reviewed on a branch based on the new origin/main before merge. Do not promote a release ISO as part of this milestone.
