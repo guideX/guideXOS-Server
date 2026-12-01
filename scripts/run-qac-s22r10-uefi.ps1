@@ -81,7 +81,7 @@ function Resolve-QacCli {
         $command = Get-Command qac.exe -ErrorAction SilentlyContinue
         if ($command) { $candidate = $command.Source }
         else {
-            $candidate = Join-Path (Split-Path -Parent $repoRoot) 'guideXOS_QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
+            $candidate = Join-Path (Split-Path -Parent $repoRoot) 'QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
         }
     }
     $resolved = (Resolve-Path -LiteralPath $candidate -ErrorAction Stop).Path

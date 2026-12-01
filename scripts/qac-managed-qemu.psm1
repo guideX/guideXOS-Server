@@ -19,7 +19,7 @@ function Resolve-QacCliExecutable {
         if ($command) {
             $candidate = $command.Source
         } else {
-            $candidate = Join-Path $WorkspaceRoot '..\guideXOS_QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
+            $candidate = Join-Path $WorkspaceRoot '..\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
         }
     }
 
