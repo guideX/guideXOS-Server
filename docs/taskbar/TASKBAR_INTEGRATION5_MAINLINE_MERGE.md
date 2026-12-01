@@ -20,11 +20,11 @@ The remote is `origin` (`git@github.com:guideX/guideXOS-Server.git`). The GitHub
 | --- | --- |
 | GitHub `main` | `817e5958b7ddfff81523612cae2c558e86e0e4ce` |
 | GitHub `integration/taskbar-integration4` | `348e04c70705d9ccc25dcb4e5e09e22ca4c701af` |
-| Protected checkout `D:\dev\guideXOSServer` | `8e954d85af2dd3812f158992cf9c3d863e30dfa8` |
+| Protected checkout `D:\dev\guideXOSServer` | `0d07384131e7f032b161ac707a8aab6518c421cd` |
 
 The original candidate push was safely rejected as non-fast-forward after `main` advanced. The user's SSH-authenticated `git ls-remote` and the GitHub read API both confirmed `main=817e5958`; no force update was used.
 
-The protected checkout `D:\dev\guideXOSServer` remains on `main` at `8e954d85`, one commit ahead of its `origin/main` tracking ref. Its worktree currently has three modified S22R32 documentation files. The local-only S22R32 commit adds a scheduler diagnostic, tests, and changes `kernel/core/protected_task.cpp`. This separate workstream and its current edits were not included in this candidate and remain untouched.
+The protected checkout `D:\dev\guideXOSServer` is clean on `main` at `0d073841`, three commits ahead of its `origin/main` tracking ref (`817e5958`). Its local S22R32 sequence is `8e954d85` (scheduler diagnostic, tests, `protected_task.cpp` changes), `e40e98ec` (build-profile documentation), and `0d073841` (hosted-regression documentation). These commits were not included in this candidate and remain untouched.
 
 The Integration4 worktree remains clean at `348e04c7`. The original Integration5 branch remains at `25d16fdd`; the new reconciliation branch is `integration/taskbar-integration5-current-main-817e-20261130`. Other existing D-drive Integration3/Integration4/Integration5 worktrees and external qualification artifacts were preserved. No stale worktree metadata was pruned after the drive move.
 
@@ -146,7 +146,7 @@ Thus QAC ownership cleanup is verified, while Guest C's wrapper-level terminal a
 | Gate | Status | Evidence |
 | --- | --- | --- |
 | M1 — Current remote main and Integration4 verified | **PASS** | GitHub ref API and the user's SSH read confirmed main `817e5958`; Integration4 is `348e04c7`. |
-| M2 — Existing local work preserved | **PASS** | Existing `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5` at `88d11981` is clean and untouched. Protected `D:\dev\guideXOSServer` remains at local-only `8e954d85` with three modified S22R32 docs preserved. |
+| M2 — Existing local work preserved | **PASS** | Existing `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5` at `88d11981` is clean and untouched. Protected `D:\dev\guideXOSServer` remains clean with its three local-only S22R32 commits through `0d073841` preserved. |
 | M3 — Correct isolated merge ancestry | **PASS** | Reconciliation merge `e0a05c42` has `817e5958` first and qualified candidate `25d16fdd` second; the nested `38a44265` preserves Integration4 as its second parent. |
 | M4 — New CPL3 source reconciled | **PASS** | RF frame compatibility retained; S22R31 opt-in state guarded; no recovery-policy broadening. |
 | M5 — Required diagnostic recovery gates | **PASS** | Hosted contracts pass; Guest C recovered #PF, #UD, #GP, and repeated #PF with identity and cleanup. |
@@ -179,7 +179,7 @@ git ls-remote origin refs/heads/main
 
 This is a normal fast-forward because verified remote `main` `817e5958` is the first parent of merge `e0a05c42`, which is an ancestor of the candidate branch tip. If main advances, stop and reconcile the new commits. If branch protection rejects the update, use the repository's PR workflow; do not force-push or bypass protection. The original `integration/taskbar-integration5` branch and its existing `D:\dev\guideXOSServer_TASKBAR_INTEGRATION5` checkout remain preserved.
 
-Do not reset or fast-forward protected local checkout `D:\dev\guideXOSServer` automatically. It is at `8e954d85` (one commit ahead of `origin/main`) and has three modified S22R32 documentation files. First preserve those edits and commit under their own workstream or record a patch; then fetch and review both histories and the S22R32/source overlap. Keep `8e954d85` reachable, reconcile deliberately, and rerun the S22R32 scheduler contracts/guest qualification before any later integration into main.
+Do not reset or fast-forward protected local checkout `D:\dev\guideXOSServer` automatically. It is clean at `0d073841`, three commits ahead of `origin/main`, with the S22R32 sequence `8e954d85` → `e40e98ec` → `0d073841`. Keep the full sequence reachable. Before any later integration into main, review its overlap in `kernel/Makefile` and `kernel/core/protected_task.cpp`, then rerun the S22R32 scheduler contract and guest qualification.
 
 ## 13. Remaining limits and next milestone
 
