@@ -56,6 +56,30 @@ The symbol audit inspected 167 input objects. The final ELF is AMD64 ELF64 EXEC 
 
 Toolchain recorded in `D:\CodexArtifacts\S22R33\candidate-diagnostic-s22r33-20261201\ESP\build-identity.txt`: MinGW-W64 x86_64 `g++` 15.2.0, GNU ld 2.46.0.20260210, NASM 2.16.03. The UEFI loader SHA-256 is `ac55ce9ed59f09ab4489b944fab31176b97691f1702c5da4150655fc1455772d`; RAMDISK SHA-256 is `ead5105aa131dee575e0021fac1650a28330df422bd211ca6baccdd267179f05`.
 
+## Stack usage audit
+
+The affected C++ translation units were compiled separately with the diagnostic defines, release freestanding flags, and GCC `-fstack-usage`. Reports are under `D:\CodexArtifacts\S22R33\candidate-diagnostic-s22r33-20261201\build-evidence\stack-audit`. Selected frame sizes are:
+
+| Function or frame | Bytes |
+| --- | ---: |
+| `run_one_cycle` | 992 |
+| `run_diagnostic_cycles` | 384 |
+| `run_s22r33_isolation_diagnostic` | 544 |
+| `s22r33_reap_faulted_task_and_resume_survivor` | 416 |
+| `reap_s22r32_task` | 816 |
+| `s22r33_resume_survivor` | 144 |
+| `gxos_amd64_record_user_fault` | 384 |
+| `handle_s22r30_irq0` | 192 |
+| `destroy_task_address_space` | 8 |
+| `release_private_tables` | 112 |
+| `walk_private_tree` | 208 per recursive frame |
+
+The CPL3 exception-entry frame uses 15 saved general registers (120 bytes), normalized vector/error words (16 bytes), and the CPL3 processor frame (40 bytes): 176 bytes total before C++ dispatch. The task entry path saves eight nonvolatile registers and a return address (72 bytes). The cleanup helper changes to a dedicated 16 KiB stack and reserves the Microsoft x64 32-byte shadow area plus the 8-byte call return address (40 bytes); its stack top is aligned before the call. These assembly costs are separate from the compiler `.su` frame sizes.
+
+The records identify the affected frames and known cleanup descent, including the private page-table walk. They are not a complete worst-case call-chain proof: platform callbacks, every recursive branch, and asynchronous nesting have not been exhaustively bounded. The established whole-kernel high-stack findings remain open, including the previously recorded 10,272-byte display-configuration startup-restore frame, 9,232-byte fallback apply frame, 8,928-byte Navigator path, and 8,672-byte desktop-shortcut path. S22R33 does not claim whole-kernel stack safety.
+
+The S22R33-enabled targeted task translation-unit stack compile emitted no compiler warnings. The default-off build records the expected unused-function warning for diagnostic-only `run_diagnostic_cycles`. Additional hosted subsystem builds emitted warnings in unchanged `fs_fat.cpp`, `fs_ext4.cpp`, and `desktop_config.h`; these checks passed and the S22R33 patch does not modify those files.
+
 ## Limitations
 
 The hosted contract tests do not replace guest execution. The task class remains fixed-capacity and integer-only. There is no arbitrary ELF loader qualification, full floating-point/vector-state save, SMP scheduler, global kernel preemption, whole-program stack bound, #UD/#GP guest injection, or race stress for simultaneous fault and cancellation. The diagnostic gate must remain off for public-preview production behavior.

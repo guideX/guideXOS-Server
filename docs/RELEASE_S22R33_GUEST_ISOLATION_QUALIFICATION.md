@@ -67,8 +67,30 @@ The user-data volume mounted as FAT32 with stable identifier `GXOS-DATA-V1`; the
 
 The desktop power menu and its shutdown confirmation dialog were displayed. No guest-originated shutdown serial marker was observed. The final QMP shutdown event was `guest=false`, reason `host-qmp-quit`, after which QAC released the VM cleanly. Therefore guest shutdown and write-durability qualification remain incomplete.
 
+## Additional hosted subsystem regressions
+
+These requested regressions passed on 2026-12-02. Their executables and transcript are under `D:\CodexArtifacts\S22R33\candidate-diagnostic-s22r33-20261201\hosted-tests\requested-regressions-20261202`.
+
+| Area | Result |
+| --- | --- |
+| Native ELF security policy | PASS, zero failures |
+| RAMDISK integrity diagnostic | PASS |
+| Release RAMDISK mount, root VFS, `/Apps`, and approved PacMan package | PASS, 9/9 checks |
+| VFS mount-table integrity | PASS, 19/19 checks |
+| Hosted VFS reads | PASS, 4/4 checks |
+| UserDataVolume policy | PASS |
+| FAT/VFS persistence using a disposable copy of the accepted data image | PASS, 44/44 checks |
+| Settings Default Apps model and interactions | PASS, 39/39 model, 9/9 interaction checks; 100 lifecycle cycles |
+| Settings Center | PASS, 89/89 checks |
+| Settings Users | PASS, 11/11 model, 8/8 navigation, 13/13 interaction/layout checks |
+| Settings inventory | PASS, 21/21 device and 24/24 storage checks |
+| Settings S6 | PASS, 42/42 checks |
+| Settings S7 | PASS, 21/21 Accessibility, 23/23 Developer, 14/14 navigation/search checks |
+
+The FAT/VFS test copied the supplied accepted image before writing and ran against that copy. The accepted image hash remained `3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148`. Hosted builds emitted warnings in unchanged sources: an unused FAT root-sector writer, an always-false ext4 name-length comparison, and an unused desktop-config trim lambda. They did not fail the tests. The S22R33 diagnostic task translation-unit stack report and its measured frame costs are documented in `RELEASE_S22R33_FAULT_AND_CANCELLATION_IMPLEMENTATION.md`.
+
 ## Regression coverage and limits
 
 Hosted checks passed on 2026-12-02: exception recovery, runnable-queue/selective-retirement, task-state/termination, protected-task, timer-preemption, S22R33 continuation assembly invariants, S22R31 handoff/source audit, QAC runner Python syntax, and `git diff --check`. These are hosted logic and source checks, not substitutes for the guest evidence above. The default-off kernel and diagnostic kernel were both built; the symbol audit found no ELF relocations, dynamic imports, or PE imports in the audited image.
 
-The qualification is limited to one vCPU and the fixed integer-only diagnostic task class. It does not establish SMP safety, arbitrary application isolation, full floating-point/vector-state handling, whole-program stack bounds, cancellation by user code, or other fault classes. Follow-up work should qualify #UD/#GP only after focused coverage, add race and descriptor-reuse guest cases, establish a whole-program stack bound, and repeat guest-originated shutdown plus a known-content disposable-volume save/readback.
+The desktop startup smoke script was not run because it launches unmanaged QEMU; the guest in this qualification ran only under QAC's managed reservation. Desktop rendering was observed, but no in-guest Settings or PacMan interaction was attempted. The qualification is limited to one vCPU and the fixed integer-only diagnostic task class. It does not establish SMP safety, arbitrary application isolation, full floating-point/vector-state handling, whole-program stack bounds, cancellation by user code, or other fault classes. Follow-up work should qualify #UD/#GP only after focused coverage, add race and descriptor-reuse guest cases, establish a whole-program stack bound, and repeat guest-originated shutdown plus a known-content disposable-volume save/readback.
