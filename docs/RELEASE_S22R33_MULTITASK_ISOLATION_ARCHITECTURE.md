@@ -12,7 +12,7 @@ This does not establish arbitrary Native ELF isolation, x87/SSE/AVX state preser
 
 The active checkout is `D:\dev\guideXOSServer`, branch `main`. At the start of this work, local `HEAD` and the live GitHub `main` both resolved to `f4f48595cd92cacd706e911d9cb56ddbbf49f174` (S22R32). The accepted S22R32 ISO was preserved at SHA-256 `c648859bb54d5e8e8f36bc7b77355f54efc04e5756d06cd31cf6aaee345485d8`.
 
-The S22R33 build and guest evidence are under `D:\CodexArtifacts\S22R33\candidate-diagnostic-s22r33-20261201`. The final source commit and tree are recorded by the Git commit containing this report. The diagnostic kernel was built from the S22R33 source changes on top of the base commit above; documentation and qualification records do not change the kernel image.
+The S22R33 build and guest evidence are under `D:\CodexArtifacts\S22R33\candidate-diagnostic-s22r33-20261201`. The implementation source commit is `e5db336f26cfc00f305236992b256d4d8c2b4969`, tree `bceb6d2badb1daba40c9efbe820414750a71c24a`. The candidate ISO was produced before the Git commit object was created, from the same implementation source files; the commit also contains the regression tests and design documentation. Those documentation and test files do not change the kernel image.
 
 ## S22R32 assumptions addressed
 
