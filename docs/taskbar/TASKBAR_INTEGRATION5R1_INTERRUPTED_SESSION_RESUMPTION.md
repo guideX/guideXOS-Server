@@ -73,3 +73,8 @@ Final QAC inventory: coordinator Online PID 15260; zero QEMU/foreign processes, 
 Current source merge 2cc19088800a3ab352224786e124f7204a2c504c. The report commit is added on integration/taskbar-integration5r1-f4f48595-20261201. Mainline was not changed.
 
 **Controlled mainline merge ready: No.** Known candidate changes pass, but the missing patch prevents a complete recovery comparison.
+
+## Historical recovery details
+The prior hosted report records results against source 99959f17a709266a32c427d1e02e09e8a94da7ac: taskbar model 121 assertions; identity 25/25; file activation 60/60; app actions 55/55; Settings runtime 908/908; Native ELF security 29 cases; and window/compositor, CPL3, protected-task, diagnostic-gate, memory, UEFI alias, RAMDISK, FAT/VFS, and ATA suites. The fresh R1 hosted set above ran against 2cc1908.
+The first interrupted production ISO attempt did not complete because package staging could not find the then-configured D:\dev\pacman\guidexos source directory. The recovered D:\dev\pacman repository contains that path now; the R1 canonical source package and production ISO build passed.
+The earlier CPL3 run initially exposed the RF rejection for a processor-saved flags frame. Commit 5392312c corrected that contract; later managed QAC R4 recovered #PF, #UD, #GP, and repeated #PF and continued normally. The Mbed TLS bootstrap also recovered from its initial missing-jsonschema generator dependency and passed with pinned dependencies.
