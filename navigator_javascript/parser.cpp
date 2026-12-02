@@ -1989,8 +1989,18 @@ private:
                 if (!expect(TokenType::RightParen))
                     return kInvalidAstNodeId;
             const Token close = tokens_[pos_ - 1u];
-            ast_.node(expression).location = spanLocation(open.location,
-                close.location);
+            const AstNodeKind groupedKind = ast_.node(expression).kind;
+            // This AST has no ParenthesizedExpression node. Preserve lexical
+            // leaf spans so nodeText still names the original token.
+            if (groupedKind != AstNodeKind::Identifier &&
+                groupedKind != AstNodeKind::NumericLiteral &&
+                groupedKind != AstNodeKind::StringLiteral &&
+                groupedKind != AstNodeKind::BooleanLiteral &&
+                groupedKind != AstNodeKind::NullLiteral &&
+                groupedKind != AstNodeKind::ThisExpression) {
+                ast_.node(expression).location = spanLocation(open.location,
+                    close.location);
+            }
             return expression;
         }
 

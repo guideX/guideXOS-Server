@@ -174,7 +174,7 @@ inline PortableJsonNumberFormatCode formatPortableJsonBinary64(double value,
     return PortableJsonNumberFormatCode::None;
 }
 
-const char* portableJsonNumberFormatCodeName(
+inline const char* portableJsonNumberFormatCodeName(
     PortableJsonNumberFormatCode code)
 {
     switch (code) {

@@ -140,7 +140,9 @@ struct PortableExecutionStorageView {
 // Shared evaluator for the initial portable JavaScript execution slice. It
 // consumes the same AST, Value, RuntimeStringStore and EnvironmentStore as
 // RuntimeContext. Persistent storage and invocation scratch are caller-owned;
-// this class never allocates and does not depend on the hosted runtime.
+// this class never allocates and does not depend on the hosted runtime. `run`
+// requires execution-frame backing and never selects the legacy recursive
+// evaluator path when that bounded arena is absent.
 template <bool EnableObjectOperations>
 class PortableExecutionCoreImpl {
 public:
@@ -211,6 +213,11 @@ public:
                 SourceLocation());
             return finish(result, finalValue);
         }
+        if (storage_.executionFrameCapacity == 0u) {
+            fail(PortableExecutionErrorCode::ExecutionFrameCapacityExhausted,
+                SourceLocation());
+            return finish(result, finalValue);
+        }
         if (!validNode(ast_, root) ||
             ast_.node(root).kind != AstNodeKind::Program) {
             fail(PortableExecutionErrorCode::UnsupportedOperation,
@@ -237,11 +244,7 @@ public:
 
         const bool allowObjects =
             EnableObjectOperations && objects_ != nullptr;
-        const bool supported = storage_.executionFrameCapacity != 0u
-            ? preflightAst(root, PreflightRole::StatementList, allowObjects)
-            : supports(ast_, root, limits_.maxCallArguments,
-                limits_.maxAstDepth, allowObjects);
-        if (!supported) {
+        if (!preflightAst(root, PreflightRole::StatementList, allowObjects)) {
             if (result_.error.code == PortableExecutionErrorCode::None)
                 fail(PortableExecutionErrorCode::UnsupportedOperation,
                     ast_.node(root).location);
@@ -254,19 +257,8 @@ public:
             !instantiateLexicalBindings(root, globalEnvironment)) {
             return finish(result, finalValue);
         }
-        if (storage_.executionFrameCapacity != 0u) {
-            if (!runExecutionMachine(root, finalValue_))
-                return finish(result, finalValue);
-        } else {
-            Control control;
-            if (!executeStatement(root, false, control))
-                return finish(result, finalValue);
-            if (control.kind != ControlKind::Normal) {
-                fail(PortableExecutionErrorCode::IllegalReturn,
-                    ast_.node(root).location);
-                return finish(result, finalValue);
-            }
-        }
+        if (!runExecutionMachine(root, finalValue_))
+            return finish(result, finalValue);
         result_.completed = true;
         result_.finalValue = finalValue_;
         result_.executionSteps = sharedExecutionSteps_;

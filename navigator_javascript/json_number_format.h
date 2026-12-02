@@ -19,7 +19,7 @@ enum class PortableJsonNumberFormatCode : unsigned char {
 PortableJsonNumberFormatCode formatPortableJsonBinary64(double value,
     char* output, std::size_t capacity, std::size_t& written);
 
-const char* portableJsonNumberFormatCodeName(
+inline const char* portableJsonNumberFormatCodeName(
     PortableJsonNumberFormatCode code);
 
 } // namespace javascript
