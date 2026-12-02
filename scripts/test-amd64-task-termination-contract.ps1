@@ -27,7 +27,7 @@ if ($LASTEXITCODE -ne 0) {
 
 $assemblyPath = Join-Path $repoRoot 'kernel\arch\amd64\protected_task.asm'
 $assembly = [IO.File]::ReadAllText($assemblyPath)
-$handoffMatch = [regex]::Match($assembly, '(?s)gxos_amd64_abandon_irq0_to_kernel_continuation:.*?(?=gxos_amd64_enter_user:)')
+$handoffMatch = [regex]::Match($assembly, '(?s)gxos_amd64_abandon_irq0_to_kernel_continuation:.*?(?=\.s22r31_bad_kernel_cr3:)')
 if (-not $handoffMatch.Success) {
     throw 'No dedicated IRQ-to-lifecycle continuation handoff was found.'
 }

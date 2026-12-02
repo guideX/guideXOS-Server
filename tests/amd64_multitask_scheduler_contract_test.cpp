@@ -52,6 +52,90 @@ int main()
     if (int e = expect(dequeue(&queue, &selected) == QueueResult::Ok &&
                        handle_matches(selected, reused.identity, reused.generation, reused.slot), 24)) return e;
 
+    // Terminal removal is selective: removing A leaves B's generation-bound
+    // handle and FIFO position intact.
+    queue = RunnableQueue{};
+    if (int e = expect(enqueue_ready(&queue, b, TaskState::Ready) == QueueResult::Ok, 26)) return e;
+    if (int e = expect(enqueue_ready(&queue, a, TaskState::Ready) == QueueResult::Ok, 27)) return e;
+    if (int e = expect(remove(&queue, a) == QueueResult::Ok && queue.count == 1u &&
+                       queue_contains(queue, b) && !queue_contains(queue, a), 28)) return e;
+    if (int e = expect(dequeue(&queue, &selected) == QueueResult::Ok &&
+                       handle_matches(selected, b.identity, b.generation, b.slot), 29)) return e;
+
+    RetirementEligibility retirement{};
+    retirement.handle = a;
+    retirement.taskIdentity = a.identity;
+    retirement.taskGeneration = a.generation;
+    retirement.taskState = TaskState::Quiesced;
+    retirement.activeCr3 = 0x1000u;
+    retirement.kernelCr3 = 0x1000u;
+    retirement.activeTaskAbsent = true;
+    retirement.lifecycleStackActive = true;
+    retirement.taskContextRetired = true;
+    retirement.resourceOwnershipValid = true;
+    retirement.survivorPresent = true;
+    retirement.survivorReady = true;
+    retirement.survivorContextValid = true;
+    retirement.survivorResourcesOwned = true;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::None, 30)) return e;
+    retirement.taskState = TaskState::Ready;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::TaskNotTerminal, 36)) return e;
+    retirement.taskState = TaskState::Faulted;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::TaskNotTerminal, 37)) return e;
+    retirement.taskState = TaskState::Exited;
+    retirement.survivorReady = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::SurvivorState, 38)) return e;
+    retirement.survivorReady = true;
+    retirement.survivorResourcesOwned = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::SurvivorResources, 39)) return e;
+    retirement.survivorResourcesOwned = true;
+    retirement.survivorPresent = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::None, 40)) return e;
+    retirement.survivorPresent = true;
+    retirement.handleInRunnableQueue = true;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::StillRunnable, 31)) return e;
+    retirement.handleInRunnableQueue = false;
+    retirement.survivorContextValid = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::SurvivorContext, 32)) return e;
+    retirement.survivorContextValid = true;
+    retirement.activeCr3 += 0x1000u;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::KernelCr3NotActive, 33)) return e;
+    retirement.activeCr3 -= 0x1000u;
+    retirement.lifecycleStackActive = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::LifecycleStackInactive, 41)) return e;
+    retirement.lifecycleStackActive = true;
+    retirement.activeTaskAbsent = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::ActiveTaskReference, 42)) return e;
+    retirement.activeTaskAbsent = true;
+    retirement.taskContextRetired = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::ContextNotOwned, 43)) return e;
+    retirement.taskContextRetired = true;
+    retirement.resourceOwnershipValid = false;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::ResourceOwnership, 44)) return e;
+    retirement.resourceOwnershipValid = true;
+    retirement.taskGeneration++;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::StaleGeneration, 34)) return e;
+    retirement.taskGeneration--;
+    retirement.alreadyReaped = true;
+    if (int e = expect(retirement_rejection(retirement) == RetirementRejection::DuplicateReap, 35)) return e;
+
+    if (int e = expect(valid_isolation_continuation_return(
+            false, true, false, false, false, false), 45)) return e;
+    if (int e = expect(!valid_isolation_continuation_return(
+            false, false, true, true, true, true), 46)) return e;
+    if (int e = expect(valid_isolation_continuation_return(
+            true, false, true, true, true, true), 47)) return e;
+    if (int e = expect(!valid_isolation_continuation_return(
+            true, true, true, true, true, true), 48)) return e;
+    if (int e = expect(!valid_isolation_continuation_return(
+            true, false, false, true, true, true), 49)) return e;
+    if (int e = expect(!valid_isolation_continuation_return(
+            true, false, true, false, true, true), 50)) return e;
+    if (int e = expect(!valid_isolation_continuation_return(
+            true, false, true, true, false, true), 51)) return e;
+    if (int e = expect(!valid_isolation_continuation_return(
+            true, false, true, true, true, false), 52)) return e;
+
     SavedTaskContext saved{};
     saved.valid = 1u;
     saved.identity = a.identity;

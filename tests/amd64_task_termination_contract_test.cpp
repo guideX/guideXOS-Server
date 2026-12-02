@@ -78,6 +78,14 @@ int main()
             TaskState::TerminationRequested, TaskState::Quiesced), 15)) return e;
     if (int e = expect(kernel::amd64_protected_task::can_transition(
             TaskState::Quiesced, TaskState::Reaped), 16)) return e;
+    if (int e = expect(kernel::amd64_protected_task::can_transition(
+            TaskState::Running, TaskState::Faulted) &&
+            kernel::amd64_protected_task::can_transition(
+                TaskState::Faulted, TaskState::Quiesced) &&
+            kernel::amd64_protected_task::can_transition(
+                TaskState::Faulted, TaskState::Reaped), 36)) return e;
+    if (int e = expect(!kernel::amd64_protected_task::can_transition(
+            TaskState::Faulted, TaskState::Ready), 37)) return e;
     if (int e = expect(!kernel::amd64_protected_task::can_transition(
             TaskState::TerminationRequested, TaskState::Ready), 17)) return e;
     if (int e = expect(!kernel::amd64_protected_task::can_transition(

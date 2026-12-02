@@ -195,8 +195,10 @@ inline bool can_transition(TaskState from, TaskState to)
         to == TaskState::TerminationRequested ||
         to == TaskState::Exited || to == TaskState::Faulted;
     if (from == TaskState::TerminationRequested) return to == TaskState::Quiesced;
+    if (from == TaskState::Faulted)
+        return to == TaskState::Quiesced || to == TaskState::Reaped;
     if (from == TaskState::Quiesced) return to == TaskState::Reaped;
-    if (from == TaskState::Exited || from == TaskState::Faulted) return to == TaskState::Reaped;
+    if (from == TaskState::Exited) return to == TaskState::Reaped;
     return false;
 }
 

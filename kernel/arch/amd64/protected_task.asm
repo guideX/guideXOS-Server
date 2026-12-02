@@ -23,6 +23,9 @@ extern gxos_protected_task_kernel_resume_rflags
 extern gxos_protected_task_kernel_fs_base
 extern gxos_protected_task_kernel_gs_base
 extern gxos_amd64_user_exit_dispatch
+%ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
+extern gxos_s22r30_irq_stack
+%endif
 
 ; void gxos_amd64_call_on_lifecycle_stack(void (*entry)(void*), void* arg)
 ; RCX=entry, RDX=arg. Keep the desktop/boot stack untouched while task setup,
@@ -133,6 +136,58 @@ gxos_amd64_abandon_irq0_to_kernel_continuation:
     jmp .s22r31_bad_kernel_cr3_halt
 %endif
 
+%ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
+; Resume a previously validated, task-owned IRQ frame after selective reaping.
+; RCX points to the stable 176-byte InterruptContext and RDX is that task's
+; validated CR3. The frame is copied to IST2 before switching roots; the
+; common IRQ register layout is then restored and returned with IRETQ.
+global gxos_amd64_resume_s22r32_context
+gxos_amd64_resume_s22r32_context:
+    cli
+    cld
+    mov r12, rdx
+    mov r13, rcx
+    lea rdi, [rel gxos_s22r30_irq_stack + 16384 - 176]
+    mov rsi, r13
+    mov ecx, 22
+    rep movsq
+    sub rdi, 176
+    mov cr3, r12
+    mov rsp, rdi
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
+    add rsp, 16
+    iretq
+; S22R33 lifecycle work must not reuse the suspended continuation's C++ stack.
+global gxos_amd64_call_s22r33_cleanup_stack
+gxos_amd64_call_s22r33_cleanup_stack:
+    cli
+    mov r12, rcx
+    mov r13, rdx
+    lea rsp, [rel gxos_s22r33_cleanup_stack_top]
+    and rsp, -16
+    sub rsp, 32
+    mov rcx, r13
+    call r12
+.s22r33_cleanup_returned:
+    cli
+    hlt
+    jmp .s22r33_cleanup_returned
+%endif
+
 ; void gxos_amd64_enter_user(uint64_t entry, uint64_t userRsp, uint64_t flags)
 ; RCX=entry, RDX=userRsp, R8=sanitized user RFLAGS. The caller has already
 ; activated the task CR3 and configured the TSS RSP0. Save a normal kernel continuation, then construct
@@ -147,6 +202,21 @@ gxos_amd64_enter_user:
     push r13
     push r14
     push r15
+%ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
+    ; S22R33 can re-enter this saved continuation after running lifecycle C++
+    ; on the same kernel stack. Keep the caller's return address and callee-saved
+    ; state outside that stack.
+    mov rax, [rsp + 64]
+    mov [rel gxos_protected_task_kernel_resume_return_address], rax
+    mov [rel gxos_protected_task_kernel_resume_rbp], rbp
+    mov [rel gxos_protected_task_kernel_resume_rbx], rbx
+    mov [rel gxos_protected_task_kernel_resume_rsi], rsi
+    mov [rel gxos_protected_task_kernel_resume_rdi], rdi
+    mov [rel gxos_protected_task_kernel_resume_r12], r12
+    mov [rel gxos_protected_task_kernel_resume_r13], r13
+    mov [rel gxos_protected_task_kernel_resume_r14], r14
+    mov [rel gxos_protected_task_kernel_resume_r15], r15
+%endif
     ; Keep the call arguments in saved nonvolatile registers while the MSR
     ; sequence below reuses RCX, RDX, RAX, and RDX.
     mov r12, rcx
@@ -212,6 +282,24 @@ gxos_amd64_enter_user:
     iretq
 
 gxos_amd64_user_kernel_resume:
+%ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
+    ; The continuation may be entered again after C++ lifecycle work has reused
+    ; its original stack slots. Restore from stable kernel-owned storage and
+    ; return through the untouched caller return address above the saved frame.
+    mov r15, [rel gxos_protected_task_kernel_resume_r15]
+    mov r14, [rel gxos_protected_task_kernel_resume_r14]
+    mov r13, [rel gxos_protected_task_kernel_resume_r13]
+    mov r12, [rel gxos_protected_task_kernel_resume_r12]
+    mov rdi, [rel gxos_protected_task_kernel_resume_rdi]
+    mov rsi, [rel gxos_protected_task_kernel_resume_rsi]
+    mov rbx, [rel gxos_protected_task_kernel_resume_rbx]
+    mov rbp, [rel gxos_protected_task_kernel_resume_rbp]
+    mov rsp, [rel gxos_protected_task_kernel_resume_rsp]
+    lea rsp, [rsp + 64]
+    mov rax, [rel gxos_protected_task_kernel_resume_return_address]
+    mov [rsp], rax
+    ret
+%else
     pop r15
     pop r14
     pop r13
@@ -221,6 +309,7 @@ gxos_amd64_user_kernel_resume:
     pop rbx
     pop rbp
     ret
+%endif
 
 ; CPL3-only vector 0x80 gate. The CPU switches to the current TSS RSP0 and
 ; pushes SS:RSP:RFLAGS:CS:RIP. Save every GPR before the Microsoft-ABI call.
@@ -282,6 +371,20 @@ global gxos_s22r30_scheduler_stack_bottom
 global gxos_s22r30_scheduler_stack_top
 %endif
 
+%ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
+align 8
+gxos_protected_task_kernel_resume_return_address: resq 1
+gxos_protected_task_kernel_resume_rbp: resq 1
+gxos_protected_task_kernel_resume_rbx: resq 1
+gxos_protected_task_kernel_resume_rsi: resq 1
+gxos_protected_task_kernel_resume_rdi: resq 1
+gxos_protected_task_kernel_resume_r12: resq 1
+gxos_protected_task_kernel_resume_r13: resq 1
+gxos_protected_task_kernel_resume_r14: resq 1
+gxos_protected_task_kernel_resume_r15: resq 1
+%endif
+
+align 16
 gxos_amd64_user_entry_stack_bottom:
     resb 16384
 gxos_amd64_user_entry_stack_top:
@@ -296,4 +399,13 @@ align 16
 gxos_s22r30_scheduler_stack_bottom:
     resb 16384
 gxos_s22r30_scheduler_stack_top:
+%endif
+
+%ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
+align 16
+global gxos_s22r33_cleanup_stack_bottom
+global gxos_s22r33_cleanup_stack_top
+gxos_s22r33_cleanup_stack_bottom:
+    resb 16384
+gxos_s22r33_cleanup_stack_top:
 %endif

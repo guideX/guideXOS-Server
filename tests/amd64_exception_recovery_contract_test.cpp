@@ -41,6 +41,7 @@ static RecoveryContract make_page_fault_contract(NormalizedFrame* frame)
     contract.kernelCr3 = kKernelCr3;
     contract.expectedFaultVector = 14u;
     contract.expectedFaultErrorCode = 0x4u;
+    contract.expectedUserRflags = kernel::amd64_protected_task::kUserRflags;
     contract.expectedFaultCr2 = kGuard;
     contract.cr2 = kGuard;
     contract.continuationRsp = kLifecycleStack + 0x808u;
@@ -112,6 +113,18 @@ int main()
         assert(rejection && strcmp(rejection, "user-rflags") == 0);
         frame.rflags ^= 1ull << bit;
     }
+
+    // The task-local multitask path keeps its interrupt-enable bit while the
+    // processor may independently set RF in the hardware exception frame.
+    RecoveryContract multitaskContract = contract;
+    multitaskContract.expectedUserRflags = 0x202u;
+    frame.rflags = 0x10202u;
+    assert(kernel::amd64_exception::can_recover_diagnostic_fault(multitaskContract));
+    frame.rflags = 0x202u;
+    assert(kernel::amd64_exception::can_recover_diagnostic_fault(multitaskContract));
+    frame.rflags = 0x30202u;
+    assert(!kernel::amd64_exception::can_recover_diagnostic_fault(multitaskContract));
+    frame.rflags = 0x10002u;
 
     NormalizedFrame opcodeFrame = frame;
     opcodeFrame.vector = 6u;

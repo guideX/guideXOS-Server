@@ -100,6 +100,7 @@ struct RecoveryContract {
     uint64_t kernelCr3;
     uint64_t expectedFaultVector;
     uint64_t expectedFaultErrorCode;
+    uint64_t expectedUserRflags;
     uint64_t expectedFaultCr2;
     uint64_t cr2;
     uint64_t continuationRsp;
@@ -133,7 +134,8 @@ inline const char* diagnostic_recovery_rejection(const RecoveryContract& contrac
 
     // AMD64 can set RF in the RFLAGS image it pushes for a fault. Validate
     // every other bit against the entry flags and keep the raw frame intact.
-    if ((frame->rflags & ~kResumeFlag) != amd64_protected_task::kUserRflags)
+    if ((frame->rflags & ~kResumeFlag) !=
+        (contract.expectedUserRflags & ~kResumeFlag))
         return "user-rflags";
     if (contract.taskState != amd64_protected_task::TaskState::Running)
         return "task-state";

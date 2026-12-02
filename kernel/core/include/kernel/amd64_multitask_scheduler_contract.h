@@ -46,6 +46,18 @@ inline bool handle_matches(const TaskHandle& handle, uint32_t identity,
            handle.generation == generation && handle.slot == slot;
 }
 
+inline bool valid_isolation_continuation_return(bool survivorResumeIssued,
+                                                bool taskATerminalEventPending,
+                                                bool taskAReaped,
+                                                bool survivorExited,
+                                                bool runnableQueueEmpty,
+                                                bool kernelCr3Active)
+{
+    if (!survivorResumeIssued) return taskATerminalEventPending;
+    return !taskATerminalEventPending && taskAReaped && survivorExited &&
+           runnableQueueEmpty && kernelCr3Active;
+}
+
 inline bool queue_contains(const RunnableQueue& queue, const TaskHandle& handle)
 {
     if (!valid_handle(handle) || queue.count > kRunnableQueueCapacity ||
@@ -174,6 +186,70 @@ inline bool valid_saved_context(const SavedContextEligibility& e)
     context.stackBase = e.stackBase;
     context.stackBytes = e.stackBytes;
     return amd64_timer_preemption::valid_user_irq0_context(context);
+}
+
+enum class RetirementRejection : uint8_t {
+    None = 0,
+    InvalidHandle,
+    StaleIdentity,
+    StaleGeneration,
+    TaskNotTerminal,
+    ActiveTaskReference,
+    KernelCr3NotActive,
+    LifecycleStackInactive,
+    StillRunnable,
+    ContextNotOwned,
+    ResourceOwnership,
+    SurvivorState,
+    SurvivorContext,
+    SurvivorResources,
+    DuplicateReap
+};
+
+struct RetirementEligibility {
+    TaskHandle handle;
+    uint32_t taskIdentity;
+    uint32_t taskGeneration;
+    amd64_protected_task::TaskState taskState;
+    uint64_t activeCr3;
+    uint64_t kernelCr3;
+    bool activeTaskAbsent;
+    bool lifecycleStackActive;
+    bool handleInRunnableQueue;
+    bool taskContextRetired;
+    bool resourceOwnershipValid;
+    bool survivorPresent;
+    bool survivorReady;
+    bool survivorContextValid;
+    bool survivorResourcesOwned;
+    bool alreadyReaped;
+};
+
+inline RetirementRejection retirement_rejection(const RetirementEligibility& e)
+{
+    using amd64_protected_task::TaskState;
+    if (e.alreadyReaped) return RetirementRejection::DuplicateReap;
+    if (!valid_handle(e.handle)) return RetirementRejection::InvalidHandle;
+    if (e.taskIdentity == 0u || e.handle.identity != e.taskIdentity)
+        return RetirementRejection::StaleIdentity;
+    if (e.taskGeneration == 0u || e.handle.generation != e.taskGeneration)
+        return RetirementRejection::StaleGeneration;
+    if (e.taskState != TaskState::Quiesced && e.taskState != TaskState::Exited)
+        return RetirementRejection::TaskNotTerminal;
+    if (!e.activeTaskAbsent) return RetirementRejection::ActiveTaskReference;
+    if (e.kernelCr3 == 0u || e.activeCr3 != e.kernelCr3)
+        return RetirementRejection::KernelCr3NotActive;
+    if (!e.lifecycleStackActive) return RetirementRejection::LifecycleStackInactive;
+    if (e.handleInRunnableQueue) return RetirementRejection::StillRunnable;
+    if (!e.taskContextRetired) return RetirementRejection::ContextNotOwned;
+    if (!e.resourceOwnershipValid) return RetirementRejection::ResourceOwnership;
+    if (e.survivorPresent && !e.survivorReady)
+        return RetirementRejection::SurvivorState;
+    if (e.survivorPresent && !e.survivorContextValid)
+        return RetirementRejection::SurvivorContext;
+    if (e.survivorPresent && !e.survivorResourcesOwned)
+        return RetirementRejection::SurvivorResources;
+    return RetirementRejection::None;
 }
 
 } // namespace amd64_multitask_scheduler
