@@ -16,13 +16,15 @@
     "patches/mbedtls/0001-guidexos-phase8f.patch",
     "patches/mbedtls/0002-guidexos-phase8i-crypto-trace.patch",
     "patches/mbedtls/0003-guidexos-phase8j-crypto-diagnostics.patch",
-    "patches/mbedtls/0004-navhttps19-name-constraints.patch"
+    "patches/mbedtls/0004-navhttps19-name-constraints.patch",
+    "patches/mbedtls/0005-navhttps25-crl-append-allocation-failure.patch"
   ],
   "sourceSha256": {
     "library/ssl_tls.c": "8d6838cf9b1cd84e75849c803fbb1fcb972b2d1f1281982db1421f42db0e2499",
     "library/ssl_tls12_client.c": "f5512dd091b2721b2577c89971d0737a842e79fff8c9d2c266b695aa75587978",
     "library/ssl_msg.c": "22dbb08234e925f9b9f6ea2867f6d434991ecc68368cdd569ace5e69cced5c82",
     "library/x509_crt.c": "101864b5b5dbec8a847108db5c0404390a5009d21b0f219847ccb24a5c3dfac8",
+    "library/x509_crl.c": "0548065c6420b2708d61835c329b9610c330c204d44bf2b91fd5b15f36542386",
     "tf-psa-crypto/platform/memory_buffer_alloc.c": "399b3c9aa7a6ccb7e7d3cf071545ad2f2f262a94438e6acad93d34570ebf327f",
     "tf-psa-crypto/core/psa_crypto.c": "8298ceed2ee30f069ae4c4800fc967eef6e428539f7b4ca6d2fb776554b0c87f",
     "tf-psa-crypto/extras/pkparse.c": "f127971963f303aed6a442e21b45bea915b7d2667e7882000328bf256904bbd6",

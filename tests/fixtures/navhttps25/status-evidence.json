@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "evidence_class": "authentic DigiCert CRL captures; hosted audit fixtures only",
+  "retrieved_utc": "2026-12-01",
+  "evaluation_time_utc": "2026-12-01T12:00:00Z",
+  "evaluation_time_scope": "synthetic fixture input; not production trusted-time authority",
+  "target_chain": {
+    "hostname": "digicert-tls-ecc-p384-root-g5.chain-demos.digicert.com",
+    "leaf_der_sha256": "812cad93a5ac78f8f546777a13cb531bf692739f6bffe59734d20002d6a10fd7",
+    "leaf_serial_hex": "57829bc2980029d3baefd804c13ebf0",
+    "intermediate_der_sha256": "97a073957c5812725757672f222690655a1407d71011edfc8b2fadc5128911da",
+    "intermediate_serial_hex": "41c5d282eb3710e6b72c2dabd26716f",
+    "trust_anchor_der_sha256": "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05"
+  },
+  "crls": [
+    {
+      "file": "leaf-issuer-ca1.crl",
+      "source": "http://crl3.digicert.com/DigiCertG5TLSECCSHA3842021CA1-1.crl",
+      "issuer": "CN=DigiCert G5 TLS ECC SHA384 2021 CA1,O=DigiCert, Inc.,C=US",
+      "issuer_certificate_sha256": "97a073957c5812725757672f222690655a1407d71011edfc8b2fadc5128911da",
+      "this_update_utc": "2026-12-01T11:52:58Z",
+      "next_update_utc": "2026-12-08T11:52:58Z",
+      "size_bytes": 41302,
+      "sha256": "d64f8bc074c8e7c5a24192d2909b503be101107c20b5d2346a008a7a907242c2",
+      "revoked_entry_count": 1057,
+      "target_serial_present": false
+    },
+    {
+      "file": "intermediate-issuer-g5.crl",
+      "source": "http://crl3.digicert.com/DigiCertTLSECCP384RootG5.crl",
+      "issuer": "CN=DigiCert TLS ECC P384 Root G5,O=DigiCert, Inc.,C=US",
+      "issuer_certificate_sha256": "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05",
+      "this_update_utc": "2026-11-27T17:44:01Z",
+      "next_update_utc": "2026-12-18T17:44:01Z",
+      "size_bytes": 299,
+      "sha256": "7b775563e5f8c8f81a87e55377e515f7a9c39686907e3535fdab3dbafa5b6f3c",
+      "revoked_entry_count": 0,
+      "target_serial_present": false
+    }
+  ],
+  "notes": [
+    "HTTP transport is unauthenticated; CRL signatures were verified against the exact captured issuer certificates.",
+    "The CRL issuer-name DER encodings exactly matched the issuer certificate subject-name DER encodings.",
+    "The captured leaf CRL expires before the intermediate CRL and must be refreshed before a later diagnostic.",
+    "The root trust anchor is excluded from revocation checks; the intermediate is checked using the root-issued CRL."
+  ]
+}
