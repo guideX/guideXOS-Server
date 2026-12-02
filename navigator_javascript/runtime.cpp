@@ -1,5 +1,6 @@
 #include "runtime.h"
 #include "json_parser.h"
+#include "json_reviver.h"
 #include "json_number_host.h"
 #include "json_number_impl.inl"
 #include "json_serializer.h"
@@ -2871,26 +2872,34 @@ private:
         }
         context_.totalStringBytes_ = context_.stringStore_.bytesUsed();
         if (arguments.size() > 1u && arguments[1].isFunction()) {
-            struct ReviverFrame {
-                RuntimeObjectId holder = kInvalidRuntimeObjectId;
-                std::string key;
-                Value value = Value::undefined();
-                std::size_t parentContainerDepth = 0u;
-                std::size_t containerDepth = 0u;
-                std::size_t capturedArrayLength = 0u;
-                std::size_t nextArrayIndex = 0u;
-                std::size_t nextObjectKey = 0u;
-                std::size_t snapshotKeyBytes = 0u;
-                bool initialized = false;
-                bool array = false;
-                std::vector<std::string> keys;
-            };
-
             const Value reviver = arguments[1];
-            std::vector<ReviverFrame> traversal;
+            const std::size_t maximumFrameCount = maximumDepth + 1u;
+            constexpr std::size_t arrayIndexKeyStride =
+                sizeof(std::size_t) * 3u;
+            if (maximumFrameCount < maximumDepth ||
+                maximumFrameCount > static_cast<std::size_t>(-1) /
+                    arrayIndexKeyStride) {
+                fail(RuntimeErrorCode::AllocationFailure, callSite);
+                rollback();
+                return false;
+            }
+
+            std::vector<PortableJsonReviverFrame> traversalFrames;
+            std::vector<PortablePropertyKeySnapshotEntry> snapshotEntries;
+            std::vector<char> snapshotKeyBytes;
+            std::vector<char> arrayIndexKeyBytes;
             try {
-                traversal.reserve(maximumDepth + 1u);
+                traversalFrames.resize(maximumFrameCount);
+                snapshotEntries.resize(context_.limits_.maxTotalProperties);
+                snapshotKeyBytes.resize(
+                    context_.limits_.maxTotalPropertyKeyBytes);
+                arrayIndexKeyBytes.resize(maximumFrameCount *
+                    arrayIndexKeyStride);
             } catch (const std::bad_alloc&) {
+                fail(RuntimeErrorCode::AllocationFailure, callSite);
+                rollback();
+                return false;
+            } catch (const std::length_error&) {
                 fail(RuntimeErrorCode::AllocationFailure, callSite);
                 rollback();
                 return false;
@@ -2908,239 +2917,108 @@ private:
                 return false;
             }
 
-            try {
-                ReviverFrame root;
-                root.holder = rootHolder;
-                traversal.push_back(std::move(root));
-            } catch (const std::bad_alloc&) {
-                fail(RuntimeErrorCode::AllocationFailure, callSite);
-                rollback();
-                return false;
-            }
+            struct ReviverStepContext {
+                RuntimeContext* runtime = nullptr;
+                SourceLocation callSite;
+            } stepContext{&context_, callSite};
+            const auto consumeReviverStep = [](void* opaque) {
+                ReviverStepContext* step =
+                    static_cast<ReviverStepContext*>(opaque);
+                return step != nullptr && step->runtime != nullptr &&
+                    step->runtime->consumeStep(step->callSite);
+            };
+            struct ReviverCallbackContext {
+                Evaluator* evaluator = nullptr;
+                SourceLocation callSite;
+            } callbackContext{this, callSite};
+            const auto invokeReviver = [](void* opaque, Value callable,
+                Value receiver, SourceView key, Value valueArgument,
+                Value& replacement, bool& callbackStarted) {
+                ReviverCallbackContext* callback =
+                    static_cast<ReviverCallbackContext*>(opaque);
+                if (callback == nullptr || callback->evaluator == nullptr)
+                    return PortableJsonCallbackInvokeStatus::Unsupported;
+                return callback->evaluator->invokeJsonCallback(callable,
+                    receiver, key, true, valueArgument, replacement,
+                    callback->callSite, callbackStarted);
+            };
 
-            std::size_t activeSnapshotKeyCount = 0u;
-            std::size_t activeSnapshotKeyBytes = 0u;
-            bool traversalSucceeded = true;
-            bool reviverCallbackStarted = false;
-            Value revived = Value::undefined();
-            try {
-                while (!traversal.empty()) {
-                    ReviverFrame& frame = traversal.back();
-                    if (!frame.initialized) {
-                        if (!context_.consumeStep(callSite)) {
-                            traversalSucceeded = false;
-                            break;
-                        }
-                        RuntimeErrorCode propertyError =
-                            RuntimeErrorCode::None;
-                        if (!context_.readProperty(frame.holder, frame.key,
-                                frame.value, propertyError, callSite)) {
-                            fail(propertyError, callSite);
-                            traversalSucceeded = false;
-                            break;
-                        }
-                        frame.initialized = true;
+            PortableJsonReviverLimits reviverLimits;
+            reviverLimits.maxNestingDepth = maximumDepth;
+            reviverLimits.maxArrayLength = maximumSupportedArrayLength(
+                context_.limits_);
+            reviverLimits.maxPropertiesPerObject =
+                context_.limits_.maxPropertiesPerObject;
+            reviverLimits.maxSnapshotEntries =
+                context_.limits_.maxTotalProperties;
+            reviverLimits.maxSnapshotKeyBytes =
+                context_.limits_.maxTotalPropertyKeyBytes;
+            reviverLimits.maxSteps = context_.executionSteps_ >=
+                    context_.limits_.maxExecutionSteps
+                ? 0u : context_.limits_.maxExecutionSteps -
+                    context_.executionSteps_;
 
-                        if (frame.value.isObject()) {
-                            const RuntimeObjectId containerId =
-                                frame.value.objectId();
-                            if (context_.objectAt(containerId) == nullptr) {
-                                fail(RuntimeErrorCode::TypeError, callSite);
-                                traversalSucceeded = false;
-                                break;
-                            }
-                            if (frame.parentContainerDepth >= maximumDepth) {
-                                fail(RuntimeErrorCode::JsonNestingLimitExceeded,
-                                    callSite);
-                                traversalSucceeded = false;
-                                break;
-                            }
-                            frame.containerDepth =
-                                frame.parentContainerDepth + 1u;
-                            if (!context_.isArrayObject(containerId,
-                                    frame.array)) {
-                                fail(RuntimeErrorCode::TypeError, callSite);
-                                traversalSucceeded = false;
-                                break;
-                            }
-                            if (frame.array) {
-                                if (!context_.getArrayLength(containerId,
-                                        frame.capturedArrayLength)) {
-                                    fail(RuntimeErrorCode::TypeError,
-                                        callSite);
-                                    traversalSucceeded = false;
-                                    break;
-                                }
-                            } else {
-                                std::vector<RuntimeContext::RuntimeProperty>
-                                    ownProperties;
-                                RuntimeErrorCode snapshotError =
-                                    RuntimeErrorCode::None;
-                                if (!context_.snapshotOwnProperties(
-                                        containerId, ownProperties,
-                                        snapshotError)) {
-                                    fail(snapshotError, callSite);
-                                    traversalSucceeded = false;
-                                    break;
-                                }
-                                if (ownProperties.size() >
-                                    context_.limits_.maxPropertiesPerObject) {
-                                    fail(RuntimeErrorCode::PropertyLimitExceeded,
-                                        callSite);
-                                    traversalSucceeded = false;
-                                    break;
-                                }
-                                for (const RuntimeContext::RuntimeProperty& property :
-                                    ownProperties) {
-                                    if (!context_.consumeStep(callSite)) {
-                                        traversalSucceeded = false;
-                                        break;
-                                    }
-                                    if (property.symbolKey !=
-                                            WellKnownSymbol::None) continue;
-                                    if (!property.attributes.isValid() ||
-                                        !property.attributes.isFullyKnown()) {
-                                        fail(RuntimeErrorCode::InvalidReceiver,
-                                            callSite);
-                                        traversalSucceeded = false;
-                                        break;
-                                    }
-                                    if (!property.attributes.enumerable())
-                                        continue;
-                                    const std::size_t keyBytes =
-                                        property.key.size();
-                                    const std::size_t countCapacity =
-                                        context_.limits_.maxTotalProperties;
-                                    const std::size_t byteCapacity =
-                                        context_.limits_.maxTotalPropertyKeyBytes;
-                                    if (activeSnapshotKeyCount > countCapacity ||
-                                        frame.keys.size() >= countCapacity -
-                                            activeSnapshotKeyCount ||
-                                        activeSnapshotKeyBytes > byteCapacity ||
-                                        frame.snapshotKeyBytes > byteCapacity -
-                                            activeSnapshotKeyBytes ||
-                                        keyBytes > byteCapacity -
-                                            activeSnapshotKeyBytes -
-                                            frame.snapshotKeyBytes) {
-                                        fail(RuntimeErrorCode::PropertyLimitExceeded,
-                                            callSite);
-                                        traversalSucceeded = false;
-                                        break;
-                                    }
-                                    frame.keys.push_back(property.key);
-                                    frame.snapshotKeyBytes += keyBytes;
-                                }
-                                if (!traversalSucceeded) break;
-                                const auto orderedBefore = [](
-                                    const std::string& left,
-                                    const std::string& right) {
-                                    std::uint32_t leftIndex = 0u;
-                                    std::uint32_t rightIndex = 0u;
-                                    const bool leftIsIndex =
-                                        parseEcmaArrayIndex(left, leftIndex);
-                                    const bool rightIsIndex =
-                                        parseEcmaArrayIndex(right, rightIndex);
-                                    if (leftIsIndex != rightIsIndex)
-                                        return leftIsIndex;
-                                    return leftIsIndex &&
-                                        leftIndex < rightIndex;
-                                };
-                                std::stable_sort(frame.keys.begin(),
-                                    frame.keys.end(), orderedBefore);
-                                activeSnapshotKeyCount += frame.keys.size();
-                                activeSnapshotKeyBytes +=
-                                    frame.snapshotKeyBytes;
-                            }
-                        }
-                    }
-
-                    bool hasChild = false;
-                    std::string childKey;
-                    if (frame.value.isObject() && frame.array &&
-                        frame.nextArrayIndex < frame.capturedArrayLength) {
-                        char indexBuffer[32] = {};
-                        const auto conversion = std::to_chars(indexBuffer,
-                            indexBuffer + sizeof(indexBuffer),
-                            frame.nextArrayIndex);
-                        if (conversion.ec != std::errc()) {
-                            fail(RuntimeErrorCode::InvalidAstState, callSite);
-                            traversalSucceeded = false;
-                            break;
-                        }
-                        childKey.assign(indexBuffer,
-                            static_cast<std::size_t>(conversion.ptr -
-                                indexBuffer));
-                        ++frame.nextArrayIndex;
-                        hasChild = true;
-                    } else if (frame.value.isObject() && !frame.array &&
-                        frame.nextObjectKey < frame.keys.size()) {
-                        childKey = frame.keys[frame.nextObjectKey++];
-                        hasChild = true;
-                    }
-
-                    if (hasChild) {
-                        if (!context_.consumeStep(callSite)) {
-                            traversalSucceeded = false;
-                            break;
-                        }
-                        ReviverFrame child;
-                        child.holder = frame.value.objectId();
-                        child.key = std::move(childKey);
-                        child.parentContainerDepth = frame.containerDepth;
-                        traversal.push_back(std::move(child));
-                        continue;
-                    }
-
-                    Value replacement = Value::undefined();
-                    if (invokeJsonCallback(reviver,
-                            Value::object(frame.holder), SourceView(
-                                frame.key.data(), frame.key.size()), true,
-                            frame.value, replacement, callSite,
-                            reviverCallbackStarted) !=
-                        PortableJsonCallbackInvokeStatus::Success) {
-                        traversalSucceeded = false;
-                        break;
-                    }
-
-                    RuntimeErrorCode replacementError =
-                        RuntimeErrorCode::None;
-                    if (replacement.isUndefined()) {
-                        bool deleted = false;
-                        if (!context_.deleteOwnProperty(frame.holder,
-                                frame.key, deleted, replacementError)) {
-                            fail(replacementError, callSite);
-                            traversalSucceeded = false;
-                            break;
-                        }
-                    } else if (!context_.writeProperty(frame.holder,
-                            frame.key, replacement, replacementError)) {
-                        fail(replacementError, callSite);
-                        traversalSucceeded = false;
-                        break;
-                    }
-
-                    const bool isRoot = traversal.size() == 1u;
-                    if (isRoot) revived = replacement;
-                    if (frame.keys.size() > activeSnapshotKeyCount ||
-                        frame.snapshotKeyBytes > activeSnapshotKeyBytes) {
-                        fail(RuntimeErrorCode::InvalidAstState, callSite);
-                        traversalSucceeded = false;
-                        break;
-                    }
-                    activeSnapshotKeyCount -= frame.keys.size();
-                    activeSnapshotKeyBytes -= frame.snapshotKeyBytes;
-                    traversal.pop_back();
-                    if (isRoot) break;
+            const PortableJsonReviverResult revived = revivePortableJson(
+                reviver, rootHolder, context_.objectStore_,
+                PortableJsonReviverStorageView{traversalFrames.data(),
+                    traversalFrames.size(), snapshotEntries.data(),
+                    snapshotEntries.size(), snapshotKeyBytes.data(),
+                    snapshotKeyBytes.size(), arrayIndexKeyBytes.data(),
+                    arrayIndexKeyBytes.size()}, reviverLimits,
+                consumeReviverStep, &stepContext, invokeReviver,
+                &callbackContext);
+            context_.totalStringBytes_ = context_.stringStore_.bytesUsed();
+            context_.result_.executionSteps = context_.executionSteps_;
+            if (revived.status != PortableJsonReviverStatus::Success) {
+                RuntimeErrorCode mapped = RuntimeErrorCode::InvalidAstState;
+                switch (revived.error.code) {
+                case PortableJsonReviverErrorCode::None:
+                case PortableJsonReviverErrorCode::InvalidInput:
+                case PortableJsonReviverErrorCode::InvalidStorage:
+                case PortableJsonReviverErrorCode::ArithmeticOverflow:
+                    mapped = RuntimeErrorCode::InvalidAstState;
+                    break;
+                case PortableJsonReviverErrorCode::InvalidHolder:
+                case PortableJsonReviverErrorCode::InvalidReference:
+                    mapped = RuntimeErrorCode::TypeError;
+                    break;
+                case PortableJsonReviverErrorCode::InvalidCallable:
+                    mapped = RuntimeErrorCode::NotCallable;
+                    break;
+                case PortableJsonReviverErrorCode::TraversalCapacityExceeded:
+                case PortableJsonReviverErrorCode::SnapshotEntryCapacityExceeded:
+                case PortableJsonReviverErrorCode::SnapshotKeyCapacityExceeded:
+                case PortableJsonReviverErrorCode::ArrayIndexKeyCapacityExceeded:
+                    mapped = RuntimeErrorCode::PropertyLimitExceeded;
+                    break;
+                case PortableJsonReviverErrorCode::JsonNestingLimitExceeded:
+                    mapped = RuntimeErrorCode::JsonNestingLimitExceeded;
+                    break;
+                case PortableJsonReviverErrorCode::ArrayLengthExceeded:
+                    mapped = RuntimeErrorCode::ArrayLimitExceeded;
+                    break;
+                case PortableJsonReviverErrorCode::ExecutionBudgetExceeded:
+                    mapped = RuntimeErrorCode::ExecutionBudgetExceeded;
+                    break;
+                case PortableJsonReviverErrorCode::ObjectStoreFailure:
+                case PortableJsonReviverErrorCode::MutationFailed:
+                    mapped = context_.mapPortableObjectError(
+                        revived.error.objectError);
+                    break;
+                case PortableJsonReviverErrorCode::CallbackUnavailable:
+                case PortableJsonReviverErrorCode::CallbackUnsupported:
+                    mapped = RuntimeErrorCode::UnsupportedFeature;
+                    break;
+                case PortableJsonReviverErrorCode::CallbackFailed:
+                    mapped = RuntimeErrorCode::UnsupportedFeature;
+                    break;
                 }
-            } catch (const std::bad_alloc&) {
-                fail(RuntimeErrorCode::AllocationFailure, callSite);
-                traversalSucceeded = false;
-            }
-            if (!traversalSucceeded) {
-                if (!reviverCallbackStarted) rollback();
+                if (context_.result_.runtimeError.code ==
+                    RuntimeErrorCode::None) fail(mapped, callSite);
+                if (revived.stats.callbacksStarted == 0u) rollback();
                 return false;
             }
-            result = revived;
+            result = revived.value;
             return true;
         }
 

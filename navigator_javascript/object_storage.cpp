@@ -1505,11 +1505,19 @@ bool PortableObjectStore::snapshotOwnEnumerableStringProperties(
 
     std::size_t copiedEntries = 0u;
     std::size_t copiedBytes = 0u;
+    const auto clearCopiedSnapshot = [&]() {
+        for (std::size_t index = 0u; index < copiedEntries; ++index)
+            entries[index] = PortablePropertyKeySnapshotEntry();
+        for (std::size_t index = 0u; index < copiedBytes; ++index)
+            keyBytes[index] = '\0';
+    };
     for (std::size_t ordinal = 0u;; ++ordinal) {
         PortablePropertyEntry property;
         bool found = false;
-        if (!getOwnPropertyAt(object, ordinal, property, found, error))
+        if (!getOwnPropertyAt(object, ordinal, property, found, error)) {
+            clearCopiedSnapshot();
             return false;
+        }
         if (!found) break;
         if (property.symbol != WellKnownSymbol::None ||
             property.isArrayLength ||
@@ -1526,6 +1534,7 @@ bool PortableObjectStore::snapshotOwnEnumerableStringProperties(
             (!property.isArrayElement && keyLength != 0u &&
                 property.key.data == nullptr)) {
             error.code = PortableObjectErrorCode::InternalInvariantFailure;
+            clearCopiedSnapshot();
             return false;
         }
         PortablePropertyKeySnapshotEntry& entry = entries[copiedEntries++];
@@ -1550,6 +1559,7 @@ bool PortableObjectStore::snapshotOwnEnumerableStringProperties(
     }
     if (copiedEntries != requiredEntries || copiedBytes != requiredBytes) {
         error.code = PortableObjectErrorCode::InternalInvariantFailure;
+        clearCopiedSnapshot();
         return false;
     }
     entryCount = copiedEntries;

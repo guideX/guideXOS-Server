@@ -8,6 +8,7 @@
 #include "navigator_javascript/json_writer.h"
 #include "navigator_javascript_js130_portable_json_callbacks_probe.h"
 #include "navigator_javascript_js131_resource_readiness_probe.h"
+#include "navigator_javascript_js133_shared_reviver_probe.h"
 
 #include <windows.h>
 
@@ -30,7 +31,7 @@ struct HarnessBacking {
     alignas(4096) AstNode nodes[16384];
     alignas(4096) AstNodeId children[65536];
     alignas(4096) unsigned char parserScratch[512u * 1024u];
-    alignas(4096) EnvironmentRecord environments[2048];
+    alignas(4096) EnvironmentRecord environments[4096];
     alignas(4096) Binding bindings[16384];
     alignas(4096) char bindingNames[1024u * 1024u];
     alignas(4096) RuntimeStringRecord strings[4096];
@@ -48,6 +49,8 @@ struct HarnessBacking {
     alignas(4096) char snapshotKeyBytes[256u * 1024u];
     alignas(4096) char numberScratch[384];
     alignas(4096) char serializerOutput[64u * 1024u];
+    alignas(4096) PortableJsonReviverFrame reviverFrames[40];
+    alignas(4096) char reviverArrayIndexKeys[40u * sizeof(std::size_t) * 3u];
 
     alignas(4096) PortableObjectRecord jsonObjects[32];
     alignas(4096) PortablePropertyRecord jsonProperties[256];
@@ -124,6 +127,23 @@ struct Job {
     std::size_t executionFrameHighWater = 0u;
     std::size_t preflightFrameHighWater = 0u;
     std::size_t callbackCount = 0u;
+    std::size_t reviverCallbacks = 0u;
+    std::size_t reviverFrameHighWater = 0u;
+    std::size_t reviverSnapshotEntryHighWater = 0u;
+    std::size_t reviverSnapshotKeyBytesHighWater = 0u;
+    std::size_t reviverArrayKeyBytesHighWater = 0u;
+    std::size_t reviverCallbackCallDepthHighWater = 0u;
+    std::size_t reviverCallbackExecutionFrameHighWater = 0u;
+    std::size_t reviverCallbackPreflightFrameHighWater = 0u;
+    std::size_t reviverCallbackArgumentHighWater = 0u;
+    std::size_t reviverEnvironmentRecordsAdded = 0u;
+    std::size_t reviverBindingsAdded = 0u;
+    std::size_t reviverBindingNameBytesAdded = 0u;
+    std::size_t reviverFunctionRecordsAdded = 0u;
+    std::size_t reviverAdditionalLivePayloadBytes = 0u;
+    std::uint32_t reviverStatus = 0u;
+    std::uint32_t reviverError = 0u;
+    std::uint32_t reviverCallbackError = 0u;
 
     std::size_t jsonDepth = 0u;
     std::size_t jsonObjects = 0u;
@@ -198,6 +218,8 @@ std::size_t configuredBackingBytes()
     ADD_BACKING(snapshotKeyBytes);
     ADD_BACKING(numberScratch);
     ADD_BACKING(serializerOutput);
+    ADD_BACKING(reviverFrames);
+    ADD_BACKING(reviverArrayIndexKeys);
     ADD_BACKING(jsonObjects);
     ADD_BACKING(jsonProperties);
     ADD_BACKING(jsonArrayElements);
@@ -318,7 +340,7 @@ std::size_t buildCallbackProgram()
         if (index == 0u) {
             written = std::snprintf(g_backing.programSource + length,
                 sizeof(g_backing.programSource) - length,
-                "function f0(key){return 1;}");
+                "function f0(key){state.reviverTouched=1;return 1;}");
         } else {
             written = std::snprintf(g_backing.programSource + length,
                 sizeof(g_backing.programSource) - length,
@@ -328,6 +350,11 @@ std::size_t buildCallbackProgram()
                 sizeof(g_backing.programSource) - length) return 0u;
         length += static_cast<std::size_t>(written);
     }
+    const char callbackState[] =
+        "let state={};function bad(key,value){return missingName;}";
+    length = appendText(g_backing.programSource,
+        sizeof(g_backing.programSource), length, callbackState,
+        sizeof(callbackState) - 1u);
     const char ending[] = "let result=f63(\"seed\");";
     length = appendText(g_backing.programSource,
         sizeof(g_backing.programSource), length, ending, sizeof(ending) - 1u);
@@ -569,6 +596,10 @@ void runCallbackAndJson(Job& job)
     PortableExecutionResult executionResult;
     const bool executed = core.run(ast.root(), root, finalValue,
         executionResult);
+    if (!executed)
+        std::printf("portable program execution error=%u preflight=%s\n",
+            static_cast<unsigned>(executionResult.error.code),
+            executionResult.preflightCompleted ? "true" : "false");
     check(job, executed && executionResult.completed &&
         executionResult.preflightCompleted);
     check(job, executionResult.callDepthHighWater == 64u);
@@ -779,6 +810,148 @@ void runCallbackAndJson(Job& job)
     jsonStorage = makeJsonStorage(256u);
     runJsonProbe(recovery, sizeof(recovery) - 1u, jsonStorage, readinessCore,
         readiness);
+
+    Value deepReviver = Value::undefined();
+    Value failingReviver = Value::undefined();
+    check(job, environments.readChain(root, SourceView("f63", 3u),
+        deepReviver, readError) && deepReviver.isFunction());
+    check(job, environments.readChain(root, SourceView("bad", 3u),
+        failingReviver, readError) && failingReviver.isFunction());
+    Js133SharedReviverStorage reviverStorage{
+        g_backing.decodedScratch, sizeof(g_backing.decodedScratch),
+        g_backing.keyScratch, sizeof(g_backing.keyScratch),
+        g_backing.reviverFrames,
+        sizeof(g_backing.reviverFrames) / sizeof(g_backing.reviverFrames[0]),
+        g_backing.snapshots,
+        sizeof(g_backing.snapshots) / sizeof(g_backing.snapshots[0]),
+        g_backing.snapshotKeyBytes, sizeof(g_backing.snapshotKeyBytes),
+        g_backing.reviverArrayIndexKeys,
+        sizeof(g_backing.reviverArrayIndexKeys)};
+
+    const std::size_t beforeObjects = objects.objectCount();
+    const std::size_t beforeProperties = objects.propertyCount();
+    const std::size_t beforeNameBytes = objects.propertyNameBytesUsed();
+    const std::size_t beforeStrings = strings.count();
+    const std::size_t beforeStringBytes = strings.bytesUsed();
+    const std::size_t beforeEnvironments = environments.environmentCount();
+    const std::size_t beforeBindings = environments.bindingCount();
+    const std::size_t beforeBindingNameBytes = environments.nameBytesUsed();
+    const std::size_t beforeFunctions = functions.count();
+    const std::size_t deepJsonBytes =
+        std::strlen(g_backing.jsonDepthInput);
+    Js133SharedReviverResult reviverResult;
+    const std::uint32_t reviverStatus = gxos_js133_shared_reviver_probe(
+        g_backing.jsonDepthInput, deepJsonBytes, deepReviver, &strings,
+        &callbackCore, &reviverStorage, &reviverResult);
+    job.reviverStatus = reviverStatus;
+    job.reviverError = reviverResult.reviverError;
+    job.reviverCallbacks = reviverResult.callbacksCompleted;
+    job.reviverFrameHighWater = reviverResult.traversalFrameHighWater;
+    job.reviverSnapshotEntryHighWater =
+        reviverResult.snapshotEntryHighWater;
+    job.reviverSnapshotKeyBytesHighWater =
+        reviverResult.snapshotKeyByteHighWater;
+    job.reviverArrayKeyBytesHighWater =
+        reviverResult.arrayIndexKeyByteHighWater;
+    job.reviverCallbackCallDepthHighWater =
+        reviverResult.callbackCallDepthHighWater;
+    job.reviverCallbackExecutionFrameHighWater =
+        reviverResult.callbackExecutionFrameHighWater;
+    job.reviverCallbackPreflightFrameHighWater =
+        reviverResult.callbackPreflightFrameHighWater;
+    job.reviverCallbackArgumentHighWater =
+        reviverResult.callbackArgumentHighWater;
+    const SourceView touchedKey("reviverTouched", 14u);
+    Value state;
+    Value touched;
+    bool touchedFound = false;
+    const bool mutationObserved = environments.readChain(root,
+        SourceView("state", 5u), state, readError) && state.isObject() &&
+        objects.getOwnProperty(state.objectId(), touchedKey, touched,
+            touchedFound, objectError) && touchedFound && touched.isNumber() &&
+        touched.numberValue() == 1.0;
+    check(job, mutationObserved);
+    check(job, reviverStatus == 0u && reviverResult.value.isNumber() &&
+        reviverResult.value.numberValue() == 1.0 &&
+        reviverResult.callbacksCompleted == 33u &&
+        reviverResult.traversalFrameHighWater == 33u &&
+        reviverResult.callbackCallDepthHighWater == 64u);
+    const std::size_t reviverObjectDelta =
+        objects.objectCount() - beforeObjects;
+    const std::size_t reviverPropertyDelta =
+        objects.propertyCount() - beforeProperties;
+    const std::size_t reviverNameByteDelta =
+        objects.propertyNameBytesUsed() - beforeNameBytes;
+    const std::size_t reviverStringDelta = strings.count() - beforeStrings;
+    const std::size_t reviverStringByteDelta =
+        strings.bytesUsed() - beforeStringBytes;
+    job.reviverEnvironmentRecordsAdded =
+        environments.environmentCount() - beforeEnvironments;
+    job.reviverBindingsAdded = environments.bindingCount() - beforeBindings;
+    job.reviverBindingNameBytesAdded =
+        environments.nameBytesUsed() - beforeBindingNameBytes;
+    job.reviverFunctionRecordsAdded = functions.count() - beforeFunctions;
+    const std::size_t callbackExecutionFrameHighWater =
+        reviverResult.callbackExecutionFrameHighWater >
+                reviverResult.callbackPreflightFrameHighWater
+            ? reviverResult.callbackExecutionFrameHighWater
+            : reviverResult.callbackPreflightFrameHighWater;
+    job.reviverAdditionalLivePayloadBytes = deepJsonBytes +
+        job.reviverEnvironmentRecordsAdded * sizeof(EnvironmentRecord) +
+        job.reviverBindingsAdded * sizeof(Binding) +
+        job.reviverBindingNameBytesAdded +
+        job.reviverFunctionRecordsAdded * sizeof(FunctionRecord) +
+        reviverObjectDelta * sizeof(PortableObjectRecord) +
+        reviverPropertyDelta * sizeof(PortablePropertyRecord) +
+        reviverNameByteDelta +
+        reviverStringDelta * sizeof(RuntimeStringRecord) +
+        reviverStringByteDelta +
+        reviverResult.callbackCallDepthHighWater *
+            sizeof(PortableCallFrame) +
+        reviverResult.callbackArgumentHighWater * sizeof(Value) +
+        callbackExecutionFrameHighWater * sizeof(PortableExecutionFrame) +
+        reviverResult.traversalFrameHighWater *
+            sizeof(PortableJsonReviverFrame) +
+        reviverResult.snapshotEntryHighWater *
+            sizeof(PortablePropertyKeySnapshotEntry) +
+        reviverResult.snapshotKeyByteHighWater +
+        reviverResult.arrayIndexKeyByteHighWater;
+    const std::size_t reviverCombinedLive = job.programLivePayloadBytes +
+        job.reviverAdditionalLivePayloadBytes;
+    if (reviverCombinedLive > job.simultaneousLivePayloadBytes)
+        job.simultaneousLivePayloadBytes = reviverCombinedLive;
+
+    const char reviverErrorInput[] = "{\"e\":1}";
+    Js133SharedReviverResult failedReviver;
+    const std::uint32_t failedStatus = gxos_js133_shared_reviver_probe(
+        reviverErrorInput, sizeof(reviverErrorInput) - 1u, failingReviver,
+        &strings, &callbackCore, &reviverStorage, &failedReviver);
+    job.reviverCallbackError = failedReviver.callbackError;
+    check(job, failedStatus == 4u && failedReviver.callbacksAttempted == 1u &&
+        failedReviver.callbacksCompleted == 0u &&
+        failedReviver.reviverError == static_cast<std::uint8_t>(
+            PortableJsonReviverErrorCode::CallbackFailed) &&
+        failedReviver.callbackError == static_cast<std::uint8_t>(
+            PortableExecutionErrorCode::MissingBinding));
+
+    Js133SharedReviverResult reviverRecovery;
+    const std::uint32_t reviverRecoveryStatus =
+        gxos_js133_shared_reviver_probe(recovery, sizeof(recovery) - 1u,
+            deepReviver, &strings, &callbackCore, &reviverStorage,
+            &reviverRecovery);
+    check(job, reviverRecoveryStatus == 0u &&
+        reviverRecovery.callbacksCompleted == 1u &&
+        reviverRecovery.callbackCallDepthHighWater == 64u);
+
+    job.environmentCount = environments.environmentCount();
+    job.bindingCount = environments.bindingCount();
+    job.bindingNameBytes = environments.nameBytesUsed();
+    job.stringCount = strings.count();
+    job.stringBytesUsed = strings.bytesUsed();
+    job.functionCount = functions.count();
+    job.objectCount = objects.objectCount();
+    job.propertyCount = objects.propertyCount();
+    job.propertyNameBytes = objects.propertyNameBytesUsed();
 
     job.backingConfiguredBytes = configuredBackingBytes();
     job.backingCommittedBytes = committedBytes(&g_backing, sizeof(g_backing));
@@ -1151,6 +1324,46 @@ bool executeChild(const char* caseName, const char* reportPath)
             job.preflightFrameHighWater);
         std::fprintf(report, "json_callbacks_invoked=%zu\n",
             job.callbackCount);
+        std::fprintf(report, "shared_reviver_callbacks_invoked=%zu\n",
+            job.reviverCallbacks);
+        std::fprintf(report, "shared_reviver_status=%u\n",
+            job.reviverStatus);
+        std::fprintf(report, "shared_reviver_error=%u\n",
+            job.reviverError);
+        std::fprintf(report, "shared_reviver_callback_error=%u\n",
+            job.reviverCallbackError);
+        std::fprintf(report, "shared_reviver_frame_high_water=%zu\n",
+            job.reviverFrameHighWater);
+        std::fprintf(report, "shared_reviver_snapshot_entry_high_water=%zu\n",
+            job.reviverSnapshotEntryHighWater);
+        std::fprintf(report, "shared_reviver_snapshot_key_bytes_high_water=%zu\n",
+            job.reviverSnapshotKeyBytesHighWater);
+        std::fprintf(report, "shared_reviver_array_key_bytes_high_water=%zu\n",
+            job.reviverArrayKeyBytesHighWater);
+        std::fprintf(report, "shared_reviver_callback_call_depth_high_water=%zu\n",
+            job.reviverCallbackCallDepthHighWater);
+        std::fprintf(report,
+            "shared_reviver_callback_execution_frame_high_water=%zu\n",
+            job.reviverCallbackExecutionFrameHighWater);
+        std::fprintf(report,
+            "shared_reviver_callback_preflight_frame_high_water=%zu\n",
+            job.reviverCallbackPreflightFrameHighWater);
+        std::fprintf(report,
+            "shared_reviver_callback_argument_high_water=%zu\n",
+            job.reviverCallbackArgumentHighWater);
+        std::fprintf(report,
+            "shared_reviver_environment_records_added=%zu\n",
+            job.reviverEnvironmentRecordsAdded);
+        std::fprintf(report, "shared_reviver_bindings_added=%zu\n",
+            job.reviverBindingsAdded);
+        std::fprintf(report,
+            "shared_reviver_binding_name_bytes_added=%zu\n",
+            job.reviverBindingNameBytesAdded);
+        std::fprintf(report,
+            "shared_reviver_function_records_added=%zu\n",
+            job.reviverFunctionRecordsAdded);
+        std::fprintf(report, "shared_reviver_additional_live_payload_bytes=%zu\n",
+            job.reviverAdditionalLivePayloadBytes);
         std::fprintf(report, "json_depth=%zu\njson_objects=%zu\n",
             job.jsonDepth, job.jsonObjects);
         std::fprintf(report, "json_properties=%zu\njson_array_elements=%zu\n",
@@ -1314,7 +1527,7 @@ int main(int argc, char** argv)
     }
     bool passed = launchChild(executable, "pipeline");
     if (!launchChild(executable, "parser")) passed = false;
-    std::printf("JS132 controlled stack harness %s\n",
+    std::printf("JS133 controlled stack harness %s\n",
         passed ? "PASS" : "FAIL");
     return passed ? 0 : 1;
 }

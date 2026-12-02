@@ -14557,3 +14557,20 @@ across 80 reporting lanes; JS131 contributes the 123rd resource lane. JS109
 and JS110 hosted pages pass, while the aggregate remains **767/774** with its
 seven established CSS failures. The strict production build and selected-core
 freestanding audit pass; QEMU, QAC, and guest execution were not run.
+
+## JS133 shared portable JSON reviver
+
+JS133 moves post-order reviver traversal into one caller-backed implementation
+shared by the hosted Navigator adapter and a selected freestanding path. The
+semantic and cleanup suite passes **116/116**, portable callable tests pass
+**24/24**, and JS132 resource closure, JS109, and JS110 regressions pass
+**27/27**, **86/86**, and **28/28**. The complete matrix passes **123/123 lanes**
+and **19,379/19,379 assertions across 79 reporting lanes**, with every child
+exit code verified. The production candidate passes both hosted JS109/JS110
+pages; the aggregate is **767/774**, with only the same seven established CSS
+failures. The selected AMD64 freestanding component has zero undefined or
+prohibited symbols. V7 stack and V8 memory bounds remain partial; Mbed TLS
+profile verification is blocked because `third_party/mbedtls` is absent. No
+QEMU, QAC, or guest run was performed. See the [JS133 shared portable reviver
+report](NAVIGATOR_JAVASCRIPT_JS133_SHARED_PORTABLE_REVIVER.md) for architecture,
+resource and stack measurements, evidence paths, and remaining limits.
