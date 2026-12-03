@@ -45,15 +45,15 @@
     "expected_case_count": 11,
     "passed_case_count": 11,
     "fixture_manifest_sha256": "3215615455a63fb795c4dbdd260ceaec1072a906f53450dd52ae9ea60be7c410",
-    "qualification_report_sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d"
+    "qualification_report_sha256": "08d6d2af1663de833890995291611299c31a40556ed28a7c4200c5c33db250fd"
   },
   "artifacts": {
     "trust_manifest_path": "assets/certs/candidates/mozilla-nss-2026-11-19.navhttps23-trust-manifest.json",
-    "trust_manifest_sha256": "5925f1bdd14c3dee94ff4a89a21fb77f51c3aadc2aca618c07a54831677861da",
+    "trust_manifest_sha256": "480a2f2561182b5309f9a648c8227d43d5ad3a4582d091c61d00fd06d8dc58b5",
     "candidate_bundle_path": "assets/certs/candidates/digicert-tls-ecc-p384-root-g5-navhttps23.pem",
     "candidate_bundle_sha256": "05161ad2ac04a0df956ef803e127aa877cc5131e0a727ed8e5de43f02e8868c4",
-    "source_lock_sha256": "860a711f55a7895e1558863c5630f98333e79c2073eb6714012867cae29a936f",
-    "restriction_overlay_sha256": "6994a1daee9c3ce5dbc9914fca1f3c8f6e5aa611ac8b8d51562fcd1e107a4977"
+    "source_lock_sha256": "7397f1cf6320ac21d223666b93d38d4e90f2f4708a5364e9a6c0259072c1a9e9",
+    "restriction_overlay_sha256": "5191a4819b19748d9ae324cd0c69ecd736402cd3973bfb2c45d3d3a81b998ece"
   },
   "qualification_states": {
     "source_coverage_complete_for_selected_root": true,
@@ -76,5 +76,5 @@
     "current Mozilla program/audit status must be refreshed before any production approval",
     "release-owner approval remains required"
   ],
-  "sidecar_sha256": "2a5548dae18eaef1478e27ff3bc35a47450a1779b523c2d9836de3a7770e9e25"
+  "sidecar_sha256": "2b5e6fbcf988eb888cae1709527be08fae85af2035587957cd48a9094f779f36"
 }

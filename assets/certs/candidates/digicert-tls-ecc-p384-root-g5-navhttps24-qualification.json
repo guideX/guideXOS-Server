@@ -26,12 +26,12 @@
   },
   "restriction_metadata": {
     "source_manifest_schema_version": "guidexos.navigator.mozilla-trust-manifest.v1",
-    "source_manifest_sha256": "5925f1bdd14c3dee94ff4a89a21fb77f51c3aadc2aca618c07a54831677861da",
+    "source_manifest_sha256": "480a2f2561182b5309f9a648c8227d43d5ad3a4582d091c61d00fd06d8dc58b5",
     "candidate_sidecar_schema_version": "guidexos.navhttps23.disabled-public-root-candidate.v1",
-    "candidate_sidecar_sha256": "2a51496fce08ee0253fac103b1d6b837a3f4bf4aff3b5ec55f3ca4368d0cee9a",
-    "source_lock_sha256": "860a711f55a7895e1558863c5630f98333e79c2073eb6714012867cae29a936f",
+    "candidate_sidecar_sha256": "1acaa23f31c4bb3958cf8ac4a00305352cd59a716af9fec78be43647f1165898",
+    "source_lock_sha256": "7397f1cf6320ac21d223666b93d38d4e90f2f4708a5364e9a6c0259072c1a9e9",
     "restriction_overlay_schema_version": "guidexos.mozilla-root-restrictions.v2",
-    "restriction_overlay_sha256": "6994a1daee9c3ce5dbc9914fca1f3c8f6e5aa611ac8b8d51562fcd1e107a4977",
+    "restriction_overlay_sha256": "5191a4819b19748d9ae324cd0c69ecd736402cd3973bfb2c45d3d3a81b998ece",
     "coverage_scope": "selected-root-set",
     "selected_root_fingerprints": [
       "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05"

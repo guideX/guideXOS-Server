@@ -290,6 +290,17 @@ struct GxosTlsByteStream {
     void (*poll)(void* context);
 };
 
+enum class GxosRevocationStatus {
+    NotRequired,
+    Good,
+    Revoked,
+    Unknown,
+    Invalid,
+    Unavailable
+};
+
+const char* gxos_tls_revocation_status_name(GxosRevocationStatus status);
+
 struct GxosTlsLocalHandshakeResult {
     bool attempted;
     bool tcpConnected;
@@ -332,6 +343,10 @@ struct GxosTlsLocalHandshakeResult {
     bool timeAssuranceRequired;
     bool timeAssuranceAccepted;
     bool timeAssuranceFailed;
+    bool revocationRequired;
+    GxosRevocationStatus revocationStatus;
+    size_t revocationEvidenceCount;
+    char revocationReason[96];
     uint32_t timeSourcePolicyIdentity;
     uint32_t timeTrustScopeIdentity;
     uint64_t timeIntervalStartUnixSeconds;

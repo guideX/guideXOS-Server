@@ -17,8 +17,8 @@ from cryptography.hazmat.primitives.serialization import Encoding
 ROOT = Path(__file__).resolve().parents[1]
 FINGERPRINT = "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05"
 OUTPUT = ROOT / "assets/certs/candidates/digicert-tls-ecc-p384-root-g5-navhttps24-qualification.json"
-SOURCE_MANIFEST_SHA256 = "5925f1bdd14c3dee94ff4a89a21fb77f51c3aadc2aca618c07a54831677861da"
-SIDECAR_SHA256 = "2a51496fce08ee0253fac103b1d6b837a3f4bf4aff3b5ec55f3ca4368d0cee9a"
+SOURCE_MANIFEST_SHA256 = "480a2f2561182b5309f9a648c8227d43d5ad3a4582d091c61d00fd06d8dc58b5"
+SIDECAR_SHA256 = "1acaa23f31c4bb3958cf8ac4a00305352cd59a716af9fec78be43647f1165898"
 
 
 def sha256(path: Path) -> str:

@@ -4,8 +4,8 @@
   "verifier": "Mbed TLS 4.1.0; active guideXOS config; mbedtls_x509_crt_verify_with_profile",
   "mbedtls_source_revision": "0fe989b6b514192783c469039edd325fd0989806",
   "test_input_sha256": {
-    "mbedtls-x509-verifier-source": "101864b5b5dbec8a847108db5c0404390a5009d21b0f219847ccb24a5c3dfac8",
-    "guidexos-mbedtls-config": "937999df5b819fa3e7f685db901489681684a4b63b40b733daf2cebb012a4bb8",
+    "mbedtls-x509-verifier-source": "11924ddc50dacbaf822f75d3a903b6823047b9c5d5b6e4d3060949fdac2bbe0e",
+    "guidexos-mbedtls-config": "beaae5fe127e492cb86d29ed520078394ac7f1cb47ebbfd7a40a1b2d10240547",
     "guidexos-crypto-config": "ee5319e445464144caafe8fd7f9146a04aad490687224783daaf9d26ebe01573",
     "navhttps23-verifier-harness": "80188e8f8cc79748123f63231a5f782434d2069cac31a840c6998137a4d4026d",
     "navhttps23-cmake": "ba58367a933440158f1304d3d4963a98ded4ff3796101fc7b46ea442e0050147",
@@ -88,5 +88,7 @@
     "The real G5 demo chain has no applicable Name Constraints extension, so constraint violations are covered by the shared NAVHTTPS19 corpus.",
     "The demo leaf includes the EV policy OID, but this candidate qualification is ordinary TLS only and asserts no EV treatment."
   ],
-  "result": "offline-qualified-for-scoped-ordinary-tls-path-tests"
+  "result": "offline-qualified-for-scoped-ordinary-tls-path-tests",
+  "navhttps26_requalification_utc": "2026-12-03",
+  "navhttps26_requalification_result": "The current pinned verifier was rebuilt and all 11 original NAVHTTPS23 offline path cases passed; no CRLs were supplied to these certificate-only cases."
 }

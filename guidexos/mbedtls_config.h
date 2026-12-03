@@ -19,6 +19,7 @@
 /* Limit the first compile pass to certificate parsing and validation plumbing. */
 #define MBEDTLS_X509_USE_C
 #define MBEDTLS_X509_CRT_PARSE_C
+#define MBEDTLS_X509_CRL_PARSE_C
 #define MBEDTLS_X509_REMOVE_INFO
 
 /* Prefer a conservative record size for the bounded guideXOS arena. */

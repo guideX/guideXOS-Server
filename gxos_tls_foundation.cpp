@@ -88,6 +88,7 @@
 #include "mbedtls/platform_util.h"
 #include "mbedtls/x509.h"
 #include "mbedtls/x509_crt.h"
+#include "mbedtls/x509_crl.h"
 #include "psa/crypto.h"
 #include "psa/crypto_extra.h"
 #include <stdarg.h>
@@ -445,6 +446,10 @@ namespace gxos {
 namespace {
 
 constexpr const char* kBareMetalCaBundlePath = "/certs/ca-bundle.pem";
+constexpr const char* kBareMetalNavhttps26CrlBundlePath = "/certs/navhttps26-crl-bundle.pem";
+constexpr size_t kGxosMaxNavhttps26CrlBundleBytes = 64u * 1024u;
+constexpr size_t kGxosNavhttps26ExpectedCrlCount = 2u;
+constexpr size_t kGxosMaxNavhttps26CrlEntries = 2048u;
 constexpr const char* kBareMetalCaBundleManifestPath = "/certs/ca-bundle.manifest";
 constexpr const char* kBareMetalTrustProfilePath = "/certs/trust-profile.json";
 constexpr const char* kBareMetalUserCaBundlePath = "/config/certs/ca-bundle.pem";
@@ -488,8 +493,8 @@ constexpr const char* kBareMetalCryptoConfigPath = "guidexos/crypto_config.h";
 constexpr const char* kBareMetalTfPsaPath = "third_party/mbedtls/tf-psa-crypto";
 constexpr const char* kBareMetalBuildPlanPath = "guidexos/mbedtls_sources.mk";
 constexpr const char* kBareMetalPlannedSubset =
-    "runtime-linked Mbed TLS 4.1.0 TLS/X.509 subset with bounded allocator hooks, PSA external RNG, wall-clock callbacks, one-shot CA parsing, smoke-only local handshake coverage, and explicit-policy validated HTTPS enablement.";
-constexpr size_t kBareMetalPlannedSourceCount = 55;
+    "runtime-linked Mbed TLS 4.1.0 TLS/X.509/CRL subset with bounded allocator hooks, PSA external RNG, wall-clock callbacks, one-shot CA and bounded CRL parsing, smoke-only local handshake coverage, and explicit-policy validated HTTPS enablement.";
+constexpr size_t kBareMetalPlannedSourceCount = 56;
 
 size_t token_length(const char* token)
 {
@@ -1652,6 +1657,13 @@ void zero_local_handshake_result(GxosTlsLocalHandshakeResult* result)
     result->psaInitStatus = GxosTlsHookStatus::Pending;
     result->caChainReady = false;
     result->caChainCertCount = 0;
+    result->timeAssuranceRequired = false;
+    result->timeAssuranceAccepted = false;
+    result->timeAssuranceFailed = false;
+    result->revocationRequired = false;
+    result->revocationStatus = GxosRevocationStatus::NotRequired;
+    result->revocationEvidenceCount = 0;
+    result->revocationReason[0] = '\0';
     result->sslConfigDefaultsStatus = 0;
     result->sslSetupStatus = 0;
     result->sslHostnameStatus = 0;
@@ -1688,7 +1700,13 @@ struct BareMetalTlsRuntimeState {
     bool psaInitialized = false;
     bool psaCallbackMarkerEmitted = false;
     bool caChainInitialized = false;
+    bool crlChainInitialized = false;
+    bool crlLoadAttempted = false;
+    bool crlChainReady = false;
     bool allocatorExhausted = false;
+    size_t crlCount = 0;
+    GxosRevocationStatus crlLoadStatus = GxosRevocationStatus::Unavailable;
+    char crlLoadReason[96] = "No NAVHTTPS26 CRL bundle has been loaded.";
     GxosTlsHookStatus allocatorStatus = GxosTlsHookStatus::Pending;
     GxosTlsHookStatus rngStatus = GxosTlsHookStatus::Pending;
     GxosTlsHookStatus timeStatus = GxosTlsHookStatus::Pending;
@@ -1699,9 +1717,13 @@ struct BareMetalTlsRuntimeState {
     char psaDetail[160] = "psa_crypto_init() is deferred until CA parsing starts.";
     uint8_t arena[kGxosTlsArenaCapacityBytes] = {};
     uint8_t bytes[kGxosMaxCaStoreBytes + 1] = {};
+    uint8_t crlBytes[kGxosMaxNavhttps26CrlBundleBytes + 1] = {};
     char pemScratch[8193] = {};
 #if GXOS_TLS_MBEDTLS_RUNTIME_INCLUDED
     mbedtls_x509_crt caChain;
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+    mbedtls_x509_crl crlChain;
+#endif
 #endif
 };
 
@@ -1783,6 +1805,144 @@ BareMetalTlsRuntimeState& runtime_state()
 {
     static BareMetalTlsRuntimeState state;
     return state;
+}
+
+#if defined(GXOS_BARE_METAL) && GXOS_TLS_MBEDTLS_RUNTIME_INCLUDED && \
+    defined(MBEDTLS_X509_CRL_PARSE_C)
+bool tls_x509_bufs_equal(const mbedtls_x509_buf& left, const mbedtls_x509_buf& right)
+{
+    if (!left.p || !right.p || left.len == 0 || left.len != right.len) return false;
+    for (size_t i = 0; i < left.len; ++i) {
+        if (left.p[i] != right.p[i]) return false;
+    }
+    return true;
+}
+
+bool tls_load_navhttps26_crl_bundle(BareMetalTlsRuntimeState& runtime)
+{
+    if (runtime.crlLoadAttempted) return runtime.crlChainReady;
+    runtime.crlLoadAttempted = true;
+    runtime.crlChainReady = false;
+    runtime.crlCount = 0;
+    runtime.crlLoadStatus = GxosRevocationStatus::Unavailable;
+    copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason), "NAVHTTPS26 CRL bundle is missing.");
+
+    kernel::vfs::FileInfo info{};
+    const kernel::vfs::Status statStatus = kernel::vfs::stat(
+        kBareMetalNavhttps26CrlBundlePath, &info);
+    if (statStatus == kernel::vfs::VFS_ERR_NOT_FOUND ||
+        statStatus == kernel::vfs::VFS_ERR_NOT_MOUNT) {
+        return false;
+    }
+    if (statStatus != kernel::vfs::VFS_OK || info.type != kernel::vfs::FILE_TYPE_REGULAR) {
+        runtime.crlLoadStatus = GxosRevocationStatus::Invalid;
+        copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason),
+            "NAVHTTPS26 CRL bundle path is not a readable regular file.");
+        return false;
+    }
+    if (info.size == 0) {
+        runtime.crlLoadStatus = GxosRevocationStatus::Invalid;
+        copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason),
+            "NAVHTTPS26 CRL bundle is empty.");
+        return false;
+    }
+    if (info.size > kGxosMaxNavhttps26CrlBundleBytes) {
+        runtime.crlLoadStatus = GxosRevocationStatus::Invalid;
+        copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason),
+            "NAVHTTPS26 CRL bundle exceeds the 64 KiB safety cap.");
+        return false;
+    }
+
+    const int32_t bytesRead = kernel::vfs::read_file(
+        kBareMetalNavhttps26CrlBundlePath, runtime.crlBytes,
+        static_cast<uint32_t>(kGxosMaxNavhttps26CrlBundleBytes));
+    if (bytesRead <= 0 || static_cast<uint64_t>(bytesRead) != info.size) {
+        runtime.crlLoadStatus = GxosRevocationStatus::Invalid;
+        copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason),
+            "NAVHTTPS26 CRL bundle read did not complete successfully.");
+        return false;
+    }
+    const size_t loaded = static_cast<size_t>(bytesRead);
+    runtime.crlBytes[loaded] = 0;
+
+    mbedtls_x509_crl parsed;
+    mbedtls_x509_crl_init(&parsed);
+    const int parseStatus = mbedtls_x509_crl_parse(&parsed, runtime.crlBytes, loaded + 1u);
+    if (parseStatus != 0) {
+        mbedtls_x509_crl_free(&parsed);
+        runtime.crlLoadStatus = GxosRevocationStatus::Invalid;
+        copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason),
+            "NAVHTTPS26 CRL bundle has malformed DER or PEM data.");
+        return false;
+    }
+
+    size_t count = 0;
+    bool duplicateIssuer = false;
+    bool invalidEntry = false;
+    bool entryLimitExceeded = false;
+    for (mbedtls_x509_crl* crl = &parsed; crl && crl->raw.len != 0; crl = crl->next) {
+        if (!crl->raw.p || !crl->issuer_raw.p || crl->issuer_raw.len == 0) {
+            duplicateIssuer = true;
+            break;
+        }
+        size_t entryCount = 0;
+        for (mbedtls_x509_crl_entry* entry = &crl->entry;
+             entry && entry->serial.len != 0; entry = entry->next) {
+            if (!entry->serial.p) {
+                invalidEntry = true;
+                break;
+            }
+            ++entryCount;
+            if (entryCount > kGxosMaxNavhttps26CrlEntries) {
+                entryLimitExceeded = true;
+                break;
+            }
+        }
+        if (invalidEntry || entryLimitExceeded) break;
+        ++count;
+        for (mbedtls_x509_crl* prior = &parsed; prior != crl; prior = prior->next) {
+            if (tls_x509_bufs_equal(prior->issuer_raw, crl->issuer_raw)) {
+                duplicateIssuer = true;
+                break;
+            }
+        }
+        if (duplicateIssuer || count > kGxosNavhttps26ExpectedCrlCount) break;
+    }
+    if (duplicateIssuer || invalidEntry || entryLimitExceeded ||
+        count != kGxosNavhttps26ExpectedCrlCount) {
+        mbedtls_x509_crl_free(&parsed);
+        runtime.crlLoadStatus = duplicateIssuer || invalidEntry || entryLimitExceeded
+            ? GxosRevocationStatus::Invalid : GxosRevocationStatus::Unavailable;
+        const char* reason = duplicateIssuer
+            ? "NAVHTTPS26 CRL bundle has an invalid or duplicate issuer entry."
+            : invalidEntry
+                ? "NAVHTTPS26 CRL bundle has a malformed revoked-certificate entry."
+                : entryLimitExceeded
+                    ? "NAVHTTPS26 CRL exceeds the 2,048-entry safety cap."
+                    : "NAVHTTPS26 CRL bundle does not contain both required issuer CRLs.";
+        copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason), reason);
+        return false;
+    }
+
+    mbedtls_x509_crl_free(&runtime.crlChain);
+    runtime.crlChain = parsed;
+    runtime.crlCount = count;
+    runtime.crlChainReady = true;
+    runtime.crlLoadStatus = GxosRevocationStatus::Unknown;
+    copy_text(runtime.crlLoadReason, sizeof(runtime.crlLoadReason),
+        "Two CRLs parsed; signature, scope, time, and certificate coverage remain to be verified.");
+    return true;
+}
+#endif
+
+bool tls_public_revocation_time_authority_ready()
+{
+    /*
+     * Navigator has no accepted production authenticated-time and cross-boot
+     * rollback proof yet. Fixture leases and the current wall clock do not
+     * authorize a public revocation verdict.
+     */
+    return false;
 }
 
 bool is_smoke_only_ca_fixture(const uint8_t* buffer, size_t buffer_len)
@@ -2882,6 +3042,12 @@ GxosTlsRuntimeHookInfo make_runtime_hook_info()
             mbedtls_x509_crt_init(&state.caChain);
             state.caChainInitialized = true;
         }
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+        if (!state.crlChainInitialized) {
+            mbedtls_x509_crl_init(&state.crlChain);
+            state.crlChainInitialized = true;
+        }
+#endif
         (void)ensure_allocator_initialized();
 #endif
     }
@@ -3162,6 +3328,9 @@ struct GxosTlsHttpByteStreamSession {
     int64_t mozillaDistrustAfterCutoffUnixSeconds = 0;
     bool controlledTimeRequired = false;
     bool controlledTimeScopeReady = false;
+    bool revocationRequired = false;
+    uint32_t revocationDepthMask = 0;
+    size_t revocationCoveredCertificateCount = 0;
     bool certificateTimeBoundsSeen = false;
     bool timeAssuranceRejected = false;
     bool mozillaDistrustAfterPolicySeen = false;
@@ -3282,6 +3451,142 @@ bool tls_certificate_dates_to_unix(const mbedtls_x509_crt* certificate,
         *notBefore <= *notAfter;
 }
 
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+constexpr uint32_t kGxosTlsCrlFailureFlags =
+    MBEDTLS_X509_BADCRL_NOT_TRUSTED |
+    MBEDTLS_X509_BADCRL_EXPIRED |
+    MBEDTLS_X509_BADCRL_FUTURE |
+    MBEDTLS_X509_BADCRL_BAD_MD |
+    MBEDTLS_X509_BADCRL_BAD_PK |
+    MBEDTLS_X509_BADCRL_BAD_KEY;
+
+bool tls_certificate_is_trust_anchor(const mbedtls_x509_crt* certificate)
+{
+    if (!certificate) return false;
+    const mbedtls_x509_crt* anchor = &runtime_state().caChain;
+    for (; anchor && anchor->raw.len != 0; anchor = anchor->next) {
+        if (tls_x509_bufs_equal(certificate->raw, anchor->raw)) return true;
+    }
+    return false;
+}
+
+size_t tls_crl_issuer_match_count(const mbedtls_x509_crt* certificate)
+{
+    if (!certificate || !runtime_state().crlChainReady) return 0;
+    size_t matches = 0;
+    const mbedtls_x509_crl* crl = &runtime_state().crlChain;
+    for (; crl && crl->raw.len != 0; crl = crl->next) {
+        if (tls_x509_bufs_equal(crl->issuer_raw, certificate->issuer_raw)) ++matches;
+    }
+    return matches;
+}
+
+void tls_set_revocation_result(GxosTlsHttpByteStreamSession* session,
+                               GxosRevocationStatus status,
+                               const char* reason)
+{
+    if (!session || !session->result) return;
+    const GxosRevocationStatus current = session->result->revocationStatus;
+    if (current == GxosRevocationStatus::Revoked ||
+        (current == GxosRevocationStatus::Invalid && status != GxosRevocationStatus::Revoked)) {
+        return;
+    }
+    session->result->revocationStatus = status;
+    copy_text(session->result->revocationReason,
+        sizeof(session->result->revocationReason), reason);
+}
+
+void tls_revocation_callback_check(GxosTlsHttpByteStreamSession* session,
+                                   mbedtls_x509_crt* certificate,
+                                   int depth,
+                                   uint32_t* flags)
+{
+    if (!session || !session->revocationRequired || !flags) return;
+    if (!certificate || !certificate->raw.p || certificate->raw.len == 0) {
+        *flags |= MBEDTLS_X509_BADCERT_OTHER;
+        tls_set_revocation_result(session, GxosRevocationStatus::Invalid,
+            "Certificate identity was unavailable during revocation verification.");
+        return;
+    }
+    if (tls_certificate_is_trust_anchor(certificate)) return;
+    if (depth < 0 || depth >= 32) {
+        *flags |= MBEDTLS_X509_BADCERT_OTHER;
+        tls_set_revocation_result(session, GxosRevocationStatus::Invalid,
+            "Verified chain depth exceeds the revocation coverage bound.");
+        return;
+    }
+
+    const size_t issuerMatches = tls_crl_issuer_match_count(certificate);
+    if (issuerMatches == 0) {
+        *flags |= MBEDTLS_X509_BADCERT_OTHER;
+        tls_set_revocation_result(session, GxosRevocationStatus::Unavailable,
+            "No CRL with an exact issuer-name DER match covers a required certificate.");
+        return;
+    }
+    if (issuerMatches != 1) {
+        *flags |= MBEDTLS_X509_BADCERT_OTHER;
+        tls_set_revocation_result(session, GxosRevocationStatus::Invalid,
+            "Multiple CRLs have the same exact issuer name; coverage is ambiguous.");
+        return;
+    }
+
+    if ((*flags & MBEDTLS_X509_BADCERT_REVOKED) != 0) {
+        tls_set_revocation_result(session, GxosRevocationStatus::Revoked,
+            "A required certificate is listed as revoked.");
+        return;
+    }
+    if ((*flags & kGxosTlsCrlFailureFlags) != 0) {
+        tls_set_revocation_result(session, GxosRevocationStatus::Invalid,
+            "CRL signature, issuer authorization, scope, or freshness verification failed.");
+        return;
+    }
+
+    session->revocationDepthMask |= (static_cast<uint32_t>(1u) << static_cast<unsigned>(depth));
+    size_t covered = 0;
+    uint32_t mask = session->revocationDepthMask;
+    while (mask != 0) {
+        covered += static_cast<size_t>(mask & 1u);
+        mask >>= 1;
+    }
+    session->revocationCoveredCertificateCount = covered;
+    session->result->revocationEvidenceCount = covered;
+}
+
+bool tls_revocation_final_check(GxosTlsHttpByteStreamSession* session, uint32_t flags)
+{
+    if (!session || !session->revocationRequired) return true;
+    if ((flags & MBEDTLS_X509_BADCERT_REVOKED) != 0) {
+        tls_set_revocation_result(session, GxosRevocationStatus::Revoked,
+            "A required certificate is listed as revoked.");
+        return false;
+    }
+    if ((flags & kGxosTlsCrlFailureFlags) != 0) {
+        tls_set_revocation_result(session, GxosRevocationStatus::Invalid,
+            "CRL signature, issuer authorization, scope, or freshness verification failed.");
+        return false;
+    }
+    if (flags != 0) {
+        tls_set_revocation_result(session, GxosRevocationStatus::Unknown,
+            "Certificate verification failed before a complete revocation verdict was established.");
+        return false;
+    }
+    if (!runtime_state().crlChainReady ||
+        runtime_state().crlCount != kGxosNavhttps26ExpectedCrlCount ||
+        session->revocationCoveredCertificateCount != kGxosNavhttps26ExpectedCrlCount) {
+        tls_set_revocation_result(session, GxosRevocationStatus::Unavailable,
+            "Complete leaf and intermediate CRL coverage was not established.");
+        return false;
+    }
+    if (session->result) {
+        session->result->revocationStatus = GxosRevocationStatus::Good;
+        copy_text(session->result->revocationReason,
+            sizeof(session->result->revocationReason),
+            "Leaf and intermediate certificates have authenticated, complete CRL coverage.");
+    }
+    return true;
+}
+#endif
+
 int gxos_tls_controlled_time_verify_callback(void* context,
                                               mbedtls_x509_crt* certificate,
                                               int depth, uint32_t* flags)
@@ -3343,6 +3648,10 @@ int gxos_tls_controlled_time_verify_callback(void* context,
             session->mozillaDistrustAfterRejected = true;
         }
     }
+
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+    tls_revocation_callback_check(session, certificate, depth, flags);
+#endif
 
     if (!session->controlledTimeRequired) return 0;
     if (!session->controlledTimeScopeReady ||
@@ -4582,7 +4891,7 @@ bool gxos_ca_store_load_once()
 namespace {
 constexpr const char* kNavhttps24RootSha256 = "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05";
 constexpr const char* kNavhttps24BundleSha256 = "05161ad2ac04a0df956ef803e127aa877cc5131e0a727ed8e5de43f02e8868c4";
-constexpr const char* kNavhttps24QualificationManifestSha256 = "451d2bf87443954bac785f3fbc4c0c853f8f12a7422cfb500f82944a1758ee23";
+constexpr const char* kNavhttps24QualificationManifestSha256 = "9b13087e2e8d49f18f6e6f97ed7727feb5d863d37ffc52e269d5f2e60f685c27";
 constexpr const char* kNavhttps24G3RootSha256 = "31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0";
 constexpr const int64_t kNavhttps24ValidUnixTime = 1795089600;
 constexpr const int64_t kNavhttps24FutureUnixTime = 1794614399;
@@ -4888,6 +5197,19 @@ const char* gxos_validated_https_policy_state_name(GxosValidatedHttpsPolicyState
     }
 }
 
+const char* gxos_tls_revocation_status_name(GxosRevocationStatus status)
+{
+    switch (status) {
+    case GxosRevocationStatus::NotRequired: return "NotRequired";
+    case GxosRevocationStatus::Good: return "GOOD";
+    case GxosRevocationStatus::Revoked: return "REVOKED";
+    case GxosRevocationStatus::Unknown: return "UNKNOWN";
+    case GxosRevocationStatus::Invalid: return "INVALID";
+    case GxosRevocationStatus::Unavailable: return "UNAVAILABLE";
+    default: return "UNKNOWN";
+    }
+}
+
 GxosValidatedHttpsPolicyInfo gxos_validated_https_policy_info()
 {
     return make_validated_https_policy_info();
@@ -5145,7 +5467,11 @@ bool gxos_tls_open_http_byte_stream(const char* sniHostname,
         gxos_validated_https_policy_info();
     const bool controlledTimeRequired = selectedHttpsPolicy.selectedState ==
         GxosValidatedHttpsPolicyState::ControlledQualification;
+    const bool revocationRequired =
+        selectedHttpsPolicy.selectedState == GxosValidatedHttpsPolicyState::PublicPilotCandidate ||
+        selectedHttpsPolicy.selectedState == GxosValidatedHttpsPolicyState::ProductionValidated;
     result->timeAssuranceRequired = controlledTimeRequired;
+    result->revocationRequired = revocationRequired;
     if (controlledTimeRequired && !tls_controlled_fixture_scope_ready(sniHostname)) {
         result->timeAssuranceFailed = true;
         copy_text(result->timeAssuranceReason, sizeof(result->timeAssuranceReason),
@@ -5183,6 +5509,46 @@ bool gxos_tls_open_http_byte_stream(const char* sniHostname,
     }
 
     BareMetalTlsRuntimeState& runtime = runtime_state();
+    if (revocationRequired) {
+        result->timeAssuranceRequired = true;
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+        if (!tls_load_navhttps26_crl_bundle(runtime)) {
+            result->revocationStatus = runtime.crlLoadStatus;
+            copy_text(result->revocationReason, sizeof(result->revocationReason),
+                runtime.crlLoadReason);
+            result->timeAssuranceFailed = true;
+            copy_text(result->timeAssuranceReason, sizeof(result->timeAssuranceReason),
+                "production-authenticated-time-not-qualified");
+            tls_set_transport_status(result,
+                gxos::web::HttpByteStreamTlsStatus::CertificateVerifyFailed,
+                "Public HTTPS candidate has no complete, parseable CRL bundle.");
+            if (tcpStream.close) tcpStream.close(tcpStream.context);
+            return false;
+        }
+#else
+        result->revocationStatus = GxosRevocationStatus::Unavailable;
+        copy_text(result->revocationReason, sizeof(result->revocationReason),
+            "Mbed TLS CRL parsing is not enabled in this build.");
+        tls_set_transport_status(result,
+            gxos::web::HttpByteStreamTlsStatus::CertificateVerifyFailed,
+            "Public HTTPS candidate has no CRL verification implementation.");
+        if (tcpStream.close) tcpStream.close(tcpStream.context);
+        return false;
+#endif
+        if (!tls_public_revocation_time_authority_ready()) {
+            result->revocationStatus = GxosRevocationStatus::Unavailable;
+            copy_text(result->revocationReason, sizeof(result->revocationReason),
+                "CRLs parsed, but production authenticated time and cross-boot rollback assurance are not qualified.");
+            result->timeAssuranceFailed = true;
+            copy_text(result->timeAssuranceReason, sizeof(result->timeAssuranceReason),
+                "production-authenticated-time-not-qualified");
+            tls_set_transport_status(result,
+                gxos::web::HttpByteStreamTlsStatus::CertificateVerifyFailed,
+                "Public HTTPS candidate is blocked until production authenticated time is qualified.");
+            if (tcpStream.close) tcpStream.close(tcpStream.context);
+            return false;
+        }
+    }
     GxosTlsHttpByteStreamSession* session =
         static_cast<GxosTlsHttpByteStreamSession*>(mbedtls_calloc(1, sizeof(GxosTlsHttpByteStreamSession)));
     if (!session) {
@@ -5199,6 +5565,12 @@ bool gxos_tls_open_http_byte_stream(const char* sniHostname,
     session->controlledTimeRequired = controlledTimeRequired;
     session->controlledTimeScopeReady = !controlledTimeRequired ||
         tls_controlled_fixture_scope_ready(sniHostname);
+    session->revocationRequired = revocationRequired;
+    if (revocationRequired) {
+        result->revocationStatus = GxosRevocationStatus::Unknown;
+        copy_text(result->revocationReason, sizeof(result->revocationReason),
+            "Revocation evidence has not completed certificate-chain verification.");
+    }
     mbedtls_ssl_init(&session->ssl);
     mbedtls_ssl_config_init(&session->conf);
 
@@ -5232,7 +5604,12 @@ bool gxos_tls_open_http_byte_stream(const char* sniHostname,
         mbedtls_ssl_conf_groups(&session->conf, kGxosTlsClientGroups);
 
         mbedtls_ssl_conf_authmode(&session->conf, MBEDTLS_SSL_VERIFY_REQUIRED);
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+        mbedtls_ssl_conf_ca_chain(&session->conf, &runtime.caChain,
+            revocationRequired ? &runtime.crlChain : nullptr);
+#else
         mbedtls_ssl_conf_ca_chain(&session->conf, &runtime.caChain, nullptr);
+#endif
         result->caChainReady = runtime.caChainInitialized;
         result->caChainCertCount = count_ca_chain(&runtime.caChain);
 
@@ -5328,6 +5705,9 @@ bool gxos_tls_open_http_byte_stream(const char* sniHostname,
             copy_text(result->tlsHandshakeErrorName, sizeof(result->tlsHandshakeErrorName),
                 tls_setup_error_name(ret));
             result->verifyFlags = static_cast<uint32_t>(mbedtls_ssl_get_verify_result(&session->ssl));
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+            (void)tls_revocation_final_check(session, result->verifyFlags);
+#endif
             result->certificateValidationSuccess = result->verifyFlags == 0;
             result->hostnameValidationSuccess = result->certificateValidationSuccess &&
                 (result->verifyFlags & MBEDTLS_X509_BADCERT_CN_MISMATCH) == 0;
@@ -5368,6 +5748,17 @@ bool gxos_tls_open_http_byte_stream(const char* sniHostname,
                 break;
             }
         }
+#if defined(MBEDTLS_X509_CRL_PARSE_C)
+        if (session->revocationRequired &&
+            !tls_revocation_final_check(session, result->verifyFlags)) {
+            result->certificateValidationSuccess = false;
+            result->hostnameValidationSuccess = false;
+            tls_set_transport_status(result,
+                gxos::web::HttpByteStreamTlsStatus::CertificateVerifyFailed,
+                "Complete authenticated revocation coverage was not established.");
+            break;
+        }
+#endif
         result->certificateValidationSuccess = result->verifyFlags == 0;
         result->hostnameValidationSuccess =
             result->certificateValidationSuccess &&

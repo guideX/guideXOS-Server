@@ -17,14 +17,15 @@
     "patches/mbedtls/0002-guidexos-phase8i-crypto-trace.patch",
     "patches/mbedtls/0003-guidexos-phase8j-crypto-diagnostics.patch",
     "patches/mbedtls/0004-navhttps19-name-constraints.patch",
-    "patches/mbedtls/0005-navhttps25-crl-append-allocation-failure.patch"
+    "patches/mbedtls/0005-navhttps25-crl-append-allocation-failure.patch",
+    "patches/mbedtls/0006-navhttps26-crl-idp-scope.patch"
   ],
   "sourceSha256": {
     "library/ssl_tls.c": "8d6838cf9b1cd84e75849c803fbb1fcb972b2d1f1281982db1421f42db0e2499",
     "library/ssl_tls12_client.c": "f5512dd091b2721b2577c89971d0737a842e79fff8c9d2c266b695aa75587978",
     "library/ssl_msg.c": "22dbb08234e925f9b9f6ea2867f6d434991ecc68368cdd569ace5e69cced5c82",
-    "library/x509_crt.c": "101864b5b5dbec8a847108db5c0404390a5009d21b0f219847ccb24a5c3dfac8",
-    "library/x509_crl.c": "0548065c6420b2708d61835c329b9610c330c204d44bf2b91fd5b15f36542386",
+    "library/x509_crt.c": "11924ddc50dacbaf822f75d3a903b6823047b9c5d5b6e4d3060949fdac2bbe0e",
+    "library/x509_crl.c": "833089b65d93b52b6f571e4fb8d99aa873bf1c9ab56e108168b2a975be3afe97",
     "tf-psa-crypto/platform/memory_buffer_alloc.c": "399b3c9aa7a6ccb7e7d3cf071545ad2f2f262a94438e6acad93d34570ebf327f",
     "tf-psa-crypto/core/psa_crypto.c": "8298ceed2ee30f069ae4c4800fc967eef6e428539f7b4ca6d2fb776554b0c87f",
     "tf-psa-crypto/extras/pkparse.c": "f127971963f303aed6a442e21b45bea915b7d2667e7882000328bf256904bbd6",
@@ -40,13 +41,14 @@
     "tf-psa-crypto/drivers/builtin/src/rsa.c": "753b86f7d886794b36c3ca9aa7906f6e3dc796adfe9aa79f0f7d0d9b3601725b",
     "include/mbedtls/oid.h": "55d723b7d0d283de0ae184440bd80eee24027f6967b2a0b6ab26f3ec199dda56",
     "include/mbedtls/x509.h": "5622f24b334ad9d51c1729b8e4a0176633206d8e3c5a830147a4b6ff0ea73659",
+    "include/mbedtls/x509_crl.h": "e230ec3afd7c5ba02134350a94f4abde127a0a682fa9ce4bb2826819947ed736",
     "include/mbedtls/x509_crt.h": "11418d399019b9a0d02aea7bbeb9b939768936b2a38f1a7bd4bfcabee081dcde",
     "library/x509.c": "c0eec191a5b65892b9c4eb03c83467a23389220225fa2e02a5126c21aef4debe",
     "library/x509_oid.c": "169be4a3f962de27a0d984cda16eb79271786faa44535cfafc66f2e03203dc98"
   },
   "overlaySha256": {
-    "guidexos/mbedtls_config.h": "cbc1a7b06e86e06aae0e976aceb4455b9d7fa8b59e161b90c0b776e4c7244b46",
+    "guidexos/mbedtls_config.h": "2e7c169e4c5bfcaaf983572376f3a144d5db352d4a7caa32d1736bd56e259f1e",
     "guidexos/crypto_config.h": "66e4f7225391cf4dd11423a05c46a473a10390fc1912fd02ab1aebb99d6224a6",
-    "guidexos/mbedtls_sources.mk": "738224aba4911c2af721ee1e88527f10398ddb7faf728fc4d3ec730990160cde"
+    "guidexos/mbedtls_sources.mk": "17bc13dec7998a7db0879896ff580a120efb446e12dde8fdc538f786696eb33e"
   }
 }

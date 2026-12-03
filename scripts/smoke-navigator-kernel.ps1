@@ -2322,7 +2322,7 @@ $scenarioDefinitions = @(
             "[NAVIGATOR-SMOKE] tls_readiness=no",
             "[NAVHTTPS24-GUEST] transport=offline test_context=disabled-candidate-qualification",
             "[NAVHTTPS24-GUEST] candidate_root_sha256=018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05",
-            "[NAVHTTPS24-GUEST] manifest_sha256=451d2bf87443954bac785f3fbc4c0c853f8f12a7422cfb500f82944a1758ee23",
+            "[NAVHTTPS24-GUEST] manifest_sha256=9b13087e2e8d49f18f6e6f97ed7727feb5d863d37ffc52e269d5f2e60f685c27",
             "[NAVHTTPS24-GUEST] profile_class=candidate",
             "[NAVHTTPS24-GUEST] time_assurance_scope=offline-certificate-validity-test-only;not-clock-evidence-or-authorization",
             "[NAVHTTPS24-GUEST] identity_and_integrity=PASS",

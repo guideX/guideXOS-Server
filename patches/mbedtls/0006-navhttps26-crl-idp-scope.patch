@@ -1,0 +1,643 @@
+--- a/include/mbedtls/x509_crl.h
++++ b/include/mbedtls/x509_crl.h
+@@ -78,6 +78,11 @@
+     mbedtls_x509_crl_entry entry;   /**< The CRL entries containing the certificate revocation times for this CA. */
+ 
+     mbedtls_x509_buf crl_ext;
++
++    /** URI GeneralName TLVs in a supported critical IDP fullName. The buffer
++     * points into raw and is valid for the lifetime of this CRL. */
++    mbedtls_x509_buf idp_full_name;
++    int idp_present;
+ 
+     mbedtls_x509_buf MBEDTLS_PRIVATE(sig_oid2);
+     mbedtls_x509_buf MBEDTLS_PRIVATE(sig);
+--- a/library/x509_crl.c
++++ b/library/x509_crl.c
+@@ -66,17 +66,120 @@
+ }
+ 
+ /*
+- * X.509 CRL v2 extensions
+- *
+- * We currently don't parse any extension's content, but we do check that the
+- * list of extensions is well-formed and abort on critical extensions (that
+- * are unsupported as we don't support any extension so far)
++ * Parse the deliberately narrow IDP form supported by the Navigator profile:
++ * a critical fullName containing one to four URI GeneralNames. All default
++ * scope flags and onlySomeReasons must be omitted. The name content points
++ * into the already-owned raw CRL buffer.
++ */
++static int x509_crl_parse_idp(const unsigned char *buf, size_t buflen,
++                              mbedtls_x509_crl *crl)
++{
++    int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
++    unsigned char *p = (unsigned char *) buf;
++    const unsigned char *end;
++    const unsigned char *sequence_end;
++    const unsigned char *distribution_end;
++    const unsigned char *full_name_end;
++    const unsigned char *uri_ptrs[4] = { NULL, NULL, NULL, NULL };
++    size_t uri_lens[4] = { 0, 0, 0, 0 };
++    size_t len;
++    size_t uri_count = 0;
++    size_t i;
++
++    if (buf == NULL || crl == NULL || buflen == 0 || crl->idp_present) {
++        return MBEDTLS_ERR_X509_INVALID_EXTENSIONS;
++    }
++    end = buf + buflen;
++
++    if ((ret = mbedtls_asn1_get_tag(&p, end, &len,
++                                    MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE)) != 0) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++    }
++    sequence_end = p + len;
++    if (sequence_end != end) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                 MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
++    }
++
++    /* distributionPoint [0] EXPLICIT DistributionPointName is required. */
++    if (p >= sequence_end || *p != 0xA0) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                 MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++    }
++    if ((ret = mbedtls_asn1_get_tag(&p, sequence_end, &len, 0xA0)) != 0) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++    }
++    distribution_end = p + len;
++    if (p >= distribution_end || *p != 0xA0) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                 MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++    }
++
++    /* DistributionPointName.fullName [0] IMPLICIT GeneralNames. */
++    if ((ret = mbedtls_asn1_get_tag(&p, distribution_end, &len, 0xA0)) != 0) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++    }
++    full_name_end = p + len;
++    crl->idp_full_name.tag = 0xA0;
++    crl->idp_full_name.p = p;
++    crl->idp_full_name.len = len;
++
++    while (p < full_name_end) {
++        const unsigned char *uri;
++        size_t uri_len;
++
++        /* Reject relative names, non-URI GeneralNames and empty names. */
++        if (*p != 0x86 || uri_count == sizeof(uri_ptrs) / sizeof(uri_ptrs[0])) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                     MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++        }
++        if ((ret = mbedtls_asn1_get_tag(&p, full_name_end, &uri_len, 0x86)) != 0) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++        }
++        uri = p;
++        if (uri_len == 0 || uri_len > 256) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                     MBEDTLS_ERR_ASN1_INVALID_LENGTH);
++        }
++        for (i = 0; i < uri_len; ++i) {
++            /* URI GeneralNames are IA5String; reject controls and non-ASCII. */
++            if (uri[i] < 0x21 || uri[i] > 0x7E) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                         MBEDTLS_ERR_ASN1_INVALID_DATA);
++            }
++        }
++        for (i = 0; i < uri_count; ++i) {
++            if (uri_lens[i] == uri_len && memcmp(uri_ptrs[i], uri, uri_len) == 0) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                         MBEDTLS_ERR_ASN1_INVALID_DATA);
++            }
++        }
++        uri_ptrs[uri_count] = uri;
++        uri_lens[uri_count] = uri_len;
++        ++uri_count;
++        p += uri_len;
++    }
++
++    if (uri_count == 0 || p != full_name_end || p != distribution_end ||
++        p != sequence_end) {
++        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                 MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
++    }
++
++    crl->idp_present = 1;
++    return 0;
++}
++
++/*
++ * X.509 CRL v2 extensions. Unknown critical extensions remain fatal.
+  */
+ static int x509_get_crl_ext(unsigned char **p,
+                             const unsigned char *end,
++                            mbedtls_x509_crl *crl,
+                             mbedtls_x509_buf *ext)
+ {
+     int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
++    static const unsigned char idp_oid[] = { 0x55, 0x1D, 0x1C };
+ 
+     if (*p == end) {
+         return 0;
+@@ -111,12 +214,16 @@
+ 
+         end_ext_data = *p + len;
+ 
+-        /* Get OID (currently ignored) */
++        /* Get OID. Only the narrowly supported IDP is recognized as critical. */
+         if ((ret = mbedtls_asn1_get_tag(p, end_ext_data, &len,
+                                         MBEDTLS_ASN1_OID)) != 0) {
+             return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
+         }
+-        *p += len;
++        {
++            const unsigned char *oid = *p;
++            const int is_idp = len == sizeof(idp_oid) &&
++                               memcmp(oid, idp_oid, sizeof(idp_oid)) == 0;
++            *p += len;
+ 
+         /* Get optional critical */
+         if ((ret = mbedtls_asn1_get_bool(p, end_ext_data,
+@@ -126,22 +233,33 @@
+         }
+ 
+         /* Data should be octet string type */
+-        if ((ret = mbedtls_asn1_get_tag(p, end_ext_data, &len,
+-                                        MBEDTLS_ASN1_OCTET_STRING)) != 0) {
+-            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
+-        }
+-
+-        /* Ignore data so far and just check its length */
+-        *p += len;
+-        if (*p != end_ext_data) {
+-            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
+-                                     MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
+-        }
+-
+-        /* Abort on (unsupported) critical extensions */
+-        if (is_critical) {
+-            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
+-                                     MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++            if ((ret = mbedtls_asn1_get_tag(p, end_ext_data, &len,
++                                            MBEDTLS_ASN1_OCTET_STRING)) != 0) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++            }
++
++            if (is_idp) {
++                if (!is_critical || crl->idp_present) {
++                    return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                             MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++                }
++                if ((ret = x509_crl_parse_idp(*p, len, crl)) != 0) {
++                    return ret;
++                }
++            }
++
++            /* Consume the extension value only after strict IDP parsing. */
++            *p += len;
++            if (*p != end_ext_data) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                         MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
++            }
++
++            /* Abort on every other critical extension. */
++            if (is_critical && !is_idp) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                         MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++            }
+         }
+     }
+ 
+@@ -154,7 +272,9 @@
+ }
+ 
+ /*
+- * X.509 CRL v2 entry extensions (no extensions parsed yet.)
++ * Parse entry-extension framing, validate reasonCode values, and reject all
++ * critical extensions. In particular certificateIssuer (indirect CRLs) is
++ * unsupported by this direct-CRL profile.
+  */
+ static int x509_get_crl_entry_ext(unsigned char **p,
+                                   const unsigned char *end,
+@@ -162,6 +282,9 @@
+ {
+     int ret = MBEDTLS_ERR_ERROR_CORRUPTION_DETECTED;
+     size_t len = 0;
++    int reason_seen = 0;
++    static const unsigned char reason_oid[] = { 0x55, 0x1D, 0x15 };
++    static const unsigned char certificate_issuer_oid[] = { 0x55, 0x1D, 0x1D };
+ 
+     /* OPTIONAL */
+     if (end <= *p) {
+@@ -186,18 +309,76 @@
+ 
+     end = *p + ext->len;
+ 
+-    if (end != *p + ext->len) {
+-        return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
+-                                 MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
+-    }
+-
+     while (*p < end) {
++        const unsigned char *end_ext_data;
++        const unsigned char *oid;
++        const unsigned char *value;
++        size_t oid_len;
++        size_t value_len;
++        int is_critical = 0;
++
+         if ((ret = mbedtls_asn1_get_tag(p, end, &len,
+                                         MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE)) != 0) {
+             return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
+         }
+ 
+-        *p += len;
++        end_ext_data = *p + len;
++        if ((ret = mbedtls_asn1_get_tag(p, end_ext_data, &oid_len,
++                                        MBEDTLS_ASN1_OID)) != 0) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++        }
++        oid = *p;
++        *p += oid_len;
++
++        if ((ret = mbedtls_asn1_get_bool(p, end_ext_data, &is_critical)) != 0 &&
++            ret != MBEDTLS_ERR_ASN1_UNEXPECTED_TAG) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++        }
++
++        if ((ret = mbedtls_asn1_get_tag(p, end_ext_data, &value_len,
++                                        MBEDTLS_ASN1_OCTET_STRING)) != 0) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS, ret);
++        }
++        value = *p;
++        *p += value_len;
++        if (*p != end_ext_data) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                     MBEDTLS_ERR_ASN1_LENGTH_MISMATCH);
++        }
++
++        if (oid_len == sizeof(certificate_issuer_oid) &&
++            memcmp(oid, certificate_issuer_oid, sizeof(certificate_issuer_oid)) == 0) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                     MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++        }
++        if (is_critical) {
++            return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                     MBEDTLS_ERR_ASN1_UNEXPECTED_TAG);
++        }
++
++        if (oid_len == sizeof(reason_oid) &&
++            memcmp(oid, reason_oid, sizeof(reason_oid)) == 0) {
++            unsigned char *reason_p = (unsigned char *) value;
++            const unsigned char *reason_end = value + value_len;
++            size_t reason_len;
++            int reason;
++            if (reason_seen ||
++                (ret = mbedtls_asn1_get_tag(&reason_p, reason_end, &reason_len,
++                                            0x0A)) != 0 ||
++                reason_len != 1 ||
++                reason_p + reason_len != reason_end) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                         MBEDTLS_ERR_ASN1_INVALID_DATA);
++            }
++            reason = reason_p[0];
++            if (reason > 10 || reason == 7 || reason == 8) {
++                return MBEDTLS_ERROR_ADD(MBEDTLS_ERR_X509_INVALID_EXTENSIONS,
++                                         MBEDTLS_ERR_ASN1_INVALID_DATA);
++            }
++            reason_seen = 1;
++        }
++
++        *p = (unsigned char *) end_ext_data;
+     }
+ 
+     if (*p != end) {
+@@ -448,7 +629,7 @@
+      *                              -- if present, MUST be v2
+      */
+     if (crl->version == 2) {
+-        ret = x509_get_crl_ext(&p, end, &crl->crl_ext);
++        ret = x509_get_crl_ext(&p, end, crl, &crl->crl_ext);
+ 
+         if (ret != 0) {
+             mbedtls_x509_crl_free(crl);
+--- a/library/x509_crt.c
++++ b/library/x509_crt.c
+@@ -2277,6 +2277,291 @@
+ }
+ 
+ #if defined(MBEDTLS_X509_CRL_PARSE_C)
++/* Compare two DER GeneralNames fullName contents. This profile accepts only
++ * URI GeneralNames and exact URI byte matches. */
++static int x509_crl_general_names_match(const mbedtls_x509_buf *idp_names,
++                                        const unsigned char *cert_names,
++                                        size_t cert_names_len)
++{
++    unsigned char *cert_p = (unsigned char *) cert_names;
++    const unsigned char *cert_end;
++    size_t cert_uri_count = 0;
++    int matched = 0;
++
++    if (idp_names == NULL || idp_names->p == NULL || idp_names->len == 0 ||
++        cert_names == NULL || cert_names_len == 0) {
++        return 0;
++    }
++    cert_end = cert_names + cert_names_len;
++
++    while (cert_p < cert_end) {
++        size_t cert_uri_len;
++        const unsigned char *cert_uri;
++        unsigned char *idp_p = idp_names->p;
++        const unsigned char *idp_end = idp_names->p + idp_names->len;
++        size_t idp_uri_count = 0;
++
++        if (*cert_p != 0x86 || cert_uri_count++ >= 8 ||
++            mbedtls_asn1_get_tag(&cert_p, cert_end, &cert_uri_len, 0x86) != 0 ||
++            cert_uri_len == 0 || cert_uri_len > 256 ||
++            (size_t) (cert_end - cert_p) < cert_uri_len) {
++            return 0;
++        }
++        cert_uri = cert_p;
++        {
++            size_t i;
++            for (i = 0; i < cert_uri_len; ++i) {
++                if (cert_uri[i] < 0x21 || cert_uri[i] > 0x7E) {
++                    return 0;
++                }
++            }
++        }
++        while (idp_p < idp_end) {
++            size_t idp_uri_len;
++            const unsigned char *idp_uri;
++
++            if (*idp_p != 0x86 || idp_uri_count++ >= 4 ||
++                mbedtls_asn1_get_tag(&idp_p, idp_end, &idp_uri_len, 0x86) != 0 ||
++                idp_uri_len == 0 || idp_uri_len > 256 ||
++                (size_t) (idp_end - idp_p) < idp_uri_len) {
++                return 0;
++            }
++            idp_uri = idp_p;
++            if (idp_uri_len == cert_uri_len &&
++                memcmp(idp_uri, cert_uri, cert_uri_len) == 0) {
++                matched = 1;
++            }
++            idp_p += idp_uri_len;
++        }
++        if (idp_uri_count == 0 || idp_p != idp_end) {
++            return 0;
++        }
++        cert_p += cert_uri_len;
++    }
++
++    return cert_uri_count != 0 && cert_p == cert_end && matched;
++}
++
++/* Parse only the direct, fullName URI CRLDistributionPoints form used by the
++ * selected chain. Relative names, reason partitions and cRLIssuer are rejected. */
++static int x509_crl_cdp_value_matches(const unsigned char *value,
++                                      size_t value_len,
++                                      const mbedtls_x509_buf *idp_names)
++{
++    unsigned char *p = (unsigned char *) value;
++    const unsigned char *end;
++    const unsigned char *points_end;
++    size_t len;
++    size_t point_count = 0;
++    int any_match = 0;
++
++    if (value == NULL || value_len == 0) {
++        return 0;
++    }
++    end = value + value_len;
++    if (mbedtls_asn1_get_tag(&p, end, &len,
++                             MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE) != 0) {
++        return 0;
++    }
++    points_end = p + len;
++    if (points_end != end) {
++        return 0;
++    }
++
++    while (p < points_end) {
++        const unsigned char *point_end;
++        size_t uri_count = 0;
++        int point_match = 0;
++        int distribution_point_seen = 0;
++
++        if (point_count++ >= 8 ||
++            mbedtls_asn1_get_tag(&p, points_end, &len,
++                                 MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE) != 0) {
++            return 0;
++        }
++        point_end = p + len;
++        while (p < point_end) {
++            const unsigned char *choice_end;
++            size_t choice_len;
++
++            /* This scope handler supports only distributionPoint [0]. */
++            if (*p != 0xA0 || distribution_point_seen ||
++                mbedtls_asn1_get_tag(&p, point_end, &choice_len, 0xA0) != 0) {
++                return 0;
++            }
++            distribution_point_seen = 1;
++            choice_end = p + choice_len;
++            if (p >= choice_end || *p != 0xA0 ||
++                mbedtls_asn1_get_tag(&p, choice_end, &len, 0xA0) != 0) {
++                return 0;
++            }
++            if (p + len != choice_end) {
++                return 0;
++            }
++
++            {
++                unsigned char *name_p = p;
++                const unsigned char *name_end = p + len;
++                while (name_p < name_end) {
++                    size_t uri_len;
++                    if (*name_p != 0x86 || uri_count++ >= 8 ||
++                        mbedtls_asn1_get_tag(&name_p, name_end, &uri_len, 0x86) != 0 ||
++                        uri_len == 0 || uri_len > 256 ||
++                        (size_t) (name_end - name_p) < uri_len) {
++                        return 0;
++                    }
++                    {
++                        size_t i;
++                        for (i = 0; i < uri_len; ++i) {
++                            if (name_p[i] < 0x21 || name_p[i] > 0x7E) {
++                                return 0;
++                            }
++                        }
++                    }
++                    name_p += uri_len;
++                }
++                if (uri_count == 0 || name_p != name_end) {
++                    return 0;
++                }
++            }
++            /* An IDP-free CRL has no additional name scope, but the
++             * certificate's direct fullName form is still parsed below so
++             * reason partitions and cRLIssuer are not silently accepted. */
++            point_match = idp_names == NULL
++                              ? 1
++                              : x509_crl_general_names_match(idp_names, p, len);
++            p = (unsigned char *) choice_end;
++        }
++
++        if (!distribution_point_seen || p != point_end) {
++            return 0;
++        }
++        any_match |= point_match;
++    }
++
++    return point_count != 0 && p == points_end && any_match;
++}
++
++/* A scoped CRL is applicable only when the certificate advertises a matching
++ * URI distribution point. An IDP-free direct CRL has no additional name scope. */
++static int x509_crl_scope_matches_cert(const mbedtls_x509_crt *crt,
++                                       const mbedtls_x509_crl *crl)
++{
++    static const unsigned char cdp_oid[] = { 0x55, 0x1D, 0x1F };
++    unsigned char *p;
++    const unsigned char *end;
++    const unsigned char *tbs_end;
++    size_t len;
++    int ret;
++    int cdp_seen = 0;
++
++    if (crt == NULL || crl == NULL) {
++        return 0;
++    }
++    if ((crl->idp_present &&
++         (crl->idp_full_name.p == NULL || crl->idp_full_name.len == 0)) ||
++        crt->raw.p == NULL || crt->raw.len == 0) {
++        return 0;
++    }
++
++    p = crt->raw.p;
++    end = crt->raw.p + crt->raw.len;
++    if (mbedtls_asn1_get_tag(&p, end, &len,
++                             MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE) != 0 ||
++        p + len != end ||
++        mbedtls_asn1_get_tag(&p, end, &len,
++                             MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE) != 0) {
++        return 0;
++    }
++    tbs_end = p + len;
++
++    while (p < tbs_end) {
++        const unsigned char tag = *p;
++        if (tag != 0xA3) {
++            if (mbedtls_asn1_get_tag(&p, tbs_end, &len, tag) != 0 ||
++                (size_t) (tbs_end - p) < len) {
++                return 0;
++            }
++            p += len;
++            continue;
++        }
++
++        {
++            const unsigned char *explicit_end;
++            const unsigned char *extensions_end;
++            if (mbedtls_asn1_get_tag(&p, tbs_end, &len, 0xA3) != 0) {
++                return 0;
++            }
++            explicit_end = p + len;
++            if (mbedtls_asn1_get_tag(&p, explicit_end, &len,
++                                     MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE) != 0) {
++                return 0;
++            }
++            extensions_end = p + len;
++            if (extensions_end != explicit_end) {
++                return 0;
++            }
++
++            while (p < extensions_end) {
++                const unsigned char *extension_end;
++                const unsigned char *oid;
++                const unsigned char *value;
++                size_t oid_len;
++                size_t value_len;
++                int critical = 0;
++                int is_cdp;
++
++                if (mbedtls_asn1_get_tag(&p, extensions_end, &len,
++                                         MBEDTLS_ASN1_CONSTRUCTED | MBEDTLS_ASN1_SEQUENCE) != 0) {
++                    return 0;
++                }
++                extension_end = p + len;
++                if (mbedtls_asn1_get_tag(&p, extension_end, &oid_len,
++                                         MBEDTLS_ASN1_OID) != 0) {
++                    return 0;
++                }
++                oid = p;
++                is_cdp = oid_len == sizeof(cdp_oid) &&
++                         memcmp(oid, cdp_oid, sizeof(cdp_oid)) == 0;
++                p += oid_len;
++                ret = mbedtls_asn1_get_bool(&p, extension_end, &critical);
++                if (ret != 0 && ret != MBEDTLS_ERR_ASN1_UNEXPECTED_TAG) {
++                    return 0;
++                }
++                if (mbedtls_asn1_get_tag(&p, extension_end, &value_len,
++                                         MBEDTLS_ASN1_OCTET_STRING) != 0) {
++                    return 0;
++                }
++                value = p;
++                p += value_len;
++                if (p != extension_end) {
++                    return 0;
++                }
++                if (is_cdp) {
++                    if (cdp_seen || critical) {
++                        return 0;
++                    }
++                    cdp_seen = 1;
++                    if (x509_crl_cdp_value_matches(value, value_len,
++                            crl->idp_present ? &crl->idp_full_name : NULL)) {
++                        /* Continue parsing to reject malformed trailing extensions. */
++                        cdp_seen = 2;
++                    }
++                }
++            }
++            if (p != extensions_end) {
++                return 0;
++            }
++            if (p < tbs_end) {
++                return 0;
++            }
++            return cdp_seen == 2;
++        }
++    }
++
++    return 0;
++}
++
+ /*
+  * Return 1 if the certificate is revoked, or 0 otherwise.
+  */
+@@ -2319,6 +2604,24 @@
+             x509_name_cmp(&crl_list->issuer, &ca->subject) != 0) {
+             crl_list = crl_list->next;
+             continue;
++        }
++
++        /* Bind the CRL and target certificate to this exact CA Name DER. */
++        if (crl_list->issuer_raw.p == NULL || ca->subject_raw.p == NULL ||
++            crt->issuer_raw.p == NULL ||
++            crl_list->issuer_raw.len != ca->subject_raw.len ||
++            memcmp(crl_list->issuer_raw.p, ca->subject_raw.p,
++                   ca->subject_raw.len) != 0 ||
++            crt->issuer_raw.len != ca->subject_raw.len ||
++            memcmp(crt->issuer_raw.p, ca->subject_raw.p,
++                   ca->subject_raw.len) != 0) {
++            flags |= MBEDTLS_X509_BADCRL_NOT_TRUSTED;
++            break;
++        }
++
++        if (!x509_crl_scope_matches_cert(crt, crl_list)) {
++            flags |= MBEDTLS_X509_BADCRL_NOT_TRUSTED;
++            break;
+         }
+ 
+         /*

@@ -77,7 +77,7 @@
   ],
   "root_restrictions_overlay": {
     "local_path": "assets/certs/mozilla/navhttps23-sources/root-restrictions-overlay.json",
-    "sha256": "6994a1daee9c3ce5dbc9914fca1f3c8f6e5aa611ac8b8d51562fcd1e107a4977",
+    "sha256": "5191a4819b19748d9ae324cd0c69ecd736402cd3973bfb2c45d3d3a81b998ece",
     "schema_version": "guidexos.mozilla-root-restrictions.v2",
     "coverage_status": "complete",
     "coverage_scope": "selected-root-set"
@@ -209,7 +209,7 @@
       "local_path": "tests/fixtures/navhttps23/mbedtls-qualification.json",
       "revision": "Mbed TLS 4.1.0 commit 0fe989b6b514192783c469039edd325fd0989806",
       "retrieved_date_utc": "2026-11-19",
-      "sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
+      "sha256": "08d6d2af1663de833890995291611299c31a40556ed28a7c4200c5c33db250fd",
       "bind_overlay": false
     }
   ],
@@ -217,12 +217,12 @@
     {
       "artifact_id": "mbedtls-x509-verifier-source",
       "local_path": "third_party/mbedtls/library/x509_crt.c",
-      "sha256": "101864b5b5dbec8a847108db5c0404390a5009d21b0f219847ccb24a5c3dfac8"
+      "sha256": "11924ddc50dacbaf822f75d3a903b6823047b9c5d5b6e4d3060949fdac2bbe0e"
     },
     {
       "artifact_id": "guidexos-mbedtls-config",
       "local_path": "guidexos/mbedtls_config.h",
-      "sha256": "937999df5b819fa3e7f685db901489681684a4b63b40b733daf2cebb012a4bb8"
+      "sha256": "beaae5fe127e492cb86d29ed520078394ac7f1cb47ebbfd7a40a1b2d10240547"
     },
     {
       "artifact_id": "guidexos-crypto-config",
@@ -255,7 +255,7 @@
     "candidate_root_sha256": "018e13f0772532cf809bd1b17281867283fc48c6e13be9c69812854a490c1b05",
     "scope": "one selected root; ordinary TLS server authentication; disabled candidate only",
     "fixture_manifest_sha256": "3215615455a63fb795c4dbdd260ceaec1072a906f53450dd52ae9ea60be7c410",
-    "qualification_report_sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
+    "qualification_report_sha256": "08d6d2af1663de833890995291611299c31a40556ed28a7c4200c5c33db250fd",
     "qualification_case_count": 11,
     "builder_path": "scripts/build_navhttps23_source_coverage.py",
     "builder_sha256": "a0db31d956e17c545d8a959fad2e5dd4838cf6d1f39dac49b59d2f104f9248ab"

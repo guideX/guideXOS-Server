@@ -354,7 +354,7 @@
       },
       "candidate_path_validation": {
         "status": "verified-by-mbedtls-4.1.0",
-        "qualification_report_sha256": "3735720a4e6a99eff0a3f165ee6e6c6b95bb9052cddac80d475264d04dbb161d",
+        "qualification_report_sha256": "08d6d2af1663de833890995291611299c31a40556ed28a7c4200c5c33db250fd",
         "fixture_manifest_sha256": "3215615455a63fb795c4dbdd260ceaec1072a906f53450dd52ae9ea60be7c410",
         "passed_case_count": 11
       }
