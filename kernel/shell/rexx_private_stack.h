@@ -1,0 +1,39 @@
+// Invocation-owned AMD64 stack for the opt-in REXX integration.
+//
+// The helper does not make an incomplete stack bound safe. Its canary and
+// high-water scan are diagnostics; the compiler stack budget remains the
+// execution gate.
+
+#ifndef KERNEL_SHELL_REXX_PRIVATE_STACK_H
+#define KERNEL_SHELL_REXX_PRIVATE_STACK_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+namespace kernel {
+namespace shell {
+
+typedef int32_t (*RexxPrivateStackEntry)(void* context,
+                                         uintptr_t stack_low,
+                                         uintptr_t stack_top);
+
+enum class RexxPrivateStackStatus : uint32_t {
+    Success = 0,
+    InvalidArgument,
+    OutOfMemory,
+    CanaryDamaged
+};
+
+// Allocate a fresh 1 MiB stack for this call, invoke entry synchronously, and
+// release the allocation after return. Nested calls receive distinct stacks.
+// The return code and high-water measurement are initialized on every path.
+RexxPrivateStackStatus rexx_run_on_private_stack(
+    RexxPrivateStackEntry entry, void* context, int32_t* return_code,
+    size_t* high_water_bytes);
+
+size_t rexx_private_stack_capacity_bytes();
+
+} // namespace shell
+} // namespace kernel
+
+#endif // KERNEL_SHELL_REXX_PRIVATE_STACK_H

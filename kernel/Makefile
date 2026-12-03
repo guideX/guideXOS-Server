@@ -163,7 +163,9 @@ REXX_C_SOURCES := $(addprefix $(GUIDEXOS_REPO_ROOT)/, \
 	rexx_cli.c)
 REXX_CPP_SOURCES := ../kernel/shell/rexx_shell_cmd.cpp \
 	../kernel/shell/rexx_vfs_bridge.cpp \
-	../kernel/shell/rexx_alloc.cpp
+	../kernel/shell/rexx_alloc.cpp \
+	../kernel/shell/rexx_private_stack.cpp
+REXX_ASM_SOURCE := arch/amd64/rexx_private_stack.asm
 endif
 endif
 
@@ -187,7 +189,8 @@ LDFLAGS := $(LINKER_SCRIPT_FLAG)arch/$(ARCH)/linker.ld $(ARCH_LDFLAGS)
 CORE_SOURCES := $(wildcard core/*.cpp)
 SETTINGS_PRESENTATION_SOURCE := $(GUIDEXOS_REPO_ROOT)/settings_presentation_core.cpp
 ARCH_SOURCES := $(wildcard arch/$(ARCH)/*.cpp)
-ASM_SOURCES := $(wildcard arch/$(ARCH)/*.asm) $(wildcard arch/$(ARCH)/*.s)
+ASM_SOURCES := $(filter-out arch/$(ARCH)/rexx_private_stack.asm,$(wildcard arch/$(ARCH)/*.asm)) $(wildcard arch/$(ARCH)/*.s)
+ASM_SOURCES += $(REXX_ASM_SOURCE)
 MBEDTLS_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_LINK_ENABLED)),$(MBEDTLS_GUIDEXOS_C_SOURCES))
 MBEDTLS_COMPILE_PROBE_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED)),$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_C_SOURCES))
 

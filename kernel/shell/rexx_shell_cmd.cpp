@@ -384,7 +384,7 @@ int shell_cmd_rexx(int argc, char** argv) {
         if (argv[index] == NULL) return 2;
     }
     const char* message = rexx_cli_available()
-        ? "rexx: execution disabled pending private-stack ABI qualification\n"
+        ? "rexx: execution disabled until the cumulative stack bound is qualified\n"
         : "rexx: REXX CLI engine is not linked into this kernel image\n";
     (void)shell_output_writer(NULL, REXX_OUTPUT_STDERR,
                               message, __builtin_strlen(message));
