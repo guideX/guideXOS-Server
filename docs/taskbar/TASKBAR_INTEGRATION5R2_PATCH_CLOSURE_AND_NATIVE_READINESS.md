@@ -94,3 +94,17 @@ Guest A, Guest B, and Guest C each ended with QAC reporting 0 QEMU processes, 0 
 The missing seventh file identity is still unknown. The narrow owner decision is to either (a) authorize closing that unidentified historical edit as unrecoverable and superseded by the demonstrated surviving behavior, or (b) provide its filename or recovered diff. Until that decision is recorded, the seven-file historical patch is not formally closed.
 
 Final outcome is TASKBAR_INTEGRATION5R2_REQUALIFICATION_REQUIRED because R2 changes persistence source and integrates newer mainline while native settings/pin save, flush/sync, ACPI S5, cold-restart readback, and essential taskbar lifecycle checks remain incomplete. The smallest next qualification is a fresh managed Guest B run that saves one settings change and one pin change through the native UI, verifies write/readback and flush/sync markers, shuts down through ACPI S5, cold boots, then confirms restored values and FAT integrity. Complete the remaining Guest A taskbar lifecycle checks in that managed production guest. Do not merge into main until native gates pass and the owner has disposed of the unknown seventh edit.
+
+
+## 12. Git delivery
+
+The report and R2 source are committed locally on integration/taskbar-integration5r2. After commit, the remote branches API still reported main at 9634a89dcc377e8f90d260482b4a132e333316f2, R1 at 2d8e2b1b56c683b7bdacd2884f1b44babad79cd6, and no R2 branch. Immediately before this delivery note was added, the working tree was clean. The non-interactive R2 push did not complete; SSH returned “Permission denied (publickey).” No remote branch was created or updated, and no force push was attempted.
+
+After GitHub SSH authentication is available in an interactive PowerShell session, these commands publish only R2 and verify the remote SHA:
+
+    Set-Location D:\dev\guideXOSServer_TASKBAR_INTEGRATION5R2
+    git status --short --branch
+    git fetch origin
+    git push --set-upstream origin integration/taskbar-integration5r2
+    git rev-parse HEAD
+    git ls-remote origin refs/heads/integration/taskbar-integration5r2
