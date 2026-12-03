@@ -91,7 +91,7 @@ Guest A, Guest B, and Guest C each ended with QAC reporting 0 QEMU processes, 0 
 
 ## 11. Owner disposition and next action
 
-The missing seventh file identity is still unknown. The narrow owner decision is to either (a) authorize closing that unidentified historical edit as unrecoverable and superseded by the demonstrated surviving behavior, or (b) provide its filename or recovered diff. Until that decision is recorded, the seven-file historical patch is not formally closed.
+The seventh file identity and contents remain unknown. On 2026-12-03, the owner authorized closing the recovery search and classified it as unrecoverable and intentionally abandoned for this integration. This is not exact recovery or proof of supersession. The six recovered diff payloads and all available evidence remain preserved. That authorization removes only the historical patch-recovery blocker; it does not waive functional, kernel-safety, filesystem, or native qualification gates.
 
 Final outcome is TASKBAR_INTEGRATION5R2_REQUALIFICATION_REQUIRED because R2 changes persistence source and integrates newer mainline while native settings/pin save, flush/sync, ACPI S5, cold-restart readback, and essential taskbar lifecycle checks remain incomplete. The smallest next qualification is a fresh managed Guest B run that saves one settings change and one pin change through the native UI, verifies write/readback and flush/sync markers, shuts down through ACPI S5, cold boots, then confirms restored values and FAT integrity. Complete the remaining Guest A taskbar lifecycle checks in that managed production guest. Do not merge into main until native gates pass and the owner has disposed of the unknown seventh edit.
 
@@ -108,3 +108,11 @@ After GitHub SSH authentication is available in an interactive PowerShell sessio
     git push --set-upstream origin integration/taskbar-integration5r2
     git rev-parse HEAD
     git ls-remote origin refs/heads/integration/taskbar-integration5r2
+
+## 13. Post-report update (2026-12-03)
+
+After the R2 report was written, the owner supplied the interactive PowerShell transcript showing that `integration/taskbar-integration5r2` was pushed successfully at `c34a7b6d8f31e8a894b06e1034f90c4ac84041a2`; `git ls-remote` returned the same SHA. The earlier section 12 records the state before that later push and is not the current remote state.
+
+The owner also authorized closing the unidentified seventh edit as **unrecoverable and intentionally abandoned for this integration**. Its identity and contents remain unknown. This is not exact recovery or proof of supersession. The six recovered diffs, recovery artifacts, and historical report remain preserved. This disposition removes only the historical patch blocker and does not waive any functional, kernel-safety, filesystem, or native qualification gate.
+
+The R3 worktree then fetched current `origin/main` at S22R34 revision `079212c87b0809bbab6e1f6cdc89ea8e2371af0f` and incorporated it into an isolated R3 candidate. See `TASKBAR_INTEGRATION5R3_NATIVE_READINESS.md` for the build, hosted evidence, managed QAC run, and remaining acceptance gates.
