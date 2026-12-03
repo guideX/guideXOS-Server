@@ -1,0 +1,5 @@
+Device bridge tests: 14/14 passed
+Storage bridge tests: 15/15 passed
+System-service bridge tests: 82/82 passed
+
+PASS run-system-service-bridge-test

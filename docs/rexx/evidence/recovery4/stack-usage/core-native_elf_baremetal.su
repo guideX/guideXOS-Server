@@ -1,0 +1,72 @@
+core/include/kernel/kernel_app.h:211:18:virtual void kernel::app::KernelApp::update()	8	static
+core/include/kernel/kernel_app.h:218:18:virtual void kernel::app::KernelApp::onKeyDown(uint32_t)	8	static
+core/include/kernel/kernel_app.h:219:18:virtual void kernel::app::KernelApp::onKeyUp(uint32_t)	8	static
+core/include/kernel/kernel_app.h:220:18:virtual void kernel::app::KernelApp::onKeyChar(char)	8	static
+core/include/kernel/kernel_app.h:221:18:virtual void kernel::app::KernelApp::onWidgetClick(int)	8	static
+core/include/kernel/kernel_app.h:222:18:virtual void kernel::app::KernelApp::onWindowClose()	8	static
+core/include/kernel/kernel_app.h:227:18:virtual void kernel::app::KernelApp::onDisplayConfigurationChanged(uint32_t)	8	static
+core/include/kernel/kernel_app.h:229:18:virtual void kernel::app::KernelApp::onDesktopAppearanceChanged(uint64_t)	8	static
+core/native_elf_baremetal.cpp:89:10:virtual bool kernel::native_elf::NativeWindowOwner::init()	8	static
+core/native_elf_baremetal.cpp:401:13:bool kernel::native_elf::text_equal(const char*, const char*)	8	static
+core/native_elf_baremetal.cpp:552:20:const char* kernel::native_elf::native_exception_name(uint64_t)	8	static
+core/native_elf_baremetal.cpp:1268:17:kernel::native_elf::Package* kernel::native_elf::find_package(const char*)	80	static
+core/native_elf_baremetal.cpp:1870:25:uint32_t kernel::native_elf::host_get_api_version(gx_app_context*)	8	static
+core/native_elf_baremetal.cpp:2154:9:uint8_t kernel::native_elf::{anonymous}::audio_mmio_read8(uint64_t, uint32_t)	8	static
+core/native_elf_baremetal.cpp:2160:10:uint16_t kernel::native_elf::{anonymous}::audio_mmio_read16(uint64_t, uint32_t)	8	static
+core/native_elf_baremetal.cpp:2166:10:uint32_t kernel::native_elf::{anonymous}::audio_mmio_read32(uint64_t, uint32_t)	8	static
+core/native_elf_baremetal.cpp:2172:6:void kernel::native_elf::{anonymous}::audio_mmio_write8(uint64_t, uint32_t, uint8_t)	8	static
+core/native_elf_baremetal.cpp:2178:6:void kernel::native_elf::{anonymous}::audio_mmio_write16(uint64_t, uint32_t, uint16_t)	8	static
+core/native_elf_baremetal.cpp:2184:6:void kernel::native_elf::{anonymous}::audio_mmio_write32(uint64_t, uint32_t, uint32_t)	8	static
+core/native_elf_baremetal.cpp:2195:10:uint64_t kernel::native_elf::{anonymous}::audio_virt_to_phys(const void*)	8	static
+core/native_elf_baremetal.cpp:2206:10:uint64_t kernel::native_elf::{anonymous}::audio_ticks_ms()	48	static
+core/native_elf_baremetal.cpp:2190:6:bool kernel::native_elf::{anonymous}::audio_send_verb(uint8_t, uint8_t, uint8_t, uint32_t, uint32_t*)	8	static
+core/native_elf_baremetal.cpp:628:13:bool kernel::native_elf::read_at(const char*, uint64_t, void*, uint32_t, uint32_t*)	96	static
+core/native_elf_baremetal.cpp:112:10:virtual void kernel::native_elf::NativeWindowOwner::draw(uint32_t, uint32_t, uint32_t, uint32_t)	128	static
+core/native_elf_baremetal.cpp:96:10:virtual void kernel::native_elf::NativeWindowOwner::onMouseMove(int, int)	8	static
+core/native_elf_baremetal.cpp:1917:13:void kernel::native_elf::pump_desktop(Runtime*)	80	static
+core/include/kernel/kernel_app.h:209:18:virtual bool kernel::app::KernelApp::initWithParam(const char*)	8	static
+core/native_elf_baremetal.cpp:1902:26:gx_result kernel::native_elf::host_draw_text(gx_app_context*, gx_handle, int, int, const char*)	144	static
+core/native_elf_baremetal.cpp:492:13:bool kernel::native_elf::json_string(const char*, const char*, char*, uint32_t)	24	static
+core/native_elf_baremetal.cpp:606:13:bool kernel::native_elf::package_path(const Package*, const char*, char*, uint32_t)	40	static
+core/native_elf_baremetal.cpp:2015:26:gx_result kernel::native_elf::host_file_exists(gx_app_context*, const char*, uint32_t*)	304	static
+core/native_elf_baremetal.cpp:1909:26:gx_result kernel::native_elf::host_draw_rect(gx_app_context*, gx_handle, int, int, int, int, uint32_t)	112	static
+core/native_elf_baremetal.cpp:421:13:void kernel::native_elf::serial_put_u32_decimal(uint32_t)	96	static
+core/native_elf_baremetal.cpp:2209:6:void kernel::native_elf::{anonymous}::audio_log_hex32(uint32_t)	128	static
+core/native_elf_baremetal.cpp:2210:6:void kernel::native_elf::{anonymous}::audio_log_hex64(uint64_t)	128	static
+core/native_elf_baremetal.cpp:2208:6:void kernel::native_elf::{anonymous}::audio_log_puts(const char*)	80	static
+core/native_elf_baremetal.cpp:595:13:void kernel::native_elf::log_breadcrumb(Runtime*, const char*)	144	static
+core/native_elf_baremetal.cpp:2005:26:gx_result kernel::native_elf::host_exit(gx_app_context*, gx_result)	64	static
+core/native_elf_baremetal.cpp:1855:26:gx_result kernel::native_elf::host_log(gx_app_context*, const char*)	96	static
+core/native_elf_baremetal.cpp:91:10:virtual void kernel::native_elf::NativeWindowOwner::shutdown()	96	static
+core/native_elf_baremetal.cpp:85:5:virtual kernel::native_elf::NativeWindowOwner::~NativeWindowOwner()	96	static
+core/native_elf_baremetal.cpp:85:5:virtual kernel::native_elf::NativeWindowOwner::~NativeWindowOwner()	96	static
+core/native_elf_baremetal.cpp:526:13:void kernel::native_elf::log_runtime(Runtime*, const char*)	160	static
+core/native_elf_baremetal.cpp:2461:25:uint64_t kernel::native_elf::host_get_ticks_ms(gx_app_context*)	160	static
+core/native_elf_baremetal.cpp:108:10:virtual void kernel::native_elf::NativeWindowOwner::onMouseWheel(int, int, int)	96	static
+core/native_elf_baremetal.cpp:104:10:virtual void kernel::native_elf::NativeWindowOwner::onMouseUp(int, int, uint8_t)	128	static
+core/native_elf_baremetal.cpp:100:10:virtual void kernel::native_elf::NativeWindowOwner::onMouseDown(int, int, uint8_t)	128	static
+core/native_elf_baremetal.cpp:2027:26:gx_result kernel::native_elf::host_file_read(gx_app_context*, const char*, uint64_t, void*, uint32_t, uint32_t*)	416	static
+core/native_elf_baremetal.cpp:2067:26:gx_result kernel::native_elf::host_file_read_all(gx_app_context*, const char*, void*, uint32_t, uint32_t*)	144	static
+core/native_elf_baremetal.cpp:2086:26:gx_result kernel::native_elf::host_present_frame(gx_app_context*, gx_handle, int, int, int, int, uint32_t, uint32_t, const void*, uint32_t)	176	static
+core/native_elf_baremetal.cpp:2421:26:gx_result kernel::native_elf::host_play_pcm(gx_app_context*, const void*, uint32_t, uint32_t, uint32_t, uint32_t)	256	static
+core/native_elf_baremetal.cpp:1934:26:gx_result kernel::native_elf::host_poll_event(gx_app_context*, gx_event*, int)	128	static
+core/native_elf_baremetal.cpp:1994:26:gx_result kernel::native_elf::host_wait_for_close(gx_app_context*, gx_handle, int)	112	static
+core/native_elf_baremetal.cpp:1872:26:gx_result kernel::native_elf::host_request_window_ex(gx_app_context*, const char*, int, int, uint32_t, gx_handle*)	112	static
+core/native_elf_baremetal.cpp:1897:26:gx_result kernel::native_elf::host_request_window(gx_app_context*, const char*, int, int, gx_handle*)	64	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/include/kernel/serial_debug.h:81:13:void kernel::serial::put_hex64(uint64_t)	128	static
+core/native_elf_baremetal.cpp:2666:13:bool kernel::native_elf::run_package(Package*)	1104	static
+core/native_elf_baremetal.cpp:904:6:void kernel::native_elf::log_apps_lifecycle_checkpoint(AppsLifecycleCheckpoint, bool, bool, uint32_t)	672	static
+core/native_elf_baremetal.cpp:373:6:void kernel::native_elf::NativeWindowOwner::record_frame_guard_failure()	8	static
+core/native_elf_baremetal.cpp:392:17:void kernel::native_elf::gxos_native_set_fault_recovery(uint64_t, uint64_t)	8	static
+core/native_elf_baremetal.cpp:904:6:void kernel::native_elf::log_apps_lifecycle_checkpoint(AppsLifecycleCheckpoint, bool, bool, uint32_t)	128	static
+core/native_elf_baremetal.cpp:1137:6:void kernel::native_elf::discover()	1120	static
+core/native_elf_baremetal.cpp:1279:6:bool kernel::native_elf::is_available(const char*)	48	static
+core/native_elf_baremetal.cpp:1284:20:const kernel::native_elf::PackageInfo* kernel::native_elf::lookup_package(const char*)	64	static
+core/native_elf_baremetal.cpp:1289:20:const kernel::native_elf::PackageInfo* kernel::native_elf::registered_package(const char*)	8	static
+core/native_elf_baremetal.cpp:1293:10:uint32_t kernel::native_elf::package_count()	48	static
+core/native_elf_baremetal.cpp:1298:20:const kernel::native_elf::PackageInfo* kernel::native_elf::package_at(uint32_t)	48	static
+core/native_elf_baremetal.cpp:2494:21:uint64_t kernel::native_elf::gxos_native_exception_dispatch(const NativeExceptionFrame*)	208	static
+core/native_elf_baremetal.cpp:2784:6:bool kernel::native_elf::launch(const char*)	48	static
+core/native_elf_baremetal.cpp:2808:6:void kernel::native_elf::audio_set_kernel_physical_base(uint64_t)	8	static
+core/native_elf_baremetal.cpp:2816:6:void kernel::native_elf::app_audio_pump()	48	static

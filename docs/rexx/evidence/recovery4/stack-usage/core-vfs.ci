@@ -1,0 +1,554 @@
+graph: { title: "core/vfs.cpp"
+node: { title: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" label: "0(const char*)\ncore/vfs.cpp:103:20\n32 bytes (static)" }
+node: { title: "core/vfs.cpp:_ZN6kernel3vfsL17get_relative_pathEPKcPKNS0_10MountPointE" label: "const char* kernel::vfs::get_relative_path(const char*, const MountPoint*)\ncore/vfs.cpp:132:20\n8 bytes (static)" }
+node: { title: "_ZN6kernel6serial4putsEPKc" label: "void kernel::serial::puts(const char*)\ncore/include/kernel/serial_debug.h:49:13\n80 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd643inbEt" label: "uint8_t kernel::arch::amd64::inb(uint16_t)\narch/amd64/include/arch/amd64.h:21:9" shape : ellipse }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+node: { title: "_ZN6kernel4arch5amd644outbEth" label: "void kernel::arch::amd64::outb(uint16_t, uint8_t)\narch/amd64/include/arch/amd64.h:22:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" label: "kernel::vfs::FSType kernel::vfs::detect_fs_type(uint8_t)\ncore/vfs.cpp:219:15\n2224 bytes (static)" }
+node: { title: "_ZN6kernel5block12read_sectorsEhyjPv" label: "kernel::block::Status kernel::block::read_sectors(uint8_t, uint64_t, uint32_t, void*)\ncore/include/kernel/block_device.h:116:8" shape : ellipse }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel5block12read_sectorsEhyjPv" label: "core/vfs.cpp:225:28" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel6serial4putsEPKc" label: "core/vfs.cpp:251:25" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel6serial4putsEPKc" label: "core/vfs.cpp:265:25" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel5block12read_sectorsEhyjPv" label: "core/vfs.cpp:323:28" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" targetname: "_ZN6kernel5block12read_sectorsEhyjPv" label: "core/vfs.cpp:338:28" }
+node: { title: "_ZN6kernel3vfs4initEv" label: "void kernel::vfs::init()\ncore/vfs.cpp:352:6\n128 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3vfs15mount_partitionEPKchh" label: "uint8_t kernel::vfs::mount_partition(const char*, uint8_t, uint8_t)\ncore/vfs.cpp:394:9\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs15mount_partitionEPKchh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs15mount_partitionEPKchh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs15mount_partitionEPKchh" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs15mount_partitionEPKchh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" label: "uint8_t kernel::vfs::mount_type(const char*, uint8_t, FSType)\ncore/vfs.cpp:405:9\n160 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel3vfs4initEv" label: "core/vfs.cpp:408:13" }
+node: { title: "_ZN6kernel5block17device_generationEh" label: "uint64_t kernel::block::device_generation(uint8_t)\ncore/include/kernel/block_device.h:110:10" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel5block17device_generationEh" label: "core/vfs.cpp:411:68" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat5mountEh" label: "uint8_t kernel::fs_fat::mount(uint8_t)\ncore/include/kernel/fs_fat.h:445:9" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel6fs_fat5mountEh" label: "core/vfs.cpp:450:37" }
+node: { title: "_ZN6kernel7fs_ext45mountEh" label: "uint8_t kernel::fs_ext4::mount(uint8_t)\ncore/include/kernel/fs_ext4.h:284:9" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel7fs_ext45mountEh" label: "core/vfs.cpp:455:38" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel5block10get_deviceEh" label: "const kernel::block::BlockDevice* kernel::block::get_device(uint8_t)\ncore/include/kernel/block_device.h:106:20" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel5block10get_deviceEh" label: "core/vfs.cpp:482:62" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3vfs5mountEPKch" label: "uint8_t kernel::vfs::mount(const char*, uint8_t)\ncore/vfs.cpp:381:9\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs5mountEPKch" targetname: "core/vfs.cpp:_ZN6kernel3vfsL14detect_fs_typeEh" label: "core/vfs.cpp:383:35" }
+edge: { sourcename: "_ZN6kernel3vfs5mountEPKch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mountEPKch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mountEPKch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mountEPKch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mountEPKch" targetname: "_ZN6kernel3vfs10mount_typeEPKchNS0_6FSTypeE" label: "core/vfs.cpp:391:22" }
+node: { title: "_ZN6kernel3vfs7unmountEPKc" label: "kernel::vfs::Status kernel::vfs::unmount(const char*)\ncore/vfs.cpp:588:8\n128 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel6serial4putsEPKc" label: "core/vfs.cpp:622:37" }
+node: { title: "_ZN6kernel6fs_fat7unmountEh" label: "void kernel::fs_fat::unmount(uint8_t)\ncore/include/kernel/fs_fat.h:448:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel6fs_fat7unmountEh" label: "core/vfs.cpp:634:40" }
+node: { title: "_ZN6kernel7fs_ext47unmountEh" label: "void kernel::fs_ext4::unmount(uint8_t)\ncore/include/kernel/fs_ext4.h:287:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel7fs_ext47unmountEh" label: "core/vfs.cpp:639:41" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs7unmountEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3vfs9get_mountEPKc" label: "const kernel::vfs::MountPoint* kernel::vfs::get_mount(const char*)\ncore/vfs.cpp:668:19\n8 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs9get_mountEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+node: { title: "_ZN6kernel3vfs20mount_index_for_pathEPKc" label: "uint8_t kernel::vfs::mount_index_for_path(const char*)\ncore/vfs.cpp:673:9\n48 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs20mount_index_for_pathEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+node: { title: "_ZN6kernel3vfs18get_mount_by_indexEh" label: "const kernel::vfs::MountPoint* kernel::vfs::get_mount_by_index(uint8_t)\ncore/vfs.cpp:679:19\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs11mount_countEv" label: "uint8_t kernel::vfs::mount_count()\ncore/vfs.cpp:686:9\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs14normalize_pathEPKcPcy" label: "void kernel::vfs::normalize_path(const char*, char*, size_t)\ncore/vfs.cpp:695:6\n24 bytes (static)" }
+node: { title: "_ZN6kernel3vfs11parent_pathEPKcPcy" label: "void kernel::vfs::parent_path(const char*, char*, size_t)\ncore/vfs.cpp:769:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs8basenameEPKc" label: "const char* kernel::vfs::basename(const char*)\ncore/vfs.cpp:800:13\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs11is_absoluteEPKc" label: "bool kernel::vfs::is_absolute(const char*)\ncore/vfs.cpp:816:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs9join_pathEPKcS2_Pcy" label: "void kernel::vfs::join_path(const char*, const char*, char*, size_t)\ncore/vfs.cpp:821:6\n8 bytes (static)" }
+node: { title: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "const char* kernel::vfs::resolve_relative_path(const char*, const MountPoint*, char*, size_t)\ncore/vfs.cpp:199:20\n48 bytes (static)" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" targetname: "core/vfs.cpp:_ZN6kernel3vfsL17get_relative_pathEPKcPKNS0_10MountPointE" label: "core/vfs.cpp:204:45" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" targetname: "_ZN6kernel3vfs9join_pathEPKcS2_Pcy" label: "core/vfs.cpp:214:14" }
+node: { title: "_ZN6kernel3vfs4openEPKct" label: "uint8_t kernel::vfs::open(const char*, uint16_t)\ncore/vfs.cpp:854:9\n720 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat11lookup_pathEhPKcPNS0_8DirEntryE" label: "bool kernel::fs_fat::lookup_path(uint8_t, const char*, DirEntry*)\ncore/include/kernel/fs_fat.h:543:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat11lookup_pathEhPKcPNS0_8DirEntryE" label: "core/vfs.cpp:906:36" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat20truncate_path_statusEhPKcPNS_5block6StatusE" label: "kernel::fs_fat::FileWriteStatus kernel::fs_fat::truncate_path_status(uint8_t, const char*, kernel::block::Status*)\ncore/include/kernel/fs_fat.h:503:17" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat20truncate_path_statusEhPKcPNS_5block6StatusE" label: "core/vfs.cpp:924:53" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat11lookup_pathEhPKcPNS0_8DirEntryE" label: "core/vfs.cpp:927:45" }
+node: { title: "_ZN6kernel6fs_fat23create_file_path_statusEhPKcPKvjPNS_5block6StatusE" label: "kernel::fs_fat::FileWriteStatus kernel::fs_fat::create_file_path_status(uint8_t, const char*, const void*, uint32_t, kernel::block::Status*)\ncore/include/kernel/fs_fat.h:490:17" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat23create_file_path_statusEhPKcPKvjPNS_5block6StatusE" label: "core/vfs.cpp:939:56" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat22file_write_status_nameENS0_15FileWriteStatusE" label: "const char* kernel::fs_fat::file_write_status_name(FileWriteStatus)\ncore/include/kernel/fs_fat.h:78:13" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat22file_write_status_nameENS0_15FileWriteStatusE" label: "core/vfs.cpp:946:37" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat11lookup_pathEhPKcPNS0_8DirEntryE" label: "core/vfs.cpp:953:45" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat9open_fileEhjjh" label: "uint8_t kernel::fs_fat::open_file(uint8_t, uint32_t, uint32_t, uint8_t)\ncore/include/kernel/fs_fat.h:464:9" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat9open_fileEhjjh" label: "core/vfs.cpp:973:41" }
+node: { title: "_ZN6kernel6fs_fat9seek_fileEhj" label: "bool kernel::fs_fat::seek_file(uint8_t, uint32_t)\ncore/include/kernel/fs_fat.h:473:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat9seek_fileEhj" label: "core/vfs.cpp:979:39" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat10close_fileEh" label: "void kernel::fs_fat::close_file(uint8_t)\ncore/include/kernel/fs_fat.h:522:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel6fs_fat10close_fileEh" label: "core/vfs.cpp:980:39" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs4openEPKct" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:894:48" }
+node: { title: "_ZN6kernel3vfs16last_open_statusEv" label: "kernel::vfs::Status kernel::vfs::last_open_status()\ncore/vfs.cpp:1038:8\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs5closeEh" label: "kernel::vfs::Status kernel::vfs::close(uint8_t)\ncore/vfs.cpp:1043:8\n96 bytes (static)" }
+node: { title: "_ZN6kernel6fs_fat5flushEhPNS_5block6StatusE" label: "bool kernel::fs_fat::flush(uint8_t, kernel::block::Status*)\ncore/include/kernel/fs_fat.h:507:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5closeEh" targetname: "_ZN6kernel6fs_fat5flushEhPNS_5block6StatusE" label: "core/vfs.cpp:1055:27" }
+edge: { sourcename: "_ZN6kernel3vfs5closeEh" targetname: "_ZN6kernel6fs_fat10close_fileEh" label: "core/vfs.cpp:1065:35" }
+node: { title: "_ZN6kernel3vfs4readEhPvj" label: "int32_t kernel::vfs::read(uint8_t, void*, uint32_t)\ncore/vfs.cpp:1077:9\n64 bytes (static)" }
+node: { title: "_ZN6kernel6fs_fat9read_fileEhPvj" label: "uint32_t kernel::fs_fat::read_file(uint8_t, void*, uint32_t)\ncore/include/kernel/fs_fat.h:469:10" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs4readEhPvj" targetname: "_ZN6kernel6fs_fat9read_fileEhPvj" label: "core/vfs.cpp:1097:38" }
+node: { title: "_ZN6kernel3vfs5writeEhPKvj" label: "int32_t kernel::vfs::write(uint8_t, const void*, uint32_t)\ncore/vfs.cpp:1112:9\n400 bytes (static)" }
+node: { title: "_ZN6kernel6fs_fat10write_fileEhPKvj" label: "uint32_t kernel::fs_fat::write_file(uint8_t, const void*, uint32_t)\ncore/include/kernel/fs_fat.h:477:10" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5writeEhPKvj" targetname: "_ZN6kernel6fs_fat10write_fileEhPKvj" label: "core/vfs.cpp:1143:39" }
+node: { title: "_ZN6kernel6fs_fat21last_traversal_statusEv" label: "kernel::fs_fat::TraversalStatus kernel::fs_fat::last_traversal_status()\ncore/include/kernel/fs_fat.h:98:17" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5writeEhPKvj" targetname: "_ZN6kernel6fs_fat21last_traversal_statusEv" label: "core/vfs.cpp:1144:63" }
+node: { title: "_ZN6kernel6fs_fat14last_io_statusEv" label: "kernel::block::Status kernel::fs_fat::last_io_status()\ncore/include/kernel/fs_fat.h:116:15" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5writeEhPKvj" targetname: "_ZN6kernel6fs_fat14last_io_statusEv" label: "core/vfs.cpp:1145:58" }
+edge: { sourcename: "_ZN6kernel3vfs5writeEhPKvj" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1157:56" }
+node: { title: "_ZN6kernel6fs_fat28update_file_size_path_statusEhPKcjPNS_5block6StatusE" label: "kernel::fs_fat::FileWriteStatus kernel::fs_fat::update_file_size_path_status(uint8_t, const char*, uint32_t, kernel::block::Status*)\ncore/include/kernel/fs_fat.h:496:17" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5writeEhPKvj" targetname: "_ZN6kernel6fs_fat28update_file_size_path_statusEhPKcjPNS_5block6StatusE" label: "core/vfs.cpp:1161:53" }
+node: { title: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" label: "int32_t kernel::vfs::write_file_stream(const char*, const void*, uint32_t, uint16_t)\ncore/vfs.cpp:1681:16\n112 bytes (static)" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" targetname: "_ZN6kernel3vfs4openEPKct" label: "core/vfs.cpp:1688:32" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" targetname: "_ZN6kernel3vfs5writeEhPKvj" label: "core/vfs.cpp:1697:38" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" targetname: "_ZN6kernel3vfs5closeEh" label: "core/vfs.cpp:1709:37" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" targetname: "_ZN6kernel3vfs5closeEh" label: "core/vfs.cpp:1709:37" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" targetname: "_ZN6kernel3vfs5closeEh" label: "core/vfs.cpp:1709:37" }
+edge: { sourcename: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" targetname: "_ZN6kernel3vfs5closeEh" label: "core/vfs.cpp:1709:37" }
+node: { title: "_ZN6kernel3vfs4seekEhxNS0_10SeekOriginE" label: "kernel::vfs::Status kernel::vfs::seek(uint8_t, int64_t, SeekOrigin)\ncore/vfs.cpp:1191:8\n64 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs4seekEhxNS0_10SeekOriginE" targetname: "_ZN6kernel6fs_fat9seek_fileEhj" label: "core/vfs.cpp:1223:35" }
+node: { title: "_ZN6kernel3vfs4tellEh" label: "int64_t kernel::vfs::tell(uint8_t)\ncore/vfs.cpp:1235:9\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs9file_sizeEh" label: "int64_t kernel::vfs::file_size(uint8_t)\ncore/vfs.cpp:1242:9\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs5flushEh" label: "kernel::vfs::Status kernel::vfs::flush(uint8_t)\ncore/vfs.cpp:1249:8\n64 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs5flushEh" targetname: "_ZN6kernel6fs_fat5flushEhPNS_5block6StatusE" label: "core/vfs.cpp:1256:25" }
+node: { title: "_ZN6kernel3vfs10get_handleEh" label: "const kernel::vfs::FileHandle* kernel::vfs::get_handle(uint8_t)\ncore/vfs.cpp:1261:19\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs7opendirEPKc" label: "uint8_t kernel::vfs::opendir(const char*)\ncore/vfs.cpp:1272:9\n640 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs7opendirEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs7opendirEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1309:48" }
+node: { title: "_ZN6kernel6fs_fat13open_root_dirEh" label: "bool kernel::fs_fat::open_root_dir(uint8_t)\ncore/include/kernel/fs_fat.h:452:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7opendirEPKc" targetname: "_ZN6kernel6fs_fat13open_root_dirEh" label: "core/vfs.cpp:1322:43" }
+edge: { sourcename: "_ZN6kernel3vfs7opendirEPKc" targetname: "_ZN6kernel6fs_fat11lookup_pathEhPKcPNS0_8DirEntryE" label: "core/vfs.cpp:1330:41" }
+node: { title: "_ZN6kernel6fs_fat8open_dirEhj" label: "bool kernel::fs_fat::open_dir(uint8_t, uint32_t)\ncore/include/kernel/fs_fat.h:533:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7opendirEPKc" targetname: "_ZN6kernel6fs_fat8open_dirEhj" label: "core/vfs.cpp:1344:38" }
+node: { title: "_ZN6kernel7fs_ext413open_root_dirEh" label: "bool kernel::fs_ext4::open_root_dir(uint8_t)\ncore/include/kernel/fs_ext4.h:290:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7opendirEPKc" targetname: "_ZN6kernel7fs_ext413open_root_dirEh" label: "core/vfs.cpp:1356:40" }
+node: { title: "_ZN6kernel3vfs7readdirEhPNS0_8DirEntryE" label: "bool kernel::vfs::readdir(uint8_t, DirEntry*)\ncore/vfs.cpp:1374:6\n352 bytes (static)" }
+node: { title: "_ZN6kernel6fs_fat8read_dirEhPNS0_8DirEntryE" label: "bool kernel::fs_fat::read_dir(uint8_t, DirEntry*)\ncore/include/kernel/fs_fat.h:460:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7readdirEhPNS0_8DirEntryE" targetname: "_ZN6kernel6fs_fat8read_dirEhPNS0_8DirEntryE" label: "core/vfs.cpp:1388:34" }
+edge: { sourcename: "_ZN6kernel3vfs7readdirEhPNS0_8DirEntryE" targetname: "_ZN6kernel6fs_fat21last_traversal_statusEv" label: "core/vfs.cpp:1389:88" }
+edge: { sourcename: "_ZN6kernel3vfs7readdirEhPNS0_8DirEntryE" targetname: "_ZN6kernel6fs_fat14last_io_statusEv" label: "core/vfs.cpp:1390:43" }
+node: { title: "_ZN6kernel7fs_ext48read_dirEhPNS0_12Ext4DirEntryE" label: "bool kernel::fs_ext4::read_dir(uint8_t, Ext4DirEntry*)\ncore/include/kernel/fs_ext4.h:293:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs7readdirEhPNS0_8DirEntryE" targetname: "_ZN6kernel7fs_ext48read_dirEhPNS0_12Ext4DirEntryE" label: "core/vfs.cpp:1421:35" }
+node: { title: "_ZN6kernel3vfs8closedirEh" label: "void kernel::vfs::closedir(uint8_t)\ncore/vfs.cpp:1443:6\n64 bytes (static)" }
+node: { title: "_ZN6kernel6fs_fat9close_dirEh" label: "void kernel::fs_fat::close_dir(uint8_t)\ncore/include/kernel/fs_fat.h:457:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs8closedirEh" targetname: "_ZN6kernel6fs_fat9close_dirEh" label: "core/vfs.cpp:1450:30" }
+node: { title: "_ZN6kernel3vfs5rmdirEPKc" label: "kernel::vfs::Status kernel::vfs::rmdir(const char*)\ncore/vfs.cpp:1537:8\n320 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs5rmdirEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs5rmdirEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1546:48" }
+node: { title: "_ZN6kernel6fs_fat11delete_pathEhPKcb" label: "bool kernel::fs_fat::delete_path(uint8_t, const char*, bool)\ncore/include/kernel/fs_fat.h:516:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5rmdirEPKc" targetname: "_ZN6kernel6fs_fat11delete_pathEhPKcb" label: "core/vfs.cpp:1550:36" }
+node: { title: "_ZN6kernel6fs_fat18last_delete_statusEv" label: "kernel::fs_fat::DeleteStatus kernel::fs_fat::last_delete_status()\ncore/include/kernel/fs_fat.h:204:14" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5rmdirEPKc" targetname: "_ZN6kernel6fs_fat18last_delete_statusEv" label: "core/vfs.cpp:1523:39" }
+node: { title: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" label: "kernel::vfs::Status kernel::vfs::stat(const char*, FileInfo*)\ncore/vfs.cpp:1569:8\n608 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1578:48" }
+edge: { sourcename: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" targetname: "_ZN6kernel6fs_fat11lookup_pathEhPKcPNS0_8DirEntryE" label: "core/vfs.cpp:1587:37" }
+node: { title: "_ZN6kernel3vfs11mount_aliasEPKcS2_" label: "uint8_t kernel::vfs::mount_alias(const char*, const char*)\ncore/vfs.cpp:509:9\n272 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel3vfs4initEv" label: "core/vfs.cpp:512:13" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" label: "core/vfs.cpp:537:13" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "core/vfs.cpp:_ZN6kernel3vfsL17get_relative_pathEPKcPKNS0_10MountPointE" label: "core/vfs.cpp:544:51" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs11mount_aliasEPKcS2_" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3vfs6existsEPKc" label: "bool kernel::vfs::exists(const char*)\ncore/vfs.cpp:1563:6\n208 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs6existsEPKc" targetname: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" label: "core/vfs.cpp:1566:16" }
+node: { title: "_ZN6kernel3vfs6unlinkEPKc" label: "kernel::vfs::Status kernel::vfs::unlink(const char*)\ncore/vfs.cpp:1618:8\n320 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs6unlinkEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs6unlinkEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1627:48" }
+edge: { sourcename: "_ZN6kernel3vfs6unlinkEPKc" targetname: "_ZN6kernel6fs_fat11delete_pathEhPKcb" label: "core/vfs.cpp:1631:36" }
+edge: { sourcename: "_ZN6kernel3vfs6unlinkEPKc" targetname: "_ZN6kernel6fs_fat18last_delete_statusEv" label: "core/vfs.cpp:1523:39" }
+node: { title: "_ZN6kernel3vfs6renameEPKcS2_" label: "kernel::vfs::Status kernel::vfs::rename(const char*, const char*)\ncore/vfs.cpp:1640:8\n592 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs6renameEPKcS2_" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs6renameEPKcS2_" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs6renameEPKcS2_" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1652:51" }
+edge: { sourcename: "_ZN6kernel3vfs6renameEPKcS2_" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1653:51" }
+node: { title: "_ZN6kernel6fs_fat11rename_pathEhPKcS2_" label: "bool kernel::fs_fat::rename_path(uint8_t, const char*, const char*)\ncore/include/kernel/fs_fat.h:519:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs6renameEPKcS2_" targetname: "_ZN6kernel6fs_fat11rename_pathEhPKcS2_" label: "core/vfs.cpp:1656:39" }
+node: { title: "_ZN6kernel3vfs9read_fileEPKcPvj" label: "int32_t kernel::vfs::read_file(const char*, void*, uint32_t)\ncore/vfs.cpp:1669:9\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs9read_fileEPKcPvj" targetname: "_ZN6kernel3vfs4openEPKct" label: "core/vfs.cpp:1671:26" }
+edge: { sourcename: "_ZN6kernel3vfs9read_fileEPKcPvj" targetname: "_ZN6kernel3vfs4readEhPvj" label: "core/vfs.cpp:1674:29" }
+edge: { sourcename: "_ZN6kernel3vfs9read_fileEPKcPvj" targetname: "_ZN6kernel3vfs5closeEh" label: "core/vfs.cpp:1675:37" }
+node: { title: "_ZN6kernel3vfs10write_fileEPKcPKvj" label: "int32_t kernel::vfs::write_file(const char*, const void*, uint32_t)\ncore/vfs.cpp:1715:9\n8 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs10write_fileEPKcPKvj" targetname: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" label: "core/vfs.cpp:1717:29" }
+node: { title: "_ZN6kernel3vfs11create_fileEPKcPKvj" label: "int32_t kernel::vfs::create_file(const char*, const void*, uint32_t)\ncore/vfs.cpp:1721:9\n8 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs11create_fileEPKcPKvj" targetname: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" label: "core/vfs.cpp:1723:29" }
+node: { title: "_ZN6kernel3vfs11append_fileEPKcPKvj" label: "int32_t kernel::vfs::append_file(const char*, const void*, uint32_t)\ncore/vfs.cpp:1727:9\n8 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs11append_fileEPKcPKvj" targetname: "core/vfs.cpp:_ZN6kernel3vfsL17write_file_streamEPKcPKvjt" label: "core/vfs.cpp:1729:29" }
+node: { title: "_ZN6kernel3vfs11total_spaceEPKc" label: "uint64_t kernel::vfs::total_space(const char*)\ncore/vfs.cpp:1737:10\n48 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs11total_spaceEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs11total_spaceEPKc" targetname: "_ZN6kernel5block10get_deviceEh" label: "core/vfs.cpp:1742:54" }
+node: { title: "_ZN6kernel3vfs10free_spaceEPKc" label: "uint64_t kernel::vfs::free_space(const char*)\ncore/vfs.cpp:1748:10\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs26directory_open_result_nameENS0_19DirectoryOpenResultE" label: "const char* kernel::vfs::directory_open_result_name(DirectoryOpenResult)\ncore/vfs.cpp:1758:13\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs26last_directory_open_resultEv" label: "kernel::vfs::DirectoryOpenResult kernel::vfs::last_directory_open_result()\ncore/vfs.cpp:1775:21\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs26directory_read_result_nameENS0_19DirectoryReadResultE" label: "const char* kernel::vfs::directory_read_result_name(DirectoryReadResult)\ncore/vfs.cpp:1780:13\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs26last_directory_read_resultEv" label: "kernel::vfs::DirectoryReadResult kernel::vfs::last_directory_read_result()\ncore/vfs.cpp:1792:21\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs12fs_type_nameENS0_6FSTypeE" label: "const char* kernel::vfs::fs_type_name(FSType)\ncore/vfs.cpp:1797:13\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs11status_nameENS0_6StatusE" label: "const char* kernel::vfs::status_name(Status)\ncore/vfs.cpp:1811:13\n8 bytes (static)" }
+node: { title: "_ZN6kernel3vfs5mkdirEPKc" label: "kernel::vfs::Status kernel::vfs::mkdir(const char*)\ncore/vfs.cpp:1456:8\n992 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" label: "core/vfs.cpp:1461:13" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel3vfs11parent_pathEPKcPcy" label: "core/vfs.cpp:1464:16" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel3vfs4statEPKcPNS0_8FileInfoE" label: "core/vfs.cpp:1466:31" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL19find_mount_for_pathEPKc.part.0" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "core/vfs.cpp:_ZN6kernel3vfsL21resolve_relative_pathEPKcPKNS0_10MountPointEPcy.constprop.0" label: "core/vfs.cpp:1475:48" }
+node: { title: "_ZN6kernel6fs_fat28create_directory_path_statusEhPKcPNS_5block6StatusE" label: "kernel::fs_fat::DirectoryCreateStatus kernel::fs_fat::create_directory_path_status(uint8_t, const char*, kernel::block::Status*)\ncore/include/kernel/fs_fat.h:511:23" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel6fs_fat28create_directory_path_statusEhPKcPNS_5block6StatusE" label: "core/vfs.cpp:1480:53" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel6fs_fat28directory_create_status_nameENS0_21DirectoryCreateStatusE" label: "const char* kernel::fs_fat::directory_create_status_name(DirectoryCreateStatus)\ncore/include/kernel/fs_fat.h:54:13" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel6fs_fat28directory_create_status_nameENS0_21DirectoryCreateStatusE" label: "core/vfs.cpp:1500:25" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel3vfs11status_nameENS0_6StatusE" label: "core/vfs.cpp:1507:25" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3vfs5mkdirEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+}

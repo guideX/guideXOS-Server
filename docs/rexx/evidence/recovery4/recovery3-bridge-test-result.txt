@@ -1,0 +1,4 @@
+REXX_CLI_PRIVATE_STACK_HIGH_WATER_BYTES=13712
+RECOVERY3_BRIDGE=PASS
+SANITIZER=none
+VFS cases and ADDRESS KERNEL policy ran through the private-stack bridge test; no live guest execution.

@@ -1,0 +1,34 @@
+{
+  "schema": "guidexos.rexx.protected-artifacts.v1",
+  "repository": "E:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\recovery4\\source-hosted-checkout",
+  "verified_at_utc": "2026-12-03T04:56:52.5971585Z",
+  "expected_count": 3,
+  "protected_paths": [
+    "app_manifest_loader.obj",
+    "app_manifest_validator.obj",
+    "app_manifest.obj"
+  ],
+  "artifacts": [
+    {
+      "relative_path": "app_manifest_loader.obj",
+      "file_type": "obj",
+      "size_bytes": 547237,
+      "sha256": "51120fcd4eaf191fdf204657c6dce9d96e88b3e53af8f8e2f68dad055302ee64",
+      "tracked": true
+    },
+    {
+      "relative_path": "app_manifest_validator.obj",
+      "file_type": "obj",
+      "size_bytes": 143513,
+      "sha256": "fd28a089de33ae7a31dd13bcb1a9760e1fb60d902d5696b978a63a154a7aa457",
+      "tracked": true
+    },
+    {
+      "relative_path": "app_manifest.obj",
+      "file_type": "obj",
+      "size_bytes": 4844,
+      "sha256": "3d36d426029578bed89a02a9c12afd8aeeedab01d1931c697793bfb6e0ea2709",
+      "tracked": true
+    }
+  ]
+}

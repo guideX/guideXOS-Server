@@ -1,0 +1,32 @@
+RX37 artifact preservation: FAIL
+Stage: preflight-failed
+Verified UTC: 2026-12-03T04:50:41.6019575Z
+Artifacts: 3/31
+MISSING: oob.obj
+MISSING: rexx_builtin.obj
+MISSING: rexx_cli.obj
+MISSING: rexx_cli_test_driver.obj
+MISSING: rexx_compiler.obj
+MISSING: rexx_lexer.obj
+MISSING: rexx_main.obj
+MISSING: rexx_numeric.obj
+MISSING: rexx_os_io.obj
+MISSING: rexx_output.obj
+MISSING: rexx_parser.obj
+MISSING: rexx_rx10_interpret_test.obj
+MISSING: rexx_rx2_shell_bridge_test.obj
+MISSING: rexx_rx2_test_driver.obj
+MISSING: rexx_rx3_alloc_failure_test.obj
+MISSING: rexx_rx3_decimal_test.obj
+MISSING: rexx_rx4_arithmetic_test.obj
+MISSING: rexx_rx5_numeric_context_test.obj
+MISSING: rexx_rx6_parse_alloc_failure_test.obj
+MISSING: rexx_rx7_alloc_failure_test.obj
+MISSING: rexx_rx7_routines_test.obj
+MISSING: rexx_rx8_semantics_alloc_test.obj
+MISSING: rexx_rx9_condition_test.obj
+MISSING: rexx_shell_cmd.obj
+MISSING: rexx_vm.obj
+MISSING: safe.obj
+MISSING: smoke.obj
+MISSING: vc140.pdb

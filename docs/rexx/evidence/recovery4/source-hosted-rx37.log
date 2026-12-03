@@ -1,0 +1,9 @@
+RX37 fail-closed preflight: protected root artifacts differ from the baseline. See 
+D:\dev\guideXOSServer_REXX\build\rexx\rx37\hosted-154125e9523c43989b7fe323a9f67e96\preservation\preflight-failed.txt
+At D:\dev\guideXOSServer_REXX\tests\rexx_artifact_guard.psm1:128 char:9
++         throw "$Phase fail-closed preflight: protected root artifacts ...
++         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (RX37 fail-close...ight-failed.txt:String) [], RuntimeException
+    + FullyQualifiedErrorId : RX37 fail-closed preflight: protected root artifacts differ from the baseline. See D:\de 
+   v\guideXOSServer_REXX\build\rexx\rx37\hosted-154125e9523c43989b7fe323a9f67e96\preservation\preflight-failed.txt
+ 

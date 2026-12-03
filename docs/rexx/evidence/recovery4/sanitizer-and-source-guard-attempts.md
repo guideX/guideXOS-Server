@@ -1,0 +1,5 @@
+# Sanitizer and source-guard attempt records
+
+The source-current RX37 suite passed in the isolated clone. The original recovered source checkout failed its saved artifact preflight before running; the guard report and its console log are retained here. The mismatch is 28 historical generated root .obj/.pdb artifacts missing from that checkout. The three artifacts present in the scratch clone are protected by source-hosted-current-artifact-manifest.json.
+
+The RX37 sanitizer script discovered MSVC 19.51.36263 for AddressSanitizer and clang-cl 22.1.8 for UndefinedBehaviorSanitizer. Both attempts built the rx1_cli target, then the target process exited 1 with empty stdout and stderr. The script stopped at that first run target, so the remaining sanitizer cases were not run. This is a failed harness run, not a sanitizer pass or a reported sanitizer finding. See source-sanitizers-rx37-isolated.log, source-ubsan-rx37-isolated.log, and the per-target status records copied here. These source interpreter runs do not instrument the RECOVERY4 kernel bridge or private-stack assembly.

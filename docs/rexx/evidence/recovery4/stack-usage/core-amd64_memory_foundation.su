@@ -1,0 +1,14 @@
+core/amd64_memory_foundation.cpp:34:14:void* kernel::memory::{anonymous}::identity_map_physical(void*, uint64_t)	8	static
+core/amd64_memory_foundation.cpp:73:13:bool kernel::memory::{anonymous}::identity_range_is_kernel_writable(uint64_t, uint64_t, uint64_t)	64	static
+core/amd64_memory_foundation.cpp:161:17:uint64_t kernel::memory::{anonymous}::enter_memory_critical_section(void*)	8	static
+core/amd64_memory_foundation.cpp:174:13:void kernel::memory::{anonymous}::leave_memory_critical_section(void*, uint64_t)	8	static
+core/amd64_memory_foundation.cpp:155:13:bool kernel::memory::{anonymous}::invalidate_page(void*, uint64_t)	48	static
+core/amd64_memory_foundation.cpp:147:13:bool kernel::memory::{anonymous}::supports_safe_tlb_invalidation(void*)	48	static
+core/amd64_memory_foundation.cpp:115:17:uint64_t kernel::memory::{anonymous}::current_cr3(void*)	8	static
+core/amd64_memory_foundation.cpp:90:13:bool kernel::memory::{anonymous}::ranges_overlap(uint64_t, uint64_t, uint64_t, uint64_t)	8	static
+core/amd64_memory_foundation.cpp:136:13:bool kernel::memory::{anonymous}::ensure_nx_enabled(void*)	48	static
+core/include/kernel/boot_page_table_validation.h:24:13:bool kernel::memory::boot_page_table_tree_avoids_range(uint64_t, uint32_t, uint64_t, uint64_t, BootPageTablePhysicalMapper, void*, uint32_t*, uint32_t, BootPageTableValidationFailure*)	160	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/include/kernel/serial_debug.h:64:13:void kernel::serial::put_hex32(uint32_t)	128	static
+core/amd64_memory_foundation.cpp:182:22:kernel::memory::AddressSpacePlatform kernel::memory::amd64_address_space_platform()	8	static
+core/amd64_memory_foundation.cpp:199:6:bool kernel::memory::initialize_amd64_task_memory(const guideXOS::BootInfo*)	304	static

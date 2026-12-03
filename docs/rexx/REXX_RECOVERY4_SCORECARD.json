@@ -1,0 +1,113 @@
+{
+  "schema": "guidexos.rexx.recovery4.scorecard.v1",
+  "assessment_date": "2026-12-03",
+  "outcome": "B — Partial",
+  "outcome_reason": "The invocation-owned synchronous AMD64 stack and selected hosted/freestanding regressions pass, but the complete cumulative bound, preventive overflow protection, and asynchronous exception margin remain unqualified; shell execution stays disabled with RC 127.",
+  "source_heads": {
+    "integration_initial": "e442a0096cd16d17e68409c2535f8fb21db095bb",
+    "rexx_support": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+    "mainline_selected_baseline": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+    "active_mainline": "9634a89dcc377e8f90d260482b4a132e333316f2",
+    "github_main_preflight": "9634a89dcc377e8f90d260482b4a132e333316f2",
+    "github_integration_preflight": "e442a0096cd16d17e68409c2535f8fb21db095bb"
+  },
+  "integration": {
+    "path": "E:\\dev\\guideXOSServer_REXX_INTEGRATION",
+    "branch": "integration/rexx-recovery3",
+    "starting_head": "e442a0096cd16d17e68409c2535f8fb21db095bb",
+    "initial_worktree_clean": true,
+    "default_rexx_integration": 0,
+    "release_profile_changed": false,
+    "native_qac": "NOT_RUN"
+  },
+  "active_mainline_ownership": {
+    "path": "D:\\dev\\guideXOSServer",
+    "branch": "main",
+    "head": "9634a89dcc377e8f90d260482b4a132e333316f2",
+    "worktree_has_user_changes": true,
+    "modified_by_recovery4": false,
+    "s22r31_ancestry_preserved": true,
+    "preserved_untracked_paths": [
+      "kernel/core/include/kernel/amd64_extended_state_contract.h",
+      "scripts/.extract_lines_tmp.py",
+      "scripts/test-amd64-extended-state-contract.ps1",
+      "tests/amd64_extended_state_contract_test.cpp"
+    ]
+  },
+  "private_stack": {
+    "status": "IMPLEMENTED_OPT_IN",
+    "capacity_bytes": 1048576,
+    "internal_envelope_bytes": 110272,
+    "nominal_difference_bytes": 938304,
+    "nominal_capacity_ratio": 9.51,
+    "production_guard_page": false,
+    "canary_is_preventive": false,
+    "call_return_abi": "MICROSOFT_X64_HOSTED_PROBE_PASS",
+    "rsp_restoration": "PASS",
+    "nonvolatile_gpr_preservation": "PASS_8_REGISTERS",
+    "simd_state": "NOT_SAVED_SSE_DISABLED_BY_BUILD",
+    "observed_cli_high_water_bytes": 13712,
+    "observed_deep_error_high_water_bytes": 80704,
+    "observations_are_worst_case": false
+  },
+  "stack_analysis": {
+    "fresh_compiler_reports": "PASS",
+    "compiler": "x86_64-w64-mingw32 GCC/G++ 15.2.0",
+    "largest_frames_bytes": {
+      "rexx_compiler_compile": 6368,
+      "rexx_decimal_multiply": 6368,
+      "rexx_decimal_add": 5392,
+      "rexx_cli_execute_source": 5344
+    },
+    "recursive_sccs_prior_internal_analysis": 7,
+    "prior_internal_envelope_reused": true,
+    "indirect_call_edges": 44,
+    "complete_cumulative_bound": false,
+    "phase_correlated_bound": false
+  },
+  "callbacks": {
+    "address_kernel_allowlist": "PASS_HOSTED",
+    "vfs_bridge": "PASS_HOSTED_MOCKED",
+    "shell_command": "DISABLED_RC_127",
+    "production_reentrant_cli": "NOT_QUALIFIED",
+    "concurrent_invocations": "NOT_STRESS_TESTED"
+  },
+  "tests": {
+    "private_stack": "PASS",
+    "bridge": "PASS",
+    "source_rx37": "PASS_4203_ASSERTIONS_28_OF_28_CLI",
+    "source_original_guard": "FAIL_CLOSED_28_ARTIFACTS_MISSING",
+    "source_asan": "FAIL_FIRST_TARGET_RX1_CLI_EXIT_1_NO_OUTPUT",
+    "source_ubsan": "FAIL_FIRST_TARGET_RX1_CLI_EXIT_1_NO_OUTPUT",
+    "bridge_specific_sanitizers": "NOT_RUN",
+    "context_switch": "PASS",
+    "memory_foundation": "PASS",
+    "exception_recovery": "PASS",
+    "protected_task": "PASS",
+    "timer_preemption_contract": "PASS_HOSTED",
+    "cpl3_fault_recovery_gate": "PASS_HOSTED",
+    "system_service_bridge": "PASS_82_OF_82",
+    "native_filesystem_contract": "NOT_RUN",
+    "regina": "NOT_RUN_UNAVAILABLE",
+    "freestanding_opt_in": "PASS_PE_AND_ELF",
+    "default_build_contains_rexx_objects": false,
+    "qac": "NOT_RUN",
+    "guest_boot": "NOT_RUN"
+  },
+  "execution_gate": {
+    "enabled": false,
+    "reason": "Complete callback/external/exception stack bound and preventive overflow boundary are not qualified."
+  },
+  "remaining_gates": [
+    "Phase-correlated cumulative stack bound through concrete callbacks and external callees.",
+    "Preventive kernel stack exhaustion protection and bounded same-CPL exception entry.",
+    "Production reentrancy/concurrency qualification.",
+    "Complete sanitizer runs plus bridge-specific sanitizer coverage.",
+    "Separately authorized QAC/native guest acceptance."
+  ],
+  "github_sync": {
+    "branch": "integration/rexx-recovery3",
+    "remote_sha_precommit": "e442a0096cd16d17e68409c2535f8fb21db095bb",
+    "validation": "live GitHub ref matched local integration base; normal non-force push required after commit"
+  }
+}

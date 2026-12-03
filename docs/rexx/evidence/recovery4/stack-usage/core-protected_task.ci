@@ -1,0 +1,83 @@
+graph: { title: "core/protected_task.cpp"
+node: { title: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" label: "void kernel::protected_task::{anonymous}::halt_forever()\ncore/protected_task.cpp:143:26\n48 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd6418disable_interruptsEv" label: "void kernel::arch::amd64::disable_interrupts()\narch/amd64/include/arch/amd64.h:18:6" shape : ellipse }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" targetname: "_ZN6kernel4arch5amd6418disable_interruptsEv" label: "core/protected_task.cpp:145:29" }
+node: { title: "_ZN6kernel4arch5amd644haltEv" label: "void kernel::arch::amd64::halt()\narch/amd64/include/arch/amd64.h:16:6" shape : ellipse }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" targetname: "_ZN6kernel4arch5amd644haltEv" label: "core/protected_task.cpp:146:24" }
+node: { title: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" label: "uint32_t kernel::protected_task::reject_user_fault(const char*)\ncore/protected_task.cpp:1089:17\n96 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd643inbEt" label: "uint8_t kernel::arch::amd64::inb(uint16_t)\narch/amd64/include/arch/amd64.h:21:9" shape : ellipse }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+node: { title: "_ZN6kernel4arch5amd644outbEth" label: "void kernel::arch::amd64::outb(uint16_t, uint8_t)\narch/amd64/include/arch/amd64.h:22:6" shape : ellipse }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE" label: "const char* kernel::amd64_exception::diagnostic_recovery_rejection(const RecoveryContract&)\ncore/include/kernel/amd64_exception_contract.h:120:20\n8 bytes (static)" }
+node: { title: "_ZN6kernel6serial4putsEPKc" label: "void kernel::serial::puts(const char*)\ncore/include/kernel/serial_debug.h:49:13\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel6serial4putsEPKc" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel14protected_task18handle_s22r30_irq0EPKNS_22amd64_timer_preemption16InterruptContextE" label: "void kernel::protected_task::handle_s22r30_irq0(const kernel::amd64_timer_preemption::InterruptContext*)\ncore/protected_task.cpp:1019:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel14protected_task24s22r30_preemption_activeEv" label: "bool kernel::protected_task::s22r30_preemption_active()\ncore/protected_task.cpp:1028:6\n8 bytes (static)" }
+node: { title: "gxos_amd64_user_exit_dispatch" label: "void kernel::protected_task::gxos_amd64_user_exit_dispatch(const kernel::amd64_protected_task::UserExitFrame*)\ncore/protected_task.cpp:1037:17\n80 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd648read_cr3Ev" label: "uint64_t kernel::arch::amd64::read_cr3()\narch/amd64/include/arch/amd64.h:36:10" shape : ellipse }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd648read_cr3Ev" label: "core/protected_task.cpp:1044:24" }
+node: { title: "_ZN6kernel6memory18task_frame_pointerEyNS0_9FrameKindEj" label: "void* kernel::memory::task_frame_pointer(uint64_t, FrameKind, uint32_t)\ncore/include/kernel/physical_frame_owner.h:101:7" shape : ellipse }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel6memory18task_frame_pointerEyNS0_9FrameKindEj" label: "core/protected_task.cpp:1053:71" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" label: "core/protected_task.cpp:1050:21" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel4arch5amd649write_cr3Ey" label: "void kernel::arch::amd64::write_cr3(uint64_t)\narch/amd64/include/arch/amd64.h:37:6" shape : ellipse }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd649write_cr3Ey" label: "core/protected_task.cpp:1081:20" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd648read_cr3Ev" label: "core/protected_task.cpp:1082:23" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel6serial4putsEPKc" label: "core/protected_task.cpp:1076:21" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" label: "core/protected_task.cpp:1077:21" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel6serial4putsEPKc" label: "core/protected_task.cpp:1083:21" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" label: "core/protected_task.cpp:1084:21" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_user_exit_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "gxos_amd64_record_user_fault" label: "uint32_t kernel::protected_task::gxos_amd64_record_user_fault(const kernel::amd64_exception::NormalizedFrame*, uint64_t, uint64_t)\ncore/protected_task.cpp:1097:21\n272 bytes (static)" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" label: "core/protected_task.cpp:1104:33" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE" label: "core/protected_task.cpp:1134:76" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" label: "core/protected_task.cpp:1135:33" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" label: "core/protected_task.cpp:1141:33" }
+node: { title: "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE" label: "kernel::memory::FrameStatus kernel::memory::query_frame(uint64_t, FrameInfo*)\ncore/include/kernel/physical_frame_owner.h:95:13" shape : ellipse }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE" label: "core/protected_task.cpp:1138:28" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" label: "core/protected_task.cpp:1144:33" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd649write_cr3Ey" label: "core/protected_task.cpp:1151:20" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel4arch5amd648read_cr3Ev" label: "core/protected_task.cpp:1152:23" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "core/protected_task.cpp:_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0" label: "core/protected_task.cpp:1149:33" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "_ZN6kernel6serial4putsEPKc" label: "core/protected_task.cpp:1153:21" }
+edge: { sourcename: "gxos_amd64_record_user_fault" targetname: "core/protected_task.cpp:_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv" label: "core/protected_task.cpp:1154:21" }
+node: { title: "gxos_amd64_protected_task_context_active" label: "uint32_t kernel::protected_task::gxos_amd64_protected_task_context_active()\ncore/protected_task.cpp:1159:21\n8 bytes (static)" }
+node: { title: "_ZN6kernel14protected_task19run_cpl3_diagnosticEv" label: "bool kernel::protected_task::run_cpl3_diagnostic()\ncore/protected_task.cpp:1164:6\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel14protected_task19run_cpl3_diagnosticEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel14protected_task19run_cpl3_diagnosticEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel14protected_task19run_cpl3_diagnosticEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel14protected_task19run_cpl3_diagnosticEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel14protected_task34run_cpl3_fault_recovery_diagnosticENS_30cpl3_fault_recovery_diagnostic10FaultStageE" label: "bool kernel::protected_task::run_cpl3_fault_recovery_diagnostic(kernel::cpl3_fault_recovery_diagnostic::FaultStage)\ncore/protected_task.cpp:1192:6\n8 bytes (static)" }
+}

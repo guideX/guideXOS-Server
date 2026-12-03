@@ -1,0 +1,4 @@
+Build: build/recovery4/amd64-stack-analysis
+kernel.elf SHA-256: 4fcb41f746fcfd03aa3aadc83acbc0b454ac44c2f54a287767288a2f1dc0acc1
+kernel.pe SHA-256: 4e27ba1f5388d6b82271faf55fecd708ea99017fcf263b8b19f11ec304ccec6e
+Configuration: ARCH=amd64, REXX_INTEGRATION=1, GCC/G++ 15.2.0, NASM, -fstack-usage -fcallgraph-info=su; optional CPL3 and timer diagnostics off.

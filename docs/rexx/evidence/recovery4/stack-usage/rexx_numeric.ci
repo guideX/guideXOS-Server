@@ -1,0 +1,85 @@
+graph: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c"
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_big_divide_digit" label: "decimal_big_divide_digit\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:735:26\n96 bytes (static)" }
+node: { title: "memmove" label: "memmove\ncore/include/string.h:15:7" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_big_divide_digit" targetname: "memmove" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:692:9" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" label: "decimal_ratio_digits\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:765:26\n1216 bytes (static)" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_big_divide_digit" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:790:18" }
+node: { title: "memcpy" label: "memcpy\ncore/include/string.h:13:7" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:806:9" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_big_divide_digit" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:817:22" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_big_divide_digit" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:840:22" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_strip_trailing_zeroes.part.0" label: "decimal_strip_trailing_zeroes.part.0\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:852:26\n8 bytes (static)" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_from_work" label: "decimal_from_work\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:498:26\n64 bytes (static)" }
+node: { title: "memset" label: "memset\ncore/include/string.h:14:7" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_from_work" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_from_work" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:520:5" }
+node: { title: "rexx_numeric_parse" label: "rexx_numeric_parse\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:74:19\n80 bytes (static)" }
+node: { title: "rexx_numeric_format" label: "rexx_numeric_format\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:206:5\n128 bytes (static)" }
+node: { title: "rexx_numeric_is_finite" label: "rexx_numeric_is_finite\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:308:5\n32 bytes (static)" }
+node: { title: "rexx_numeric_is_integral" label: "rexx_numeric_is_integral\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:313:5\n32 bytes (static)" }
+node: { title: "rexx_decimal_parse" label: "rexx_decimal_parse\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:369:19\n640 bytes (static)" }
+edge: { sourcename: "rexx_decimal_parse" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_parse" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:441:5" }
+edge: { sourcename: "rexx_decimal_parse" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:442:5" }
+node: { title: "rexx_decimal_round" label: "rexx_decimal_round\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:450:19\n8 bytes (static)" }
+node: { title: "rexx_decimal_compare" label: "rexx_decimal_compare\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:479:5\n24 bytes (static)" }
+node: { title: "rexx_decimal_add" label: "rexx_decimal_add\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:546:19\n5392 bytes (static)" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_decimal_round" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:566:44" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_decimal_round" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:567:44" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_decimal_round" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:573:16" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:581:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:587:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:592:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:610:56" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:610:86" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:610:114" }
+edge: { sourcename: "rexx_decimal_add" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_from_work" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:620:12" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:rexx_decimal_subtract.part.0" label: "rexx_decimal_subtract.part.0\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:623:19\n608 bytes (static)" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:rexx_decimal_subtract.part.0" targetname: "rexx_decimal_add" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:632:12" }
+node: { title: "rexx_decimal_subtract" label: "rexx_decimal_subtract\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:623:19\n8 bytes (static)" }
+edge: { sourcename: "rexx_decimal_subtract" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:rexx_decimal_subtract.part.0" }
+node: { title: "rexx_decimal_multiply" label: "rexx_decimal_multiply\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:635:19\n6368 bytes (static)" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:657:5" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:658:5" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_from_work" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:675:12" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" label: "decimal_integer_operation\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:917:26\n3424 bytes (static)" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:945:14" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:961:14" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:966:9" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:970:5" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:971:5" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "rexx_decimal_multiply" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:989:22" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "rexx_decimal_add" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:632:12" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" targetname: "rexx_decimal_multiply" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:989:22" }
+node: { title: "rexx_decimal_divide" label: "rexx_decimal_divide\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:869:19\n1760 bytes (static)" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_ratio_digits" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:895:14" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:904:5" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "memcpy" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:905:5" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "rexx_decimal_round" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:911:45" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_strip_trailing_zeroes.part.0" }
+node: { title: "rexx_decimal_integer_divide" label: "rexx_decimal_integer_divide\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1004:19\n64 bytes (static)" }
+edge: { sourcename: "rexx_decimal_integer_divide" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1010:12" }
+node: { title: "rexx_decimal_remainder" label: "rexx_decimal_remainder\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1014:19\n608 bytes (static)" }
+edge: { sourcename: "rexx_decimal_remainder" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_integer_operation" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1022:12" }
+node: { title: "rexx_decimal_power" label: "rexx_decimal_power\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1087:19\n2288 bytes (static)" }
+edge: { sourcename: "rexx_decimal_power" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_multiply" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1084:12" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_multiply" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1084:12" }
+edge: { sourcename: "rexx_decimal_power" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_divide" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1148:18" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_round" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1155:18" }
+edge: { sourcename: "rexx_decimal_power" targetname: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:decimal_strip_trailing_zeroes.part.0" }
+node: { title: "rexx_decimal_to_uint32" label: "rexx_decimal_to_uint32\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1162:19\n32 bytes (static)" }
+node: { title: "rexx_decimal_to_int32" label: "rexx_decimal_to_int32\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1193:19\n608 bytes (static)" }
+edge: { sourcename: "rexx_decimal_to_int32" targetname: "rexx_decimal_to_uint32" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1202:14" }
+edge: { sourcename: "rexx_decimal_to_int32" targetname: "rexx_decimal_to_uint32" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1202:14" }
+node: { title: "rexx_decimal_format_with_form" label: "rexx_decimal_format_with_form\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1235:5\n64 bytes (static)" }
+node: { title: "rexx_decimal_format" label: "rexx_decimal_format\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1318:5\n64 bytes (static)" }
+edge: { sourcename: "rexx_decimal_format" targetname: "rexx_decimal_format_with_form" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1321:12" }
+}

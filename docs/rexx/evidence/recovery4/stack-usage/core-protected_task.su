@@ -1,0 +1,11 @@
+core/protected_task.cpp:143:26:void kernel::protected_task::{anonymous}::halt_forever()	48	static
+core/protected_task.cpp:1089:17:uint32_t kernel::protected_task::reject_user_fault(const char*)	96	static
+core/include/kernel/amd64_exception_contract.h:120:20:const char* kernel::amd64_exception::diagnostic_recovery_rejection(const RecoveryContract&)	8	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/protected_task.cpp:1019:6:void kernel::protected_task::handle_s22r30_irq0(const kernel::amd64_timer_preemption::InterruptContext*)	8	static
+core/protected_task.cpp:1028:6:bool kernel::protected_task::s22r30_preemption_active()	8	static
+core/protected_task.cpp:1037:17:void kernel::protected_task::gxos_amd64_user_exit_dispatch(const kernel::amd64_protected_task::UserExitFrame*)	80	static
+core/protected_task.cpp:1097:21:uint32_t kernel::protected_task::gxos_amd64_record_user_fault(const kernel::amd64_exception::NormalizedFrame*, uint64_t, uint64_t)	272	static
+core/protected_task.cpp:1159:21:uint32_t kernel::protected_task::gxos_amd64_protected_task_context_active()	8	static
+core/protected_task.cpp:1164:6:bool kernel::protected_task::run_cpl3_diagnostic()	80	static
+core/protected_task.cpp:1192:6:bool kernel::protected_task::run_cpl3_fault_recovery_diagnostic(kernel::cpl3_fault_recovery_diagnostic::FaultStage)	8	static

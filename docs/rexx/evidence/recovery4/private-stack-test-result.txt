@@ -1,0 +1,6 @@
+RECOVERY4_PRIVATE_STACK=PASS
+RECOVERY4_DEEP_ERROR_STACK_HIGH_WATER_BYTES=80704
+PASS: production switch, 16-byte entry alignment, 32-byte shadow space, 8 nonvolatile GPRs, exact RSP restore
+PASS: protected hosted stack, repeat calls, nested independent stacks, callback error unwind, allocation failure, ownership cleanup
+LIMIT: high-water scan is a measurement; heap-backed canary is not an overflow guard page
+TEST_EXE_SHA256=0d0e9e96fd92f100ef64cf9d718daea086f6a6cfc0fb7470a9c64009c9c19064

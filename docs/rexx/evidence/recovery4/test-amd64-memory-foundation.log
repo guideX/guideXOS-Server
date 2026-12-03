@@ -1,0 +1,5 @@
+PASS: bounded frame ownership, rollback, effective AMD64 permissions, shared kernel mappings, and repeated teardown
+PASS: protected task publication, exception-time ownership, kernel restore, off-dispatch reaping, and result 42 after each fault
+LIMIT: hosted lifecycle and memory code with simulated CPU entry
+
+PASS test-amd64-memory-foundation

@@ -1,0 +1,52 @@
+core/vfs.cpp:103:20:0(const char*)	32	static
+core/vfs.cpp:132:20:const char* kernel::vfs::get_relative_path(const char*, const MountPoint*)	8	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/vfs.cpp:219:15:kernel::vfs::FSType kernel::vfs::detect_fs_type(uint8_t)	2224	static
+core/vfs.cpp:352:6:void kernel::vfs::init()	128	static
+core/vfs.cpp:394:9:uint8_t kernel::vfs::mount_partition(const char*, uint8_t, uint8_t)	80	static
+core/vfs.cpp:405:9:uint8_t kernel::vfs::mount_type(const char*, uint8_t, FSType)	160	static
+core/vfs.cpp:381:9:uint8_t kernel::vfs::mount(const char*, uint8_t)	80	static
+core/vfs.cpp:588:8:kernel::vfs::Status kernel::vfs::unmount(const char*)	128	static
+core/vfs.cpp:668:19:const kernel::vfs::MountPoint* kernel::vfs::get_mount(const char*)	8	static
+core/vfs.cpp:673:9:uint8_t kernel::vfs::mount_index_for_path(const char*)	48	static
+core/vfs.cpp:679:19:const kernel::vfs::MountPoint* kernel::vfs::get_mount_by_index(uint8_t)	8	static
+core/vfs.cpp:686:9:uint8_t kernel::vfs::mount_count()	8	static
+core/vfs.cpp:695:6:void kernel::vfs::normalize_path(const char*, char*, size_t)	24	static
+core/vfs.cpp:769:6:void kernel::vfs::parent_path(const char*, char*, size_t)	8	static
+core/vfs.cpp:800:13:const char* kernel::vfs::basename(const char*)	8	static
+core/vfs.cpp:816:6:bool kernel::vfs::is_absolute(const char*)	8	static
+core/vfs.cpp:821:6:void kernel::vfs::join_path(const char*, const char*, char*, size_t)	8	static
+core/vfs.cpp:199:20:const char* kernel::vfs::resolve_relative_path(const char*, const MountPoint*, char*, size_t)	48	static
+core/vfs.cpp:854:9:uint8_t kernel::vfs::open(const char*, uint16_t)	720	static
+core/vfs.cpp:1038:8:kernel::vfs::Status kernel::vfs::last_open_status()	8	static
+core/vfs.cpp:1043:8:kernel::vfs::Status kernel::vfs::close(uint8_t)	96	static
+core/vfs.cpp:1077:9:int32_t kernel::vfs::read(uint8_t, void*, uint32_t)	64	static
+core/vfs.cpp:1112:9:int32_t kernel::vfs::write(uint8_t, const void*, uint32_t)	400	static
+core/vfs.cpp:1681:16:int32_t kernel::vfs::write_file_stream(const char*, const void*, uint32_t, uint16_t)	112	static
+core/vfs.cpp:1191:8:kernel::vfs::Status kernel::vfs::seek(uint8_t, int64_t, SeekOrigin)	64	static
+core/vfs.cpp:1235:9:int64_t kernel::vfs::tell(uint8_t)	8	static
+core/vfs.cpp:1242:9:int64_t kernel::vfs::file_size(uint8_t)	8	static
+core/vfs.cpp:1249:8:kernel::vfs::Status kernel::vfs::flush(uint8_t)	64	static
+core/vfs.cpp:1261:19:const kernel::vfs::FileHandle* kernel::vfs::get_handle(uint8_t)	8	static
+core/vfs.cpp:1272:9:uint8_t kernel::vfs::opendir(const char*)	640	static
+core/vfs.cpp:1374:6:bool kernel::vfs::readdir(uint8_t, DirEntry*)	352	static
+core/vfs.cpp:1443:6:void kernel::vfs::closedir(uint8_t)	64	static
+core/vfs.cpp:1537:8:kernel::vfs::Status kernel::vfs::rmdir(const char*)	320	static
+core/vfs.cpp:1569:8:kernel::vfs::Status kernel::vfs::stat(const char*, FileInfo*)	608	static
+core/vfs.cpp:509:9:uint8_t kernel::vfs::mount_alias(const char*, const char*)	272	static
+core/vfs.cpp:1563:6:bool kernel::vfs::exists(const char*)	208	static
+core/vfs.cpp:1618:8:kernel::vfs::Status kernel::vfs::unlink(const char*)	320	static
+core/vfs.cpp:1640:8:kernel::vfs::Status kernel::vfs::rename(const char*, const char*)	592	static
+core/vfs.cpp:1669:9:int32_t kernel::vfs::read_file(const char*, void*, uint32_t)	80	static
+core/vfs.cpp:1715:9:int32_t kernel::vfs::write_file(const char*, const void*, uint32_t)	8	static
+core/vfs.cpp:1721:9:int32_t kernel::vfs::create_file(const char*, const void*, uint32_t)	8	static
+core/vfs.cpp:1727:9:int32_t kernel::vfs::append_file(const char*, const void*, uint32_t)	8	static
+core/vfs.cpp:1737:10:uint64_t kernel::vfs::total_space(const char*)	48	static
+core/vfs.cpp:1748:10:uint64_t kernel::vfs::free_space(const char*)	8	static
+core/vfs.cpp:1758:13:const char* kernel::vfs::directory_open_result_name(DirectoryOpenResult)	8	static
+core/vfs.cpp:1775:21:kernel::vfs::DirectoryOpenResult kernel::vfs::last_directory_open_result()	8	static
+core/vfs.cpp:1780:13:const char* kernel::vfs::directory_read_result_name(DirectoryReadResult)	8	static
+core/vfs.cpp:1792:21:kernel::vfs::DirectoryReadResult kernel::vfs::last_directory_read_result()	8	static
+core/vfs.cpp:1797:13:const char* kernel::vfs::fs_type_name(FSType)	8	static
+core/vfs.cpp:1811:13:const char* kernel::vfs::status_name(Status)	8	static
+core/vfs.cpp:1456:8:kernel::vfs::Status kernel::vfs::mkdir(const char*)	992	static

@@ -1,0 +1,112 @@
+[TEST] arithmetic and assignment
+11
+[PASS] arithmetic and assignment
+
+[TEST] stem variable
+active
+[PASS] stem variable
+
+[TEST] IF and DO control flow
+Greater
+[PASS] IF and DO control flow
+
+[TEST] ADDRESS dispatcher
+[ADDRESS] sys_status
+[PASS] ADDRESS dispatcher
+
+[TEST] case-insensitive names and concatenation
+[PASS] case-insensitive names and concatenation
+
+[TEST] ADDRESS environment and RC semantics
+[ADDRESS TEMP] temp_cmd
+[ADDRESS DEFAULT] DEFAULT_CMD
+[PASS] ADDRESS environment and RC semantics
+
+[TEST] repeated ADDRESS stack balance
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[ADDRESS KERNEL] repeat
+[PASS] repeated ADDRESS stack balance
+
+[TEST] EXIT 0 terminates execution
+[PASS] EXIT 0 terminates execution
+
+[TEST] EXIT nonzero value
+[PASS] EXIT nonzero value
+
+[TEST] bounded bytecode execution
+[PASS] bounded bytecode execution
+
+[TEST] evaluation stack resource limit
+[PASS] evaluation stack resource limit
+
+All REXX integration tests passed.
+RX2 hosted integration assertions passed: 45
+RX2 freestanding numeric assertions passed: 18
+RX3 decimal assertions passed: 26
+RX3 allocator-failure assertions passed: 570
+RX4 arithmetic assertions passed: 53
+RX5 numeric-context assertions passed: 35/35
+RX6 PARSE allocation-failure assertions passed: 444
+RX7 routine assertions passed: 13
+RX7 parser allocation failures: 46/46
+RX7 compiler allocation failures: 29/29
+RX7 VM allocation failures: 111/111
+RX7 allocator assertions passed
+RX8 parser allocation failpoints: 38/38
+RX8 compiler allocation failpoints: 22/22
+RX8 VM allocation failpoints: 50/50
+RX8 C assertions passed: 281/281
+RX8 semantic, allocation, and recovery assertions passed
+RX9 allocator failpoints: parser 41, compiler 38, VM 78
+RX9 condition assertions: 469 (PASS)
+RX10 INTERPRET assertions passed: 261; allocation failpoints VM nested=33 VM SYNTAX=14 parser=8 compiler=13
+RX12 built-in assertions: 320; failures: 0
+RX13 string-editing assertions: 418; failures: 0; cases: 116; errors: 32
+RX14 numeric/inspection assertions: 333; failures: 0; cases: 88; errors: 16
+RX15 conversion assertions: 211; failures: 0; cases: 60; errors: 15; allocation functions: 8
+RX16 literal assertions: 104; failures: 0
+RX17_DIRECT_ASSERTIONS=15843
+RX17_DIRECT_CASES=2339
+RX17_PROPERTY_CASES=2304
+RX17_PROPERTY_SEED=0x52583137
+RX17_FAILURES=0
+RX18_DIRECT_ASSERTIONS=99315
+RX18_DIRECT_CASES=14633
+RX18_PROPERTY_CASES=13935
+RX18_PROPERTY_SEED=0x52583138
+RX18_FAILURES=0
+RX19_DIRECT_ASSERTIONS=8275
+RX19_DIRECT_CASES=4112
+RX19_PROPERTY_CASES=2048
+RX19_PROPERTY_SEED=0x52583139
+RX19_FAILURES=0
+RX22 classic/diagnostic built-ins: 2285 assertions, 0 failures
+RX24 ADDRESS/TRACE assertions: 65, failures: 0
+[RX25-DISTRIBUTION] fixed-seed 60,000-call counts 0..5 = 9855,10003,9985,9975,9992,10190; tolerance=9500..10500 per category
+[RX25-RANDOM] assertions=2156 failures=0
+RX26 INDEX assertions: 48166; failures: 0; deterministic equivalence cases: 12000; seed: 0x52583236
+RX27 JUSTIFY seed=0x52583237 property_cases=12000 assertions=42589 failures=0 interpreter_failpoints=5 limit=16777216
+RX28 FIND seed=0x52583238 property_cases=12000 assertions=36175 failures=0 interpreter_failpoints=6 limit=16777216
+RX30 data stack: seed=0x52583330 operations=10000 assertions=181417 failures=0 max_elements=4096 max_element_bytes=16777216 max_total_bytes=16777216
+RX30 queue language: property_seed=0x52583331 property_operations=1200 assertions=193 failures=0
+RX31 host input: seed=0x52583331 operations=256 assertions=169 failures=0
+RX32 VALUE seed=0x52583332 direct_assertions=27 property_cases=4096 property_assertions=20481 boundary_groups=4 total_assertions=20533 failures=0
+RX34 CHARIN seed=0x52583434 status_capacity=16 identity_limit=128 direct_assertions=471 property_cases=7000 property_assertions=38442 failures=0
+RX34 byte-stream state assertions: 16604 (217 direct, 16387 property); property_cases=4096 seed=0x52583434 lifecycle_cycles=32 failures=0
+RX35 EXTERNALS seed=0x52583335 direct_assertions=18 property_cases=4096 property_assertions=4096 boundary_groups=4 total_assertions=4114 failures=0
+RX37 output capability assertions: 4203 total; 107 direct; 4096 property (4096 cases); 0 failures; seed=0x52583337
+RX2 shell bridge assertions passed: 7

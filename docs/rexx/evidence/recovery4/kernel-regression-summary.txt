@@ -1,0 +1,8 @@
+PASS test-amd64-context-switch
+PASS test-amd64-memory-foundation
+PASS test-amd64-exception-recovery-contract
+PASS test-amd64-protected-task-contract
+PASS test-amd64-timer-preemption-contract
+PASS test-cpl3-fault-recovery-diagnostic-gate
+PASS run-system-service-bridge-test (82/82 aggregate; device 14/14, storage 15/15)
+Manual compiler invocations reproduced source script inputs and flags; test binaries are preserved under build/recovery4/kernel-regressions.
