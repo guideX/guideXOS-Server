@@ -16,6 +16,20 @@ global gxos_amd64_abandon_irq0_to_kernel_continuation
 global gxos_amd64_enter_user
 global gxos_amd64_user_exit_stub
 global gxos_amd64_user_exit_stub_end
+%ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
+global gxos_amd64_entry_probe_stub
+extern gxos_amd64_entry_probe_dispatch
+global gxos_amd64_s22r34_save_state
+global gxos_amd64_s22r34_restore_state
+global gxos_amd64_s22r34_initialize_fxsave_state
+global gxos_amd64_s22r34_restore_kernel_state
+extern gxos_s22r34_state_format
+extern gxos_s22r34_state_mask
+extern gxos_s22r34_state_initialized
+extern gxos_s22r34_kernel_state_buffer
+extern gxos_s22r34_user_fs_base
+extern gxos_s22r34_user_gs_base
+%endif
 global gxos_amd64_user_kernel_resume
 extern gxos_protected_task_kernel_resume_rsp
 extern gxos_protected_task_kernel_resume_rip
@@ -230,32 +244,48 @@ gxos_amd64_enter_user:
     mov [rel gxos_protected_task_kernel_resume_rflags], rax
     cli
 
-    ; User code starts with no inherited FS/GS bases. Preserve the kernel
-    ; values so the exit path can restore them before resuming kernel C++.
+    ; Preserve kernel FS/GS bases before changing selectors. In long mode,
+    ; loading FS/GS selectors may replace their MSR bases, so task bases are
+    ; written only after all four data selectors are installed.
     mov ecx, 0xC0000100
     rdmsr
     shl rdx, 32
     or rax, rdx
     mov [rel gxos_protected_task_kernel_fs_base], rax
-    xor eax, eax
-    xor edx, edx
-    wrmsr
     mov ecx, 0xC0000101
     rdmsr
     shl rdx, 32
     or rax, rdx
     mov [rel gxos_protected_task_kernel_gs_base], rax
-    xor eax, eax
-    xor edx, edx
-    wrmsr
 
-    ; Long-mode DS/ES checks still apply to data selectors. Install the
-    ; flat DPL3 data selector before IRETQ; the exit stub restores kernel DS/ES.
+    ; Install flat DPL3 data selectors before setting task FS/GS bases.
     mov ax, 0x1B
     mov ds, ax
     mov es, ax
     mov fs, ax
     mov gs, ax
+
+%ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
+    mov ecx, 0xC0000100
+    mov rax, [rel gxos_s22r34_user_fs_base]
+    mov rdx, rax
+    shr rdx, 32
+    wrmsr
+    mov ecx, 0xC0000101
+    mov rax, [rel gxos_s22r34_user_gs_base]
+    mov rdx, rax
+    shr rdx, 32
+    wrmsr
+%else
+    mov ecx, 0xC0000100
+    xor eax, eax
+    xor edx, edx
+    wrmsr
+    mov ecx, 0xC0000101
+    xor eax, eax
+    xor edx, edx
+    wrmsr
+%endif
 
     push qword 0x1B       ; user SS (RPL3)
     push r13              ; user RSP
@@ -282,6 +312,12 @@ gxos_amd64_enter_user:
     iretq
 
 gxos_amd64_user_kernel_resume:
+%ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
+    ; Restore the saved kernel image before resuming lifecycle C++.
+    sub rsp, 40
+    call gxos_amd64_s22r34_restore_kernel_state
+    add rsp, 40
+%endif
 %ifdef GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC
     ; The continuation may be entered again after C++ lifecycle work has reused
     ; its original stack slots. Restore from stable kernel-owned storage and
@@ -360,6 +396,115 @@ gxos_amd64_user_exit_stub:
     popfq
     jmp qword [rel gxos_protected_task_kernel_resume_rip]
 gxos_amd64_user_exit_stub_end:
+
+%ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
+; RCX points at a validated, kernel-owned, correctly aligned task state area.
+; Format 1 is FXSAVE/FXRSTOR; format 2 is XSAVE/XRSTOR with the negotiated
+; XCR0 mask. C++ validates feature support and area size before these helpers.
+gxos_amd64_s22r34_save_state:
+    cmp dword [rel gxos_s22r34_state_format], 2
+    je .xsave
+    fxsave64 [rcx]
+    ret
+.xsave:
+    mov rax, [rel gxos_s22r34_state_mask]
+    mov rdx, rax
+    shr rdx, 32
+    xsave64 [rcx]
+    ret
+
+gxos_amd64_s22r34_restore_state:
+    cmp dword [rel gxos_s22r34_state_format], 2
+    je .xrstor
+    fxrstor64 [rcx]
+    ret
+.xrstor:
+    mov rax, [rel gxos_s22r34_state_mask]
+    mov rdx, rax
+    shr rdx, 32
+    xrstor64 [rcx]
+    ret
+
+gxos_amd64_s22r34_restore_kernel_state:
+    cmp dword [rel gxos_s22r34_state_initialized], 1
+    jne .kernel_state_uninitialized
+    lea rcx, [rel gxos_s22r34_kernel_state_buffer]
+    jmp gxos_amd64_s22r34_restore_state
+.kernel_state_uninitialized:
+    ret
+
+; Create a legal initial legacy FPU/SSE image. The caller saves the current
+; kernel image first and restores it after this routine returns.
+gxos_amd64_s22r34_initialize_fxsave_state:
+    fninit
+    ldmxcsr [rel gxos_s22r34_default_mxcsr]
+    pxor xmm0, xmm0
+    pxor xmm1, xmm1
+    pxor xmm2, xmm2
+    pxor xmm3, xmm3
+    pxor xmm4, xmm4
+    pxor xmm5, xmm5
+    pxor xmm6, xmm6
+    pxor xmm7, xmm7
+    pxor xmm8, xmm8
+    pxor xmm9, xmm9
+    pxor xmm10, xmm10
+    pxor xmm11, xmm11
+    pxor xmm12, xmm12
+    pxor xmm13, xmm13
+    pxor xmm14, xmm14
+    pxor xmm15, xmm15
+    fxsave64 [rcx]
+    ret
+
+; Diagnostic-only DPL3 vector 0x81, IST=0. The hardware entry frame is on the
+; active task's TSS.RSP0 stack. Keep the saved frame in place so the dispatcher
+; can verify the actual stack and return through the original user frame.
+gxos_amd64_entry_probe_stub:
+    push rax
+    push rcx
+    push rdx
+    push rbx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rsp
+    and rsp, -16
+    sub rsp, 32
+    mov rcx, r12
+    call gxos_amd64_entry_probe_dispatch
+    mov rsp, r12
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
+    iretq
+%endif
+
+section .rodata align=4
+%ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
+gxos_s22r34_default_mxcsr:
+    dd 0x1F80
+%endif
 
 section .bss align=16
 global gxos_amd64_user_entry_stack_bottom

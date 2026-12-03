@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdint.h>
 #include "cpl3_fault_recovery_diagnostic_gate.h"
 
 namespace kernel {
@@ -21,6 +22,11 @@ bool run_cpl3_fault_recovery_diagnostic(cpl3_fault_recovery_diagnostic::FaultSta
 // that task owns the active address space; all other timer IRQs stay on the
 // existing non-preemptive path.
 void handle_s22r30_irq0(const amd64_timer_preemption::InterruptContext* context);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+void handle_s22r34_irq0_entry(const amd64_timer_preemption::InterruptContext* context);
+void prepare_s22r34_user_return(const amd64_timer_preemption::InterruptContext* context);
+void handle_s22r34_exception_entry(uint64_t codeSelector);
+#endif
 
 // True only while the bounded S22R30 task is executing, so routine PIT
 // heartbeat text does not lengthen its measured interval.
