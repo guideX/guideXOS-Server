@@ -14,6 +14,7 @@
 #include "include/kernel/desktop.h"
 #include "include/kernel/desktop_gradient_persistence.h"
 #include "include/kernel/desktop_storage_paths.h"
+#include "include/kernel/taskbar_persistence_policy.h"
 #include "include/kernel/desktop_font.h"
 #include "include/kernel/framebuffer.h"
 #include "include/kernel/startmenubutton_img.h"
@@ -996,10 +997,20 @@ static TaskbarDockPosition parse_taskbar_position(const char* value)
     return TaskbarDockPosition::Bottom;
 }
 
-static const char* kBareMetalDisplayOptionsStorePath = kernel::desktop::kDisplayOptionsStorePath;
-static const char* kBareMetalDisplayOptionsLegacyPrimaryStorePath = kernel::desktop::kDisplayOptionsLegacyPrimaryPath;
-static const char* kBareMetalDisplayOptionsLegacyBackupStorePath = kernel::desktop::kDisplayOptionsLegacyBackupPath;
-static const char* kBareMetalDisplayOptionsLegacyStorePath = kernel::desktop::kDisplayOptionsLegacyStorePath;
+static taskbar_persistence::Store bare_metal_display_options_store()
+{
+    const vfs::MountPoint* appData = vfs::get_mount("/AppData");
+    const vfs::MountPoint* root = vfs::get_mount("/");
+    return taskbar_persistence::select_store(
+        appData && !appData->readOnly, root && !root->readOnly);
+}
+
+static const char* bare_metal_display_options_store_path()
+{
+    return taskbar_persistence::display_options_path(
+        bare_metal_display_options_store());
+}
+
 static const char* kBareMetalWallpaperIdStorePath = "/wallpaper.id";
 static const char* kBareMetalWallpaperIdLegacyStorePath = "/desktop.wallpaper.id";
 static const int kBareMetalWallpaperIdMax = 96;
@@ -1179,11 +1190,12 @@ static const char* bare_metal_display_options_load_source_name(BareMetalDisplayO
 
 static void bare_metal_log_display_options_backend(const char* prefix)
 {
+    const char* storePath = bare_metal_display_options_store_path();
     serial::puts(prefix);
     serial::puts(" path=");
-    serial::puts(kBareMetalDisplayOptionsStorePath);
+    serial::puts(storePath ? storePath : "unavailable");
     serial::puts(" backend=");
-    const vfs::MountPoint* mount = vfs::get_mount(kBareMetalDisplayOptionsStorePath);
+    const vfs::MountPoint* mount = storePath ? vfs::get_mount(storePath) : nullptr;
     if (mount) {
         serial::puts(vfs::fs_type_name(mount->fsType));
         serial::puts(" mount=");
@@ -1313,33 +1325,44 @@ static bool bare_metal_load_display_options(BareMetalDisplayOptionsData& out, Ba
         *outSource = BareMetalDisplayOptionsLoadSource::None;
     }
 
-    const vfs::MountPoint* mount = vfs::get_mount(kBareMetalDisplayOptionsStorePath);
-    if (!mount) {
+    const taskbar_persistence::Store backend = bare_metal_display_options_store();
+    const char* storePath = taskbar_persistence::display_options_path(backend);
+    const char* backupPath = taskbar_persistence::display_options_backup_path(backend);
+    const char* legacyStorePath = taskbar_persistence::legacy_display_options_path(backend);
+    const vfs::MountPoint* mount = storePath ? vfs::get_mount(storePath) : nullptr;
+    if (!mount || !backupPath || !legacyStorePath) {
         return false;
     }
 
-    if (bare_metal_load_display_options_from_ini_path(kBareMetalDisplayOptionsStorePath, out, BareMetalDisplayOptionsLoadSource::Primary, outSource)) {
+    if (bare_metal_load_display_options_from_ini_path(storePath, out, BareMetalDisplayOptionsLoadSource::Primary, outSource)) {
         return true;
     }
 
-    if (bare_metal_load_display_options_from_ini_path(kernel::desktop::kDisplayOptionsBackupPath, out, BareMetalDisplayOptionsLoadSource::Primary, outSource)) {
+    if (bare_metal_load_display_options_from_ini_path(backupPath, out, BareMetalDisplayOptionsLoadSource::Primary, outSource)) {
         return true;
     }
 
-    if (bare_metal_load_display_options_from_ini_path(kBareMetalDisplayOptionsLegacyPrimaryStorePath, out, BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
+    if (bare_metal_load_display_options_from_ini_path(legacyStorePath, out, BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
         return true;
     }
 
-    if (bare_metal_load_display_options_from_ini_path(kBareMetalDisplayOptionsLegacyBackupStorePath, out, BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
-        return true;
-    }
-
-    if (bare_metal_load_display_options_from_ini_path(kBareMetalDisplayOptionsLegacyStorePath, out, BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
-        return true;
+    const vfs::MountPoint* root = vfs::get_mount("/");
+    if (backend == taskbar_persistence::Store::AppData && root) {
+        if (bare_metal_load_display_options_from_ini_path(
+                kernel::desktop::kDisplayOptionsLegacyPrimaryPath, out,
+                BareMetalDisplayOptionsLoadSource::Legacy, outSource) ||
+            bare_metal_load_display_options_from_ini_path(
+                kernel::desktop::kDisplayOptionsLegacyBackupPath, out,
+                BareMetalDisplayOptionsLoadSource::Legacy, outSource) ||
+            bare_metal_load_display_options_from_ini_path(
+                kernel::desktop::kDisplayOptionsLegacyStorePath, out,
+                BareMetalDisplayOptionsLoadSource::Legacy, outSource)) {
+            return true;
+        }
     }
 
     BareMetalDisplayOptionsLoadSource legacySource = BareMetalDisplayOptionsLoadSource::None;
-    if (bare_metal_load_display_options_legacy(out, &legacySource)) {
+    if (root && bare_metal_load_display_options_legacy(out, &legacySource)) {
         if (outSource) {
             *outSource = legacySource;
         }
@@ -1384,6 +1407,22 @@ static bool bare_metal_load_wallpaper_id_file(char* outWallpaperId, int outWallp
 
 static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& store, int32_t* outPrimaryWrite = nullptr)
 {
+    const taskbar_persistence::Store backend = bare_metal_display_options_store();
+    const char* storePath = taskbar_persistence::display_options_path(backend);
+    const char* tempPath = taskbar_persistence::display_options_temp_path(backend);
+    const char* backupPath = taskbar_persistence::display_options_backup_path(backend);
+    const vfs::MountPoint* mount = storePath ? vfs::get_mount(storePath) : nullptr;
+    if (!storePath || !tempPath || !backupPath || !mount || mount->readOnly) {
+        const vfs::MountPoint* appData = vfs::get_mount("/AppData");
+        const vfs::MountPoint* root = vfs::get_mount("/");
+        const vfs::Status unavailableStatus = (appData || root)
+            ? vfs::VFS_ERR_READ_ONLY : vfs::VFS_ERR_NOT_MOUNT;
+        if (outPrimaryWrite) {
+            *outPrimaryWrite = !mount && storePath
+                ? vfs::VFS_ERR_NOT_MOUNT : static_cast<int32_t>(unavailableStatus);
+        }
+        return false;
+    }
     char text[512];
     int pos = 0;
     desktop_append_text(text, &pos, sizeof(text), "version=2\n");
@@ -1422,13 +1461,13 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
         if (outPrimaryWrite) *outPrimaryWrite = vfs::VFS_ERR_INVALID;
         return false;
     }
-    int32_t primaryWrite = vfs::write_file(kernel::desktop::kDisplayOptionsTemporaryPath, text, (uint32_t)pos);
+    int32_t primaryWrite = vfs::write_file(tempPath, text, (uint32_t)pos);
     bool primaryWriteOk = false;
     vfs::Status primaryFailureStatus = primaryWrite < 0
         ? static_cast<vfs::Status>(primaryWrite) : vfs::VFS_OK;
     if (primaryWrite == pos) {
         char verify[512];
-        const int32_t verifyCount = vfs::read_file(kernel::desktop::kDisplayOptionsTemporaryPath, verify, sizeof(verify) - 1u);
+        const int32_t verifyCount = vfs::read_file(tempPath, verify, sizeof(verify) - 1u);
         bool exact = verifyCount == pos;
         for (int32_t i = 0; exact && i < pos; ++i) exact = verify[i] == text[i];
         if (!exact) {
@@ -1436,34 +1475,34 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
                 ? static_cast<vfs::Status>(verifyCount) : vfs::VFS_ERR_IO;
         } else {
             vfs::FileInfo currentInfo{};
-            const vfs::Status statStatus = vfs::stat(kBareMetalDisplayOptionsStorePath, &currentInfo);
+            const vfs::Status statStatus = vfs::stat(storePath, &currentInfo);
             const bool hasCurrent = statStatus == vfs::VFS_OK;
             if (!hasCurrent && statStatus != vfs::VFS_ERR_NOT_FOUND) {
                 primaryFailureStatus = statStatus;
             } else if (hasCurrent && currentInfo.type != vfs::FILE_TYPE_REGULAR) {
                 primaryFailureStatus = vfs::VFS_ERR_INVALID;
             } else {
-                const vfs::Status backupRemoveStatus = vfs::unlink(kernel::desktop::kDisplayOptionsBackupPath);
+                const vfs::Status backupRemoveStatus = vfs::unlink(backupPath);
                 if (backupRemoveStatus != vfs::VFS_OK &&
                     backupRemoveStatus != vfs::VFS_ERR_NOT_FOUND) {
                     primaryFailureStatus = backupRemoveStatus;
                 } else {
                     const vfs::Status preserveStatus = hasCurrent
-                        ? vfs::rename(kBareMetalDisplayOptionsStorePath, kernel::desktop::kDisplayOptionsBackupPath)
+                        ? vfs::rename(storePath, backupPath)
                         : vfs::VFS_OK;
                     if (preserveStatus != vfs::VFS_OK) {
                         primaryFailureStatus = preserveStatus;
                     } else {
                         const vfs::Status publishStatus =
-                            vfs::rename(kernel::desktop::kDisplayOptionsTemporaryPath, kBareMetalDisplayOptionsStorePath);
+                            vfs::rename(tempPath, storePath);
                         if (publishStatus == vfs::VFS_OK) {
                             primaryWriteOk = true;
-                            vfs::unlink(kernel::desktop::kDisplayOptionsBackupPath);
+                            vfs::unlink(backupPath);
                         } else {
                             primaryFailureStatus = publishStatus;
                             if (hasCurrent) {
                                 const vfs::Status rollbackStatus =
-                                    vfs::rename(kernel::desktop::kDisplayOptionsBackupPath, kBareMetalDisplayOptionsStorePath);
+                                    vfs::rename(backupPath, storePath);
                                 if (rollbackStatus != vfs::VFS_OK) {
                                     primaryFailureStatus = rollbackStatus;
                                 }
@@ -1475,7 +1514,7 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
         }
     }
     if (!primaryWriteOk) {
-        const vfs::Status tempRemoveStatus = vfs::unlink(kernel::desktop::kDisplayOptionsTemporaryPath);
+        const vfs::Status tempRemoveStatus = vfs::unlink(tempPath);
         if (primaryFailureStatus == vfs::VFS_OK &&
             tempRemoveStatus != vfs::VFS_OK &&
             tempRemoveStatus != vfs::VFS_ERR_NOT_FOUND) {
@@ -1489,10 +1528,8 @@ static bool bare_metal_save_display_options(const BareMetalDisplayOptionsData& s
         *outPrimaryWrite = primaryWrite;
     }
 
-    // /AppData/desktop.cfg is the canonical writable record for these settings. The
-    // old sidecars remain read-only migration inputs above; recreating them
-    // used names outside the FAT creator's supported 8.3 subset and duplicated
-    // fields already committed in the primary file.
+    // AppData is preferred when writable. The qualified writable-root profile
+    // keeps its root-level path; this backend is never selected when root is read-only.
     return primaryWriteOk;
 }
 
@@ -1557,8 +1594,9 @@ static void persist_taskbar_preferences()
 
 static void load_persisted_taskbar_position()
 {
-    const vfs::MountPoint* mount = vfs::get_mount(kBareMetalDisplayOptionsStorePath);
-    if (!s_taskbarSettingsLoadGate.shouldAttempt(mount != nullptr)) return;
+    const taskbar_persistence::Store backend = bare_metal_display_options_store();
+    if (!s_taskbarSettingsLoadGate.shouldAttempt(
+            backend != taskbar_persistence::Store::Unavailable)) return;
 
     BareMetalDisplayOptionsData store;
     BareMetalDisplayOptionsLoadSource source = BareMetalDisplayOptionsLoadSource::None;
@@ -5907,7 +5945,7 @@ static void load_persisted_wallpaper_scale_mode()
 {
     BareMetalDisplayOptionsData store;
     bare_metal_log_display_options_backend("[desktop] wallpaper load");
-    if (!vfs::get_mount(kBareMetalDisplayOptionsStorePath)) {
+    if (bare_metal_display_options_store() == taskbar_persistence::Store::Unavailable) {
         serial::puts("[desktop] wallpaper load deferred reason=settings-volume-not-mounted\n");
         return;
     }
@@ -5964,7 +6002,8 @@ static bool persist_wallpaper_selection(const char* wallpaperId)
     int32_t primaryWrite = 0;
     const bool saved = bare_metal_save_display_options(store, &primaryWrite);
     serial::puts("[desktop] wallpaper persist path=");
-    serial::puts(kBareMetalDisplayOptionsStorePath);
+    const char* storePath = bare_metal_display_options_store_path();
+    serial::puts(storePath ? storePath : "unavailable");
     serial::puts(" result=");
     serial::puts(saved ? "ok" : "fail");
     if (primaryWrite >= 0) {
@@ -6001,7 +6040,7 @@ static void load_persisted_wallpaper_id()
 
     BareMetalDisplayOptionsData store;
     bare_metal_log_display_options_backend("[desktop] wallpaper load");
-    if (!vfs::get_mount(kBareMetalDisplayOptionsStorePath)) {
+    if (bare_metal_display_options_store() == taskbar_persistence::Store::Unavailable) {
         serial::puts("[desktop] wallpaper load deferred reason=settings-volume-not-mounted\n");
         return;
     }
@@ -9824,7 +9863,7 @@ void tick()
     reset_alt_f4_shortcut_state();
 
     if (!s_taskbarSettingsLoadGate.loaded() &&
-        vfs::get_mount(kBareMetalDisplayOptionsStorePath)) {
+        bare_metal_display_options_store() != taskbar_persistence::Store::Unavailable) {
         load_persisted_taskbar_position();
         apply_taskbar_layout();
         request_redraw();

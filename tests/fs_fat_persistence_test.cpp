@@ -2,6 +2,7 @@
 #include "kernel/fs_ext4.h"
 #include "kernel/fs_fat.h"
 #include "kernel/desktop_gradient_persistence.h"
+#include "kernel/taskbar_persistence_policy.h"
 #include "kernel/desktop_storage_paths.h"
 #include "kernel/vfs.h"
 
@@ -494,6 +495,12 @@ int main(int argc, char** argv)
         sizeof(taskbarDisplaySettings) - 1u);
     const kernel::vfs::MountPoint* appDataSettingsMount =
         kernel::vfs::get_mount(kernel::desktop::kDisplayOptionsStorePath);
+    const kernel::vfs::MountPoint* rootSettingsMount =
+        kernel::vfs::get_mount("/");
+    const kernel::taskbar_persistence::Store selectedTaskbarStore =
+        kernel::taskbar_persistence::select_store(
+            appDataSettingsMount && !appDataSettingsMount->readOnly,
+            rootSettingsMount && !rootSettingsMount->readOnly);
     check(std::strcmp(kernel::desktop::kDisplayOptionsStorePath,
                       "/AppData/desktop.cfg") == 0 &&
               std::strcmp(kernel::desktop::kDisplayOptionsTemporaryPath,
@@ -503,7 +510,8 @@ int main(int argc, char** argv)
               std::strcmp(kernel::desktop::kTaskbarPinStorePath,
                           "/AppData/taskbar.pin") == 0 &&
               appDataSettingsMount && appDataSettingsMount->alias &&
-              !appDataSettingsMount->readOnly,
+              !appDataSettingsMount->readOnly &&
+              selectedTaskbarStore == kernel::taskbar_persistence::Store::AppData,
           "native desktop and taskbar persistence target the writable AppData alias");
     check(kernel::vfs::write_file(kernel::desktop::kDisplayOptionsStorePath,
                                   taskbarDisplaySettings,

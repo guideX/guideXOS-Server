@@ -10,6 +10,7 @@
 #include "include/kernel/image_adapter.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/vfs.h"
+#include "include/kernel/taskbar_persistence_policy.h"
 #include "include/kernel/native_elf_baremetal.h"
 #include "include/kernel/desktop_storage_paths.h"
 #include "../../taskbar_application_model_core.h"
@@ -1187,15 +1188,18 @@ void KernelCompositor::drawTextCentered(uint32_t x, uint32_t y, uint32_t w, uint
 // TaskbarManager implementation
 // ============================================================
 
-// Keep the active store name within FAT's supported 8.3 create-name contract.
-// Existing installations may still have the earlier long-name store, so load
-// it as a fallback and write future updates to the short path.
-static const char* kTaskbarPinStorePath = kernel::desktop::kTaskbarPinStorePath;
-static const char* kLegacyTaskbarPinStorePath = kernel::desktop::kTaskbarPinLegacyStorePath;
 static const char* kPreviousLegacyTaskbarPinStorePath = kernel::desktop::kTaskbarPinPreviousLegacyStorePath;
 static const int kTaskbarButtonMaxWidth = 176;
 static const int kTaskbarMenuWidth = 220;
 static const int kTaskbarMenuRowHeight = 20;
+
+static taskbar_persistence::Store taskbar_pin_store()
+{
+    const vfs::MountPoint* appData = vfs::get_mount("/AppData");
+    const vfs::MountPoint* root = vfs::get_mount("/");
+    return taskbar_persistence::select_store(
+        appData && !appData->readOnly, root && !root->readOnly);
+}
 
 static int taskbarTextLength(const char* value) {
     int length = 0;
@@ -2192,25 +2196,41 @@ void TaskbarManager::dispatchMenuItem(int index) {
 
 void TaskbarManager::loadPinnedApplications() {
     if (s_pinLoadGate.loaded()) return;
-    const vfs::MountPoint* mount = vfs::get_mount(kTaskbarPinStorePath);
+    const taskbar_persistence::Store backend = taskbar_pin_store();
+    const char* storePath = taskbar_persistence::taskbar_pins_path(backend);
+    const vfs::MountPoint* mount = storePath ? vfs::get_mount(storePath) : nullptr;
     if (!mount || mount->readOnly) {
+        const vfs::MountPoint* appData = vfs::get_mount("/AppData");
+        const vfs::MountPoint* root = vfs::get_mount("/");
         s_pinPersistence = TaskbarPinPersistenceState::Unsupported;
         if (s_pinLoadGate.markUnavailableReported()) {
             serial::puts("[taskbar] pin persistence=unsupported reason=");
-            serial::puts(!mount ? "settings-volume-unmounted\n" : "settings-volume-read-only\n");
+            serial::puts(!mount && !appData && !root
+                ? "settings-volume-unmounted\n" : "settings-volume-read-only\n");
         }
         return;
     }
     s_pinCount = 0;
     s_pinLoadGate.markLoaded();
     vfs::FileInfo info{};
-    const char* loadPath = kTaskbarPinStorePath;
+    const char* loadPath = storePath;
     vfs::Status statStatus = vfs::stat(loadPath, &info);
+    const vfs::MountPoint* root = vfs::get_mount("/");
+    if (statStatus == vfs::VFS_ERR_NOT_FOUND &&
+        backend == taskbar_persistence::Store::AppData && root && !root->readOnly) {
+        loadPath = taskbar_persistence::taskbar_pins_path(
+            taskbar_persistence::Store::WritableRoot);
+        statStatus = vfs::stat(loadPath, &info);
+    }
     if (statStatus == vfs::VFS_ERR_NOT_FOUND) {
-        const char* legacyPaths[] = {
-            kLegacyTaskbarPinStorePath,
-            kPreviousLegacyTaskbarPinStorePath,
-        };
+        const bool mayReadRootLegacy =
+            backend == taskbar_persistence::Store::WritableRoot ||
+            (root && !root->readOnly);
+        const char* legacyPaths[] = { kPreviousLegacyTaskbarPinStorePath };
+        if (!mayReadRootLegacy) {
+            s_pinPersistence = TaskbarPinPersistenceState::Ready;
+            return;
+        }
         for (const char* legacyPath : legacyPaths) {
             loadPath = legacyPath;
             statStatus = vfs::stat(loadPath, &info);
@@ -2282,16 +2302,23 @@ void TaskbarManager::loadPinnedApplications() {
 
 void TaskbarManager::ensurePinnedApplicationsLoaded() {
     if (s_pinLoadGate.loaded()) return;
-    const vfs::MountPoint* mount = vfs::get_mount(kTaskbarPinStorePath);
-    if (s_pinLoadGate.shouldAttempt(mount && !mount->readOnly)) loadPinnedApplications();
+    if (s_pinLoadGate.shouldAttempt(
+            taskbar_pin_store() != taskbar_persistence::Store::Unavailable)) {
+        loadPinnedApplications();
+    }
 }
 
 bool TaskbarManager::savePinnedApplications() {
-    const vfs::MountPoint* mount = vfs::get_mount(kTaskbarPinStorePath);
+    const taskbar_persistence::Store backend = taskbar_pin_store();
+    const char* storePath = taskbar_persistence::taskbar_pins_path(backend);
+    const vfs::MountPoint* mount = storePath ? vfs::get_mount(storePath) : nullptr;
     if (!mount || mount->readOnly) {
+        const vfs::MountPoint* appData = vfs::get_mount("/AppData");
+        const vfs::MountPoint* root = vfs::get_mount("/");
         s_pinPersistence = TaskbarPinPersistenceState::Unsupported;
         serial::puts("[taskbar] pin persistence=unsupported reason=");
-        serial::puts(!mount ? "settings-volume-unmounted\n" : "settings-volume-read-only\n");
+        serial::puts(!mount && !appData && !root
+            ? "settings-volume-unmounted\n" : "settings-volume-read-only\n");
         return false;
     }
     if (s_pinStoreCorrupt) {
@@ -2310,14 +2337,14 @@ bool TaskbarManager::savePinnedApplications() {
         text[position++] = '\n';
     }
     text[position] = '\0';
-    int32_t written = vfs::write_file(kTaskbarPinStorePath, text, static_cast<uint32_t>(position));
+    int32_t written = vfs::write_file(storePath, text, static_cast<uint32_t>(position));
     const bool sawIoTimeout = written == vfs::VFS_ERR_IO_TIMEOUT;
     if (sawIoTimeout) {
         // The first FAT create can publish the directory entry before the ATA
         // cache flush times out. Retrying this complete, idempotent snapshot
         // updates the now-visible file and lets transient device timeouts recover.
         serial::puts("[taskbar] pin persistence retry attempt=2 reason=io-timeout\n");
-        written = vfs::write_file(kTaskbarPinStorePath, text, static_cast<uint32_t>(position));
+        written = vfs::write_file(storePath, text, static_cast<uint32_t>(position));
     }
     if (sawIoTimeout &&
         (written == vfs::VFS_ERR_IO_TIMEOUT || written == vfs::VFS_ERR_EXISTS)) {
@@ -2325,27 +2352,39 @@ bool TaskbarManager::savePinnedApplications() {
         // create path reports that the same entry already exists. Make one
         // final attempt to rewrite the snapshot through the normal lookup path.
         serial::puts("[taskbar] pin persistence retry attempt=3 reason=transient-fat-state\n");
-        written = vfs::write_file(kTaskbarPinStorePath, text, static_cast<uint32_t>(position));
+        written = vfs::write_file(storePath, text, static_cast<uint32_t>(position));
     }
     if (written != position) {
         s_pinPersistence = TaskbarPinPersistenceState::StorageFailure;
-        serial::puts("[taskbar] pin persistence=storage-failure reason=write\n");
+        serial::puts("[taskbar] pin persistence=storage-failure reason=write status=");
+        serial::puts(written < 0
+            ? vfs::status_name(static_cast<vfs::Status>(written)) : "short-write");
+        serial::puts(" bytes=");
+        serial::put_hex32(written >= 0 ? static_cast<uint32_t>(written) : 0u);
+        serial::putc('\n');
         return false;
     }
     char readback[512];
-    const int32_t read = vfs::read_file(kTaskbarPinStorePath, readback, sizeof(readback));
+    const int32_t read = vfs::read_file(storePath, readback, sizeof(readback));
     bool matches = read == position;
     if (matches) {
         for (int i = 0; i < position; ++i) if (readback[i] != text[i]) matches = false;
     }
     if (!matches) {
         s_pinPersistence = TaskbarPinPersistenceState::StorageFailure;
-        serial::puts("[taskbar] pin persistence=storage-failure reason=readback\n");
+        serial::puts("[taskbar] pin persistence=storage-failure reason=readback status=");
+        serial::puts(read < 0
+            ? vfs::status_name(static_cast<vfs::Status>(read)) : "mismatch");
+        serial::puts(" bytes=");
+        serial::put_hex32(read >= 0 ? static_cast<uint32_t>(read) : 0u);
+        serial::puts(" expected=");
+        serial::put_hex32(static_cast<uint32_t>(position));
+        serial::putc('\n');
         return false;
     }
     s_pinPersistence = TaskbarPinPersistenceState::Ready;
     serial::puts("[taskbar] pin persistence=saved path=");
-    serial::puts(kTaskbarPinStorePath);
+    serial::puts(storePath);
     serial::puts(" pins=");
     serial::put_hex32(static_cast<uint32_t>(s_pinCount));
     serial::putc('\n');

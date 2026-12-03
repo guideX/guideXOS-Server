@@ -1,6 +1,7 @@
 #include "desktop_config.h"
 #include "taskbar_application_model.h"
 #include "taskbar_customization_core.h"
+#include "kernel/core/include/kernel/taskbar_persistence_policy.h"
 
 #include <filesystem>
 #include <iostream>
@@ -29,6 +30,21 @@ gxos::gui::TaskbarWindowSnapshot window(uint64_t id, const char* title, const ch
 
 int main() {
     using namespace gxos::gui;
+    using kernel::taskbar_persistence::Store;
+    check(kernel::taskbar_persistence::select_store(false, false) == Store::Unavailable,
+        "taskbar persistence is unavailable when no writable store is mounted");
+    check(kernel::taskbar_persistence::select_store(false, true) == Store::WritableRoot &&
+          std::string(kernel::taskbar_persistence::display_options_path(Store::WritableRoot)) == "/desktop.cfg" &&
+          std::string(kernel::taskbar_persistence::taskbar_pins_path(Store::WritableRoot)) == "/taskbar.pin",
+        "qualified writable-root settings and pin paths remain supported");
+    check(kernel::taskbar_persistence::select_store(true, false) == Store::AppData &&
+          kernel::taskbar_persistence::select_store(true, true) == Store::AppData &&
+          std::string(kernel::taskbar_persistence::display_options_path(Store::AppData)) == "/AppData/desktop.cfg" &&
+          std::string(kernel::taskbar_persistence::taskbar_pins_path(Store::AppData)) == "/AppData/taskbar.pin" &&
+          std::string(kernel::taskbar_persistence::display_options_temp_path(Store::AppData)) == "/AppData/desktop.tmp" &&
+          std::string(kernel::taskbar_persistence::display_options_backup_path(Store::AppData)) == "/AppData/desktop.bak",
+        "validated writable AppData is preferred for settings and pins");
+
     TaskbarPinStoreLoadGate pinLoadGate;
     check(!pinLoadGate.loaded() && !pinLoadGate.shouldAttempt(false),
         "taskbar pin loading waits while the settings volume is unmounted");
