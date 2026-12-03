@@ -1,6 +1,9 @@
 #include "include/kernel/protected_task.h"
 #include "include/kernel/amd64_exception_contract.h"
 #include "include/kernel/amd64_protected_task_contract.h"
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+#include "include/kernel/amd64_extended_state_contract.h"
+#endif
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 #include "include/kernel/amd64_timer_preemption_contract.h"
 #include "include/kernel/pit.h"
@@ -33,6 +36,18 @@ extern uint8_t gxos_s22r30_scheduler_stack_bottom[];
 extern uint8_t gxos_s22r30_scheduler_stack_top[];
 extern uint8_t gxos_s22r30_irq_stack[];
 extern uint8_t gxos_amd64_user_kernel_resume[];
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+uint32_t gxos_s22r34_state_format = 0u;
+uint64_t gxos_s22r34_state_mask = 0u;
+uint32_t gxos_s22r34_state_initialized = 0u;
+alignas(64) uint8_t gxos_s22r34_kernel_state_buffer[1024u] = {};
+uint64_t gxos_s22r34_user_fs_base = 0u;
+uint64_t gxos_s22r34_user_gs_base = 0u;
+void gxos_amd64_s22r34_save_state(void* area);
+void gxos_amd64_s22r34_restore_state(void* area);
+void gxos_amd64_s22r34_initialize_fxsave_state(void* area);
+void gxos_amd64_s22r34_restore_kernel_state();
+#endif
 void gxos_amd64_call_s22r30_scheduler_stack(void (*entry)(void*), void* arg,
                                              uint64_t stackTop);
 [[noreturn]] void gxos_amd64_abandon_irq0_to_kernel_continuation(uint64_t kernelCr3);
@@ -51,8 +66,17 @@ extern uint8_t gxos_s22r33_cleanup_stack_top[];
 namespace kernel {
 namespace interrupts {
 bool set_user_entry_stack(uint64_t stackBase, uint64_t stackBytes);
+bool set_kernel_fallback_entry_stack();
+bool current_user_entry_stack(uint64_t* stackBase, uint64_t* stackBytes,
+                              uint64_t* rsp0, uint32_t* identity,
+                              uint32_t* generation);
 bool user_selectors_valid();
 bool user_exit_gate_valid();
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+bool set_user_entry_stack_for_task(uint64_t stackBase, uint64_t stackBytes,
+                                   uint32_t identity, uint32_t generation);
+bool user_entry_probe_gate_valid();
+#endif
 uint64_t irq0_dispatch_count();
 void get_pic_masks(uint8_t* masterMask, uint8_t* slaveMask);
 void set_pic_masks(uint8_t masterMask, uint8_t slaveMask);
@@ -93,7 +117,11 @@ enum class DiagnosticKind : uint8_t {
     TimerPreemption,
     TimerTermination,
     TimerMultitaskA,
-    TimerMultitaskB
+    TimerMultitaskB,
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    TimerExtendedStateA,
+    TimerExtendedStateB
+#endif
 };
 
 struct ProtectedTaskDescriptor {
@@ -140,6 +168,15 @@ struct S22R32TaskSlot {
     uint64_t resumedAfterPreemption;
     uint64_t cancellationInterrupts;
     uint64_t cancellationProgressAtRequest;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    amd64_extended_state::TaskStorage processorState;
+    amd64_extended_state::KernelEntryStack kernelEntryStack;
+    amd64_extended_state::UserBaseState userBases;
+    uint64_t stateSaveCount;
+    uint64_t stateRestoreCount;
+    uint64_t kernelEntryCount;
+    bool processorStateSaved;
+#endif
     uint8_t started;
     bool cancellationCommitted;
 };
@@ -162,6 +199,31 @@ static S22R32Counters s_s22r32Counters{};
 static volatile bool s_s22r32MultitaskActive = false;
 static volatile bool s_s22r32SchedulerBusy = false;
 static uint8_t s_s22r32CurrentSlot = 0xFFu;
+
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static const uint32_t kS22R34StateBufferCapacity = 1024u;
+static const uint32_t kS22R34EntryStackBytes = 16u * 1024u;
+static const uint32_t kS22R34EntryStackCanaryBytes = 64u;
+static const uint64_t kS22R34EntryStackCanary = 0x5332325233345354ull;
+static const uint32_t kMsrFsBase = 0xC0000100u;
+static const uint32_t kMsrGsBase = 0xC0000101u;
+alignas(64) static uint8_t s_s22r34InitialState[kS22R34StateBufferCapacity]{};
+alignas(64) static uint8_t s_s22r34TaskState[2][kS22R34StateBufferCapacity]{};
+alignas(16) static uint8_t s_s22r34EntryStacks[2][kS22R34EntryStackBytes]{};
+static amd64_extended_state::StatePlan s_s22r34StatePlan{};
+static amd64_extended_state::CpuFeatures s_s22r34CpuFeatures{};
+static bool s_s22r34StateInitialized = false;
+static bool s_s22r34CpuSupported = false;
+static volatile bool s_s22r34ExtendedActive = false;
+static uint64_t s_s22r34KernelFsBase = 0u;
+static uint64_t s_s22r34KernelGsBase = 0u;
+static uint64_t s_s22r34KernelEntryCount = 0u;
+static uint64_t s_s22r34StateLeakCount = 0u;
+static bool s22r34_restore_user_bases(const S22R32TaskSlot& slot);
+static bool s22r34_select_user_bases_for_entry(const S22R32TaskSlot& slot);
+#endif
+[[noreturn]] static void s22r32_scheduler_fail(
+    const char* reason, const amd64_timer_preemption::InterruptContext* context);
 
 #if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
 enum class S22R33Scenario : uint8_t { None = 0, Fault, Cancel };
@@ -928,6 +990,28 @@ static void write_u64(void* address, uint64_t value)
     }
 }
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static uint32_t s22r34_emit_user_processor_state(uint8_t* code, uint32_t cursor)
+{
+    code[cursor++] = 0x48u; code[cursor++] = 0xBAu; // movabs rdx,user data
+    write_u64(code + cursor, memory::kTaskUserDataAddress); cursor += 8u;
+    code[cursor++] = 0xDDu; code[cursor++] = 0x42u; code[cursor++] = 0x18u; // fld [rdx+24]
+    code[cursor++] = 0xD9u; code[cursor++] = 0x6Au; code[cursor++] = 0x28u; // fldcw [rdx+40]
+    code[cursor++] = 0xF3u; code[cursor++] = 0x0Fu; code[cursor++] = 0x6Fu;
+    code[cursor++] = 0x42u; code[cursor++] = 0x40u; // movdqu xmm0,[rdx+64]
+    code[cursor++] = 0x0Fu; code[cursor++] = 0xAEu; code[cursor++] = 0x52u;
+    code[cursor++] = 0x60u; // ldmxcsr [rdx+96]
+    if (s_s22r34StatePlan.avxEnabled) {
+        code[cursor++] = 0x48u; code[cursor++] = 0x8Du; code[cursor++] = 0x72u;
+        code[cursor++] = 0x70u; // lea rsi,[rdx+112]
+        code[cursor++] = 0xC5u; code[cursor++] = 0xFEu; code[cursor++] = 0x6Fu;
+        code[cursor++] = 0x0Eu; // vmovdqu ymm1,[rsi]
+    }
+    code[cursor++] = 0xCDu; code[cursor++] = 0x81u; // actual TSS.RSP0 entry probe
+    return cursor;
+}
+#endif
+
 static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
 {
     if (kind == DiagnosticKind::InvalidOpcode) {
@@ -944,10 +1028,15 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         // Read the explicitly unmapped CPL3 guard page. The following UD2 is
         // an unexpected-path sentinel: eligibility requires the expected
         // #PF, so a successful read cannot be misreported as recovery.
-        code[0] = 0x48u; code[1] = 0xBBu; // movabs rbx, imm64
-        write_u64(code + 2u, memory::kTaskUserStackGuardAddress);
-        code[10] = 0x48u; code[11] = 0x8Bu; code[12] = 0x03u; // mov rax,[rbx]
-        code[13] = 0x0Fu; code[14] = 0x0Bu;
+        uint32_t cursor = 0u;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        if (s_s22r34ExtendedActive)
+            cursor = s22r34_emit_user_processor_state(code, cursor);
+#endif
+        code[cursor++] = 0x48u; code[cursor++] = 0xBBu; // movabs rbx, imm64
+        write_u64(code + cursor, memory::kTaskUserStackGuardAddress); cursor += 8u;
+        code[cursor++] = 0x48u; code[cursor++] = 0x8Bu; code[cursor++] = 0x03u; // mov rax,[rbx]
+        code[cursor++] = 0x0Fu; code[cursor++] = 0x0Bu;
         return 0u;
     }
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
@@ -987,6 +1076,72 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
 #endif
 
 #if defined(GXOS_ENABLE_S22R32_MULTITASK_DIAGNOSTIC)
+    if (kind == DiagnosticKind::TimerExtendedStateA ||
+        kind == DiagnosticKind::TimerExtendedStateB) {
+        uint32_t cursor = 0u;
+        // Establish task-specific x87, control-word, MXCSR and XMM contents.
+        code[cursor++] = 0x48u; code[cursor++] = 0xBAu; // movabs rdx,user data
+        write_u64(code + cursor, memory::kTaskUserDataAddress); cursor += 8u;
+        code[cursor++] = 0xDDu; code[cursor++] = 0x42u; code[cursor++] = 0x18u; // fld [rdx+24]
+        code[cursor++] = 0xD9u; code[cursor++] = 0x6Au; code[cursor++] = 0x28u; // fldcw [rdx+40]
+        code[cursor++] = 0xF3u; code[cursor++] = 0x0Fu; code[cursor++] = 0x6Fu;
+        code[cursor++] = 0x42u; code[cursor++] = 0x40u; // movdqu xmm0,[rdx+64]
+        code[cursor++] = 0x0Fu; code[cursor++] = 0xAEu; code[cursor++] = 0x52u;
+        code[cursor++] = 0x60u; // ldmxcsr [rdx+96]
+
+        if (s_s22r34StatePlan.avxEnabled) {
+            code[cursor++] = 0x48u; code[cursor++] = 0x8Du; code[cursor++] = 0x72u;
+            code[cursor++] = 0x70u; // lea rsi,[rdx+112]
+            code[cursor++] = 0xC5u; code[cursor++] = 0xFEu; code[cursor++] = 0x6Fu;
+            code[cursor++] = 0x0Eu; // vmovdqu ymm1,[rsi]
+        }
+
+        code[cursor++] = 0x31u; code[cursor++] = 0xC0u; // xor eax,eax
+        code[cursor++] = 0x31u; code[cursor++] = 0xDBu; // xor ebx,ebx
+        code[cursor++] = 0xB9u; // mov ecx,iterations
+        code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations);
+        code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 8);
+        code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 16);
+        code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 24);
+        const uint32_t loopOffset = cursor;
+        code[cursor++] = 0x48u; code[cursor++] = 0xFFu; code[cursor++] = 0xC0u; // inc rax
+        if (kind == DiagnosticKind::TimerExtendedStateA) {
+            code[cursor++] = 0x48u; code[cursor++] = 0x31u; code[cursor++] = 0xC3u;
+        } else {
+            code[cursor++] = 0x48u; code[cursor++] = 0x01u; code[cursor++] = 0xC3u;
+        }
+        code[cursor++] = 0x48u; code[cursor++] = 0x39u; code[cursor++] = 0xC8u;
+        code[cursor++] = 0x72u;
+        const int32_t loopDisplacement = static_cast<int32_t>(loopOffset) -
+                                         static_cast<int32_t>(cursor + 1u);
+        code[cursor++] = static_cast<uint8_t>(loopDisplacement);
+
+        code[cursor++] = 0x48u; code[cursor++] = 0x89u; code[cursor++] = 0x02u; // [rdx]=rax
+        code[cursor++] = 0x48u; code[cursor++] = 0x89u; code[cursor++] = 0x5Au;
+        code[cursor++] = 0x08u; // [rdx+8]=rbx
+        code[cursor++] = 0x49u; code[cursor++] = 0xBAu; // movabs r10,done marker
+        write_u64(code + cursor, kind == DiagnosticKind::TimerExtendedStateA ?
+            kS22R32DoneMarkerA : kS22R32DoneMarkerB); cursor += 8u;
+        code[cursor++] = 0x4Cu; code[cursor++] = 0x89u; code[cursor++] = 0x52u;
+        code[cursor++] = 0x10u; // [rdx+16]=r10
+        code[cursor++] = 0xCDu; code[cursor++] = 0x81u; // actual TSS.RSP0 entry probe
+        code[cursor++] = 0xDDu; code[cursor++] = 0x52u; code[cursor++] = 0x20u; // fst [rdx+32]
+        code[cursor++] = 0xD9u; code[cursor++] = 0x7Au; code[cursor++] = 0x30u; // fnstcw [rdx+48]
+        code[cursor++] = 0xDDu; code[cursor++] = 0x7Au;
+        code[cursor++] = 0x38u; // fnstsw [rdx+56] without clobbering RAX
+        code[cursor++] = 0xF3u; code[cursor++] = 0x0Fu; code[cursor++] = 0x7Fu;
+        code[cursor++] = 0x42u; code[cursor++] = 0x50u; // movdqu [rdx+80],xmm0
+        code[cursor++] = 0x0Fu; code[cursor++] = 0xAEu; code[cursor++] = 0x5Au;
+        code[cursor++] = 0x68u; // stmxcsr [rdx+104]
+        if (s_s22r34StatePlan.avxEnabled) {
+            code[cursor++] = 0xC5u; code[cursor++] = 0xFEu; code[cursor++] = 0x7Fu;
+            code[cursor++] = 0x4Eu; code[cursor++] = 0x20u; // vmovdqu [rsi+32],ymm1
+        }
+        const uint64_t spinAddress = memory::kTaskUserCodeAddress + cursor;
+        code[cursor++] = 0xEBu; code[cursor++] = 0xFEu; // bounded completion spin
+        return spinAddress;
+    }
+
     if (kind == DiagnosticKind::TimerMultitaskA ||
         kind == DiagnosticKind::TimerMultitaskB) {
         // Both loops are bounded, integer-only, and do not yield. Task A
@@ -1026,6 +1181,9 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         code[cursor++] = 0x48u; code[cursor++] = 0xBAu; // movabs rdx,data+16
         write_u64(code + cursor, memory::kTaskUserDataAddress + 16u); cursor += 8u;
         code[cursor++] = 0x4Cu; code[cursor++] = 0x89u; code[cursor++] = 0x12u; // mov [rdx],r10
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        code[cursor++] = 0xCDu; code[cursor++] = 0x81u; // TSS.RSP0 probe
+#endif
         const uint64_t spinAddress = memory::kTaskUserCodeAddress + cursor;
         code[cursor++] = 0xEBu; code[cursor++] = 0xFEu; // jmp $ (kernel retires on IRQ0)
         return spinAddress;
@@ -1034,16 +1192,19 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
 
 #if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
     if (kind == DiagnosticKind::TimerTermination) {
-        // Non-cooperative, integer-only loop. There is no syscall or exit path;
-        // each iteration advances a task-private counter visible to the IRQ handler.
-        static const uint8_t payload[] = {
-            0x48u, 0xB8u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, // movabs rax,userData
-            0x48u, 0xFFu, 0x00u,                             // loop: inc qword [rax]
-            0xEBu, 0xFBu                                    // jmp loop
-        };
-        for (uint32_t i = 0u; i < sizeof(payload); ++i) code[i] = payload[i];
-        write_u64(code + 2u, memory::kTaskUserDataAddress);
-        return memory::kTaskUserCodeAddress + 10u;
+        // Non-cooperative loop. S22R34 adds a distinct processor-state prefix
+        // only for the explicitly extended-state isolation scenario.
+        uint32_t cursor = 0u;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        if (s_s22r34ExtendedActive)
+            cursor = s22r34_emit_user_processor_state(code, cursor);
+#endif
+        code[cursor++] = 0x48u; code[cursor++] = 0xB8u; // movabs rax,userData
+        write_u64(code + cursor, memory::kTaskUserDataAddress); cursor += 8u;
+        const uint64_t loopRip = memory::kTaskUserCodeAddress + cursor;
+        code[cursor++] = 0x48u; code[cursor++] = 0xFFu; code[cursor++] = 0x00u;
+        code[cursor++] = 0xEBu; code[cursor++] = 0xFBu; // jmp loop
+        return loopRip;
     }
 #endif
 
@@ -1219,6 +1380,10 @@ static const char* diagnostic_name(DiagnosticKind kind)
     case DiagnosticKind::TimerTermination: return "timer-termination";
     case DiagnosticKind::TimerMultitaskA: return "timer-multitask-A";
     case DiagnosticKind::TimerMultitaskB: return "timer-multitask-B";
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    case DiagnosticKind::TimerExtendedStateA: return "timer-extended-state-A";
+    case DiagnosticKind::TimerExtendedStateB: return "timer-extended-state-B";
+#endif
     default: return "normal-exit";
     }
 }
@@ -1638,13 +1803,365 @@ static bool transition_descriptor(ProtectedTaskDescriptor& task,
     return true;
 }
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static void s22r34_cpuid(uint32_t leaf, uint32_t subleaf,
+                         uint32_t* eaxOut, uint32_t* ebxOut,
+                         uint32_t* ecxOut, uint32_t* edxOut)
+{
+    uint32_t eax = leaf;
+    uint32_t ebx = 0u;
+    uint32_t ecx = subleaf;
+    uint32_t edx = 0u;
+    asm volatile("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+    if (eaxOut) *eaxOut = eax;
+    if (ebxOut) *ebxOut = ebx;
+    if (ecxOut) *ecxOut = ecx;
+    if (edxOut) *edxOut = edx;
+}
+
+static uint64_t s22r34_read_xcr0()
+{
+    uint32_t low = 0u;
+    uint32_t high = 0u;
+    asm volatile("xgetbv" : "=a"(low), "=d"(high) : "c"(0u));
+    return (static_cast<uint64_t>(high) << 32) | low;
+}
+
+static void s22r34_write_xcr0(uint64_t value)
+{
+    const uint32_t low = static_cast<uint32_t>(value);
+    const uint32_t high = static_cast<uint32_t>(value >> 32);
+    asm volatile("xsetbv" : : "c"(0u), "a"(low), "d"(high) : "memory");
+}
+
+static void s22r34_zero_bytes(uint8_t* destination, uint32_t bytes)
+{
+    if (!destination) return;
+    for (uint32_t i = 0u; i < bytes; ++i) destination[i] = 0u;
+}
+
+static void s22r34_copy_bytes(uint8_t* destination, const uint8_t* source,
+                              uint32_t bytes)
+{
+    if (!destination || !source) return;
+    for (uint32_t i = 0u; i < bytes; ++i) destination[i] = source[i];
+}
+
+static bool s22r34_initialize_processor_state()
+{
+    if (s_s22r34StateInitialized) return s_s22r34CpuSupported;
+    const uint64_t savedFlags = s22r32_mask_interrupts();
+    uint32_t maxLeaf = 0u;
+    s22r34_cpuid(0u, 0u, &maxLeaf, nullptr, nullptr, nullptr);
+    s_s22r34CpuFeatures = amd64_extended_state::CpuFeatures{};
+    s_s22r34CpuFeatures.maxBasicLeaf = maxLeaf;
+    if (maxLeaf >= 1u) {
+        s22r34_cpuid(1u, 0u, nullptr, nullptr,
+                     &s_s22r34CpuFeatures.leaf1Ecx,
+                     &s_s22r34CpuFeatures.leaf1Edx);
+    }
+
+    uint64_t cr0 = arch::read_cr0();
+    cr0 |= (1ull << 1) | (1ull << 5); // CR0.MP and CR0.NE
+    cr0 &= ~(amd64_extended_state::kCr0Em | amd64_extended_state::kCr0Ts);
+    arch::write_cr0(cr0);
+    uint64_t cr4 = arch::read_cr4() | amd64_extended_state::kCr4OsFxsr;
+    if (amd64_extended_state::cpuid_has_sse(s_s22r34CpuFeatures))
+        cr4 |= (1ull << 10); // CR4.OSXMMEXCPT
+
+    uint64_t desiredXcr0 = amd64_extended_state::kLegacyStateMask;
+    uint32_t supportedLow = 0u;
+    uint32_t supportedHigh = 0u;
+    uint32_t xsaveVariants = 0u;
+    const bool xsaveCandidate =
+        amd64_extended_state::cpuid_has_xsave(s_s22r34CpuFeatures) && maxLeaf >= 0xDu;
+    if (xsaveCandidate) {
+        uint32_t sizeCurrent = 0u;
+        uint32_t sizeMaximum = 0u;
+        s22r34_cpuid(0xDu, 0u, &supportedLow, &sizeCurrent,
+                     &sizeMaximum, &supportedHigh);
+        s_s22r34CpuFeatures.leafDEax = supportedLow;
+        s_s22r34CpuFeatures.leafDEbx = sizeCurrent;
+        s_s22r34CpuFeatures.leafDEcx = sizeMaximum;
+        s_s22r34CpuFeatures.leafDEdx = supportedHigh;
+        const uint64_t supportedMask =
+            (static_cast<uint64_t>(supportedHigh) << 32) | supportedLow;
+        if ((supportedMask & amd64_extended_state::kLegacyStateMask) ==
+            amd64_extended_state::kLegacyStateMask) {
+            cr4 |= amd64_extended_state::kCr4OsXsave;
+            arch::write_cr4(cr4);
+            if (amd64_extended_state::cpuid_has_avx(s_s22r34CpuFeatures) &&
+                (supportedMask & amd64_extended_state::kAvxStateMask) ==
+                    amd64_extended_state::kAvxStateMask) {
+                desiredXcr0 = amd64_extended_state::kAvxStateMask;
+            }
+            if (!amd64_extended_state::valid_xcr0_mask(
+                    s_s22r34CpuFeatures, desiredXcr0)) {
+                serial::puts("[S22R34-CPU] status=UNSUPPORTED reason=invalid-xcr0-components\n");
+                s22r32_restore_interrupts(savedFlags);
+                return false;
+            }
+            s22r34_write_xcr0(desiredXcr0);
+            s_s22r34CpuFeatures.xcr0 = s22r34_read_xcr0();
+            s22r34_cpuid(1u, 0u, nullptr, nullptr,
+                         &s_s22r34CpuFeatures.leaf1Ecx,
+                         &s_s22r34CpuFeatures.leaf1Edx);
+            s22r34_cpuid(0xDu, 0u, &s_s22r34CpuFeatures.leafDEax,
+                         &s_s22r34CpuFeatures.leafDEbx,
+                         &s_s22r34CpuFeatures.leafDEcx,
+                         &s_s22r34CpuFeatures.leafDEdx);
+            s22r34_cpuid(0xDu, 1u, &xsaveVariants, nullptr, nullptr, nullptr);
+        }
+    }
+    s_s22r34CpuFeatures.cr0 = arch::read_cr0();
+    s_s22r34CpuFeatures.cr4 = arch::read_cr4();
+    if (!amd64_extended_state::choose_state_plan(
+            s_s22r34CpuFeatures, &s_s22r34StatePlan) ||
+        s_s22r34StatePlan.requiredBytes > kS22R34StateBufferCapacity) {
+        serial::puts("[S22R34-CPU] status=UNSUPPORTED reason=processor-state-policy-unavailable");
+        serial::puts(" cpuid.FXSR=");
+        serial::puts(amd64_extended_state::cpuid_has_fxsr(s_s22r34CpuFeatures) ? "1" : "0");
+        serial::puts(" cpuid.SSE=");
+        serial::puts(amd64_extended_state::cpuid_has_sse(s_s22r34CpuFeatures) ? "1" : "0");
+        serial::puts(" required-bytes=0x"); serial::put_hex32(s_s22r34StatePlan.requiredBytes);
+        serial::puts(" capacity=0x"); serial::put_hex32(kS22R34StateBufferCapacity);
+        serial::putc('\n');
+        s22r32_restore_interrupts(savedFlags);
+        return false;
+    }
+
+    gxos_s22r34_state_format = static_cast<uint32_t>(s_s22r34StatePlan.format);
+    gxos_s22r34_state_mask = s_s22r34StatePlan.enabledMask;
+    s22r34_zero_bytes(gxos_s22r34_kernel_state_buffer, kS22R34StateBufferCapacity);
+    s22r34_zero_bytes(s_s22r34InitialState, kS22R34StateBufferCapacity);
+    gxos_amd64_s22r34_save_state(gxos_s22r34_kernel_state_buffer);
+    if (s_s22r34StatePlan.format == amd64_extended_state::StateFormat::Fxsave) {
+        gxos_amd64_s22r34_initialize_fxsave_state(s_s22r34InitialState);
+        gxos_amd64_s22r34_restore_state(gxos_s22r34_kernel_state_buffer);
+    }
+    s_s22r34KernelFsBase = arch::read_msr(kMsrFsBase);
+    s_s22r34KernelGsBase = arch::read_msr(kMsrGsBase);
+    if (!amd64_extended_state::canonical_address(s_s22r34KernelFsBase) ||
+        !amd64_extended_state::canonical_address(s_s22r34KernelGsBase)) {
+        gxos_amd64_s22r34_restore_state(gxos_s22r34_kernel_state_buffer);
+        serial::puts("[S22R34-CPU] status=UNSUPPORTED reason=noncanonical-kernel-fs-gs-base\n");
+        s22r32_restore_interrupts(savedFlags);
+        return false;
+    }
+
+    s_s22r34StateInitialized = true;
+    s_s22r34CpuSupported = true;
+    gxos_s22r34_state_initialized = 1u;
+    serial::puts("[S22R34-CPU] status=READY max-basic-leaf=0x");
+    serial::put_hex32(maxLeaf);
+    serial::puts(" CR0=0x"); serial::put_hex64(s_s22r34CpuFeatures.cr0);
+    serial::puts(" CR4=0x"); serial::put_hex64(s_s22r34CpuFeatures.cr4);
+    serial::puts(" CPUID.XSAVE="); serial::puts(xsaveCandidate ? "1" : "0");
+    serial::puts(" OSXSAVE=");
+    serial::puts(amd64_extended_state::os_xsave_enabled(s_s22r34CpuFeatures) ? "1" : "0");
+    serial::puts(" XCR0=0x"); serial::put_hex64(s_s22r34CpuFeatures.xcr0);
+    serial::puts(" XCR0-components=0x");
+    serial::put_hex64(amd64_extended_state::supported_xcr0_mask(s_s22r34CpuFeatures));
+    serial::puts(" format=");
+    serial::puts(s_s22r34StatePlan.format == amd64_extended_state::StateFormat::Xsave ?
+        "XSAVE" : "FXSAVE");
+    serial::puts(" enabled-mask=0x"); serial::put_hex64(s_s22r34StatePlan.enabledMask);
+    serial::puts(" size=0x"); serial::put_hex32(s_s22r34StatePlan.requiredBytes);
+    serial::puts(" alignment=0x"); serial::put_hex32(s_s22r34StatePlan.alignment);
+    serial::puts(" AVX="); serial::puts(s_s22r34StatePlan.avxEnabled ? "enabled" : "unavailable");
+    serial::puts(" XSAVEOPT="); serial::puts((xsaveVariants & 1u) ? "supported-unused" : "absent");
+    serial::puts(" XSAVEC="); serial::puts((xsaveVariants & 2u) ? "supported-unused" : "absent");
+    serial::puts(" compiler-simd=disabled kernel-state=preserved\n");
+    s22r32_restore_interrupts(savedFlags);
+    return true;
+}
+
+static bool s22r34_entry_stack_intact(const S22R32TaskSlot& slot)
+{
+    const uint8_t index = &slot == &s_s22r32Tasks[0] ? 0u :
+                          &slot == &s_s22r32Tasks[1] ? 1u : 0xFFu;
+    if (index >= 2u) return false;
+    const uint64_t* canary = reinterpret_cast<const uint64_t*>(s_s22r34EntryStacks[index]);
+    for (uint32_t i = 0u; i < kS22R34EntryStackCanaryBytes / sizeof(uint64_t); ++i) {
+        if (canary[i] != (kS22R34EntryStackCanary ^ i ^ slot.task.generation)) return false;
+    }
+    return true;
+}
+
+static bool s22r34_entry_stack_mapped(const S22R32TaskSlot& slot,
+                                     const memory::AddressSpacePlatform& platform)
+{
+    memory::MappingPermissions low{};
+    memory::MappingPermissions high{};
+    const uint64_t first = slot.kernelEntryStack.base + kS22R34EntryStackCanaryBytes;
+    const uint64_t last = slot.kernelEntryStack.base + slot.kernelEntryStack.bytes - 1u;
+    return memory::query_task_mapping(&slot.task.addressSpace, first, &low, platform) ==
+               memory::AddressSpaceStatus::Ok && low.present && !low.userAccessible &&
+           memory::query_task_mapping(&slot.task.addressSpace, last, &high, platform) ==
+               memory::AddressSpaceStatus::Ok && high.present && !high.userAccessible &&
+           low.writable && high.writable;
+}
+
+static bool s22r34_state_storage_mapped(const S22R32TaskSlot& slot,
+                                        const memory::AddressSpacePlatform& platform)
+{
+    if (!s_s22r34StateInitialized) return true;
+    memory::MappingPermissions first{};
+    memory::MappingPermissions last{};
+    const uint64_t address = slot.processorState.address;
+    const uint64_t end = address + slot.processorState.allocatedBytes - 1u;
+    return memory::query_task_mapping(&slot.task.addressSpace, address, &first, platform) ==
+               memory::AddressSpaceStatus::Ok && first.present && !first.userAccessible &&
+           memory::query_task_mapping(&slot.task.addressSpace, end, &last, platform) ==
+               memory::AddressSpaceStatus::Ok && last.present && !last.userAccessible &&
+           first.writable && last.writable;
+}
+
+static bool s22r34_initialize_task_resources(
+    S22R32TaskSlot* slot, uint8_t index,
+    const memory::AddressSpacePlatform& platform)
+{
+    if (!slot || index >= 2u || slot->task.identity == 0u || slot->task.generation == 0u)
+        return false;
+    uint8_t* stackBytes = s_s22r34EntryStacks[index];
+    s22r34_zero_bytes(stackBytes, kS22R34EntryStackBytes);
+    uint64_t* canary = reinterpret_cast<uint64_t*>(stackBytes);
+    for (uint32_t i = 0u; i < kS22R34EntryStackCanaryBytes / sizeof(uint64_t); ++i)
+        canary[i] = kS22R34EntryStackCanary ^ i ^ slot->task.generation;
+    slot->kernelEntryStack.base = reinterpret_cast<uintptr_t>(stackBytes);
+    slot->kernelEntryStack.bytes = kS22R34EntryStackBytes;
+    slot->kernelEntryStack.ownerIdentity = slot->task.identity;
+    slot->kernelEntryStack.ownerGeneration = slot->task.generation;
+    slot->userBases.identity = slot->task.identity;
+    slot->userBases.generation = slot->task.generation;
+    slot->userBases.fsBase = index == 0u ?
+        memory::kTaskUserDataAddress + 0x100u :
+        memory::kTaskUserStackAddress + 0x100u;
+    slot->userBases.gsBase = index == 0u ?
+        memory::kTaskUserStackAddress + 0x100u :
+        memory::kTaskUserDataAddress + 0x100u;
+    slot->userBases.initialized = true;
+    if (!amd64_extended_state::valid_kernel_entry_stack(
+            slot->kernelEntryStack, slot->task.identity, slot->task.generation) ||
+        !s22r34_entry_stack_mapped(*slot, platform)) return false;
+
+    if (s_s22r34StateInitialized) {
+        s22r34_zero_bytes(s_s22r34TaskState[index], kS22R34StateBufferCapacity);
+        if (s_s22r34StatePlan.format == amd64_extended_state::StateFormat::Fxsave) {
+            s22r34_copy_bytes(s_s22r34TaskState[index], s_s22r34InitialState,
+                              s_s22r34StatePlan.requiredBytes);
+        }
+        slot->processorState.address = reinterpret_cast<uintptr_t>(s_s22r34TaskState[index]);
+        slot->processorState.allocatedBytes = s_s22r34StatePlan.requiredBytes;
+        slot->processorState.capacityBytes = kS22R34StateBufferCapacity;
+        slot->processorState.identity = slot->task.identity;
+        slot->processorState.generation = slot->task.generation;
+        slot->processorState.enabledMask = s_s22r34StatePlan.enabledMask;
+        slot->processorState.format = s_s22r34StatePlan.format;
+        slot->processorState.initialized = true;
+        slot->processorStateSaved = true; // The legal architectural init image is valid.
+        if (!amd64_extended_state::valid_task_storage(
+                slot->processorState, slot->task.identity, slot->task.generation,
+                s_s22r34StatePlan) || !s22r34_state_storage_mapped(*slot, platform)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool s22r34_install_task_stack(const S22R32TaskSlot& slot)
+{
+    return amd64_extended_state::valid_kernel_entry_stack(
+               slot.kernelEntryStack, slot.task.identity, slot.task.generation) &&
+           s22r34_entry_stack_intact(slot) &&
+           interrupts::set_user_entry_stack_for_task(
+               slot.kernelEntryStack.base, slot.kernelEntryStack.bytes,
+               slot.task.identity, slot.task.generation);
+}
+
+static bool s22r34_restore_user_bases(const S22R32TaskSlot& slot)
+{
+    if (!amd64_extended_state::valid_user_bases(
+            slot.userBases, slot.task.identity, slot.task.generation)) return false;
+    gxos_s22r34_user_fs_base = slot.userBases.fsBase;
+    gxos_s22r34_user_gs_base = slot.userBases.gsBase;
+    arch::write_msr(kMsrFsBase, slot.userBases.fsBase);
+    arch::write_msr(kMsrGsBase, slot.userBases.gsBase);
+    return arch::read_msr(kMsrFsBase) == slot.userBases.fsBase &&
+           arch::read_msr(kMsrGsBase) == slot.userBases.gsBase;
+}
+
+static bool s22r34_select_user_bases_for_entry(const S22R32TaskSlot& slot)
+{
+    if (!amd64_extended_state::valid_user_bases(
+            slot.userBases, slot.task.identity, slot.task.generation)) return false;
+    gxos_s22r34_user_fs_base = slot.userBases.fsBase;
+    gxos_s22r34_user_gs_base = slot.userBases.gsBase;
+    return true;
+}
+
+static bool s22r34_task_state_valid(const S22R32TaskSlot& slot)
+{
+    return s_s22r34StateInitialized &&
+           amd64_extended_state::valid_task_storage(
+               slot.processorState, slot.task.identity, slot.task.generation,
+               s_s22r34StatePlan) && slot.processorStateSaved;
+}
+
+static uint64_t s22r34_state_checksum(const S22R32TaskSlot& slot)
+{
+    if (!slot.processorState.initialized ||
+        slot.processorState.allocatedBytes > slot.processorState.capacityBytes)
+        return 0u;
+    const uint8_t* bytes = reinterpret_cast<const uint8_t*>(
+        static_cast<uintptr_t>(slot.processorState.address));
+    uint64_t hash = 1469598103934665603ull;
+    for (uint32_t i = 0u; i < slot.processorState.allocatedBytes; ++i) {
+        hash ^= bytes[i];
+        hash *= 1099511628211ull;
+    }
+    return hash;
+}
+
+static void s22r34_clear_task_resources(S22R32TaskSlot& slot)
+{
+    const uint8_t index = &slot == &s_s22r32Tasks[0] ? 0u :
+                          &slot == &s_s22r32Tasks[1] ? 1u : 0xFFu;
+    if (index >= 2u) return;
+    uint64_t base = 0u;
+    uint64_t bytes = 0u;
+    uint64_t rsp0 = 0u;
+    uint32_t owner = 0u;
+    uint32_t generation = 0u;
+    if (!interrupts::current_user_entry_stack(&base, &bytes, &rsp0, &owner, &generation) ||
+        owner == slot.task.identity || generation == slot.task.generation) {
+        s22r32_scheduler_fail("retire-active-kernel-entry-stack", nullptr);
+    }
+    if (slot.processorState.initialized) {
+        if (!s22r34_task_state_valid(slot))
+            s22r32_scheduler_fail("retire-invalid-extended-state", nullptr);
+        s22r34_zero_bytes(s_s22r34TaskState[index], slot.processorState.allocatedBytes);
+        slot.processorState = amd64_extended_state::TaskStorage{};
+        slot.processorStateSaved = false;
+    }
+    s22r34_zero_bytes(s_s22r34EntryStacks[index], kS22R34EntryStackBytes);
+    slot.kernelEntryStack = amd64_extended_state::KernelEntryStack{};
+    slot.userBases = amd64_extended_state::UserBaseState{};
+}
+#endif
+
 static bool initialize_s22r32_task(S22R32TaskSlot* slot,
                                    uint32_t identity,
                                    DiagnosticKind kind,
                                    const memory::AddressSpacePlatform& platform)
 {
     const bool boundedMultitaskKind = kind == DiagnosticKind::TimerMultitaskA ||
-                                      kind == DiagnosticKind::TimerMultitaskB;
+                                      kind == DiagnosticKind::TimerMultitaskB
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+                                      || kind == DiagnosticKind::TimerExtendedStateA ||
+                                         kind == DiagnosticKind::TimerExtendedStateB
+#endif
+                                      ;
 #if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
     const bool isolatedTerminalKind = slot == &s_s22r32Tasks[0] &&
         (kind == DiagnosticKind::PageFault || kind == DiagnosticKind::TimerTermination);
@@ -1684,6 +2201,11 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
 
     const auto failAndRestore = [&]() {
         cleanup_failure_or_halt(platform, slot->baselineBefore);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        if (slot->kernelEntryStack.ownerIdentity == slot->task.identity &&
+            slot->kernelEntryStack.ownerGeneration == slot->task.generation)
+            s22r34_clear_task_resources(*slot);
+#endif
         *slot = S22R32TaskSlot{};
         s_task = previousTask;
         s22r32_restore_interrupts(savedFlags);
@@ -1718,6 +2240,23 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
     data[0] = 0u;
     data[1] = 0u;
     data[2] = 0u;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    const bool extendedTaskA = s_s22r34ExtendedActive &&
+        (kind == DiagnosticKind::PageFault || kind == DiagnosticKind::TimerTermination);
+    if (kind == DiagnosticKind::TimerExtendedStateA ||
+        kind == DiagnosticKind::TimerExtendedStateB || extendedTaskA) {
+        const bool taskA = kind == DiagnosticKind::TimerExtendedStateA || extendedTaskA;
+        data[3] = taskA ? 0x3FF8000000000000ull : 0xC002000000000000ull;
+        data[5] = taskA ? 0x037Full : 0x027Full;
+        data[8] = taskA ? 0x1122334455667788ull : 0x0123456789ABCDEFull;
+        data[9] = taskA ? 0x99AABBCCDDEEFF00ull : 0xFEDCBA9876543210ull;
+        data[12] = taskA ? 0x1F80u : 0x3F80u;
+        data[14] = taskA ? 0x1021324354657687ull : 0x89ABCDEF01234567ull;
+        data[15] = taskA ? 0x98A9BACBDCEDFE0Full : 0x76543210FEDCBA98ull;
+        data[16] = taskA ? 0x1122334455667788ull : 0x0F1E2D3C4B5A6978ull;
+        data[17] = taskA ? 0x99AABBCCDDEEFF00ull : 0x8796A5B4C3D2E1F0ull;
+    }
+#endif
     if (!validate_mappings(platform)) {
         serial::puts("[S22R32-CREATE] failure=private-mapping-validation\n");
         return failAndRestore();
@@ -1732,19 +2271,34 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
         serial::puts("[S22R32-CREATE] failure=initial-iret-frame\n");
         return failAndRestore();
     }
+    bool entryContractReady = interrupts::user_selectors_valid() &&
+                              interrupts::user_exit_gate_valid();
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    entryContractReady = entryContractReady && interrupts::user_entry_probe_gate_valid();
+#else
     const uint64_t entryStackBase =
         reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_bottom);
     const uint64_t entryStackTop =
         reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_top);
-    if (!interrupts::user_selectors_valid() || !interrupts::user_exit_gate_valid() ||
-        !interrupts::set_user_entry_stack(entryStackBase,
-                                          entryStackTop - entryStackBase) ||
+    entryContractReady = entryContractReady &&
+        interrupts::set_user_entry_stack(entryStackBase,
+                                         entryStackTop - entryStackBase);
+#endif
+    if (!entryContractReady ||
         !transition_task(amd64_protected_task::TaskState::Ready)) {
         serial::puts("[S22R32-CREATE] failure=tss-selector-or-ready-state\n");
         return failAndRestore();
     }
 
     slot->task = s_task;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    const uint8_t slotIndex = slot == &s_s22r32Tasks[0] ? 0u :
+                              slot == &s_s22r32Tasks[1] ? 1u : 0xFFu;
+    if (slotIndex >= 2u || !s22r34_initialize_task_resources(slot, slotIndex, platform)) {
+        serial::puts("[S22R34-CREATE] failure=task-state-or-entry-stack-owner\n");
+        return failAndRestore();
+    }
+#endif
     slot->context.interrupt.vector = amd64_timer_preemption::kIrq0Vector;
     slot->context.interrupt.errorCode = 0u;
     slot->context.interrupt.rip = memory::kTaskUserCodeAddress;
@@ -1766,6 +2320,19 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
     serial::puts(" code-frame=0x"); serial::put_hex64(slot->task.codeFrame);
     serial::puts(" data-frame=0x"); serial::put_hex64(slot->task.dataFrame);
     serial::puts(" stack-frame=0x"); serial::put_hex64(slot->task.stackFrame);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    serial::puts(" RSP0-stack=0x"); serial::put_hex64(slot->kernelEntryStack.base);
+    serial::puts(" RSP0-top=0x");
+    serial::put_hex64(slot->kernelEntryStack.base + slot->kernelEntryStack.bytes);
+    serial::puts(" RSP0-owner=task-generation canary=ready");
+    if (slot->processorState.initialized) {
+        serial::puts(" xstate=0x"); serial::put_hex64(slot->processorState.address);
+        serial::puts(" xstate-bytes=0x"); serial::put_hex32(slot->processorState.allocatedBytes);
+        serial::puts(" xstate-format=");
+        serial::puts(slot->processorState.format == amd64_extended_state::StateFormat::Xsave ?
+            "XSAVE" : "FXSAVE");
+    }
+#endif
     serial::puts(" state=Ready\n");
     return true;
 }
@@ -1792,6 +2359,24 @@ static bool s22r32_task_resources_owned(const ProtectedTaskDescriptor& task)
            stack.kind == memory::FrameKind::TaskPrivateStack && stack.taskId == task.identity &&
            stack.mapped;
 }
+
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static bool s22r34_slot_resources_valid(const S22R32TaskSlot& slot)
+{
+    const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
+    if (!amd64_extended_state::valid_kernel_entry_stack(
+            slot.kernelEntryStack, slot.task.identity, slot.task.generation) ||
+        !s22r34_entry_stack_intact(slot) ||
+        !s22r34_entry_stack_mapped(slot, platform) ||
+        !amd64_extended_state::valid_user_bases(
+            slot.userBases, slot.task.identity, slot.task.generation)) return false;
+    if (s_s22r34StateInitialized &&
+        (!s22r34_task_state_valid(slot) || !s22r34_state_storage_mapped(slot, platform))) {
+        return false;
+    }
+    return !s_s22r34ExtendedActive || s22r34_task_state_valid(slot);
+}
+#endif
 
 static S22R32TaskSlot* s22r32_resolve(const amd64_multitask_scheduler::TaskHandle& handle)
 {
@@ -1835,21 +2420,144 @@ static uint64_t s22r32_done_marker(uint8_t slot)
     return slot == 0u ? kS22R32DoneMarkerA : kS22R32DoneMarkerB;
 }
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static bool s22r34_state_output_valid(uint8_t index);
+#endif
+
 static bool s22r32_workload_completed(uint8_t index,
                                       const amd64_timer_preemption::InterruptContext& context)
 {
     if (index >= amd64_multitask_scheduler::kRunnableQueueCapacity) return false;
     const ProtectedTaskDescriptor& task = s_s22r32Tasks[index].task;
-    if (task.diagnosticKind != DiagnosticKind::TimerMultitaskA &&
-        task.diagnosticKind != DiagnosticKind::TimerMultitaskB) return false;
-    if (context.rip != task.expectedExitRip) return false;
+    const bool integerTask = task.diagnosticKind == DiagnosticKind::TimerMultitaskA ||
+                             task.diagnosticKind == DiagnosticKind::TimerMultitaskB;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    const bool extendedTask = task.diagnosticKind == DiagnosticKind::TimerExtendedStateA ||
+                              task.diagnosticKind == DiagnosticKind::TimerExtendedStateB;
+#else
+    const bool extendedTask = false;
+#endif
+    if (!integerTask && !extendedTask) return false;
     const uint64_t* data = static_cast<const uint64_t*>(memory::task_frame_pointer(
         task.dataFrame, memory::FrameKind::TaskPrivateData, task.identity));
-    return data && data[0] == kS22R32WorkloadIterations &&
-           data[1] == s22r32_expected_checksum(index) &&
-           data[2] == s22r32_done_marker(index) &&
-           context.rax == kS22R32WorkloadIterations && context.rbx == data[1];
+    const bool commonOutputValid = data && context.rip == task.expectedExitRip &&
+        data[0] == kS22R32WorkloadIterations &&
+        data[1] == s22r32_expected_checksum(index) &&
+        data[2] == s22r32_done_marker(index) &&
+        context.rax == kS22R32WorkloadIterations && context.rbx == data[1];
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!commonOutputValid && extendedTask && context.rip == task.expectedExitRip) {
+        uint64_t failedChecks = 0u;
+        if (!data) failedChecks |= 1ull << 0;
+        if (context.rip != task.expectedExitRip) failedChecks |= 1ull << 1;
+        if (data && data[0] != kS22R32WorkloadIterations) failedChecks |= 1ull << 2;
+        if (data && data[1] != s22r32_expected_checksum(index)) failedChecks |= 1ull << 3;
+        if (data && data[2] != s22r32_done_marker(index)) failedChecks |= 1ull << 4;
+        if (context.rax != kS22R32WorkloadIterations) failedChecks |= 1ull << 5;
+        if (data && context.rbx != data[1]) failedChecks |= 1ull << 6;
+        serial::puts("[S22R34-WORK-CHECK] task=0x");
+        serial::put_hex32(task.identity);
+        serial::puts(" flags=0x"); serial::put_hex64(failedChecks);
+        serial::puts(" expected-RIP=0x"); serial::put_hex64(task.expectedExitRip);
+        serial::puts(" RIP=0x"); serial::put_hex64(context.rip);
+        serial::puts(" data=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(data));
+        serial::puts(" RAX=0x"); serial::put_hex64(context.rax);
+        serial::puts(" RBX=0x"); serial::put_hex64(context.rbx);
+        if (data) {
+            serial::puts(" outputs=0x"); serial::put_hex64(data[0]); serial::putc('/');
+            serial::put_hex64(data[1]); serial::putc('/'); serial::put_hex64(data[2]);
+        }
+        serial::putc('\n');
+        (void)s22r34_state_output_valid(index);
+    }
+#endif
+    return commonOutputValid
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+           && (!extendedTask || s22r34_state_output_valid(index))
+#endif
+           ;
 }
+
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static bool s22r34_state_output_valid(uint8_t index)
+{
+    if (index >= 2u) return false;
+    const S22R32TaskSlot& slot = s_s22r32Tasks[index];
+    const uint64_t* data = static_cast<const uint64_t*>(memory::task_frame_pointer(
+        slot.task.dataFrame, memory::FrameKind::TaskPrivateData, slot.task.identity));
+    const bool taskA = slot.task.diagnosticKind == DiagnosticKind::TimerExtendedStateA;
+    if (!taskA && slot.task.diagnosticKind != DiagnosticKind::TimerExtendedStateB)
+        return false;
+    const uint64_t expectedFsBase = taskA ?
+        memory::kTaskUserDataAddress + 0x100u :
+        memory::kTaskUserStackAddress + 0x100u;
+    const uint64_t expectedGsBase = taskA ?
+        memory::kTaskUserStackAddress + 0x100u :
+        memory::kTaskUserDataAddress + 0x100u;
+    uint64_t failedChecks = 0u;
+    if (!data) failedChecks |= 1ull << 0;
+    if (!s22r34_task_state_valid(slot)) failedChecks |= 1ull << 1;
+    if (slot.stateSaveCount == 0u) failedChecks |= 1ull << 2;
+    if (slot.stateRestoreCount == 0u) failedChecks |= 1ull << 3;
+    if (slot.kernelEntryCount == 0u) failedChecks |= 1ull << 4;
+    if (slot.userBases.fsBase != expectedFsBase) failedChecks |= 1ull << 5;
+    if (slot.userBases.gsBase != expectedGsBase) failedChecks |= 1ull << 6;
+    if (data && data[4] != data[3]) failedChecks |= 1ull << 7;
+    if (data && static_cast<uint16_t>(data[6]) != static_cast<uint16_t>(data[5]))
+        failedChecks |= 1ull << 8;
+    if (data && (data[7] & 0x3Fu) != 0u) failedChecks |= 1ull << 9;
+    if (data && (data[10] != data[8] || data[11] != data[9]))
+        failedChecks |= 1ull << 10;
+    if (data && static_cast<uint32_t>(data[13]) != static_cast<uint32_t>(data[12]))
+        failedChecks |= 1ull << 11;
+    if (data && data[12] != (taskA ? 0x1F80u : 0x3F80u))
+        failedChecks |= 1ull << 12;
+    if (data && s_s22r34StatePlan.avxEnabled) {
+        for (uint32_t i = 0u; i < 4u; ++i) {
+            if (data[18u + i] != data[14u + i]) failedChecks |= 1ull << 13;
+        }
+    }
+    if (failedChecks != 0u) {
+        serial::puts("[S22R34-STATE-CHECK] task=0x");
+        serial::put_hex32(slot.task.identity);
+        serial::puts(" flags=0x"); serial::put_hex64(failedChecks);
+        serial::puts(" state-saves=0x"); serial::put_hex64(slot.stateSaveCount);
+        serial::puts(" state-restores=0x"); serial::put_hex64(slot.stateRestoreCount);
+        serial::puts(" entries=0x"); serial::put_hex64(slot.kernelEntryCount);
+        serial::puts(" FS=0x"); serial::put_hex64(slot.userBases.fsBase);
+        serial::puts(" GS=0x"); serial::put_hex64(slot.userBases.gsBase);
+        if (data) {
+            serial::puts(" x87="); serial::put_hex64(data[3]); serial::putc('/');
+            serial::put_hex64(data[4]);
+            serial::puts(" cw="); serial::put_hex16(static_cast<uint16_t>(data[5]));
+            serial::putc('/'); serial::put_hex16(static_cast<uint16_t>(data[6]));
+            serial::puts(" sw="); serial::put_hex64(data[7]);
+            serial::puts(" xmm="); serial::put_hex64(data[8]); serial::putc('/');
+            serial::put_hex64(data[9]); serial::putc('/');
+            serial::put_hex64(data[10]); serial::putc('/');
+            serial::put_hex64(data[11]);
+            serial::puts(" mxcsr="); serial::put_hex32(static_cast<uint32_t>(data[12]));
+            serial::putc('/'); serial::put_hex32(static_cast<uint32_t>(data[13]));
+            if (s_s22r34StatePlan.avxEnabled) {
+                serial::puts(" ymm=");
+                for (uint32_t i = 0u; i < 4u; ++i) {
+                    if (i != 0u) serial::putc('/');
+                    serial::put_hex64(data[14u + i]);
+                }
+                serial::puts(" out=");
+                for (uint32_t i = 0u; i < 4u; ++i) {
+                    if (i != 0u) serial::putc('/');
+                    serial::put_hex64(data[18u + i]);
+                }
+            }
+        }
+        serial::putc('\n');
+        ++s_s22r34StateLeakCount;
+        return false;
+    }
+    return true;
+}
+#endif
 
 static void s22r32_record_sequence(uint8_t slot)
 {
@@ -1884,6 +2592,9 @@ static bool s22r32_queue_valid()
         if (!slot || slot->task.state != amd64_protected_task::TaskState::Ready ||
             slot->task.terminalStatus != TerminalStatus::None ||
             !s22r32_task_resources_owned(slot->task) ||
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+            !s22r34_slot_resources_valid(*slot) ||
+#endif
             !amd64_multitask_scheduler::valid_saved_context({
                 &slot->context, slot->task.identity, slot->task.generation,
                 slot->task.state, slot->task.addressSpace.rootPhysicalAddress,
@@ -1985,8 +2696,8 @@ static bool s22r33_lifecycle_context_valid()
         amd64_task_termination::cancellation_rejection(eligibility);
     if (rejection != amd64_task_termination::CancellationRejection::None ||
         !currentData || currentData[0] == 0u ||
-        context->rip < memory::kTaskUserCodeAddress + 10u ||
-        context->rip > memory::kTaskUserCodeAddress + 15u ||
+        context->rip < current.task.expectedExitRip ||
+        context->rip > current.task.expectedExitRip + 5u ||
         currentData[0] < current.lastIterations ||
         current.resumedAfterPreemption == 0u || !s22r31_saved_lifecycle_continuation_valid()) {
         serial::puts("[S22R33-CANCEL] decision=REJECTED predicate=");
@@ -2013,6 +2724,8 @@ static bool s22r33_lifecycle_context_valid()
     s_s22r32SchedulerBusy = false;
     s_s22r32MultitaskActive = false;
     s_s22r30PreemptionActive = false;
+    if (!interrupts::set_kernel_fallback_entry_stack())
+        s22r32_scheduler_fail("cancellation-kernel-fallback-rsp0", context);
     arch::write_cr3(current.task.kernelCr3);
     if (arch::read_cr3() != current.task.kernelCr3) {
         s22r32_scheduler_fail("cancellation-kernel-cr3", context);
@@ -2069,6 +2782,15 @@ static void s22r32_scheduler_step(void* argument)
         s22r32_scheduler_fail("running-task-context-or-ownership", context);
     }
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (s_s22r34ExtendedActive) {
+        if (!s22r34_task_state_valid(current) || !current.processorStateSaved ||
+            current.stateSaveCount == 0u || !s22r34_slot_resources_valid(current)) {
+            s22r32_scheduler_fail("outgoing-extended-state-ownership", context);
+        }
+    }
+#endif
+
     current.context.interrupt = *context;
     current.context.cr3 = activeCr3;
     current.context.identity = current.task.identity;
@@ -2083,8 +2805,8 @@ static void s22r32_scheduler_step(void* argument)
         uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
             current.task.dataFrame, memory::FrameKind::TaskPrivateData,
             current.task.identity));
-        if (!data || context->rip < memory::kTaskUserCodeAddress + 10u ||
-            context->rip > memory::kTaskUserCodeAddress + 15u || data[0] == 0u ||
+        if (!data || context->rip < current.task.expectedExitRip ||
+            context->rip > current.task.expectedExitRip + 5u || data[0] == 0u ||
             data[0] < current.lastIterations) {
             s22r32_scheduler_fail("noncooperative-progress-context", context);
         }
@@ -2113,6 +2835,13 @@ static void s22r32_scheduler_step(void* argument)
     }
 
     const bool completed = s22r32_workload_completed(currentIndex, *context);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!completed && context->rip == current.task.expectedExitRip &&
+        (current.task.diagnosticKind == DiagnosticKind::TimerExtendedStateA ||
+         current.task.diagnosticKind == DiagnosticKind::TimerExtendedStateB)) {
+        s22r32_scheduler_fail("extended-state-output-or-context", context);
+    }
+#endif
     if (completed) {
         if (current.lastIterations < kS22R32WorkloadIterations) {
             current.lastIterations = kS22R32WorkloadIterations;
@@ -2190,6 +2919,8 @@ static void s22r32_scheduler_step(void* argument)
         s_s22r32SchedulerBusy = false;
         s_activeTask = nullptr;
         s_s22r32CurrentSlot = 0xFFu;
+        if (!interrupts::set_kernel_fallback_entry_stack())
+            s22r32_scheduler_fail("kernel-fallback-rsp0-before-lifecycle", context);
         arch::write_cr3(current.task.kernelCr3);
         if (arch::read_cr3() != current.task.kernelCr3) {
             s22r32_scheduler_fail("kernel-cr3-before-lifecycle", context);
@@ -2203,6 +2934,9 @@ static void s22r32_scheduler_step(void* argument)
     if (!next || next->task.state != amd64_protected_task::TaskState::Ready ||
         next->task.terminalStatus != TerminalStatus::None ||
         !s22r32_task_resources_owned(next->task) ||
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        !s22r34_slot_resources_valid(*next) ||
+#endif
         !amd64_multitask_scheduler::valid_saved_context({
             &next->context, next->task.identity, next->task.generation,
             next->task.state, next->task.addressSpace.rootPhysicalAddress,
@@ -2226,6 +2960,10 @@ static void s22r32_scheduler_step(void* argument)
             (current.task.addressSpace.rootPhysicalAddress & kCr3AddressMask)) {
         s22r32_scheduler_fail("target-cr3-ownership", context);
     }
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!s22r34_install_task_stack(*next))
+        s22r32_scheduler_fail("incoming-task-rsp0-stack-identity", context);
+#endif
     arch::write_cr3(nextCr3);
     if ((arch::read_cr3() & kCr3AddressMask) !=
         (next->task.addressSpace.rootPhysicalAddress & kCr3AddressMask)) {
@@ -2241,6 +2979,15 @@ static void s22r32_scheduler_step(void* argument)
     s22r32_record_sequence(selectedHandle.slot);
     s_activeTask = &next->task;
     s_s22r32CurrentSlot = selectedHandle.slot;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (s_s22r34ExtendedActive) {
+        if (!s22r34_task_state_valid(*next))
+            s22r32_scheduler_fail("incoming-extended-state-invalid", context);
+        gxos_amd64_s22r34_restore_state(
+            reinterpret_cast<void*>(static_cast<uintptr_t>(next->processorState.address)));
+        ++next->stateRestoreCount;
+    }
+#endif
     if (s_s22r32Counters.schedulerDecisions <= 4u) {
         serial::puts("[S22R32-SWITCH] from=0x"); serial::put_hex32(current.task.identity);
         serial::puts(" to=0x"); serial::put_hex32(next->task.identity);
@@ -2357,6 +3104,9 @@ static bool reap_s22r32_task(S22R32TaskSlot* slot,
     s_task = previousTask;
     s22r32_restore_interrupts(savedFlags);
     if (!ok || slot->task.state != amd64_protected_task::TaskState::Reaped) return false;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    s22r34_clear_task_resources(*slot);
+#endif
     serial::puts(selective ? "[S22R33-REAP] task=0x" : "[S22R32-REAP] task=0x");
     serial::put_hex32(slot->task.identity);
     serial::puts(" generation=0x"); serial::put_hex32(slot->task.generation);
@@ -2386,7 +3136,8 @@ static void print_s22r32_sequence()
     serial::putc('\n');
 }
 
-static bool run_s22r32_multitask_diagnostic()
+static bool run_s22r32_multitask_diagnostic(
+    bool extendedState = false, uint32_t identityBase = 0x523300u)
 {
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
     memory::FrameAccounting initialAccounting{};
@@ -2399,12 +3150,16 @@ static bool run_s22r32_multitask_diagnostic()
     s_s22r32SchedulerBusy = false;
     s_activeTask = nullptr;
 
-    if (!initialize_s22r32_task(&s_s22r32Tasks[0], 0x523300u,
-                                DiagnosticKind::TimerMultitaskA, platform)) {
+    const DiagnosticKind taskAKind = extendedState ?
+        DiagnosticKind::TimerExtendedStateA : DiagnosticKind::TimerMultitaskA;
+    const DiagnosticKind taskBKind = extendedState ?
+        DiagnosticKind::TimerExtendedStateB : DiagnosticKind::TimerMultitaskB;
+    if (!initialize_s22r32_task(&s_s22r32Tasks[0], identityBase,
+                                taskAKind, platform)) {
         return false;
     }
-    if (!initialize_s22r32_task(&s_s22r32Tasks[1], 0x523301u,
-                                DiagnosticKind::TimerMultitaskB, platform)) {
+    if (!initialize_s22r32_task(&s_s22r32Tasks[1], identityBase + 1u,
+                                taskBKind, platform)) {
         if (!reap_s22r32_task(&s_s22r32Tasks[0], platform)) {
             serial::puts("[S22R32] failure=cleanup-after-second-task-create\n");
             halt_forever();
@@ -2458,6 +3213,13 @@ static bool run_s22r32_multitask_diagnostic()
     interrupts::set_pic_masks(0xFEu, 0xFFu);
     initialize_s22r30_scheduler_stack();
     const uint64_t pitTicksBegin = pit::ticks();
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    s_s22r34ExtendedActive = extendedState;
+    if (!s22r34_install_task_stack(s_s22r32Tasks[0]) ||
+        (extendedState && !s22r34_task_state_valid(s_s22r32Tasks[0]))) {
+        s22r32_scheduler_fail("initial-task-rsp0-fs-gs-or-processor-state", nullptr);
+    }
+#endif
     s_s22r32Tasks[0].started = 1u;
     s_activeTask = &s_s22r32Tasks[0].task;
     s_s22r32CurrentSlot = 0u;
@@ -2470,11 +3232,29 @@ static bool run_s22r32_multitask_diagnostic()
     }
 
     serial::puts("[S22R32] workload=A:xor-100m,B:sum-100m policy=round-robin ");
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    serial::puts(extendedState ?
+        "queue=2 user-yield=0 cpu-state=per-task-extended cpu-owner=boot-cpu\n" :
+        "queue=2 user-yield=0 cpu-state=integer-only cpu-owner=boot-cpu\n");
+#else
     serial::puts("queue=2 user-yield=0 cpu-state=integer-only cpu-owner=boot-cpu\n");
+#endif
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!s22r34_select_user_bases_for_entry(s_s22r32Tasks[0]))
+        s22r32_scheduler_fail("initial-task-fs-gs-owner", nullptr);
+    if (extendedState) {
+        gxos_amd64_s22r34_restore_state(reinterpret_cast<void*>(
+            static_cast<uintptr_t>(s_s22r32Tasks[0].processorState.address)));
+        ++s_s22r32Tasks[0].stateRestoreCount;
+    }
+#endif
     gxos_amd64_enter_user(memory::kTaskUserCodeAddress,
                            s_s22r32Tasks[0].task.expectedUserRsp,
                            s_s22r32Tasks[0].task.expectedUserRflags);
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    s_s22r34ExtendedActive = false;
+#endif
     s_s22r30PreemptionActive = false;
     s_s22r32MultitaskActive = false;
     interrupts::set_pic_masks(previousMasterMask, previousSlaveMask);
@@ -2523,7 +3303,11 @@ static bool run_s22r32_multitask_diagnostic()
             slot.context.interrupt.ss == amd64_protected_task::kUserDataSelector &&
             slot.context.interrupt.rsp == slot.task.expectedUserRsp &&
             slot.task.state == amd64_protected_task::TaskState::Exited &&
-            slot.task.terminalStatus == TerminalStatus::Exited;
+            slot.task.terminalStatus == TerminalStatus::Exited
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+            && (!extendedState || s22r34_state_output_valid(i))
+#endif
+            ;
         progressAndContextValid = progressAndContextValid && taskValid;
         serial::puts("[S22R32-RESULT] task=0x"); serial::put_hex32(slot.task.identity);
         serial::puts(" generation=0x"); serial::put_hex32(slot.task.generation);
@@ -2537,6 +3321,17 @@ static bool run_s22r32_multitask_diagnostic()
         serial::puts(" expected=0x"); serial::put_hex64(expected);
         serial::puts(" result="); serial::puts(taskValid ? "PASS" : "FAIL");
         serial::putc('\n');
+        if (extendedState) {
+            serial::puts("[S22R34-RESULT] task=0x"); serial::put_hex32(slot.task.identity);
+            serial::puts(" state-saves=0x"); serial::put_hex64(slot.stateSaveCount);
+            serial::puts(" state-restores=0x"); serial::put_hex64(slot.stateRestoreCount);
+            serial::puts(" kernel-entries=0x"); serial::put_hex64(slot.kernelEntryCount);
+            serial::puts(" FS.base=0x"); serial::put_hex64(slot.userBases.fsBase);
+            serial::puts(" GS.base=0x"); serial::put_hex64(slot.userBases.gsBase);
+            serial::puts(" FPU/SSE/AVX=");
+            serial::puts(s22r34_state_output_valid(i) ? "PASS" : "FAIL");
+            serial::putc('\n');
+        }
     }
     print_s22r32_sequence();
     const uint64_t currentRsp = s22r31_current_rsp();
@@ -2569,6 +3364,12 @@ static bool run_s22r32_multitask_diagnostic()
     serial::puts(" PIT-delta=0x"); serial::put_hex64(pitTicksEnd - pitTicksBegin);
     serial::puts(" sequence=A,B,A,B isolated-CR3=2 private-stacks=2 ");
     serial::puts("completed=2 reaped=2 frames=baseline invalid-contexts=0\n");
+    if (extendedState) {
+        serial::puts("[S22R34] status=PASS per-task-state=verified TSS.RSP0=verified ");
+        serial::puts("FS/GS=verified x87/SSE=verified AVX=");
+        serial::puts(s_s22r34StatePlan.avxEnabled ? "verified" : "unavailable");
+        serial::puts(" kernel-state=restored resources=reaped\n");
+    }
     return true;
 }
 #endif
@@ -2633,6 +3434,18 @@ static bool s22r33_one_task_accounting(const memory::FrameAccounting& baseline,
     serial::puts(" context-owner=task-slot continuation=survivor\n");
     s_s22r33SurvivorResumeIssued = true;
     interrupts::set_pic_masks(0xFEu, 0xFFu);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!s22r34_install_task_stack(survivor) ||
+        !s22r34_restore_user_bases(survivor))
+        s22r32_scheduler_fail("survivor-rsp0-or-fs-gs", nullptr);
+    if (s_s22r34ExtendedActive) {
+        if (!s22r34_task_state_valid(survivor))
+            s22r32_scheduler_fail("survivor-extended-state-invalid", nullptr);
+        gxos_amd64_s22r34_restore_state(reinterpret_cast<void*>(
+            static_cast<uintptr_t>(survivor.processorState.address)));
+        ++survivor.stateRestoreCount;
+    }
+#endif
     gxos_amd64_resume_s22r32_context(&survivor.context.interrupt,
                                      survivor.context.cr3);
 }
@@ -2728,10 +3541,17 @@ static bool s22r33_one_task_accounting(const memory::FrameAccounting& baseline,
 }
 
 static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
-                                            uint32_t identityBase)
+                                            uint32_t identityBase,
+                                            bool extendedState = false)
 {
     if (scenario != S22R33Scenario::Fault && scenario != S22R33Scenario::Cancel)
         return false;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (extendedState && !s_s22r34StateInitialized) return false;
+    s_s22r34ExtendedActive = extendedState;
+#else
+    if (extendedState) return false;
+#endif
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
     memory::get_frame_accounting(&s_s22r33InitialAccounting);
     s_s22r33Scenario = scenario;
@@ -2757,8 +3577,10 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
         serial::puts("[S22R33] failure=task-creation\n");
         return false;
     }
+    const DiagnosticKind taskBKind = extendedState ?
+        DiagnosticKind::TimerExtendedStateB : DiagnosticKind::TimerMultitaskB;
     if (!initialize_s22r32_task(&s_s22r32Tasks[1], identityBase + 1u,
-                                 DiagnosticKind::TimerMultitaskB, platform)) {
+                                 taskBKind, platform)) {
         if (!reap_s22r32_task(&s_s22r32Tasks[0], platform)) {
             serial::puts("[S22R33] failure=cleanup-after-task-creation\n");
             halt_forever();
@@ -2801,6 +3623,10 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
     initialize_s22r30_scheduler_stack();
     const uint64_t pitTicksBegin = pit::ticks();
     S22R32TaskSlot& initial = s_s22r32Tasks[initialSlot];
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!s22r34_install_task_stack(initial))
+        s22r32_scheduler_fail("s22r33-initial-task-rsp0", nullptr);
+#endif
     initial.started = 1u;
     s_activeTask = &initial.task;
     s_s22r32CurrentSlot = initialSlot;
@@ -2811,9 +3637,15 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
         (initial.task.addressSpace.rootPhysicalAddress & kCr3AddressMask)) {
         s22r32_scheduler_fail("s22r33-initial-cr3", nullptr);
     }
-    serial::puts(scenario == S22R33Scenario::Fault ?
-        "[S22R33-FAULT] scenario=start A=page-fault B=bounded-sum initial=B\n" :
-        "[S22R33-CANCEL] scenario=start A=noncooperative B=bounded-sum initial=A\n");
+    if (scenario == S22R33Scenario::Fault) {
+        serial::puts(extendedState ?
+            "[S22R34-FAULT] scenario=start A=page-fault-stateful B=extended-sum initial=B\n" :
+            "[S22R33-FAULT] scenario=start A=page-fault B=bounded-sum initial=B\n");
+    } else {
+        serial::puts(extendedState ?
+            "[S22R34-CANCEL] scenario=start A=stateful-noncooperative B=extended-sum initial=A\n" :
+            "[S22R33-CANCEL] scenario=start A=noncooperative B=bounded-sum initial=A\n");
+    }
     serial::puts("[S22R33-TASKS] A=0x");
     serial::put_hex32(s_s22r32Tasks[0].task.identity);
     serial::puts(" A-generation=0x"); serial::put_hex32(s_s22r32Tasks[0].task.generation);
@@ -2823,10 +3655,26 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
     serial::puts(" B-generation=0x"); serial::put_hex32(s_s22r32Tasks[1].task.generation);
     serial::puts(" B-CR3=0x");
     serial::put_hex64(s_s22r32Tasks[1].task.addressSpace.rootPhysicalAddress & kCr3AddressMask);
-    serial::puts(" separate-code-data-stack=1 cpu-state=integer-only vcpu-owner=boot-cpu\n");
+    serial::puts(extendedState ?
+        " separate-code-data-stack=1 cpu-state=per-task-extended vcpu-owner=boot-cpu\n" :
+        " separate-code-data-stack=1 cpu-state=integer-only vcpu-owner=boot-cpu\n");
     interrupts::set_pic_masks(0xFEu, 0xFFu);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!s22r34_select_user_bases_for_entry(initial))
+        s22r32_scheduler_fail("s22r33-initial-user-fs-gs", nullptr);
+    if (extendedState) {
+        if (!s22r34_task_state_valid(initial))
+            s22r32_scheduler_fail("s22r33-initial-extended-state", nullptr);
+        gxos_amd64_s22r34_restore_state(reinterpret_cast<void*>(
+            static_cast<uintptr_t>(initial.processorState.address)));
+        ++initial.stateRestoreCount;
+    }
+#endif
     gxos_amd64_enter_user(memory::kTaskUserCodeAddress,
                            initial.task.expectedUserRsp, initial.task.expectedUserRflags);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    s_s22r34ExtendedActive = false;
+#endif
     interrupts::set_pic_masks(0xFFu, 0xFFu);
 
     S22R32TaskSlot& taskA = s_s22r32Tasks[0];
@@ -2911,6 +3759,12 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 
         const amd64_multitask_scheduler::SavedTaskContext survivorContext = survivor.context;
         const uint64_t survivorProgressBefore = survivor.lastIterations;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        const uint64_t survivorStateBefore = extendedState ?
+            s22r34_state_checksum(survivor) : 0u;
+        if (extendedState && survivorStateBefore == 0u)
+            s22r32_scheduler_fail("s22r34-survivor-state-checksum-unavailable", nullptr);
+#endif
         if (!transition_descriptor(taskA.task, amd64_protected_task::TaskState::Quiesced))
             s22r32_scheduler_fail("s22r33-quiesced-transition", nullptr);
         serial::puts("[S22R33-REAP] request task=0x");
@@ -2926,7 +3780,11 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
         if (!reap_s22r32_task(&taskA, platform, true) ||
             !s22r32_same_saved_context(survivorContext, survivor.context) ||
             survivor.task.state != amd64_protected_task::TaskState::Ready ||
-            !s22r32_task_resources_owned(survivor.task) || !s22r32_queue_valid()) {
+        !s22r32_task_resources_owned(survivor.task) || !s22r32_queue_valid()
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        || (extendedState && s22r34_state_checksum(survivor) != survivorStateBefore)
+#endif
+        ) {
             s22r32_scheduler_fail("s22r33-selective-reap-survivor-preservation", nullptr);
         }
         memory::FrameAccounting afterRetireA{};
@@ -2941,6 +3799,12 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
         serial::puts(" page-tables=0x"); serial::put_hex32(afterRetireA.pageTableFrames);
         serial::puts(" free-before=0x"); serial::put_hex32(s_s22r33InitialAccounting.freeFrames);
         serial::puts(" free-after=0x"); serial::put_hex32(afterRetireA.freeFrames);
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        if (extendedState) {
+            serial::puts(" survivor-xstate=0x"); serial::put_hex64(survivorStateBefore);
+            serial::puts(" preserved=1");
+        }
+#endif
         serial::putc('\n');
         s22r33_resume_survivor();
     }
@@ -3003,6 +3867,9 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
         survivor.context.interrupt.rax == kS22R32WorkloadIterations &&
         survivor.context.interrupt.rbx == expectedChecksum &&
         survivor.resumedAfterPreemption != 0u &&
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        (!extendedState || s22r34_state_output_valid(1u)) &&
+#endif
         s_s22r33SurvivorProgressAtRetirement != 0u &&
         survivor.lastIterations > s_s22r33SurvivorProgressAtRetirement &&
         s_s22r32Counters.taskSwitches != 0u &&
@@ -3033,6 +3900,17 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
         serial::puts("[S22R33] cancellation-isolation=PASS kernel-cancel=1 survivor-continued=1 ");
     }
     serial::puts("A-reaped=1 B-reaped=1 frames=baseline PIT-active=1\n");
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (extendedState) {
+        serial::puts(scenario == S22R33Scenario::Fault ?
+            "[S22R34-FAULT] status=PASS A-state-reaped=1 B-state-preserved=1 " :
+            "[S22R34-CANCEL] status=PASS A-state-reaped=1 B-state-preserved=1 ");
+        serial::puts("B-state-saves=0x"); serial::put_hex64(survivor.stateSaveCount);
+        serial::puts(" B-state-restores=0x"); serial::put_hex64(survivor.stateRestoreCount);
+        serial::puts(" B-kernel-entries=0x"); serial::put_hex64(survivor.kernelEntryCount);
+        serial::puts(" state-leaks=0 frames=baseline\n");
+    }
+#endif
     s_s22r33Scenario = S22R33Scenario::None;
     interrupts::set_pic_masks(previousMasterMask, previousSlaveMask);
     return true;
@@ -3042,6 +3920,9 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 static void run_diagnostic_cycles(void*)
 {
     s_cycleFailed = false;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    const bool s22r34CpuSupported = s22r34_initialize_processor_state();
+#endif
     for (uint32_t cycle = 0u; cycle < kDiagnosticTaskCycles; ++cycle) {
         if (!run_one_cycle(cycle, kDiagnosticTaskIdBase,
                            DiagnosticKind::Normal)) {
@@ -3109,6 +3990,41 @@ static void run_diagnostic_cycles(void*)
         serial::puts("survivor-checksum=verified frames=baseline post-task=42\n");
     }
 #endif
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    // Defer S22R34 tasks until the S22R33 fault and cancellation baseline passes.
+    if (!s_cycleFailed && s22r34CpuSupported) {
+        if (!run_s22r32_multitask_diagnostic(true, 0x523600u) ||
+            !run_one_cycle(0u, 0x523602u, DiagnosticKind::Normal)) {
+            s_cycleFailed = true;
+        } else {
+            serial::puts("[S22R34] post-task result-42=PASS kernel-state=restored ");
+            serial::puts("frames=baseline\n");
+        }
+    } else if (!s_cycleFailed) {
+        serial::puts("[S22R34] status=UNSUPPORTED extended-state=skipped ");
+        serial::puts("entry-stack-diagnostic=covered-by-S22R32-baseline\n");
+    }
+    if (!s_cycleFailed && s22r34CpuSupported &&
+        !run_s22r33_isolation_diagnostic(S22R33Scenario::Fault, 0x523620u, true)) {
+        s_cycleFailed = true;
+    }
+    if (!s_cycleFailed && s22r34CpuSupported &&
+        !run_one_cycle(0u, 0x523622u, DiagnosticKind::Normal)) {
+        s_cycleFailed = true;
+    }
+    if (!s_cycleFailed && s22r34CpuSupported &&
+        !run_s22r33_isolation_diagnostic(S22R33Scenario::Cancel, 0x523630u, true)) {
+        s_cycleFailed = true;
+    }
+    if (!s_cycleFailed && s22r34CpuSupported &&
+        !run_one_cycle(0u, 0x523632u, DiagnosticKind::Normal)) {
+        s_cycleFailed = true;
+    }
+    if (!s_cycleFailed && s22r34CpuSupported) {
+        serial::puts("[S22R34] fault-and-cancellation-state-isolation=PASS ");
+        serial::puts("post-task=42 frames=baseline\n");
+    }
+#endif
 }
 
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
@@ -3131,6 +4047,179 @@ static void run_fault_recovery_stage(void* context)
 #endif
 
 } // namespace
+
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static S22R32TaskSlot* s22r34_current_slot()
+{
+    if (!s_s22r32MultitaskActive || s_s22r32CurrentSlot >= 2u) return nullptr;
+    S22R32TaskSlot* slot = &s_s22r32Tasks[s_s22r32CurrentSlot];
+    return s_activeTask == &slot->task &&
+           slot->task.state == amd64_protected_task::TaskState::Running ? slot : nullptr;
+}
+
+static bool s22r34_capture_user_bases(S22R32TaskSlot& slot)
+{
+    slot.userBases.fsBase = arch::read_msr(kMsrFsBase);
+    slot.userBases.gsBase = arch::read_msr(kMsrGsBase);
+    if (!amd64_extended_state::valid_user_bases(
+            slot.userBases, slot.task.identity, slot.task.generation)) return false;
+    arch::write_msr(kMsrFsBase, gxos_protected_task_kernel_fs_base);
+    arch::write_msr(kMsrGsBase, gxos_protected_task_kernel_gs_base);
+    return arch::read_msr(kMsrFsBase) == gxos_protected_task_kernel_fs_base &&
+           arch::read_msr(kMsrGsBase) == gxos_protected_task_kernel_gs_base;
+}
+
+void handle_s22r34_irq0_entry(const amd64_timer_preemption::InterruptContext* context)
+{
+    if (!context || !amd64_protected_task::is_user_origin(context->cs)) return;
+    S22R32TaskSlot* slot = s22r34_current_slot();
+    if (!slot) {
+        if (s_s22r34ExtendedActive)
+            s22r32_scheduler_fail("irq0-entry-has-no-task-owner", context);
+        return;
+    }
+    if (s_s22r34ExtendedActive) {
+        if (!s22r34_task_state_valid(*slot))
+            s22r32_scheduler_fail("irq0-outgoing-state-invalid", context);
+        gxos_amd64_s22r34_save_state(
+            reinterpret_cast<void*>(static_cast<uintptr_t>(slot->processorState.address)));
+        slot->processorStateSaved = true;
+        ++slot->stateSaveCount;
+    }
+    if (!s22r34_capture_user_bases(*slot))
+        s22r32_scheduler_fail("irq0-user-fs-gs-owner", context);
+}
+
+void prepare_s22r34_user_return(const amd64_timer_preemption::InterruptContext* context)
+{
+    if (!context || !amd64_protected_task::is_user_origin(context->cs) ||
+        !s_s22r32MultitaskActive) return;
+    S22R32TaskSlot* slot = s22r34_current_slot();
+    uint64_t stackBase = 0u;
+    uint64_t stackBytes = 0u;
+    uint64_t rsp0 = 0u;
+    uint32_t identity = 0u;
+    uint32_t generation = 0u;
+    if (!slot || !s22r34_slot_resources_valid(*slot) ||
+        !interrupts::current_user_entry_stack(&stackBase, &stackBytes, &rsp0,
+                                               &identity, &generation) ||
+        identity != slot->task.identity || generation != slot->task.generation ||
+        rsp0 != slot->kernelEntryStack.base + slot->kernelEntryStack.bytes ||
+        !s22r34_restore_user_bases(*slot)) {
+        s22r32_scheduler_fail("user-return-fs-gs-or-rsp0-owner", context);
+    }
+}
+
+void handle_s22r34_exception_entry(uint64_t codeSelector)
+{
+    if (!amd64_protected_task::is_user_origin(codeSelector) ||
+        !s_s22r32MultitaskActive) return;
+    S22R32TaskSlot* slot = s22r34_current_slot();
+    if (!slot) s22r32_scheduler_fail("exception-entry-has-no-task-owner", nullptr);
+    if (s_s22r34ExtendedActive) {
+        if (!s22r34_task_state_valid(*slot))
+            s22r32_scheduler_fail("exception-outgoing-state-invalid", nullptr);
+        gxos_amd64_s22r34_save_state(
+            reinterpret_cast<void*>(static_cast<uintptr_t>(slot->processorState.address)));
+        slot->processorStateSaved = true;
+        ++slot->stateSaveCount;
+    }
+    if (!s22r34_capture_user_bases(*slot))
+        s22r32_scheduler_fail("exception-user-fs-gs-owner", nullptr);
+}
+
+extern "C" void gxos_amd64_entry_probe_dispatch(
+    const amd64_extended_state::UserEntryProbeFrame* frame)
+{
+    S22R32TaskSlot* slot = s22r34_current_slot();
+    if (!slot || !frame || !s22r34_capture_user_bases(*slot))
+        s22r32_scheduler_fail("entry-probe-task-or-fs-gs-owner", nullptr);
+
+    uint64_t stackBase = 0u;
+    uint64_t stackBytes = 0u;
+    uint64_t rsp0 = 0u;
+    uint32_t identity = 0u;
+    uint32_t generation = 0u;
+    if (!interrupts::current_user_entry_stack(&stackBase, &stackBytes, &rsp0,
+                                               &identity, &generation))
+        s22r32_scheduler_fail("entry-probe-missing-tss-rsp0", nullptr);
+    const uint64_t taskCr3 = slot->task.addressSpace.rootPhysicalAddress & kCr3AddressMask;
+    const uint64_t actualFrame = reinterpret_cast<uintptr_t>(frame);
+    const amd64_extended_state::KernelEntryObservation observation{
+        identity, generation, arch::read_cr3(), taskCr3, rsp0, stackBase,
+        stackBytes, actualFrame, 0x81u, frame->cs, 0u};
+    const uint64_t currentRsp = s22r31_current_rsp();
+    const bool currentRspOwned = currentRsp >= stackBase + kS22R34EntryStackCanaryBytes &&
+        currentRsp < stackBase + stackBytes;
+    const uint64_t userStackTop = memory::kTaskUserStackAddress + memory::kOwnedFrameBytes;
+    if (!amd64_extended_state::valid_kernel_entry_observation(observation) ||
+        identity != slot->task.identity || generation != slot->task.generation ||
+        !currentRspOwned || !s22r34_entry_stack_intact(*slot) ||
+        !s22r34_entry_stack_mapped(*slot, memory::amd64_address_space_platform()) ||
+        (arch::read_cr3() & kCr3AddressMask) != taskCr3 ||
+        frame->cs != amd64_protected_task::kUserCodeSelector ||
+        frame->userSs != amd64_protected_task::kUserDataSelector ||
+        (frame->rflags & amd64_timer_preemption::kInterruptEnableFlag) == 0u ||
+        frame->rip < memory::kTaskUserCodeAddress ||
+        frame->rip >= memory::kTaskUserCodeAddress + memory::kOwnedFrameBytes ||
+        frame->userRsp < memory::kTaskUserStackAddress ||
+        frame->userRsp > userStackTop) {
+        s22r32_scheduler_fail("hardware-entry-stack-observation", nullptr);
+    }
+
+    ++slot->kernelEntryCount;
+    ++s_s22r34KernelEntryCount;
+    serial::puts("[S22R34-ENTRY] task=0x"); serial::put_hex32(slot->task.identity);
+    serial::puts(" generation=0x"); serial::put_hex32(slot->task.generation);
+    serial::puts(" CR3=0x"); serial::put_hex64(arch::read_cr3() & kCr3AddressMask);
+    serial::puts(" vector=0x81 IST=0 TSS.RSP0=0x"); serial::put_hex64(rsp0);
+    serial::puts(" actual-frame=0x"); serial::put_hex64(actualFrame);
+    serial::puts(" active-RSP=0x"); serial::put_hex64(currentRsp);
+    serial::puts(" stack-owner=match supervisor-mapping=valid canary=valid return=IRETQ\n");
+    if (!s22r34_restore_user_bases(*slot))
+        s22r32_scheduler_fail("entry-probe-user-fs-gs-return", nullptr);
+}
+
+static bool s22r34_validate_user_exit_entry(
+    const amd64_protected_task::UserExitFrame* frame)
+{
+    static_assert(sizeof(amd64_protected_task::UserExitFrame) == 160u,
+                  "int 0x80 entry frame must match the TSS.RSP0 hardware frame");
+    S22R32TaskSlot* slot = s22r34_current_slot();
+    if (!slot || !frame) return false;
+
+    uint64_t stackBase = 0u;
+    uint64_t stackBytes = 0u;
+    uint64_t rsp0 = 0u;
+    uint32_t identity = 0u;
+    uint32_t generation = 0u;
+    if (!interrupts::current_user_entry_stack(&stackBase, &stackBytes, &rsp0,
+                                               &identity, &generation)) return false;
+
+    const uint64_t taskCr3 = slot->task.addressSpace.rootPhysicalAddress & kCr3AddressMask;
+    const uint64_t actualFrame = reinterpret_cast<uintptr_t>(frame);
+    const amd64_extended_state::KernelEntryObservation observation{
+        identity, generation, arch::read_cr3(), taskCr3, rsp0, stackBase,
+        stackBytes, actualFrame, 0x80u, frame->cs, 0u};
+    const uint64_t currentRsp = s22r31_current_rsp();
+    const uint64_t userStackTop = memory::kTaskUserStackAddress + memory::kOwnedFrameBytes;
+    return amd64_extended_state::valid_kernel_entry_observation(observation) &&
+        identity == slot->task.identity && generation == slot->task.generation &&
+        currentRsp >= stackBase + kS22R34EntryStackCanaryBytes &&
+        currentRsp < stackBase + stackBytes && actualFrame == rsp0 - sizeof(*frame) &&
+        s22r34_entry_stack_intact(*slot) &&
+        s22r34_entry_stack_mapped(*slot, memory::amd64_address_space_platform()) &&
+        (arch::read_cr3() & kCr3AddressMask) == taskCr3 &&
+        frame->cs == amd64_protected_task::kUserCodeSelector &&
+        frame->userSs == amd64_protected_task::kUserDataSelector &&
+        (frame->rflags & amd64_timer_preemption::kInterruptEnableFlag) != 0u &&
+        frame->rip == slot->task.expectedExitRip &&
+        frame->rip >= memory::kTaskUserCodeAddress &&
+        frame->rip < memory::kTaskUserCodeAddress + memory::kOwnedFrameBytes &&
+        frame->userRsp >= memory::kTaskUserStackAddress &&
+        frame->userRsp <= userStackTop;
+}
+#endif
 
 void handle_s22r30_irq0(const amd64_timer_preemption::InterruptContext* context)
 {
@@ -3159,6 +4248,32 @@ bool s22r30_preemption_active()
 extern "C" void gxos_amd64_user_exit_dispatch(
     const amd64_protected_task::UserExitFrame* frame)
 {
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    S22R32TaskSlot* entrySlot = s22r34_current_slot();
+    if (s_s22r34ExtendedActive && s_s22r32MultitaskActive && entrySlot &&
+        (entrySlot->task.diagnosticKind == DiagnosticKind::TimerExtendedStateA ||
+         entrySlot->task.diagnosticKind == DiagnosticKind::TimerExtendedStateB)) {
+        if (!s22r34_validate_user_exit_entry(frame))
+            s22r32_scheduler_fail("hardware-int80-entry-stack-observation", nullptr);
+        ++entrySlot->kernelEntryCount;
+        ++s_s22r34KernelEntryCount;
+        serial::puts("[S22R34-ENTRY] task=0x"); serial::put_hex32(entrySlot->task.identity);
+        serial::puts(" generation=0x"); serial::put_hex32(entrySlot->task.generation);
+        serial::puts(" CR3=0x"); serial::put_hex64(arch::read_cr3() & kCr3AddressMask);
+        serial::puts(" vector=0x80 IST=0 TSS.RSP0=0x");
+        uint64_t stackBase = 0u, stackBytes = 0u, rsp0 = 0u;
+        uint32_t identity = 0u, generation = 0u;
+        if (!interrupts::current_user_entry_stack(&stackBase, &stackBytes, &rsp0,
+                                                   &identity, &generation))
+            s22r32_scheduler_fail("hardware-int80-entry-stack-lost", nullptr);
+        serial::put_hex64(rsp0);
+        serial::puts(" actual-frame=0x");
+        serial::put_hex64(reinterpret_cast<uintptr_t>(frame));
+        serial::puts(" active-RSP=0x"); serial::put_hex64(s22r31_current_rsp());
+        serial::puts(" stack-owner=match supervisor-mapping=valid canary=valid ");
+        serial::puts("return=KERNEL-CONTINUATION\n");
+    }
+#endif
 #if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
     if (s_s22r32MultitaskActive && s_s22r33Scenario == S22R33Scenario::Cancel &&
         s_activeTask == &s_s22r32Tasks[0].task &&
@@ -3249,6 +4364,14 @@ static uint32_t s22r33_record_multitask_fault(
 
     S22R32TaskSlot& faulting = s_s22r32Tasks[0];
     S22R32TaskSlot& survivor = s_s22r32Tasks[1];
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (s_s22r34ExtendedActive &&
+        (!s22r34_task_state_valid(faulting) || !faulting.processorStateSaved ||
+         faulting.stateSaveCount == 0u || !s22r34_slot_resources_valid(faulting) ||
+         !s22r34_task_state_valid(survivor))) {
+        return reject_user_fault("multitask-fault-extended-state-or-stack-owner");
+    }
+#endif
     const amd64_multitask_scheduler::TaskHandle faultHandle = s22r32_handle_for(0u);
     const amd64_multitask_scheduler::TaskHandle survivorHandle = s22r32_handle_for(1u);
     const bool survivorReady = survivor.task.state == amd64_protected_task::TaskState::Ready &&
@@ -3315,6 +4438,10 @@ static uint32_t s22r33_record_multitask_fault(
     s_s22r32CurrentSlot = 0xFFu;
     s_s22r32MultitaskActive = false;
     s_s22r30PreemptionActive = false;
+    if (!interrupts::set_kernel_fallback_entry_stack()) {
+        serial::puts("[S22R33-FAULT] failure=kernel-fallback-rsp0\n");
+        halt_forever();
+    }
     arch::write_cr3(task->kernelCr3);
     if (arch::read_cr3() != task->kernelCr3) {
         serial::puts("[S22R33-FAULT] failure=kernel-cr3-restoration\n");

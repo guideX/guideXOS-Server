@@ -1,5 +1,8 @@
 #include "include/kernel/native_elf_baremetal.h"
 #include "include/kernel/native_elf_fault.h"
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+#include "include/kernel/protected_task.h"
+#endif
 
 #include "include/kernel/arch.h"
 #include "include/kernel/desktop.h"
@@ -2502,6 +2505,9 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
     // a kernel continuation. A failed eligibility check remains fatal, and
     // the user frame is never returned through IRETQ.
     if ((frame->cs & 3u) == 3u) {
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        kernel::protected_task::handle_s22r34_exception_entry(frame->cs);
+#endif
         const uint64_t cr2 = frame->vector == 14u ? arch::read_cr2() : 0u;
         const uint64_t taskCr3 = arch::read_cr3();
         const uint32_t taskId = gxos_amd64_record_user_fault(frame, cr2, taskCr3);

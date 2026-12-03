@@ -16,6 +16,9 @@
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/amd64_protected_task_contract.h"
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+#include "include/kernel/amd64_extended_state_contract.h"
+#endif
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 #include "include/kernel/amd64_timer_preemption_contract.h"
 #include "include/kernel/protected_task.h"
@@ -28,6 +31,10 @@ namespace interrupts {
 extern "C" void gxos_amd64_user_exit_stub();
 extern "C" uint8_t gxos_amd64_user_entry_stack_bottom[];
 extern "C" uint8_t gxos_amd64_user_entry_stack_top[];
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+extern "C" void gxos_amd64_entry_probe_stub();
+extern "C" void gxos_amd64_entry_probe_dispatch(const void* frame);
+#endif
 #endif
 
 // ================================================================
@@ -160,7 +167,14 @@ static GDTEntry s_gdt[7];
 static TSS64 s_tss;
 static bool s_user_selectors_valid = false;
 static bool s_tss_loaded = false;
+static uint64_t s_user_entry_stack_base = 0u;
+static uint64_t s_user_entry_stack_bytes = 0u;
+static uint32_t s_user_entry_stack_identity = 0u;
+static uint32_t s_user_entry_stack_generation = 0u;
 static bool s_user_exit_gate_valid = false;
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+static bool s_entry_probe_gate_valid = false;
+#endif
 #else
 // GDT: 3 entries - null, code, data
 static GDTEntry s_gdt[3];
@@ -495,6 +509,15 @@ extern "C" void irq_dispatch(uint32_t irq_number,
 extern "C" void irq_dispatch(uint32_t irq_number)
 #endif
 {
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    // This is the first C-level work on a CPL3 IRQ path. The hook records the
+    // outgoing task bases and installs kernel FS/GS requirements before the
+    // timer/PIC handlers run.
+    if (irq_number == 0u && context &&
+        amd64_protected_task::is_user_origin(context->cs)) {
+        protected_task::handle_s22r34_irq0_entry(context);
+    }
+#endif
     static uint32_t irq_total = 0;
     irq_total++;
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
@@ -524,6 +547,12 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         serial::puts("[S22R30-SCHED] failure=irq-stack-canary\n");
         arch::disable_interrupts();
         for (;;) arch::halt();
+    }
+#endif
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (irq_number == 0u && context &&
+        amd64_protected_task::is_user_origin(context->cs)) {
+        protected_task::prepare_s22r34_user_return(context);
     }
 #endif
 }
@@ -1086,13 +1115,31 @@ void init()
                   0xEE); // Present, DPL3, 64-bit interrupt gate.
     s_user_exit_gate_valid = s_idt[0x80].selector ==
             amd64_protected_task::kKernelCodeSelector &&
-        s_idt[0x80].type_attr == 0xEEu && s_idt[0x80].reserved == 0u &&
+        s_idt[0x80].ist == 0u && s_idt[0x80].type_attr == 0xEEu &&
+        s_idt[0x80].reserved == 0u &&
         s_idt[0x80].offset_low ==
             static_cast<uint16_t>(reinterpret_cast<uintptr_t>(gxos_amd64_user_exit_stub)) &&
         s_idt[0x80].offset_mid == static_cast<uint16_t>(
             reinterpret_cast<uintptr_t>(gxos_amd64_user_exit_stub) >> 16) &&
         s_idt[0x80].offset_high == static_cast<uint32_t>(
             reinterpret_cast<uintptr_t>(gxos_amd64_user_exit_stub) >> 32);
+#endif
+
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    // The diagnostic-only gate deliberately has IST=0. A CPL3 INT therefore
+    // consumes the active task's TSS.RSP0 stack and returns to the same task.
+    set_idt_entry(0x81, reinterpret_cast<uint64_t>(gxos_amd64_entry_probe_stub),
+                  0xEE, 0u);
+    s_entry_probe_gate_valid = s_idt[0x81].selector ==
+            amd64_protected_task::kKernelCodeSelector &&
+        s_idt[0x81].ist == 0u && s_idt[0x81].type_attr == 0xEEu &&
+        s_idt[0x81].reserved == 0u &&
+        s_idt[0x81].offset_low == static_cast<uint16_t>(
+            reinterpret_cast<uintptr_t>(gxos_amd64_entry_probe_stub)) &&
+        s_idt[0x81].offset_mid == static_cast<uint16_t>(
+            reinterpret_cast<uintptr_t>(gxos_amd64_entry_probe_stub) >> 16) &&
+        s_idt[0x81].offset_high == static_cast<uint32_t>(
+            reinterpret_cast<uintptr_t>(gxos_amd64_entry_probe_stub) >> 32);
 #endif
 
     load_idt();
@@ -1139,11 +1186,97 @@ bool set_user_entry_stack(uint64_t stackBase, uint64_t stackBytes)
         stackBytes < 4096u) {
         return false;
     }
+    uint64_t flags = 0u;
+    asm volatile("pushfq; popq %0; cli" : "=r"(flags) : : "memory");
     s_tss.rsp0 = expectedTop;
-    return s_tss.rsp0 == expectedTop;
+    s_user_entry_stack_base = expectedBase;
+    s_user_entry_stack_bytes = expectedTop - expectedBase;
+    s_user_entry_stack_identity = 0u;
+    s_user_entry_stack_generation = 0u;
+    const bool valid = s_tss.rsp0 == expectedTop;
+    if ((flags & (1ull << 9)) != 0u) asm volatile("sti" : : : "memory");
+    return valid;
 #else
     (void)stackBase;
     (void)stackBytes;
+    return false;
+#endif
+}
+
+bool set_user_entry_stack_for_task(uint64_t stackBase, uint64_t stackBytes,
+                                   uint32_t identity, uint32_t generation)
+{
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    if (!s_user_selectors_valid || !s_tss_loaded || identity == 0u || generation == 0u ||
+        stackBase == 0u || stackBytes < 4096u || (stackBase & 0xFu) != 0u ||
+        (stackBytes & 0xFu) != 0u ||
+        stackBase > ~static_cast<uint64_t>(0u) - stackBytes ||
+        !kernel::amd64_extended_state::canonical_address(stackBase) ||
+        !kernel::amd64_extended_state::canonical_address(stackBase + stackBytes)) {
+        return false;
+    }
+    uint64_t flags = 0u;
+    asm volatile("pushfq; popq %0; cli" : "=r"(flags) : : "memory");
+    s_tss.rsp0 = stackBase + stackBytes;
+    s_user_entry_stack_base = stackBase;
+    s_user_entry_stack_bytes = stackBytes;
+    s_user_entry_stack_identity = identity;
+    s_user_entry_stack_generation = generation;
+    const bool valid = s_tss.rsp0 == stackBase + stackBytes &&
+        s_user_entry_stack_identity == identity &&
+        s_user_entry_stack_generation == generation;
+    if ((flags & (1ull << 9)) != 0u) asm volatile("sti" : : : "memory");
+    return valid;
+#else
+    (void)stackBase;
+    (void)stackBytes;
+    (void)identity;
+    (void)generation;
+    return false;
+#endif
+}
+
+bool set_kernel_fallback_entry_stack()
+{
+#if defined(__x86_64__)
+    const uint64_t base = reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_bottom);
+    const uint64_t top = reinterpret_cast<uintptr_t>(gxos_amd64_user_entry_stack_top);
+    if (!s_user_selectors_valid || !s_tss_loaded || top <= base ||
+        (base & 0xFu) != 0u || (top & 0xFu) != 0u) return false;
+    uint64_t flags = 0u;
+    asm volatile("pushfq; popq %0; cli" : "=r"(flags) : : "memory");
+    s_tss.rsp0 = top;
+    s_user_entry_stack_base = base;
+    s_user_entry_stack_bytes = top - base;
+    s_user_entry_stack_identity = 0u;
+    s_user_entry_stack_generation = 0u;
+    const bool valid = s_tss.rsp0 == top;
+    if ((flags & (1ull << 9)) != 0u) asm volatile("sti" : : : "memory");
+    return valid;
+#else
+    return false;
+#endif
+}
+
+bool current_user_entry_stack(uint64_t* stackBase, uint64_t* stackBytes,
+                              uint64_t* rsp0, uint32_t* identity,
+                              uint32_t* generation)
+{
+#if defined(__x86_64__)
+    if (!s_user_selectors_valid || !s_tss_loaded || !stackBase || !stackBytes ||
+        !rsp0 || !identity || !generation || s_user_entry_stack_bytes == 0u) return false;
+    *stackBase = s_user_entry_stack_base;
+    *stackBytes = s_user_entry_stack_bytes;
+    *rsp0 = s_tss.rsp0;
+    *identity = s_user_entry_stack_identity;
+    *generation = s_user_entry_stack_generation;
+    return *rsp0 == *stackBase + *stackBytes;
+#else
+    (void)stackBase;
+    (void)stackBytes;
+    (void)rsp0;
+    (void)identity;
+    (void)generation;
     return false;
 #endif
 }
@@ -1161,6 +1294,15 @@ bool user_exit_gate_valid()
 {
 #if defined(__x86_64__) && defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
     return s_user_exit_gate_valid && user_selectors_valid();
+#else
+    return false;
+#endif
+}
+
+bool user_entry_probe_gate_valid()
+{
+#if defined(__x86_64__) && defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+    return s_entry_probe_gate_valid && user_selectors_valid();
 #else
     return false;
 #endif
