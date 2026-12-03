@@ -23,6 +23,7 @@ using namespace gxos::javascript;
 namespace {
 
 constexpr std::size_t kStackUsableBytes = 128u * 1024u;
+constexpr std::size_t kAssignmentStressStackUsableBytes = 512u * 1024u;
 constexpr std::uint64_t kReturnedMagic = 0x4a5331333253544bull;
 
 struct HarnessBacking {
@@ -97,7 +98,10 @@ struct Job {
     std::uint64_t failedCheckMask = 0u;
     std::uint32_t parserError = 0u;
     std::uint32_t parserBoundaryError = 0u;
+    std::uint32_t parserAssignmentBoundaryError = 0u;
     std::size_t parserMaxAcceptedNesting = 0u;
+    std::size_t parserMaxAcceptedAssignmentOperators = 0u;
+    std::size_t parserAssignmentBoundaryOperators = 0u;
     std::uint32_t jsonParseError = 0u;
     std::uint32_t snapshotError = 0u;
     std::uint32_t outputError = 0u;
@@ -275,12 +279,13 @@ std::size_t committedBytes(const void* address, std::size_t bytes)
     return committed;
 }
 
-bool reserveStack(StackInfo& stack)
+bool reserveStack(StackInfo& stack,
+    std::size_t usableBytes = kStackUsableBytes)
 {
     SYSTEM_INFO systemInfo;
     GetSystemInfo(&systemInfo);
     stack.pageSize = systemInfo.dwPageSize;
-    stack.usableBytes = kStackUsableBytes;
+    stack.usableBytes = usableBytes;
     stack.reservedBytes = stack.usableBytes + stack.pageSize;
     stack.reservation = static_cast<unsigned char*>(VirtualAlloc(nullptr,
         stack.reservedBytes, MEM_RESERVE, PAGE_NOACCESS));
@@ -329,6 +334,27 @@ std::size_t appendParens(char* output, std::size_t capacity,
         output[length++] = ')';
     if (length <= capacity) output[length++] = ';';
     if (length <= capacity) output[length] = '\0';
+    return length;
+}
+
+std::size_t buildAssignmentChain(char* output, std::size_t capacity,
+    std::size_t assignmentOperators)
+{
+    if (assignmentOperators == 0u) return 0u;
+    const char prefix[] = "let result=0;result=";
+    std::size_t length = appendText(output, capacity, 0u, prefix,
+        sizeof(prefix) - 1u);
+    for (std::size_t index = 1u; index < assignmentOperators; ++index) {
+        const char assignment[] = "result=";
+        length = appendText(output, capacity, length, assignment,
+            sizeof(assignment) - 1u);
+        if (length > capacity) return 0u;
+    }
+    const char suffix[] = "1;";
+    length = appendText(output, capacity, length, suffix,
+        sizeof(suffix) - 1u);
+    if (length >= capacity) return 0u;
+    output[length] = '\0';
     return length;
 }
 
@@ -1047,6 +1073,70 @@ ParserRunResult parseOnly(const char* source, std::size_t sourceBytes)
     return output;
 }
 
+void runAssignmentStressCase(Job& job)
+{
+    constexpr std::size_t kMaximumAssignmentOperators = 128u;
+    std::size_t acceptedOperators = 0u;
+    ParserRunResult boundary;
+    std::size_t boundaryOperators = 0u;
+    for (std::size_t operators = 1u;
+            operators <= kMaximumAssignmentOperators; ++operators) {
+        const std::size_t sourceBytes = buildAssignmentChain(
+            g_backing.parserNear, sizeof(g_backing.parserNear), operators);
+        if (sourceBytes == 0u) break;
+        const ParserRunResult candidate = parseOnly(g_backing.parserNear,
+            sourceBytes);
+        if (!candidate.parsed) {
+            boundary = candidate;
+            boundaryOperators = operators;
+            break;
+        }
+        acceptedOperators = operators;
+    }
+
+    job.parserMaxAcceptedAssignmentOperators = acceptedOperators;
+    job.parserAssignmentBoundaryOperators = boundaryOperators;
+    job.parserAssignmentBoundaryError = boundary.parserError;
+    job.parserError = boundary.parserError;
+    check(job, acceptedOperators != 0u &&
+        boundaryOperators == acceptedOperators + 1u);
+    check(job, boundaryOperators != 0u &&
+        boundary.parserError == static_cast<std::uint32_t>(
+            ParserErrorCode::ParserStackBudgetExceeded));
+
+    const std::size_t acceptedSourceBytes = buildAssignmentChain(
+        g_backing.parserNear, sizeof(g_backing.parserNear), acceptedOperators);
+    const ParserRunResult deepest = parseAndExecute(g_backing.parserNear,
+        acceptedSourceBytes);
+    job.sourceBytes = acceptedSourceBytes;
+    job.tokenCount = deepest.tokenCount;
+    job.astNodeCount = deepest.nodes;
+    job.astChildCount = deepest.children;
+    job.parserScratchHighWater = deepest.scratchHighWater;
+    job.parserNearSucceeded = deepest.parsed;
+    job.parserDeepExecutionSucceeded = deepest.executed &&
+        deepest.resultNumber == 1.0;
+    job.parserDeepExecutionError = deepest.executionError;
+    check(job, deepest.parsed && deepest.executed &&
+        deepest.resultNumber == 1.0);
+
+    const char recovery[] = "let result=1+1;";
+    const std::size_t recoveryBytes = appendText(g_backing.parserRecovery,
+        sizeof(g_backing.parserRecovery), 0u, recovery,
+        sizeof(recovery) - 1u);
+    const ParserRunResult recovered = parseAndExecute(
+        g_backing.parserRecovery, recoveryBytes);
+    job.parserRecoverySucceeded = recovered.parsed && recovered.executed &&
+        recovered.resultNumber == 2.0;
+    check(job, job.parserRecoverySucceeded);
+
+    job.backingConfiguredBytes = configuredBackingBytes();
+    job.backingCommittedBytes = committedBytes(&g_backing, sizeof(g_backing));
+    job.operatorNewCount = g_trackedNewCount;
+    job.operatorNewBytes = g_trackedNewBytes;
+    job.status = job.failedChecks == 0u ? 0u : 1u;
+}
+
 void runParserCase(Job& job)
 {
     const std::size_t retainedSourceBytes =
@@ -1157,15 +1247,18 @@ void worker(void* argument)
     if (job->caseName != nullptr &&
             std::strcmp(job->caseName, "pipeline") == 0) {
         runCallbackAndJson(*job);
+    } else if (job->caseName != nullptr &&
+            std::strcmp(job->caseName, "parser-assignment") == 0) {
+        runAssignmentStressCase(*job);
     } else {
         runParserCase(*job);
     }
     job->returnedMagic = kReturnedMagic;
 }
 
-bool prepareStack(StackInfo& stack)
+bool prepareStack(StackInfo& stack, std::size_t usableBytes)
 {
-    if (!reserveStack(stack)) return false;
+    if (!reserveStack(stack, usableBytes)) return false;
     g_stackLow = reinterpret_cast<std::uintptr_t>(stack.usableBase);
     g_stackTop = reinterpret_cast<std::uintptr_t>(stack.top);
     g_minStackPointer = g_stackTop - 40u;
@@ -1195,7 +1288,13 @@ bool executeChild(const char* caseName, const char* reportPath)
         for (std::size_t index = 0u; index < 31u; ++index)
             g_backing.jsonFailureInput[failureBytes++] = ']';
         g_backing.jsonFailureInput[failureBytes] = '\0';
-    } else {
+    } else if (std::strcmp(caseName, "parser-assignment") == 0) {
+        if (buildAssignmentChain(g_backing.parserNear,
+                sizeof(g_backing.parserNear), 1u) == 0u) {
+            std::printf("assignment stress input build failed\n");
+            return false;
+        }
+    } else if (std::strcmp(caseName, "parser") == 0) {
         const std::size_t nearBytes = appendParens(g_backing.parserNear,
             sizeof(g_backing.parserNear), 32u);
         const std::size_t exhaustBytes = appendParens(
@@ -1215,7 +1314,10 @@ bool executeChild(const char* caseName, const char* reportPath)
     }
 
     StackInfo stack;
-    if (!prepareStack(stack)) {
+    const std::size_t usableStackBytes =
+        std::strcmp(caseName, "parser-assignment") == 0
+            ? kAssignmentStressStackUsableBytes : kStackUsableBytes;
+    if (!prepareStack(stack, usableStackBytes)) {
         std::printf("custom stack preparation failed\n");
         return false;
     }
@@ -1297,6 +1399,14 @@ bool executeChild(const char* caseName, const char* reportPath)
             job.parserMaxAcceptedNesting);
         std::fprintf(report, "parser_nested_parentheses_boundary_error=%u\n",
             job.parserBoundaryError);
+        std::fprintf(report, "parser_assignment_boundary_error=%u\n",
+            job.parserAssignmentBoundaryError);
+        std::fprintf(report,
+            "parser_assignment_max_accepted_operators=%zu\n",
+            job.parserMaxAcceptedAssignmentOperators);
+        std::fprintf(report,
+            "parser_assignment_boundary_operators=%zu\n",
+            job.parserAssignmentBoundaryOperators);
         std::fprintf(report, "parser_deep_execution_success=%s\n",
             job.parserDeepExecutionSucceeded ? "true" : "false");
         std::fprintf(report, "parser_deep_execution_error=%u\n",
@@ -1527,7 +1637,8 @@ int main(int argc, char** argv)
     }
     bool passed = launchChild(executable, "pipeline");
     if (!launchChild(executable, "parser")) passed = false;
-    std::printf("JS133 controlled stack harness %s\n",
+    if (!launchChild(executable, "parser-assignment")) passed = false;
+    std::printf("JS134 controlled stack harness %s\n",
         passed ? "PASS" : "FAIL");
     return passed ? 0 : 1;
 }

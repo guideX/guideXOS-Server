@@ -14574,3 +14574,37 @@ profile verification is blocked because `third_party/mbedtls` is absent. No
 QEMU, QAC, or guest run was performed. See the [JS133 shared portable reviver
 report](NAVIGATOR_JAVASCRIPT_JS133_SHARED_PORTABLE_REVIVER.md) for architecture,
 resource and stack measurements, evidence paths, and remaining limits.
+
+## JS134 whole-interpreter resource closure
+
+JS134 adds a controlled right-associative assignment stress case and audits
+the hosted and selected freestanding parse → JSON reviver → callback →
+serialization paths. The 131,072-byte guarded pipeline and parser cases pass
+with observed high-waters 14,856 B and 12,680 B. On a separate 524,288-byte
+guarded stack, 66 assignment operators parse and execute; the 67th returns
+`ParserStackBudgetExceeded`, and the recovery parse succeeds. No overflow was
+forced. The caller-backed simultaneous portable payload is 312,281 B against
+8,484,928 B configured and 8,536,064 B committed backing. Hosted nested
+`JSON.parse` calls allocate 390,568 B of explicit temporary vector capacity
+per active reviver parse at the default limits, before context and allocator
+overhead. The outer parse plus 64 accepted nested User calls can retain 65
+active parse frames, scaling those temporary vector capacities to 25,386,920 B
+in that source-derived case; this is not a process heap measurement. The
+guarded hosted JS110 suite also passes on a 1 MiB thread stack with a verified
+4 KiB guard, 237,688 B instrumented high-water, and 806,792 B observed margin.
+Whole-hosted memory closure remains partial.
+
+Fresh JS109, JS110, JS132, and JS133 focused regressions pass 86/86, 28/28,
+27/27, 116/116, and 24/24 checks respectively. The 123-lane matrix passes with
+all primary child exits verified. Its raw lane outputs sum to 19,659/19,659
+across 82 reporting lanes and 84 check lines; per-script raw check counts match
+JS132 and JS133. JS133's saved aggregate summary reports 19,379/19,379, an
+undercount of 280; three uncounted lanes account for 203, and its saved
+per-lane Boolean summary cannot attribute the remaining 77. Historical JS131
+and JS133 summary totals above remain as originally reported. See the
+[JS134 interpreter resource closure report](NAVIGATOR_JAVASCRIPT_JS134_INTERPRETER_RESOURCE_CLOSURE.md)
+for source ownership, stack frames, memory formulas, evidence directories,
+dependency profile, and remaining gates. Outcome B remains appropriate:
+hosted reentrant stack composition and whole-hosted allocation accounting are
+not fully proved. No QEMU, QAC, guest execution, or kernel stack change was
+performed.
