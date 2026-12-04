@@ -29,3 +29,11 @@ Entry-stack and extended-state metadata are checked before outgoing saves, incom
 ## Evidence
 
 The guest qualification report records the exact ISO identity and each managed QAC attempt. In particular, it distinguishes TSS-RSP0 observations from IST-backed timer/exception entry and records task A and task B separately. A hosted predicate or a TSS field read alone is not treated as hardware-entry evidence.
+
+## S22R34R1 correction and closeout — 2026-12-04
+
+The current user-entry source and candidate ELF show selector loads before task FS/GS base writes. No later selector write occurs between those task-base writes and IRETQ. The scheduler return helper restores the selected generation-bound task bases, while the protected exit and exception-recovery paths restore kernel selectors and saved kernel bases before kernel C++ continues. Hosted contracts passed for nonzero canonical bases, identity and generation binding, state-buffer ownership, format selection, XCR0 mask validation, alignment, and RSP0 ownership.
+
+The stack audit measured the C++ S22R34 entry, capture, return, and scheduler helpers independently and inspected the assembly entry frames. The 16 KiB task-owned RSP0 stacks remain distinct from IST-backed timer and exception stacks. The evidence does not provide a whole-kernel worst-case call-chain proof.
+
+Attempt 6 demonstrated actual int 0x81 hardware entry on both task-owned RSP0 stacks, but its FS/GS observations were zero and the extended-state completion gate failed. The R1 selector correction has not been retested in a guest: QAC status, reservation, and queue queries timed out, and no R1 session was requested. The current disposition and exact remaining guest gates are in [the S22R34 extended-state qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md).

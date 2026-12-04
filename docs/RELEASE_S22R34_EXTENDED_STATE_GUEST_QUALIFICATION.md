@@ -79,3 +79,104 @@ All attempt directories are retained below the candidate root.
 The current ISO is staged and independently verified, and the hosted AMD64 extended-state contract executable exits successfully after the FS/GS correction. The current artifact has not yet completed its final QAC guest run because another verified acceptance session is active. That reservation is being preserved. Until the current ISO passes Gates A–D, the overall outcome remains **Outcome B — `PROCESSOR_STATE_FOUNDATION_PARTIAL`**; Outcome A is not claimed.
 
 The final report must append the current ISO’s QAC reservation and child identity, gates A–E, exact guest shutdown status, desktop/data results, and post-run QAC status. A host QMP quit must not be reported as guest shutdown. Any optional CPU feature not actually enabled in the final guest must remain explicitly unqualified.
+
+## S22R34R1 closeout — 2026-12-04
+
+This section is the current R1 status. The preceding Current disposition records the separate 2026-12-03 snapshot and is retained as history.
+
+### Source baseline and corrected transition
+
+- Repository: D:\dev\guideXOSServer. Local branch main was clean at the start of this closeout.
+- Source HEAD: 079212c87b0809bbab6e1f6cdc89ea8e2371af0f, parent 9634a89dcc377e8f90d260482b4a132e333316f2. GitHub reports main at the same commit.
+- The current candidate source-delta manifest is SHA-256 24e1249af89bdd458a22eccaabdbb4b1fe1d6f830b8fb4ea09e0de38c1093c74. All nine files listed in that manifest match the current checkout.
+- Source and final-candidate disassembly show kernel FS/GS capture before selector changes, then DS/ES/FS/GS selector loads, then the task FS/GS base MSR writes, then the IRETQ frame. No segment-selector write follows the task-base writes before IRETQ. The scheduler return helper selects the incoming generation-bound bases; the kernel exit path loads kernel selectors before restoring kernel FS/GS bases.
+
+### Candidate identity
+
+The corrected candidate was not rebuilt or modified during R1. Its actual hashes match the expected component identities:
+
+| Component | Actual SHA-256 | Result |
+| --- | --- | --- |
+| Diagnostic ISO | 8076911a7b2b12bd0ed548fe44aee2f12e5865aaf16562dbda555a13bbd6e199 | Match |
+| Diagnostic ELF | 73998cd9f1e094c8fe57754b0d1c3f91483c962c8a8182141f981d08875a6421 | Match |
+| Diagnostic PE build artifact | 49fbe71121d902bf7ac792fd445aa22599cd1ab282f007a565c9f46833441a1d | Match |
+| Embedded ESP image | 8ff5467811da47b1ac857d04fb23e298f4dd1fa5e05a571a46d2622e9f9bc09a | Match |
+| UEFI loader in candidate ESP | ac55ce9ed59f09ab4489b944fab31176b97691f1702c5da4150655fc1455772d | Match |
+| RAMDISK in candidate ESP | ead5105aa131dee575e0021fac1650a28330df422bd211ca6baccdd267179f05 | Match |
+
+The ISO verifier receipt identifies the embedded UEFI image at LBA 32 with 90,177,536 bytes. Hashing that byte range directly from the ISO reproduced the expected embedded-ESP digest; the staged UEFI_BOOT.IMG has the same digest. The diagnostic PE is a separate build artifact and is not embedded in the ESP.
+
+One older receipt, build-evidence/identities.txt, does not describe these final component files: it lists the earlier ELF hash b39fd453db387c80e87c95b6386f6e26754f256cab772441319d147a7cb363ff, PE hash 7504f4f0390cbda0fc3679f31df60be53554be711721d790845a52813ccfa4b7, and source-delta hash da7432d9f0b087f84433586a5eb3240bd7872f27b37af9de07cce9e56ce6062b. That receipt is preserved unchanged as historical evidence. The current candidate, current source-delta manifest, and actual embedded ISO contents were verified independently above.
+
+### Default-off and diagnostic builds
+
+- A fresh isolated AMD64 kernel build used GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE with CPL3_DIAGNOSTIC, CPL3_FAULT_RECOVERY_DIAGNOSTIC, S22R30_TIMER_PREEMPTION_DIAGNOSTIC, S22R31_CPL3_TERMINATION_DIAGNOSTIC, S22R32_MULTITASK_DIAGNOSTIC, S22R33_ISOLATION_DIAGNOSTIC, and S22R34_PROCESSOR_STATE_DIAGNOSTIC all set to zero. It passed. ELF SHA-256: 111ed019e21a9d3e12b55865021a66322b6b9fea5bdd5e7fe0a6fc2d207c82ae. PE SHA-256: cb3892e1f2a0db56adba0266962a115e4b7ac386f794d49f6debc912acb2d52a.
+- The default-off build log contains no CPL3 or S22R34 diagnostic define and no AVX compiler flag. The source build keeps the public-preview kernel flags, including no red zone and no MMX/SSE compiler code generation.
+- A fresh Release UEFI loader build passed in an isolated output directory. Its SHA-256 is 4e7d4a5021048d0bb4050d32168fa64b617445604e4ec0d414176e36adde3f1e. This separate build was not substituted for the candidate loader and did not alter the accepted ISO.
+- A fresh diagnostic-on build with -fstack-usage passed. It produced 163 .su records; its ELF SHA-256 is identical to the candidate diagnostic ELF. Its separately linked PE is 122b53dd9f0bc8cc63eca55fc73c5ddaf29c58f10fa6e90002b0674ff033fbd6 and was not substituted for the candidate component.
+- Kernel ELF/PE symbol audits passed for both fresh builds with no relocations or imports. The Native ELF policy regression passed with zero failures; the read-only approved PacMan package remains accepted, while writable, altered, unexpected, or ambiguously mounted packages fail closed. The release RAMDISK mount test passed all 9 checks, including trusted /Apps enumeration and the approved package identity.
+- The first default-off invocation selected the Git shell for a Windows-specific make recipe and stopped before compilation. Its log is retained. Re-running with SHELL=cmd.exe passed; no source change was needed.
+
+### Hosted contracts and storage regressions
+
+| Area | R1 result |
+| --- | --- |
+| Extended-state contract: CPUID/OSXSAVE/XCR0 rules, XSAVE/FXSAVE formats, masks, sizing, alignment, ownership, task bases, and RSP0 predicates | PASS |
+| Protected task, timer IRQ, scheduler context, exception recovery, task termination, selective cancellation, and off-stack cleanup contracts | PASS |
+| Memory foundation and repeated frame/address-space teardown | PASS |
+| Native ELF security and trusted package admission | PASS, zero failures |
+| RAMDISK integrity diagnostic | PASS |
+| Release RAMDISK, root VFS, /Apps, and approved PacMan package | PASS, 9/9 |
+| VFS mount-table integrity | PASS, 19/19 |
+| Hosted VFS reads | PASS, 4/4 |
+| UserDataVolume policy | PASS |
+| FAT/VFS persistence on a writable disposable copy | PASS, 44/44 |
+
+The accepted source data image was verified as 3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148 before and after the FAT/VFS test. The test changed only its disposable copy. These hosted checks do not establish hardware delivery, guest shutdown, or guest-originated persistence. Existing warnings in unchanged FAT/ext4 code did not fail the hosted tests.
+
+### Stack audit
+
+The diagnostic stack-usage build emitted 163 per-function .su records. Key GCC frame sizes were: run_s22r33_isolation_diagnostic 576 bytes; entry-probe dispatch 256; handle_s22r30_irq0 240; prepare_s22r34_user_return 128; S22R34 IRQ0 and exception entry helpers 64 each; FS/GS capture 64; and task resource validation 144. These are per-function figures, not a complete additive call-chain proof.
+
+Assembly review recorded the additional entry costs separately. The user-entry probe saves 15 GPRs (120 bytes), aligns RSP to 16 bytes, reserves 32 bytes of Microsoft x64 shadow space, calls C++, restores RSP from the saved frame pointer, and returns through IRETQ. The timer stub normalizes vector/error slots, saves 15 GPRs, aligns the call stack, reserves shadow space, and calls the dispatcher. The CPL3 exception entry frame is 176 bytes (15 GPRs, vector/error pair, and five-word hardware frame); dispatch then switches to a distinct 16 KiB exception stack, aligns it, and reserves 32 bytes of shadow space. Nested exception entry is guarded and halts on unsafe nesting.
+
+Each task owns a 16 KiB RSP0 stack. Timer and exception gates remain IST-backed; the scheduler, lifecycle, and exception stacks are separate 16 KiB regions. Extended-state buffers are kernel allocations rather than call-stack storage. The existing boot stack budget guard passed. Its selected CPL3 fault lifecycle path measured 3,448 of 16,384 bytes with 12,936 bytes headroom, including the script's interrupt, boot-entry, and unmodeled-call reserves. Unrelated paths remain high: the Settings Display guarded path is 11,528 bytes with 4,856 bytes headroom, and the legacy Display Options guarded path is 11,912 bytes with 4,472 bytes headroom. No whole-kernel stack-safety claim is made, and the budget guard does not model every S22R34 nested timer/scheduler/exception call chain.
+
+### QAC admission and preserved attempts
+
+The current QAC CLI status, list, and queue commands each returned exit code 2 with “Coordinator unavailable: Coordinator connection timed out or is unavailable.” No QAC reservation could be verified, so no R1 request was submitted and no guest was started. A local Windows process query returned no QEMU process, but that is not a substitute for QAC's live ownership census. The prior closeout's reservation 22338fb2c655425fafca7e5203dd38a9 is neither assumed active nor assumed released. No coordinator restart, force-clear, guest termination, reservation release, or QEMU launch was performed.
+
+All six historical attempt directories remain present. Their recorded candidate ISO identities are:
+
+| Attempt | Historical result | Candidate ISO SHA-256 | QAC reservation |
+| --- | --- | --- | --- |
+| 1 | Preflight refused before guest start | No guest candidate run | 7caca04ff0fb4ad082065b42a3b762f7 was the other active owner |
+| 2 | Extended-state completion mismatch | 3f06f9ea6517234278fcb8391e37fef1c8c50b1cb6bf03edc1720ea7b087b394 | 379ac17c158344deb2821556ac30764b |
+| 3 | Diagnostic output mismatch | dff432360d786ab3299ebaebb4c5ad2bdb6719d8c28ac18c5b8b3c184126e7b5 | 32323490586340de9d6380ed51c640c2 |
+| 4 | Runner-interrupted diagnostic logging attempt | 2ed2eb585b5f4ee8b74d7dab442629c711db2e6b865cf7b713a1bd8dfd03472c | d4a0e76d07b2442d8b7bd728e01b9505 |
+| 5 | x87 status capture clobbered RAX; corrected payload result preserved | 3fef282f6a35c7fa020d5f6cd66143b9502f80b1c5919cd76c4eeeda8e9e2b59 | 4425acd9b0794652a0d1bc5db8b864db |
+| 6 | Workload state passed; FS/GS bases were zero | 3427252a20628071043e050c767550ceca8e218e3558cc939c6e9e5d54f3d39d | 248749d6a0534f59b540f754f54027b8 |
+
+Attempt 1 acquired no reservation and launched no guest; the reservation shown is the verified session that blocked admission. Attempt 4 has its manifest and QAC logs but no final execution-summary file. These records are preserved without changing their outcomes. The corrected ISO hash 8076911a7b2b12bd0ed548fe44aee2f12e5865aaf16562dbda555a13bbd6e199 has not been run.
+
+### Guest gates and whole-system results
+
+| Gate | Historical evidence | R1 current candidate |
+| --- | --- | --- |
+| A — OS baseline | Passed before S22R34 on attempt 6 | Not rerun on the corrected ISO |
+| B — kernel entry and FS/GS | Attempt 6 observed actual int 0x81 hardware frames on each task-owned RSP0, matching task CR3, supervisor mapping, and canary. It also observed FS=0 and GS=0 for both tasks and failed the task-base checks. | Selector ordering is verified in source and candidate bytes; per-task nonzero bases, timer-driven restoration, and kernel-base restoration remain unverified in a fresh guest. |
+| C — extended state | Attempt 6 reported CPUID.XSAVE=1, OSXSAVE=1, XCR0=0x7, component mask 0x7, XSAVE size 0x340, and 64-byte alignment. Its x87, SSE/XMM, MXCSR, and AVX/YMM outputs and checksums matched before the final FS/GS gate failed. | No corrected-ISO guest rerun. Current guest feature exposure and A/B preservation are unknown. |
+| D — fault/cancellation with live state | Not reached on attempt 6. The diagnostic source contains extended-state fault and kernel-owned cancellation scenarios, with a normal result-42 task between them. | Scenarios are present but were not exercised in a guest. |
+| E — whole-system continuation | Not attempted for the S22R34 stateful run. | Desktop/input, Settings, PacMan interaction, and continued filesystem access remain unqualified. |
+
+Attempt 6 results are evidence for its separately hashed predecessor ISO, not the corrected R1 candidate. The S22R33 integer-only fault/cancellation guest pass remains historical and is not evidence for extended-state survival.
+
+No guest-originated shutdown or known-content guest document save/readback was demonstrated. Earlier guests ended through host QMP quit with guest=false. R1 performed no guest action. The hosted FAT persistence pass exercised a disposable host-side image copy only; it does not prove guideXOS guest persistence or power-loss durability. Desktop input, keyboard, and mouse were not tested in an R1 guest.
+
+### R1 outcome and S22R35 prerequisite
+
+R1 disposition is QAC_UNAVAILABLE. The underlying processor-state and kernel-entry qualification remains PROCESSOR_STATE_FOUNDATION_PARTIAL. The current source and ISO identity are prepared, and the selector-order correction is verified statically and in the candidate binary, but no corrected-ISO guest retest exists.
+
+The exact remaining gates are: rerun Gate A on the corrected ISO; verify both tasks' nonzero generation-bound FS/GS bases before and after real timer switches; verify actual RSP0 entry and kernel FS/GS restoration; rerun x87/SSE and AVX preservation using guest-reported features; exercise live-state fault and cancellation with survivor-state and frame-accounting checks; then record Gate E, guest shutdown, and known-content persistence separately. Do not begin S22R35 processor-state expansion or general Native ELF multitasking until these limitations are resolved or retained as explicit boundaries.
+
+No reservation was acquired, so there was no R1 QAC shutdown or release to perform.

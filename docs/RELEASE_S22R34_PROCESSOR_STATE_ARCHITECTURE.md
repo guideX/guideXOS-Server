@@ -33,3 +33,11 @@ The diagnostic requires nonzero low canonical user bases and matching task ident
 ## Qualification boundary
 
 The implementation is gated behind `S22R34_PROCESSOR_STATE_DIAGNOSTIC` and requires the accepted S22R33 diagnostic baseline. Hardware evidence, exact guest feature exposure, task-entry observations, fault/cancellation regressions, and whole-system continuation are recorded separately in [the guest qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md). No guest pass or public-release status follows from this architecture description alone.
+
+## S22R34R1 closeout — 2026-12-04
+
+The selector-order correction is present in the current source and in the identified diagnostic ELF. User-entry assembly saves the kernel FS/GS bases, loads DS/ES/FS/GS selectors, writes the task-owned FS/GS base MSRs, then builds the CPL3 IRETQ frame. The selected task bases are restored again on scheduler return; the kernel exit path loads kernel selectors before restoring kernel FS/GS bases. The offline source audit and candidate hash checks passed.
+
+A fresh AMD64 Public Preview default-off kernel build passed with all CPL3 and S22R30-S22R34 diagnostic switches set to zero. Its compile log contains no S22R34 diagnostic symbol and no AVX compiler flag. The fresh diagnostic-on stack build emitted 163 GCC stack-usage records; the resulting ELF matches the identified candidate ELF. These are offline results and do not replace managed-guest evidence.
+
+The current R1 disposition is QAC_UNAVAILABLE. The live coordinator did not answer status, reservation, or queue queries, so the corrected ISO has no fresh guest result. The current guest evidence and exact remaining qualification limits are recorded in [the S22R34 extended-state qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md). S22R34 remains diagnostic-only and does not authorize production Native ELF multitasking or SMP.
