@@ -263,9 +263,11 @@ int main(int argc, char** argv) {
     check(ramdiskIndex != 0xFF, "production read-only RAM disk attaches packaged bytes");
     const uint8_t spyDevice = registerRamDiskReadSpy(ramdiskIndex, "r3ak-read-spy");
     check(spyDevice != 0xFF, "counting block view delegates to production RAM disk reads");
-    check(kernel::vfs::mount_type("/system", spyDevice,
+    check(kernel::vfs::mount_type("/", spyDevice,
                                   kernel::vfs::FS_TYPE_FAT32) != 0xFF,
-          "exact unpartitioned package mounts through production FAT32 and VFS");
+          "exact unpartitioned package mounts at the guest root");
+    check(kernel::vfs::mount_alias("/system", "/") != 0xFF,
+          "guest /system alias retains the root mount capabilities");
     const kernel::vfs::MountPoint* readOnlyMount = kernel::vfs::get_mount("/system");
     const kernel::block::BlockDevice* readOnlyDevice = readOnlyMount
         ? kernel::block::get_device(readOnlyMount->blockDevIndex) : nullptr;
@@ -304,7 +306,9 @@ int main(int argc, char** argv) {
     check(candidateImage == candidateBaseline && fixtureRead == sourceFixture,
           "read-only SQL qualification leaves packaged bytes unchanged");
     check(kernel::vfs::unmount("/system") == kernel::vfs::VFS_OK,
-          "unmount exact candidate after successful SQL qualification");
+          "unmount guest /system alias after SQL qualification");
+    check(kernel::vfs::unmount("/") == kernel::vfs::VFS_OK,
+          "unmount guest read-only root after SQL qualification");
 
     const uint8_t missingRamdisk = kernel::ramdisk::create_readonly_at(
         missingImage.data(), missingImage.size(), "r3ak-missing");
