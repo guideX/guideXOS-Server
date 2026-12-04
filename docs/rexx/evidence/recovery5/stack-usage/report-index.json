@@ -1,0 +1,11 @@
+{
+  "schema": "guidexos.rexx.recovery5.stack-reports.v1",
+  "integration_source_head": "5647d5c78168ff3b13aed298cd31f2d4806c52aa",
+  "rexx_support_source_head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "integration_reports": 28,
+  "source_reports": 20,
+  "integration_indirect_call_edges": 37,
+  "source_rexx_support_indirect_call_edges": 36,
+  "historical_recovery4_documented_indirect_call_edges": 44,
+  "outcome": "Historical 44-edge claim not reproduced by fresh per-translation-unit reports; keep unresolved."
+}

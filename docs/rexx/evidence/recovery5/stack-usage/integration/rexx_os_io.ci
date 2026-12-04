@@ -1,0 +1,43 @@
+graph: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c"
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_open" label: "rexx_os_native_open\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:33:23\n64 bytes (static)" }
+node: { title: "guidexos_rexx_vfs_open" label: "guidexos_rexx_vfs_open\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.h:107:9" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_open" targetname: "guidexos_rexx_vfs_open" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:47:14" }
+node: { title: "guidexos_rexx_malloc" label: "guidexos_rexx_malloc\ncore/include/stdlib.h:9:7" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_open" targetname: "guidexos_rexx_malloc" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:52:44" }
+node: { title: "guidexos_rexx_vfs_close" label: "guidexos_rexx_vfs_close\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.h:112:9" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_open" targetname: "guidexos_rexx_vfs_close" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:54:15" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_close" label: "rexx_os_native_close\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:104:23\n64 bytes (static)" }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_close" targetname: "guidexos_rexx_vfs_close" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:113:14" }
+node: { title: "guidexos_rexx_free" label: "guidexos_rexx_free\ncore/include/stdlib.h:11:6" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_close" targetname: "guidexos_rexx_free" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:114:5" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_read" label: "rexx_os_native_read\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:81:23\n48 bytes (static)" }
+node: { title: "guidexos_rexx_vfs_read" label: "guidexos_rexx_vfs_read\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.h:109:9" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_read" targetname: "guidexos_rexx_vfs_read" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:96:13" }
+node: { title: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_size" label: "rexx_os_native_size\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:62:23\n48 bytes (static)" }
+node: { title: "guidexos_rexx_vfs_size" label: "guidexos_rexx_vfs_size\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.h:108:9" shape : ellipse }
+edge: { sourcename: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:rexx_os_native_size" targetname: "guidexos_rexx_vfs_size" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:73:12" }
+node: { title: "rexx_os_set_vfs_operations" label: "rexx_os_set_vfs_operations\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:219:16\n48 bytes (static)" }
+node: { title: "memset" label: "memset\ncore/include/string.h:14:7" shape : ellipse }
+edge: { sourcename: "rexx_os_set_vfs_operations" targetname: "memset" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:224:9" }
+node: { title: "rexx_os_read_file_ex" label: "rexx_os_read_file_ex\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:241:16\n160 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:272:14" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:275:19" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:283:14" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "guidexos_rexx_malloc" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:293:22" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:305:18" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:319:20" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "guidexos_rexx_free" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:324:9" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:319:20" }
+node: { title: "rexx_os_read_file" label: "rexx_os_read_file\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:333:7\n64 bytes (static)" }
+edge: { sourcename: "rexx_os_read_file" targetname: "rexx_os_read_file_ex" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:341:9" }
+edge: { sourcename: "rexx_os_read_file" targetname: "rexx_os_read_file_ex" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:341:9" }
+node: { title: "rexx_os_free_file" label: "rexx_os_free_file\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:350:6\n8 bytes (static)" }
+edge: { sourcename: "rexx_os_free_file" targetname: "guidexos_rexx_free" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:352:5" }
+node: { title: "rexx_os_io_status_name" label: "rexx_os_io_status_name\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:355:13\n8 bytes (static)" }
+node: { title: "rexx_os_set_address_dispatcher" label: "rexx_os_set_address_dispatcher\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:371:6\n8 bytes (static)" }
+node: { title: "rexx_os_dispatch_address" label: "rexx_os_dispatch_address\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:378:9\n64 bytes (static)" }
+edge: { sourcename: "rexx_os_dispatch_address" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:390:12" }
+node: { title: "rexx_os_vm_address_dispatcher" label: "rexx_os_vm_address_dispatcher\nE:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:395:9\n8 bytes (static)" }
+edge: { sourcename: "rexx_os_vm_address_dispatcher" targetname: "__indirect_call" label: "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:390:12" }
+}

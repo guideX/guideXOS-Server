@@ -1,0 +1,5 @@
+RX37 artifact preservation: PASS
+Stage: undefined-builds
+Verified UTC: 2026-12-04T14:10:10.0228497Z
+Artifacts: 3/3
+All baseline root .obj/.pdb paths and hashes match.

@@ -1,0 +1,17 @@
+graph: { title: "D:\dev\guideXOSServer_REXX\rexx_lexer.c"
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_range_equals_ascii_case_insensitive" label: "rexx_range_equals_ascii_case_insensitive\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:174:12\n16 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_consume_newline.isra.0" label: "rexx_consume_newline.isra\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:107:15\n8 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_ascii_is_symbol_part" label: "rexx_ascii_is_symbol_part\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:87:12\n8 bytes (static)" }
+node: { title: "rexx_lexer_init" label: "rexx_lexer_init\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:583:17\n8 bytes (static)" }
+node: { title: "rexx_lexer_next_token" label: "rexx_lexer_next_token\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:608:11\n144 bytes (static)" }
+edge: { sourcename: "rexx_lexer_next_token" targetname: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_consume_newline.isra.0" label: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:478:19" }
+edge: { sourcename: "rexx_lexer_next_token" targetname: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_consume_newline.isra.0" label: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:647:19" }
+edge: { sourcename: "rexx_lexer_next_token" targetname: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_ascii_is_symbol_part" label: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:308:27" }
+edge: { sourcename: "rexx_lexer_next_token" targetname: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_ascii_is_symbol_part" label: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:694:20" }
+edge: { sourcename: "rexx_lexer_next_token" targetname: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_range_equals_ascii_case_insensitive" label: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:198:13" }
+node: { title: "rexx_token_type_name" label: "rexx_token_type_name\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:755:13\n8 bytes (static)" }
+node: { title: "rexx_lexer_error_message" label: "rexx_lexer_error_message\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:813:13\n8 bytes (static)" }
+node: { title: "rexx_token_equals_ascii_case_insensitive" label: "rexx_token_equals_ascii_case_insensitive\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:830:5\n8 bytes (static)" }
+edge: { sourcename: "rexx_token_equals_ascii_case_insensitive" targetname: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:rexx_range_equals_ascii_case_insensitive" label: "D:\dev\guideXOSServer_REXX\rexx_lexer.c:844:12" }
+node: { title: "rexx_token_copy_uppercase" label: "rexx_token_copy_uppercase\nD:\dev\guideXOSServer_REXX\rexx_lexer.c:850:8\n24 bytes (static)" }
+}

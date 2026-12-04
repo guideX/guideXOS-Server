@@ -1,0 +1,8 @@
+D:\dev\guideXOSServer_REXX\rexx_cli.c:138:13:rexx_cli_report_parse_error	80	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:28:12:rexx_cli_vm_output	8	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:36:41:rexx_cli_vm_output_capability	8	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:222:12:rexx_cli_execute_source	5344	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:370:5:guide_rexx_main_with_stream_provider	256	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:468:5:guide_rexx_main_with_services	80	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:478:5:guide_rexx_main_with_output	80	static
+D:\dev\guideXOSServer_REXX\rexx_cli.c:487:5:guide_rexx_main	80	static

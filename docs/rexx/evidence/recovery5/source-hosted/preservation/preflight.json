@@ -1,0 +1,40 @@
+﻿{
+    "schema":  "guidexos.rexx.artifact-preservation.v1",
+    "stage":  "preflight",
+    "verified_at_utc":  "2026-12-04T14:06:26.7409794Z",
+    "passed":  true,
+    "expected_artifact_count":  3,
+    "actual_artifact_count":  3,
+    "missing":  [
+
+                ],
+    "modified":  [
+
+                 ],
+    "unexpected":  [
+
+                   ],
+    "artifacts":  [
+                      {
+                          "relative_path":  "app_manifest.obj",
+                          "file_type":  "obj",
+                          "size_bytes":  4844,
+                          "sha256":  "3d36d426029578bed89a02a9c12afd8aeeedab01d1931c697793bfb6e0ea2709",
+                          "last_write_utc":  "2026-11-27T23:54:58.2776737Z"
+                      },
+                      {
+                          "relative_path":  "app_manifest_loader.obj",
+                          "file_type":  "obj",
+                          "size_bytes":  547237,
+                          "sha256":  "51120fcd4eaf191fdf204657c6dce9d96e88b3e53af8f8e2f68dad055302ee64",
+                          "last_write_utc":  "2026-11-27T23:54:58.2816835Z"
+                      },
+                      {
+                          "relative_path":  "app_manifest_validator.obj",
+                          "file_type":  "obj",
+                          "size_bytes":  143513,
+                          "sha256":  "fd28a089de33ae7a31dd13bcb1a9760e1fb60d902d5696b978a63a154a7aa457",
+                          "last_write_utc":  "2026-11-27T23:54:58.2846858Z"
+                      }
+                  ]
+}

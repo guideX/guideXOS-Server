@@ -1,0 +1,23 @@
+{
+  "schema": "guidexos.rexx.recovery5.source-snapshot-differences.v1",
+  "integration_head": "5647d5c78168ff3b13aed298cd31f2d4806c52aa",
+  "rexx_support_head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "differing_files": [
+    {
+      "file": "rexx_builtin.c",
+      "integration_sha256": "f4140cb7640a4b44767b3586a7a92743e52e287043f4d91ad853bf49adde2c25",
+      "rexx_support_sha256": "5f075682776476529aedb03b84b57260f1a2bd4fa7c4d475f399534aa6b03b46"
+    },
+    {
+      "file": "rexx_cli.c",
+      "integration_sha256": "6abb407045dfc3e2e453027f1627d00134cab48e06b1e25a8d800316980f0823",
+      "rexx_support_sha256": "d0a6595c10d2b67a6bbbcab5a1b0969b33839dd991f5c10afdae6fdee1bca368"
+    },
+    {
+      "file": "rexx_cli.h",
+      "integration_sha256": "4133771bcc9067e9e717bfc90caffe3cd8fee47862d7bba68cc2fcc5db3e3ffc",
+      "rexx_support_sha256": "b14a4877e837c3058e0f02e70884165a19708ad6997a005f0ff23352c1046f3e"
+    }
+  ],
+  "interpretation": "These source files were compiled in separate evidence sets. Their reports are not combined as one kernel build."
+}

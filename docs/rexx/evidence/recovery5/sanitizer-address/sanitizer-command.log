@@ -1,0 +1,53 @@
+RX37 Address sanitizer: C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\bin\HostX64\x64\cl.exe
+[BUILD PASS] rx1_runtime
+[BUILD PASS] rx1_cli
+[BUILD PASS] rx2_vfs
+[BUILD PASS] rx3_decimal
+[BUILD PASS] rx3_alloc
+[BUILD PASS] rx4_arithmetic
+[BUILD PASS] rx5_numeric_context
+[BUILD PASS] rx6_parse_alloc
+[BUILD PASS] rx7_routines
+[BUILD PASS] rx7_alloc
+[BUILD PASS] rx8_semantics_alloc
+[BUILD PASS] rx9_conditions
+[BUILD PASS] rx10_interpret
+[BUILD PASS] rx12_builtins
+[BUILD PASS] rx13_string_editing
+[BUILD PASS] rx14_numeric_inspection
+[BUILD PASS] rx15_conversion
+[BUILD PASS] rx16_literals
+[BUILD PASS] rx17_bitwise
+[BUILD PASS] rx18_string_builtins
+[BUILD PASS] rx19_date_time
+[BUILD PASS] rx22_classic_diagnostic
+[BUILD PASS] rx24_address_trace
+[BUILD PASS] rx25_random
+[BUILD PASS] rx26_index
+[BUILD PASS] rx27_justify
+[BUILD PASS] rx28_find
+[BUILD PASS] rx30_data_stack
+[BUILD PASS] rx30_queue_language
+[BUILD PASS] rx31_host_input
+[BUILD PASS] rx32_value
+[BUILD PASS] rx33_byte_stream
+[BUILD PASS] rx34_stream_state
+[BUILD PASS] rx35_externals
+[BUILD PASS] rx37_output_capability
+[BUILD PASS] rx20_clock_contract
+RX37 artifact preservation: PASS
+Stage: address-builds
+Verified UTC: 2026-12-04T14:09:03.6625552Z
+Artifacts: 3/3
+All baseline root .obj/.pdb paths and hashes match.
+[TEST PASS] rx1_runtime
+Address sanitizer test failed for rx1_cli. See D:\dev\guideXOSServer_REXX\build\rexx\rx37\recovery5-sanitizer-address\s
+anitizer-address-c0b8471f0ded44f3a8800acfdd5f9846\logs. 
+At D:\dev\guideXOSServer_REXX\tests\run_rexx_sanitizers.ps1:471 char:13
++             throw "$Kind sanitizer test failed for $($plan.Name). See ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Address sanitiz...5f9846\logs. 
+:String) [], RuntimeException
+    + FullyQualifiedErrorId : Address sanitizer test failed for rx1_cli. See D:\dev\guideXOSServer_REXX\build\rexx\rx3 
+   7\recovery5-sanitizer-address\sanitizer-address-c0b8471f0ded44f3a8800acfdd5f9846\logs. 
+ 

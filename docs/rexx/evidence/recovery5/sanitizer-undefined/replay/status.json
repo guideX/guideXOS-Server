@@ -1,0 +1,11 @@
+{
+  "exit_code": 1,
+  "timed_out": false,
+  "arguments": [
+    "--help"
+  ],
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "replayed_binary": "D:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\recovery5-sanitizer-undefined\\sanitizer-undefined-698baef21348488d878e99d40ad84a83\\bin\\rx1_cli\\rx1_cli.exe",
+  "run_at_utc": "2026-12-04T14:21:05.6548900Z"
+}

@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "command": "mingw32-make -C kernel OS=Linux ARCH=amd64 REXX_INTEGRATION=1 LD=ld EXTRA_CFLAGS=\"-fstack-usage -fcallgraph-info=su\" BUILD_DIR=build/recovery5/amd64-stack-audit",
+  "utc": "2026-12-04T13:57:29.1667083Z"
+}

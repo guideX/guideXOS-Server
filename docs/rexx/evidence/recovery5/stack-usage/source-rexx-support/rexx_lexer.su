@@ -1,0 +1,9 @@
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:174:12:rexx_range_equals_ascii_case_insensitive	16	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:107:15:rexx_consume_newline.isra	8	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:87:12:rexx_ascii_is_symbol_part	8	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:583:17:rexx_lexer_init	8	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:608:11:rexx_lexer_next_token	144	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:755:13:rexx_token_type_name	8	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:813:13:rexx_lexer_error_message	8	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:830:5:rexx_token_equals_ascii_case_insensitive	8	static
+D:\dev\guideXOSServer_REXX\rexx_lexer.c:850:8:rexx_token_copy_uppercase	24	static

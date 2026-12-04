@@ -1,0 +1,125 @@
+graph: { title: "D:\dev\guideXOSServer_REXX\rexx_cli.c"
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" label: "rexx_cli_report_parse_error\nD:\dev\guideXOSServer_REXX\rexx_cli.c:138:13\n80 bytes (static)" }
+node: { title: "rexx_output_format" label: "rexx_output_format\nD:\dev\guideXOSServer_REXX\rexx_output.h:46:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:149:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:153:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:158:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:163:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:168:15" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_vm_output" label: "rexx_cli_vm_output\nD:\dev\guideXOSServer_REXX\rexx_cli.c:28:12\n8 bytes (static)" }
+node: { title: "rexx_output_write" label: "rexx_output_write\nD:\dev\guideXOSServer_REXX\rexx_output.h:41:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_vm_output" targetname: "rexx_output_write" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:32:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_vm_output_capability" label: "rexx_cli_vm_output_capability\nD:\dev\guideXOSServer_REXX\rexx_cli.c:36:41\n8 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_vm_output_capability" targetname: "__indirect_call" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:44:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" label: "rexx_cli_execute_source\nD:\dev\guideXOSServer_REXX\rexx_cli.c:222:12\n5344 bytes (static)" }
+node: { title: "memset" label: "memset\nC:/mingw64/x86_64-w64-mingw32/include/string.h:53:18" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:246:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:247:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:248:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:249:5" }
+node: { title: "rexx_lexer_init" label: "rexx_lexer_init\nD:\dev\guideXOSServer_REXX\rexx_lexer.h:126:17" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_lexer_init" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:251:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:253:15" }
+node: { title: "rexx_parser_init" label: "rexx_parser_init\nD:\dev\guideXOSServer_REXX\rexx_parser.h:326:18" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_parser_init" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:259:21" }
+node: { title: "rexx_parser_get_error" label: "rexx_parser_get_error\nD:\dev\guideXOSServer_REXX\rexx_parser.h:339:24" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_parser_get_error" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:261:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:261:9" }
+node: { title: "rexx_parser_parse" label: "rexx_parser_parse\nD:\dev\guideXOSServer_REXX\rexx_parser.h:332:18" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_parser_parse" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:267:21" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_parser_get_error" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:269:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_report_parse_error" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:269:9" }
+node: { title: "rexx_compiler_compile" label: "rexx_compiler_compile\nD:\dev\guideXOSServer_REXX\rexx_compiler.h:286:20" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_compiler_compile" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:275:23" }
+node: { title: "rexx_compiler_status_name" label: "rexx_compiler_status_name\nD:\dev\guideXOSServer_REXX\rexx_compiler.h:294:13" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_compiler_status_name" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:277:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:277:15" }
+node: { title: "rexx_vm_init" label: "rexx_vm_init\nD:\dev\guideXOSServer_REXX\rexx_vm.h:462:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_init" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:289:17" }
+node: { title: "rexx_vm_status_name" label: "rexx_vm_status_name\nD:\dev\guideXOSServer_REXX\rexx_vm.h:634:13" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_status_name" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:291:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:291:15" }
+node: { title: "rexx_vm_set_byte_stream_provider" label: "rexx_vm_set_byte_stream_provider\nD:\dev\guideXOSServer_REXX\rexx_vm.h:538:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_set_byte_stream_provider" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:297:21" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_status_name" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:300:19" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:300:19" }
+node: { title: "rexx_vm_set_argument_string" label: "rexx_vm_set_argument_string\nD:\dev\guideXOSServer_REXX\rexx_vm.h:470:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_set_argument_string" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:307:21" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_status_name" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:310:19" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:310:19" }
+node: { title: "rexx_vm_set_output_writer" label: "rexx_vm_set_output_writer\nD:\dev\guideXOSServer_REXX\rexx_vm.h:501:6" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_set_output_writer" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:317:5" }
+node: { title: "rexx_vm_set_output_capability_reader" label: "rexx_vm_set_output_capability_reader\nD:\dev\guideXOSServer_REXX\rexx_vm.h:509:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_set_output_capability_reader" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:318:11" }
+node: { title: "rexx_vm_set_address_dispatcher" label: "rexx_vm_set_address_dispatcher\nD:\dev\guideXOSServer_REXX\rexx_vm.h:495:6" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_set_address_dispatcher" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:320:5" }
+node: { title: "rexx_vm_set_clock_reader" label: "rexx_vm_set_clock_reader\nD:\dev\guideXOSServer_REXX\rexx_vm.h:522:6" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_set_clock_reader" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:321:5" }
+node: { title: "rexx_vm_execute" label: "rexx_vm_execute\nD:\dev\guideXOSServer_REXX\rexx_vm.h:484:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_execute" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:322:17" }
+node: { title: "rexx_output_flush" label: "rexx_output_flush\nD:\dev\guideXOSServer_REXX\rexx_output.h:45:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_flush" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:325:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_status_name" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:331:40" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:326:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_flush" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:335:10" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:336:15" }
+node: { title: "rexx_numeric_format" label: "rexx_numeric_format\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:100:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_numeric_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:195:19" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:352:19" }
+node: { title: "memchr" label: "memchr\nC:/mingw64/x86_64-w64-mingw32/include/string.h:46:31" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "memchr" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:205:13" }
+node: { title: "rexx_decimal_parse" label: "rexx_decimal_parse\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:39:19" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:213:22" }
+node: { title: "rexx_decimal_to_int32" label: "rexx_decimal_to_int32\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:79:19" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_decimal_to_int32" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:215:9" }
+node: { title: "rexx_vm_free" label: "rexx_vm_free\nD:\dev\guideXOSServer_REXX\rexx_vm.h:463:6" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_vm_free" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:363:5" }
+node: { title: "rexx_bytecode_chunk_free" label: "rexx_bytecode_chunk_free\nD:\dev\guideXOSServer_REXX\rexx_compiler.h:291:6" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_bytecode_chunk_free" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:364:5" }
+node: { title: "rexx_parser_free_ast" label: "rexx_parser_free_ast\nD:\dev\guideXOSServer_REXX\rexx_parser.h:336:6" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" targetname: "rexx_parser_free_ast" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:365:5" }
+node: { title: "guide_rexx_main_with_stream_provider" label: "guide_rexx_main_with_stream_provider\nD:\dev\guideXOSServer_REXX\rexx_cli.c:370:5\n256 bytes (static)" }
+node: { title: "rexx_output_init" label: "rexx_output_init\nD:\dev\guideXOSServer_REXX\rexx_output.h:39:6" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_init" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:388:5" }
+node: { title: "strcmp" label: "strcmp\nC:/mingw64/x86_64-w64-mingw32/include/string.h:63:15" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "strcmp" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:408:33" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:54:12" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:402:19" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "strcmp" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:414:14" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "strcmp" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:414:49" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:54:12" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:54:12" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:426:19" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:54:12" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:54:12" }
+node: { title: "rexx_os_read_file_ex" label: "rexx_os_read_file_ex\nD:\dev\guideXOSServer_REXX\rexx_os_io.h:67:16" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_os_read_file_ex" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:75:14" }
+node: { title: "rexx_os_io_status_name" label: "rexx_os_io_status_name\nD:\dev\guideXOSServer_REXX\rexx_os_io.h:75:13" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_os_io_status_name" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:77:15" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:77:15" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "memchr" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:83:9" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:84:15" }
+node: { title: "rexx_os_free_file" label: "rexx_os_free_file\nD:\dev\guideXOSServer_REXX\rexx_os_io.h:74:6" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_os_free_file" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:87:9" }
+node: { title: "strlen" label: "strlen\nC:/mingw64/x86_64-w64-mingw32/include/string.h:64:18" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:113:23" }
+node: { title: "guidexos_rexx_malloc" label: "guidexos_rexx_malloc\nC:/mingw64/x86_64-w64-mingw32/include/stdlib.h:457:17" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "guidexos_rexx_malloc" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:121:22" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:124:30" }
+node: { title: "memcpy" label: "memcpy\nC:/mingw64/x86_64-w64-mingw32/include/string.h:50:18" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:127:13" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "D:\dev\guideXOSServer_REXX\rexx_cli.c:rexx_cli_execute_source" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:457:14" }
+node: { title: "guidexos_rexx_free" label: "guidexos_rexx_free\nC:/mingw64/x86_64-w64-mingw32/include/stdlib.h:456:16" shape : ellipse }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "guidexos_rexx_free" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:463:5" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_os_free_file" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:464:5" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_output_format" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:450:15" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "rexx_os_free_file" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:453:9" }
+edge: { sourcename: "guide_rexx_main_with_stream_provider" targetname: "guidexos_rexx_malloc" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:121:22" }
+node: { title: "guide_rexx_main_with_services" label: "guide_rexx_main_with_services\nD:\dev\guideXOSServer_REXX\rexx_cli.c:468:5\n80 bytes (static)" }
+edge: { sourcename: "guide_rexx_main_with_services" targetname: "guide_rexx_main_with_stream_provider" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:474:12" }
+node: { title: "guide_rexx_main_with_output" label: "guide_rexx_main_with_output\nD:\dev\guideXOSServer_REXX\rexx_cli.c:478:5\n80 bytes (static)" }
+edge: { sourcename: "guide_rexx_main_with_output" targetname: "guide_rexx_main_with_stream_provider" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:474:12" }
+node: { title: "guide_rexx_main" label: "guide_rexx_main\nD:\dev\guideXOSServer_REXX\rexx_cli.c:487:5\n80 bytes (static)" }
+edge: { sourcename: "guide_rexx_main" targetname: "guide_rexx_main_with_stream_provider" label: "D:\dev\guideXOSServer_REXX\rexx_cli.c:474:12" }
+}

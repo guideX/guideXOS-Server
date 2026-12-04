@@ -1,0 +1,118 @@
+{
+  "schema": "guidexos.rexx.recovery5.scorecard.v1",
+  "assessment_date": "2026-12-04",
+  "outcome": "B — Partial",
+  "outcome_reason": "Fresh builds and hosted RX37 pass, but no complete cumulative bound or preventive overflow protection exists; sanitizer smoke runs fail without diagnostics, and the indirect-call count differs from RECOVERY4. Production shell execution remains RC 127.",
+  "scope": {
+    "qac": "NOT_RUN_PER_SCOPE",
+    "qemu_or_guest_boot": "NOT_RUN_PER_SCOPE",
+    "release_iso": "NOT_RUN_PER_SCOPE",
+    "mainline_merge": "NOT_PERFORMED"
+  },
+  "repositories": {
+    "integration": {
+      "path": "E:\\dev\\guideXOSServer_REXX_INTEGRATION",
+      "branch": "integration/rexx-recovery5",
+      "starting_commit": "5647d5c78168ff3b13aed298cd31f2d4806c52aa",
+      "starting_tree": "26db3cbd72ee35be9e5a4904e41b2739e92ecc42",
+      "starting_worktree_clean": true,
+      "branch_source": "published integration/rexx-recovery3",
+      "prior_local_chain_preserved_as": "recovery/preserved-recovery4-local-6b31764",
+      "changes": "RECOVERY5 documentation and evidence only"
+    },
+    "rexx_support": {
+      "path": "D:\\dev\\guideXOSServer_REXX",
+      "branch": "REXX_SUPPORT",
+      "head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+      "preexisting_untracked_evidence_preserved": true,
+      "new_runs": "Unique build/rexx/recovery5 paths and a fresh artifact manifest"
+    },
+    "mainline": {
+      "path": "D:\\dev\\guideXOSServer",
+      "branch": "main",
+      "head": "36b396fcc834a5dd976439c19a4c1f2e9d360776",
+      "status_at_preflight": "ahead of origin/main by one commit, no worktree changes",
+      "modified_by_recovery5": false
+    }
+  },
+  "private_stack": {
+    "capacity_bytes": 1048576,
+    "extra_low_canary_bytes": 64,
+    "alignment_slack_bytes_max": 15,
+    "production_guard_page": false,
+    "remaining_stack_check": false,
+    "canary_prevents_overflow": false,
+    "high_water_is_worst_case": false,
+    "prior_internal_envelope_bytes": 110272,
+    "nominal_difference_bytes": 938304,
+    "nominal_capacity_ratio": 9.51,
+    "prior_observed_cli_high_water_bytes": 13712,
+    "prior_observed_deep_unwind_high_water_bytes": 80704,
+    "observations_are_bounds": false,
+    "shell_execution": "DISABLED_RC_127"
+  },
+  "stack_analysis": {
+    "fresh_integration_rexx_translation_units": 14,
+    "fresh_su_reports_match_recovery4": true,
+    "largest_static_frames_bytes": {
+      "rexx_compiler_compile": 6368,
+      "rexx_decimal_multiply": 6368,
+      "rexx_decimal_add": 5392,
+      "rexx_cli_execute_source": 5344
+    },
+    "integration_indirect_call_records": 37,
+    "current_rexx_support_c_indirect_call_records": 36,
+    "recovery4_documented_indirect_call_records": 44,
+    "count_discrepancy_records": 7,
+    "complete_target_closure": false,
+    "phase_correlated_cumulative_bound": false
+  },
+  "callbacks_and_reentrancy": {
+    "production_shell_reachable": false,
+    "callback_families_inventoried": true,
+    "global_vfs_and_address_registries_smp_safe": false,
+    "allocator_diagnostic_counters_atomic": false,
+    "production_reentrant_cli": "NOT_QUALIFIED",
+    "concurrent_smp_invocations": "NOT_QUALIFIED"
+  },
+  "tests": {
+    "freestanding_opt_in_build_pe": "PASS_WITH_LD_RETRY",
+    "freestanding_opt_in_build_elf": "PASS_WITH_LD_RETRY",
+    "source_rx37_hosted": "PASS_4203_ASSERTIONS_ZERO_FAILURES",
+    "hosted_cli_cases": "PASS_28_OF_28",
+    "protected_root_artifact_guard": "PASS_3_OF_3",
+    "current_source_compiler_reports": "PASS_10_C_TRANSLATION_UNITS",
+    "private_stack_abi_probe": "PASS_IN_RECOVERY4_NOT_RERUN",
+    "asan_build_targets": 36,
+    "asan_first_run_target": "rx1_runtime_PASS",
+    "asan_rx1_cli": "FAIL_EXIT_1_EMPTY_STDOUT_STDERR_REPRODUCED",
+    "ubsan_build_targets": 36,
+    "ubsan_first_run_target": "rx1_runtime_PASS",
+    "ubsan_rx1_cli": "FAIL_EXIT_1_EMPTY_STDOUT_STDERR_REPRODUCED",
+    "sanitizer_source_finding": "NONE_CAPTURED",
+    "bridge_specific_sanitizers": "NOT_RUN",
+    "regina_differential": "NOT_RUN_UNAVAILABLE"
+  },
+  "build_policy": {
+    "rexx_integration_default": 0,
+    "release_profile_changed": false,
+    "production_shell_rc": 127,
+    "default_full_kernel_build": "NOT_RUN",
+    "execution_gate_enabled": false
+  },
+  "github_sync": {
+    "preflight_published_base_sha": "5647d5c78168ff3b13aed298cd31f2d4806c52aa",
+    "target_branch": "integration/rexx-recovery5",
+    "publication_status": "AUTHORIZED_PENDING_COMMIT_AND_PUSH",
+    "force_push": false,
+    "mainline_merge": false
+  },
+  "remaining_gates": [
+    "Reconcile the 44-versus-37/36 indirect-call count.",
+    "Close the phase-correlated callback and kernel-service stack path.",
+    "Implement preventive stack exhaustion protection with a safe exception entry path.",
+    "Enforce non-reentrant and SMP-safe invocation ownership.",
+    "Classify the sanitizer CLI smoke exit and complete later plans.",
+    "Obtain separately authorized QAC/native guest acceptance if needed."
+  ]
+}

@@ -1,0 +1,11 @@
+compiler=x86_64-w64-mingw32-g++ -x c
+compile=D:\dev\guideXOSServer_REXX\rexx_lexer.c
+compile=D:\dev\guideXOSServer_REXX\rexx_parser.c
+compile=D:\dev\guideXOSServer_REXX\rexx_compiler.c
+compile=D:\dev\guideXOSServer_REXX\rexx_data_stack.c
+compile=D:\dev\guideXOSServer_REXX\rexx_vm.c
+compile=D:\dev\guideXOSServer_REXX\rexx_builtin.c
+compile=D:\dev\guideXOSServer_REXX\rexx_numeric.c
+compile=D:\dev\guideXOSServer_REXX\rexx_output.c
+compile=D:\dev\guideXOSServer_REXX\rexx_os_io.c
+compile=D:\dev\guideXOSServer_REXX\rexx_cli.c

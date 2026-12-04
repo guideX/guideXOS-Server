@@ -1,0 +1,31 @@
+{
+  "schema": "guidexos.rexx.recovery5.sanitizer-attempt.v1",
+  "kind": "Undefined",
+  "phase": "RX37",
+  "driver": "tests/rexx_cli_test_driver.c",
+  "arguments": [
+    "--help"
+  ],
+  "exit_code": 1,
+  "timed_out": false,
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "compiler": "clang-cl 22.1.8",
+  "binary": "rx1_cli.exe",
+  "binary_bytes": 1520128,
+  "binary_sha256": "83985bab56f129baf6646a642adb5e33abc8d66c9fc8c533a2a14fc102279fe2",
+  "source_repository": "D:\\dev\\guideXOSServer_REXX",
+  "source_head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "run_id": "sanitizer-undefined-698baef21348488d878e99d40ad84a83",
+  "interpretation": "First hosted sanitizer smoke target failed with no stdout/stderr or sanitizer diagnostic; cause remains unclassified.",
+  "replay": {
+    "arguments": [
+      "--help"
+    ],
+    "exit_code": 1,
+    "timed_out": false,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "result": "same status reproduced by running retained binary directly with sanitizer environment"
+  }
+}

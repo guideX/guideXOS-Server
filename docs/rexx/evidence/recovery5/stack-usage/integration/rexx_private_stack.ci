@@ -1,0 +1,15 @@
+graph: { title: "../kernel/shell/rexx_private_stack.cpp"
+node: { title: "../kernel/shell/rexx_private_stack.cpp:_ZN6kernel5shell12_GLOBAL__N_1L12invoke_entryEPv" label: "int32_t kernel::shell::{anonymous}::invoke_entry(void*)\n../kernel/shell/rexx_private_stack.cpp:31:16\n8 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "../kernel/shell/rexx_private_stack.cpp:_ZN6kernel5shell12_GLOBAL__N_1L12invoke_entryEPv" targetname: "__indirect_call" label: "../kernel/shell/rexx_private_stack.cpp:35:29" }
+node: { title: "_ZN6kernel5shell33rexx_private_stack_capacity_bytesEv" label: "size_t kernel::shell::rexx_private_stack_capacity_bytes()\n../kernel/shell/rexx_private_stack.cpp:58:8\n8 bytes (static)" }
+node: { title: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy" label: "kernel::shell::RexxPrivateStackStatus kernel::shell::rexx_run_on_private_stack(RexxPrivateStackEntry, void*, int32_t*, size_t*)\n../kernel/shell/rexx_private_stack.cpp:63:24\n128 bytes (static)" }
+node: { title: "guidexos_rexx_malloc" label: "void* guidexos_rexx_malloc(size_t)\n../kernel/shell/rexx_alloc.h:9:7" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy" targetname: "guidexos_rexx_malloc" label: "../kernel/shell/rexx_private_stack.cpp:78:29" }
+node: { title: "guidexos_rexx_free" label: "void guidexos_rexx_free(void*)\n../kernel/shell/rexx_alloc.h:12:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_private_stack.cpp:83:27" }
+node: { title: "gxos_amd64_rexx_call_on_private_stack" label: "int32_t gxos_amd64_rexx_call_on_private_stack(uintptr_t, RexxPrivateStackRawEntry, void*)\n../kernel/shell/rexx_private_stack.cpp:11:20" shape : ellipse }
+edge: { sourcename: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy" targetname: "gxos_amd64_rexx_call_on_private_stack" label: "../kernel/shell/rexx_private_stack.cpp:102:57" }
+edge: { sourcename: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_private_stack.cpp:108:23" }
+edge: { sourcename: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_private_stack.cpp:108:23" }
+}

@@ -1,0 +1,513 @@
+graph: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c"
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_ascii_equal" label: "rexx_builtin_ascii_equal\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:31:12\n16 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "rexx_builtin_next_word\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:426:12\n16 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "rexx_builtin_set_size\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:153:21\n128 bytes (static)" }
+node: { title: "rexx_value_set_string" label: "rexx_value_set_string\nD:\dev\guideXOSServer_REXX\rexx_vm.h:578:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:164:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_round_to_scale" label: "rexx_builtin_round_to_scale\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2391:26\n48 bytes (static)" }
+node: { title: "memset" label: "memset\nC:/mingw64/x86_64-w64-mingw32/include/string.h:53:18" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_round_to_scale" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2407:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" label: "rexx_builtin_return_decimal\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1992:21\n1136 bytes (static)" }
+node: { title: "rexx_decimal_format_with_form" label: "rexx_decimal_format_with_form\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:87:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" targetname: "rexx_decimal_format_with_form" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1998:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2006:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" targetname: "rexx_decimal_format_with_form" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1998:18" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_integer_digit.part.0" label: "rexx_random_integer_digit.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2082:21\n8 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_accumulate.part.0" label: "rexx_builtin_decimal_accumulate.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3335:21\n32 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_variable_digits" label: "rexx_builtin_variable_digits\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4012:12\n8 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_externals" label: "rexx_builtin_externals\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4535:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_externals" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4541:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_queued" label: "rexx_builtin_queued\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4503:21\n96 bytes (static)" }
+node: { title: "rexx_data_stack_get_count" label: "rexx_data_stack_get_count\nD:\dev\guideXOSServer_REXX\rexx_data_stack.h:70:21" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_queued" targetname: "rexx_data_stack_get_count" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4517:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_queued" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4529:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" label: "rexx_builtin_string_view.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:51:21\n64 bytes (static)" }
+node: { title: "rexx_numeric_is_finite" label: "rexx_numeric_is_finite\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:104:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" targetname: "rexx_numeric_is_finite" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:79:14" }
+node: { title: "rexx_numeric_format" label: "rexx_numeric_format\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:100:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" targetname: "rexx_numeric_format" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:82:19" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" label: "rexx_builtin_return_accumulated_decimal.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3366:21\n624 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3374:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3384:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_address" label: "rexx_builtin_address\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:172:21\n64 bytes (static)" }
+node: { title: "rexx_vm_get_address_environment" label: "rexx_vm_get_address_environment\nD:\dev\guideXOSServer_REXX\rexx_vm.h:516:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_address" targetname: "rexx_vm_get_address_environment" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:183:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_address" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:189:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream_append_size.constprop.0" label: "rexx_builtin_stream_append_size.constprop\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3094:12\n64 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_exact.part.0.constprop.0" label: "rexx_builtin_decimal_exact.part.0.constprop\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1898:21\n64 bytes (static)" }
+node: { title: "rexx_decimal_parse" label: "rexx_decimal_parse\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:39:19" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_exact.part.0.constprop.0" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1925:14" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "rexx_builtin_prepare_decimal\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1938:21\n80 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_exact.part.0.constprop.0" }
+node: { title: "rexx_decimal_round" label: "rexx_decimal_round\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:75:19" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" targetname: "rexx_decimal_round" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1954:22" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" label: "rexx_builtin_extreme.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2342:21\n1200 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2354:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2358:18" }
+node: { title: "rexx_decimal_compare" label: "rexx_decimal_compare\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:76:5" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" targetname: "rexx_decimal_compare" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2364:34" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2372:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_max" label: "rexx_builtin_max\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2375:21\n64 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_max" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sign" label: "rexx_builtin_sign\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2322:21\n592 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sign" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2333:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sign" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2336:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sign" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2338:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sign" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2339:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abs" label: "rexx_builtin_abs\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2308:21\n608 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abs" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2316:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abs" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2319:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_min" label: "rexx_builtin_min\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2383:21\n64 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_min" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_extreme.part.0" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" label: "rexx_random_parse_integer\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2049:21\n80 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_exact.part.0.constprop.0" }
+node: { title: "rexx_decimal_to_uint32" label: "rexx_decimal_to_uint32\nD:\dev\guideXOSServer_REXX\rexx_numeric.h:77:19" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2062:22" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" label: "rexx_builtin_random.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2207:21\n2272 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2229:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2235:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2256:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2260:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2256:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2268:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2270:26" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "rexx_decimal_compare" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2118:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_integer_digit.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_integer_digit.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_integer_digit.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2187:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2296:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_random_parse_integer" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2260:18" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random" label: "rexx_builtin_random\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2207:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_random.part.0" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol_name.constprop.0" label: "rexx_builtin_symbol_name.constprop\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2908:12\n608 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol_name.constprop.0" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2928:26" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol" label: "rexx_builtin_symbol\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2940:21\n80 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol_name.constprop.0" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2955:10" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2956:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2958:16" }
+node: { title: "rexx_vm_symbol_is_initialized" label: "rexx_vm_symbol_is_initialized\nD:\dev\guideXOSServer_REXX\rexx_vm.h:618:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol" targetname: "rexx_vm_symbol_is_initialized" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2960:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2964:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_value" label: "rexx_builtin_value\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2967:21\n96 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_value" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_symbol_name.constprop.0" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2987:10" }
+node: { title: "rexx_vm_value_access" label: "rexx_vm_value_access\nD:\dev\guideXOSServer_REXX\rexx_vm.h:628:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_value" targetname: "rexx_vm_value_access" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2992:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "rexx_builtin_date_from_parts\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3947:12\n32 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_base" label: "rexx_builtin_date_from_base\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3967:12\n32 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_base" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3987:20" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" label: "rexx_builtin_current_date\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4062:21\n128 bytes (static)" }
+node: { title: "rexx_vm_clock_read_for_clause" label: "rexx_vm_clock_read_for_clause\nD:\dev\guideXOSServer_REXX\rexx_vm.h:564:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" targetname: "rexx_vm_clock_read_for_clause" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4072:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4079:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_base" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4092:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4094:17" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_datatype" label: "rexx_builtin_datatype\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2821:21\n624 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_datatype" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2849:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_datatype" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2851:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_datatype" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2853:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_datatype" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2859:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_datatype" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2905:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_scan_hex.part.0.isra.0" label: "rexx_builtin_scan_hex.part.0.isra\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3233:21\n8 bytes (static)" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_xrange" label: "rexx_builtin_xrange\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3180:21\n80 bytes (static)" }
+node: { title: "rexx_value_allocate_string" label: "rexx_value_allocate_string\nD:\dev\guideXOSServer_REXX\rexx_vm.h:583:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_xrange" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3209:14" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_length" label: "rexx_builtin_length\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:460:21\n128 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_length" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_length" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:470:18" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_words" label: "rexx_builtin_words\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1197:21\n192 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_words" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_words" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1212:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_words" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1216:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2x" label: "rexx_builtin_c2x\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3539:21\n144 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2x" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2x" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2b" label: "rexx_builtin_x2b\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3771:21\n160 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2b" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2b" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_scan_hex.part.0.isra.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2b" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "memcpy" label: "memcpy\nC:/mingw64/x86_64-w64-mingw32/include/string.h:50:18" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2b" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3797:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2c" label: "rexx_builtin_x2c\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3562:21\n160 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2c" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2c" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_scan_hex.part.0.isra.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_x2c" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_reverse" label: "rexx_builtin_reverse\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:275:21\n144 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_reverse" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_reverse" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_b2x" label: "rexx_builtin_b2x\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3738:21\n160 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_b2x" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_b2x" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_b2x" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal.part.0" label: "rexx_builtin_decimal.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:100:21\n128 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal.part.0" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:113:26" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal.part.0" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:118:26" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" label: "rexx_builtin_size.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:127:21\n608 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:144:22" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_errortext" label: "rexx_builtin_errortext\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:346:21\n80 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_errortext" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_errortext" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:169:12" }
+node: { title: "strlen" label: "strlen\nC:/mingw64/x86_64-w64-mingw32/include/string.h:64:18" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_errortext" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:365:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_errortext" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:365:16" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sourceline" label: "rexx_builtin_sourceline\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:397:21\n80 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sourceline" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:408:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sourceline" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sourceline" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:169:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_sourceline" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:393:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" label: "rexx_builtin_copies\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1367:21\n176 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1389:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1394:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_copies" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordlength" label: "rexx_builtin_wordlength\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1102:21\n208 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordlength" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordlength" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordlength" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1121:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordlength" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1118:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordlength" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1123:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordindex" label: "rexx_builtin_wordindex\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1078:21\n208 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordindex" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordindex" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordindex" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1097:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordindex" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1094:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordindex" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1099:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" label: "rexx_builtin_word\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1162:21\n192 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:169:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1190:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1184:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_word" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:169:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" label: "rexx_builtin_subword\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1038:21\n256 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:169:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1065:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:169:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_subword" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1074:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" label: "rexx_builtin_delstr\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:934:21\n192 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:959:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:968:21" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delstr" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:970:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin_integer.part.0" label: "rexx_builtin_charin_integer.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2997:21\n608 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin_integer.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin_integer.part.0" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3012:22" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" label: "rexx_builtin_delword\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:976:21\n256 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1004:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1006:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1016:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1019:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1030:29" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_delword" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1032:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" label: "rexx_builtin_lastpos\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1126:21\n256 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1148:16" }
+node: { title: "memcmp" label: "memcmp\nC:/mingw64/x86_64-w64-mingw32/include/string.h:49:15" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "memcmp" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1153:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1155:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_lastpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1159:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal" label: "rexx_builtin_decimal\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:100:21\n128 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:113:26" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal" targetname: "rexx_decimal_parse" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:118:26" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trunc" label: "rexx_builtin_trunc\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2490:21\n1200 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trunc" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2502:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trunc" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trunc" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trunc" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2510:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trunc" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2532:14" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" label: "rexx_builtin_pos_core\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1276:21\n784 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1299:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1306:26" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1311:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1325:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "memcmp" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1337:17" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1339:24" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1346:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_index" label: "rexx_builtin_index\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1359:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_index" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1364:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos" label: "rexx_builtin_pos\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1349:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_pos_core" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1354:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" label: "rexx_builtin_wordpos\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1705:21\n432 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1730:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1733:10" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1734:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1762:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "memcmp" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1700:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1763:24" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1764:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1736:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1736:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1769:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_find" label: "rexx_builtin_find\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1774:21\n96 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_find" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_wordpos" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1784:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" label: "rexx_builtin_c2d\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3685:21\n752 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_accumulate.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_c2d" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" label: "rexx_builtin_decimal_to_radix_string\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3431:21\n1216 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3396:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3414:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3421:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3422:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3491:30" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3507:30" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_d2x" label: "rexx_builtin_d2x\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3532:21\n64 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_d2x" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3535:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_d2c" label: "rexx_builtin_d2c\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3525:21\n64 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_d2c" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_to_radix_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3528:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trace" label: "rexx_builtin_trace\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:218:21\n144 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trace" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:235:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trace" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_trace" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:259:14" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin" label: "rexx_builtin_charin\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3020:21\n208 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin_integer.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin_integer.part.0" }
+node: { title: "rexx_vm_charin" label: "rexx_vm_charin\nD:\dev\guideXOSServer_REXX\rexx_vm.h:558:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_charin" targetname: "rexx_vm_charin" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3063:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" label: "rexx_builtin_translate\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1800:21\n688 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_translate" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" label: "rexx_builtin_hex_to_decimal\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3596:21\n768 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_scan_hex.part.0.isra.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal_accumulate.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_hex_to_decimal" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_accumulated_decimal.part.0" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" label: "rexx_builtin_format\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:2549:21\n1264 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2567:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_return_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2591:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_prepare_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1973:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1976:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_round_to_scale" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2622:44" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_round_to_scale" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2640:34" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_format" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:2701:14" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_strip" label: "rexx_builtin_strip\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1219:21\n336 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_strip" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_strip" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_strip" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_strip" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1273:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_compare" label: "rexx_builtin_compare\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1611:21\n320 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_compare" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_compare" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_compare" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_compare" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1641:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_compare" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1643:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" label: "rexx_builtin_space\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1400:21\n336 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1431:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1454:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1458:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_space" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1452:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" label: "rexx_builtin_left\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:738:21\n272 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:762:23" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_left" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:764:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" label: "rexx_builtin_right\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:770:21\n272 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:796:24" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_right" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:798:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" label: "rexx_builtin_verify\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1646:21\n336 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1676:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1681:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1690:12" }
+node: { title: "memchr" label: "memchr\nC:/mingw64/x86_64-w64-mingw32/include/string.h:46:31" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "memchr" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1684:25" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_verify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_set_size" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1688:20" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" label: "rexx_builtin_insert\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:803:21\n400 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:851:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:855:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:732:23" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:734:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_insert" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:862:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" label: "rexx_builtin_substr\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:475:21\n288 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:536:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:544:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:546:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_substr" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" label: "rexx_builtin_bitwise_string\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3811:21\n352 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitxor" label: "rexx_builtin_bitxor\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3910:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitxor" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3914:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitor" label: "rexx_builtin_bitor\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3902:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitor" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3906:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitand" label: "rexx_builtin_bitand\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3894:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitand" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_bitwise_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3898:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" label: "rexx_builtin_overlay\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:867:21\n400 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:918:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:922:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:732:23" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:734:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_overlay" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:929:9" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" label: "rexx_builtin_justify\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:1471:21\n384 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1515:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1533:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1596:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1600:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_justify" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_next_word" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:1580:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" label: "rexx_builtin_abbrev.part.0\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:609:21\n864 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_decimal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:641:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "rexx_decimal_to_uint32" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:645:26" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:651:20" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "memcmp" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:661:10" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:664:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev" label: "rexx_builtin_abbrev\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:609:21\n8 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_abbrev.part.0" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" label: "rexx_builtin_date\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4202:21\n496 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4266:22" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4115:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4125:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4126:15" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4133:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_base" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4141:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_variable_digits" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4154:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "memcmp" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4054:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_variable_digits" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4166:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_base" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4168:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_current_date" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4274:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4305:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4305:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4307:25" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4312:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4337:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4337:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4339:25" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4344:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4162:16" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" label: "rexx_builtin_stream\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:3108:21\n656 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_ascii_equal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3139:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_ascii_equal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3142:19" }
+node: { title: "rexx_vm_resolve_byte_stream_status" label: "rexx_vm_resolve_byte_stream_status\nD:\dev\guideXOSServer_REXX\rexx_vm.h:551:14" shape : ellipse }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "rexx_vm_resolve_byte_stream_status" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3146:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3152:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3152:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3154:21" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3156:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3165:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream_append_size.constprop.0" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3166:10" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3169:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream_append_size.constprop.0" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3170:10" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3173:5" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_stream" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:3177:12" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" label: "rexx_builtin_center\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:670:21\n272 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_size.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "rexx_value_allocate_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:272:12" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:703:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:701:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:703:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "memset" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:705:13" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_center" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:710:13" }
+node: { title: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" label: "rexx_builtin_time\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4347:21\n288 bytes (static)" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_string_view.part.0" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "rexx_vm_clock_read_for_clause" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4373:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4422:16" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_parts" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4431:14" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_date_from_base" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4450:18" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "memcpy" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4467:9" }
+edge: { sourcename: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_time" targetname: "rexx_value_set_string" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4500:12" }
+node: { title: "rexx_builtin_lookup" label: "rexx_builtin_lookup\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4608:30\n112 bytes (static)" }
+edge: { sourcename: "rexx_builtin_lookup" targetname: "strlen" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4620:13" }
+edge: { sourcename: "rexx_builtin_lookup" targetname: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:rexx_builtin_ascii_equal" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4620:13" }
+node: { title: "rexx_builtin_dispatch_with_vm" label: "rexx_builtin_dispatch_with_vm\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4638:14\n64 bytes (static)" }
+node: { title: "rexx_value_clear" label: "rexx_value_clear\nD:\dev\guideXOSServer_REXX\rexx_vm.h:575:6" shape : ellipse }
+edge: { sourcename: "rexx_builtin_dispatch_with_vm" targetname: "rexx_value_clear" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4651:5" }
+edge: { sourcename: "rexx_builtin_dispatch_with_vm" targetname: "rexx_builtin_lookup" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4652:18" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "rexx_builtin_dispatch_with_vm" targetname: "__indirect_call" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4669:18" }
+edge: { sourcename: "rexx_builtin_dispatch_with_vm" targetname: "__indirect_call" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4672:18" }
+edge: { sourcename: "rexx_builtin_dispatch_with_vm" targetname: "rexx_value_clear" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4676:9" }
+node: { title: "rexx_builtin_dispatch" label: "rexx_builtin_dispatch\nD:\dev\guideXOSServer_REXX\rexx_builtin.c:4628:14\n64 bytes (static)" }
+edge: { sourcename: "rexx_builtin_dispatch" targetname: "rexx_builtin_dispatch_with_vm" label: "D:\dev\guideXOSServer_REXX\rexx_builtin.c:4634:12" }
+}

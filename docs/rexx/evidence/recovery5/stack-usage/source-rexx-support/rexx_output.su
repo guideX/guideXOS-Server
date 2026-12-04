@@ -1,0 +1,5 @@
+D:\dev\guideXOSServer_REXX\rexx_output.c:34:12:append_unsigned.constprop	64	static
+D:\dev\guideXOSServer_REXX\rexx_output.c:135:6:rexx_output_init	8	static
+D:\dev\guideXOSServer_REXX\rexx_output.c:144:5:rexx_output_write	64	static
+D:\dev\guideXOSServer_REXX\rexx_output.c:186:5:rexx_output_flush	48	static
+D:\dev\guideXOSServer_REXX\rexx_output.c:199:5:rexx_output_format	608	static

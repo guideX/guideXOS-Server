@@ -1,0 +1,5 @@
+RX37 artifact preservation: PASS
+Stage: hosted-c-assertions
+Verified UTC: 2026-12-04T14:07:22.8591394Z
+Artifacts: 3/3
+All baseline root .obj/.pdb paths and hashes match.
