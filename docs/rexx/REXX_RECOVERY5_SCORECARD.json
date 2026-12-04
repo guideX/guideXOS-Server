@@ -103,9 +103,11 @@
   "github_sync": {
     "preflight_published_base_sha": "5647d5c78168ff3b13aed298cd31f2d4806c52aa",
     "target_branch": "integration/rexx-recovery5",
-    "publication_status": "AUTHORIZED_PENDING_COMMIT_AND_PUSH",
+    "publication_status": "PUBLISHED_VIA_GITHUB_API",
     "force_push": false,
-    "mainline_merge": false
+    "mainline_merge": false,
+    "initial_publication_commit": "5e126eb522856be082dc9e52b18f3e42358c9a6e",
+    "initial_publication_tree": "7f2d8b6537428f410d597bfa6410138ef957fa93"
   },
   "remaining_gates": [
     "Reconcile the 44-versus-37/36 indirect-call count.",
@@ -116,3 +118,4 @@
     "Obtain separately authorized QAC/native guest acceptance if needed."
   ]
 }
+
