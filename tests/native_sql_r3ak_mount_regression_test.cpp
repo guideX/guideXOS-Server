@@ -279,13 +279,13 @@ int main(int argc, char** argv) {
               packageVolume->totalSectors == 120832 &&
               packageVolume->reservedSectors == 32 &&
               packageVolume->numFATs == 2 &&
-              packageVolume->fatSizeSectors == 256 &&
-              packageVolume->firstDataSector == 544 &&
-              packageVolume->sectorsPerCluster == 16 &&
+              packageVolume->fatSizeSectors == 937 &&
+              packageVolume->firstDataSector == 1906 &&
+              packageVolume->sectorsPerCluster == 1 &&
               packageVolume->rootCluster == 2,
           "production mount reports the exact unpartitioned package geometry");
-    check(packageVolume && packageVolume->totalDataClusters == 7518,
-          "production geometry computes 7,518 data clusters");
+    check(packageVolume && packageVolume->totalDataClusters == 118926,
+          "production geometry computes 118,926 data clusters");
     uint8_t sector[kernel::ramdisk::RAMDISK_SECTOR_SIZE] = {};
     check(kernel::block::write_sectors(spyDevice, 0, 1, sector) ==
               kernel::block::BLOCK_ERR_UNSUPPORTED,

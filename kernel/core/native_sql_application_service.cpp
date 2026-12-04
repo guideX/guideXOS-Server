@@ -1,5 +1,8 @@
 #include "include/kernel/native_sql_application_service.h"
 #include "include/kernel/arch.h"
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+#include "include/kernel/serial_debug.h"
+#endif
 
 #include <stdint.h>
 
@@ -800,6 +803,17 @@ gx_sql_status catalogQuery(Principal* principal,
         database->fixture, &imageError, &cleanupError);
     const gx_sql_status validationStatus = mapCatalogValidation(
         validation, imageError, cleanupError);
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+    serial::puts("[NATIVE-SQL-CATALOG-DIAG] read_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(validation));
+    serial::puts(" image_error=0x");
+    serial::put_hex8(static_cast<uint8_t>(imageError));
+    serial::puts(" cleanup_error=0x");
+    serial::put_hex8(static_cast<uint8_t>(cleanupError));
+    serial::puts(" public_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(validationStatus));
+    serial::putc('\n');
+#endif
     if (validationStatus != GX_SQL_STATUS_OK) {
         *outResult = stagedResult;
         return validationStatus;
