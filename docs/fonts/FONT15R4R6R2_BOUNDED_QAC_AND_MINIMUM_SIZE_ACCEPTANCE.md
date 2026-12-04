@@ -281,3 +281,85 @@ The original Retry4 PPMs and QMP transcript remain unchanged. Retry5's derived r
 - Interaction plan: `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\retry5\guest\retry5-interaction-plan.md`.
 - Runner events, exact reservation inspection, QAC preflight/postflight snapshots, and cleanup census: same Retry5 guest directory.
 - Retry5 made no production changes and no guest interaction. Keep the minimum-size acceptance open and resume only after the Git closeout synchronization decision and a new single bounded QAC admission can be made safely.
+
+## Retry6 — Minimum-Size Controls and Pointer Navigation Qualification
+
+**Outcome: `FONT15R4R6R2_QAC_UNAVAILABLE` (deferred before requesting a reservation).** The host gate and candidate verification passed, but a different managed QAC run acquired exclusive ownership immediately before Retry6 admission. Following the shared-QAC stopping rule, Retry6 submitted no request and launched no guest. `TTF_MINIMUM_SETTINGS_SIZE_ACCEPTANCE_OPEN` remains open.
+
+| # | Required closeout item | Retry6 record |
+|---:|---|---|
+| 1 | Outcome | `FONT15R4R6R2_QAC_UNAVAILABLE`; no Retry6 QAC request, QEMU child, or guest input. |
+| 2 | Checkout | `D:\dev\guideXOSServer_FONT_SUPPORT`; branch `FONT_SUPPORT`; pre-change HEAD `a55810d32985a7ba907c94262405816aed0344a4`. |
+| 3 | Git synchronization | Before Retry6 changes, `HEAD`, local `origin/FONT_SUPPORT`, and GitHub `FONT_SUPPORT` all matched `a55810d3`. Local ahead/behind was 0/0; GitHub compare reported identical with 0 ahead and 0 behind. No fetch, pull, or push was run. |
+| 4 | Worktree preservation | Pre-change staged, unstaged, untracked, and ignored status was clean. `git fsck --full --no-reflogs` passed with exit 0. No other Codex agents were active. Retry4 and Retry5 artifacts were read-only; Retry6 uses a new artifact directory. |
+| 5 | Host qualification | Newly executed full FONT15 gate: **122 passed, 0 failed, 0 skipped**. Command: `python -B -m unittest tests.test_font15r2r1_qmp_safety tests.test_font15r1_pointer_settling tests.test_font15r1_qac_admission tests.test_font15r4r6r2_acceptance_runner -v`. Log: `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\retry6\host-tests\font15_host_retry6.log`. The prior 119-test baseline was extended with three deterministic settling cases. |
+| 6 | Production candidate and hashes | The surviving candidate at `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\candidate\candidate` and a separate Retry6 copy both match all **24/24** entries, including full SHA-256 values, in the qualified Retry5 manifest. Full per-file hashes: `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\retry6\guest\candidate-copy-verification-prelaunch.json`. Key hashes: kernel.elf `f53974791a47aa491c3091df8e576e2107ff6dd39cdeaf269355972717bdcc04`; BOOTX64.EFI `598552e5a5c154365667737d81336f54325b35d3206a235c3594ddb0522cf5d0`; OVMF.fd `2df617a6fd1bae41ec7c0e3bceca96c928a5a88d8dc198468d34733393ab2792`; Roboto Regular `1078dedd79c55859b102e3ea141d8a74e5fb1f8f28a15d155bf7fc9b5b628346`. The candidate includes the AMD64 BOOTX64 loader and kernel, read-only OVMF pflash, the approved-font manifest and three Roboto faces. Its production source HEAD is `ec221271e1d0c2f918202c56ba899b497cb172ae`, an ancestor of this checkout; no production-source changes exist since it under `kernel`, `Apps`, `guideXOSKernel`, `guideXOSBootLoader`, or `third_party`. Source inspection at that revision confirms TrueType validation/rasterization, Fonts Settings layout/UI, and the built-in bitmap fallback. The launch plan specifies a 1280×800 initial framebuffer, not guest-verified in Retry6. Retry6 prepared only a disposable candidate copy with a writable `fat:rw` ESP. No OS rebuild was needed. |
+| 7 | QAC admission | The 13:36 UTC census was clear. The immediate 13:39 UTC prelaunch census found one other managed guest: reservation `310a851d1be644fbac6e0bc855f1bf29`, state Running, owner PID 16324 verified, child PID 4892, project `guideXOSServer`. Queue and blocked counts were 0. This was not a Retry6 reservation. Retry6 did not enter a queue or cancel, inspect, stop, or send input to that run. Census evidence: `qac-immediate-prelaunch-snapshot.json`. |
+| 8 | Guest boot | Not attempted. No Retry6 QEMU child, serial log, QMP session, or framebuffer was created. |
+| 9 | Minimum-size geometry | Not remeasured in Retry6. Earlier Retry4 evidence remains 560×360 outer / 560×336 client; the Retry6 Fonts page was not opened. |
+| 10 | Pointer settling | Retry4's blocked Back move is reconstructed below. The Retry6 host runner now defaults to 32 fresh observations, the helper's existing hard ceiling. One relative movement is still sent once; settling then uses read-only screenshots. The absolute monotonic deadline, ownership checks, fresh-screenshot checks, per-axis validation, fail-closed click authorization, and no-retry behavior are unchanged. This host adjustment was not exercised against a guest in Retry6. |
+| 11 | Screenshot budget | Retry4 exhausted 8/8 screenshots after 3.407 seconds of a 11.938-second monotonic window, leaving 8.531 seconds before deadline. The budget ended while the pointer remained short of target. The adjusted 32-frame limit remains bounded by the caller-supplied absolute deadline; the deadline itself was not extended. |
+| 12 | Preview scrolling | Not exercised in Retry6. Retry4's lower-bound observations and one wheel-up frame remain partial evidence; both bounds, overscroll, clipping, and post-size-change scroll validity remain open. |
+| 13 | Back/navigation | Not exercised in Retry6. Retry4 measured partial movement toward Back and blocked the click; no page transition was observed. |
+| 14 | Apply and Cancel | Not exercised in Retry6. No pending or committed preference state was changed. |
+| 15 | Explicit bitmap fallback | Not exercised in Retry6. Candidate presence is not counted as fallback acceptance. |
+| 16 | Restore Defaults | Not exercised in Retry6. Source inspection still indicates that Restore Defaults selects the built-in Bitmap provider at fixed 7 px as a pending edit; this is not guest evidence. |
+| 17 | Final hit-testing | No Retry6 controls were hit-tested. The matrix below preserves the last available historical results and marks each Retry6 result separately. |
+| 18 | QAC cleanup | Retry6 created no reservation, owner, child, or endpoint, so there was nothing to cancel or release. The final status/list/queue census still showed only the other run, no queued or blocked requests, and no Retry6 request. Its listener was 127.0.0.1:65032 (PID 4892); planned Retry6 QMP 62899 and VNC TCP 41599 had no listeners. Evidence: `qac-final-census.json` and `qac-foreign-endpoint-ownership-census.json`. The other guest was left untouched. |
+| 19 | Remaining gates | Keep `TTF_MINIMUM_SETTINGS_SIZE_ACCEPTANCE_OPEN` open. Preview bounds, Back, Apply, Cancel, explicit bitmap fallback, Restore Defaults, and minimum-size hit-testing are not accepted. The Server v0.3 build, PacMan audio-link prerequisite, combined integration, user-data persistence, security qualification, and publication authorization remain separate open gates. |
+| 20 | Changed files and commit | Intentional source changes are limited to `tools/fonts/font15r4r6r2_acceptance.py`, `tests/test_font15r1_pointer_settling.py`, and `tests/test_font15r4r6r2_acceptance_runner.py`; this report is the fourth change. No production font, Settings, PS/2, compositor, or window-management code changed. The four explicit paths are closed out in one local commit; no push is made. |
+
+### Retry4 pointer-navigation reconstruction
+
+The Back attempt began from a fresh 1280×800 screenshot with an unambiguous cursor at `(450,340)`: 108 matching pixels and zero runner-up pixels. Back's target was `(356,174)`, inside `[313,163,401,187]`. The initial screenshot request was 2026-11-21 23:45:25.822904 UTC, QMP acknowledged at 25.833902, and the artifact was verified fresh at 25.892903.
+
+The runner sent one logical move. QMP acknowledged each separate relative event in this exact order:
+
+| QMP ID | Axis and delta | Request UTC | Acknowledgment UTC |
+|---:|---|---|---|
+| 210 | X −35 | 23:45:25.898904 | 23:45:25.900904 |
+| 211 | X −35 | 23:45:26.101470 | 23:45:26.103475 |
+| 212 | X −24 | 23:45:26.303990 | 23:45:26.305998 |
+| 213 | Y −35 | 23:45:26.507516 | 23:45:26.509516 |
+| 214 | Y −35 | 23:45:26.710761 | 23:45:26.712767 |
+| 215 | Y −35 | 23:45:26.914287 | 23:45:26.916286 |
+| 216 | Y −35 | 23:45:27.117881 | 23:45:27.119880 |
+| 217 | Y −26 | 23:45:27.321398 | 23:45:27.322398 |
+
+Each settling screenshot was fresh and unambiguous:
+
+| Frame | QMP request UTC | QMP acknowledgment UTC | Artifact verified UTC | Cursor |
+|---:|---|---|---|---|
+| 1 | 23:45:27.524702 | 23:45:27.536700 | 23:45:27.541700 | (450,340) |
+| 2 | 23:45:27.783215 | 23:45:27.794214 | 23:45:27.800215 | (415,340) |
+| 3 | 23:45:28.026801 | 23:45:28.037800 | 23:45:28.042800 | (415,340) |
+| 4 | 23:45:28.283950 | 23:45:28.294954 | 23:45:28.300954 | (415,340) |
+| 5 | 23:45:28.527472 | 23:45:28.538472 | 23:45:28.658474 | (415,340) |
+| 6 | 23:45:28.774981 | 23:45:28.785981 | 23:45:28.792980 | (415,340) |
+| 7 | 23:45:29.032565 | 23:45:29.044570 | 23:45:29.049569 | (415,340) |
+| 8 | 23:45:29.276085 | 23:45:29.288108 | 23:45:29.293090 | (415,340) |
+
+From `(450,340)`, the requested displacement was `(−94,−166)`. The screenshot trace showed `(−35,0)`: 35/94 pixels on X and 0/166 on Y, leaving `(−59,−166)`. The observation sequence lasted 1.766 seconds from its first screenshot request to its last verified artifact; the whole settle operation lasted 3.407 seconds from monotonic start 167055.468 to finish 167058.875. Its deadline was 167067.406, so the screenshot cap stopped observation 8.531 seconds early. Every frame reported 108 cursor pixels and zero runner-up pixels. No stale or ambiguous cursor measurement was indicated.
+
+The blocked result had `click_authorized=false`, `click_attempted=false`, and no input result. No click or corrective movement followed. The preceding drag and wheel actions had acknowledged button releases, so there was no unresolved held button or drag state. The evidence shows incomplete observed movement, not a confirmed production input defect. The earlier instrumented diagnostic guest's decoded packets and eventual full movement in a different run remain separate evidence; the intermittent behavior is still unexplained.
+
+### Minimum-size hit-testing matrix
+
+Retry6 itself did not reach the guest. The historical column records prior Retry4 evidence only; it does not substitute for Retry6 acceptance.
+
+| Control | Historical target rectangle | Settled pointer | Authorized input and observed state | Latest status |
+|---|---|---|---|---|
+| Back | [313,163,401,187] | Last observed (415,340); target (356,174) not reached | Click blocked; no page transition | PARTIAL (Retry4); NOT TESTED (Retry6) |
+| Roboto Regular family row | [470,253,619,269] | (525,260) | One click; Roboto Regular selection was observed | PASS (Retry4); NOT TESTED (Retry6) |
+| Font size increase | [396,288,420,310] | (407,300) | One click; 16→17 px was observed | PASS (Retry4); NOT TESTED (Retry6) |
+| Font size decrease | [366,288,390,310] | (377,300) | One click; 17→16 px was observed | PASS (Retry4); NOT TESTED (Retry6) |
+| Preview wheel down | [313,324,619,357] | (450,340) | Wheel-down released; partial lower-bound movement only | PARTIAL (Retry4); NOT TESTED (Retry6) |
+| Preview wheel up | [313,324,619,357] | (450,340) | Wheel-up released; one frame only | PARTIAL (Retry4); NOT TESTED (Retry6) |
+| Apply | Historical guide [314,378,374,400] | — | No input; no preference state observed | NOT TESTED |
+| Cancel | Historical guide [380,378,440,400] | — | No input; no preference state observed | NOT TESTED |
+| Built-in Bitmap fallback | No Retry6 rectangle measured | — | No input; fallback rendering not observed | NOT TESTED |
+| Restore Defaults | Historical guide [446,378,548,400] | — | No input; default state not observed | NOT TESTED |
+
+The pointer default and deterministic coverage changes passed the host gate, but Retry6 produced no new guest evidence. Resume the guest sequence only after QAC can be admitted safely; do not close the acceptance marker from this result.
+
+Retry6 plans, host results, candidate hash manifest, QAC census, and endpoint evidence are under `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\retry6`. No screenshots, guest logs, or generated binaries were staged.

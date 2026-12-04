@@ -381,5 +381,36 @@ class PointerSettlingTests(unittest.TestCase):
             settling.locate_cursor(settling.PpmImage.read(image_path), self.template)
 
 
+    def test_partial_y_movement_is_reported_without_authorizing_click(self) -> None:
+        result, qmp = self.observe(
+            [[(500, 300)]],
+            initial=(500, 340),
+            dx=0,
+            dy=-100,
+        )
+        self.assertEqual(
+            result.status,
+            settling.SettleStatus.PARTIAL_DISPLACEMENT_SCREENSHOT_LIMIT,
+        )
+        self.assertEqual(result.requested_delta, (0, -100))
+        self.assertEqual(result.observed_position, (500, 300))
+        self.assertFalse(result.click_authorized)
+        self.assert_one_movement_only(qmp)
+
+    def test_both_axes_can_settle_later_through_read_only_observations(self) -> None:
+        result, qmp = self.observe(
+            [[(500, 340)], [(450, 300)], [(400, 260)]],
+            initial=(500, 340),
+            dx=-100,
+            dy=-80,
+            target_region=(395, 255, 405, 265),
+        )
+        self.assertEqual(result.status, settling.SettleStatus.EXPECTED_POSITION_OBSERVED)
+        self.assertEqual(result.observed_position, (400, 260))
+        self.assertEqual(len(result.observations), 3)
+        self.assertTrue(result.click_authorized)
+        self.assert_one_movement_only(qmp)
+
+
 if __name__ == "__main__":
     unittest.main()

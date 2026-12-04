@@ -787,6 +787,22 @@ class SettledClickIntegrationTests(unittest.TestCase):
         self.assertEqual(len(qmp.relative_calls), 1)
         self.assertEqual(len(qmp.clicks), 1)
 
+    def test_default_observation_budget_allows_late_settlement_without_resending(self) -> None:
+        interactor, qmp = self.interactor(
+            [[(100, 100)]] + [[(150, 125)]] * 8 + [[(200, 150)]]
+        )
+        result = interactor.click(
+            target_position=(200, 150),
+            target_region=(190, 140, 210, 160),
+            deadline=self.clock.now + 5,
+            min_interval=0.05,
+        )
+        self.assertEqual(result.status, "CLICK_SENT")
+        self.assertEqual(len(result.settle["observations"]), 9)
+        self.assertEqual(qmp.trace[0]["max_screenshots"], 32)
+        self.assertEqual(qmp.relative_calls, [(100, 50)])
+        self.assertEqual(qmp.clicks, [("left", 0, 0)])
+
     def test_ambiguous_initial_cursor_measurement_blocks_movement_and_click(self) -> None:
         interactor, qmp = self.interactor([[(100, 100), (200, 150)]])
         result = interactor.click(

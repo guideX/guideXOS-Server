@@ -513,7 +513,7 @@ class SettledPointerInteractor:
         deadline: float,
         input_action: str = "click",
         wheel_delta: int = 0,
-        max_screenshots: int = 8,
+        max_screenshots: int = 32,
         min_interval: float = 0.25,
         tolerance: int = 1,
         delay: float = 0.2,
