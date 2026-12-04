@@ -5,6 +5,9 @@
 #include "json_number_impl.inl"
 #include "json_serializer.h"
 #include "json_writer.h"
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+#include "navigator_javascript_js135_memory_diagnostics.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -28,6 +31,60 @@
 namespace gxos {
 namespace javascript {
 namespace {
+
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+class Js135JsonScratchTracker {
+public:
+    void add(js135::JsonScratchKind kind, std::size_t bytes)
+    {
+        if (bytes == 0u) return;
+        const std::size_t index = static_cast<std::size_t>(kind);
+        held_[index] += bytes;
+        js135::noteJsonScratch(kind, static_cast<std::int64_t>(bytes));
+    }
+
+    void release(js135::JsonScratchKind kind, std::size_t bytes)
+    {
+        if (bytes == 0u) return;
+        const std::size_t index = static_cast<std::size_t>(kind);
+        const std::size_t released = std::min(held_[index], bytes);
+        held_[index] -= released;
+        js135::noteJsonScratch(kind, -static_cast<std::int64_t>(released));
+    }
+
+    ~Js135JsonScratchTracker()
+    {
+        for (std::size_t index = 0u; index < held_.size(); ++index) {
+            if (held_[index] != 0u) {
+                js135::noteJsonScratch(
+                    static_cast<js135::JsonScratchKind>(index),
+                    -static_cast<std::int64_t>(held_[index]));
+            }
+        }
+    }
+
+private:
+    std::array<std::size_t,
+        static_cast<std::size_t>(js135::JsonScratchKind::Count)> held_{};
+};
+
+class Js135JsonOperationScope {
+public:
+    explicit Js135JsonOperationScope(js135::JsonOperationKind kind)
+        : kind_(kind)
+    {
+        js135::noteJsonOperation(kind_, 1);
+    }
+
+    ~Js135JsonOperationScope()
+    {
+        js135::noteJsonOperation(kind_, -1);
+    }
+
+private:
+    js135::JsonOperationKind kind_;
+};
+#endif
 
 RuntimeFunctionRegistryId allocateRuntimeFunctionRegistryId()
 {
@@ -2722,6 +2779,11 @@ private:
             fail(RuntimeErrorCode::TypeError, callSite);
             return false;
         }
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+        Js135JsonOperationScope operationScope(
+            js135::JsonOperationKind::Parse);
+        Js135JsonScratchTracker scratchTracker;
+#endif
         if (inputSource.length > context_.limits_.maxRuntimeStringLength) {
             fail(RuntimeErrorCode::StringLimitExceeded, callSite);
             return false;
@@ -2758,12 +2820,19 @@ private:
             fail(RuntimeErrorCode::PortableCapacityExceeded, callSite);
             return false;
         }
-
         std::vector<char> decodedScratch;
         std::vector<char> keyScratch;
         try {
             decodedScratch.resize(maximumDecodedString);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(js135::JsonScratchKind::ParseDecodedBytes,
+                decodedScratch.capacity());
+ #endif
             keyScratch.resize(maximumDepth * maximumKey);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(js135::JsonScratchKind::ParseKeyBytes,
+                keyScratch.capacity());
+ #endif
         } catch (const std::bad_alloc&) {
             fail(RuntimeErrorCode::AllocationFailure, callSite);
             return false;
@@ -2890,11 +2959,32 @@ private:
             std::vector<char> arrayIndexKeyBytes;
             try {
                 traversalFrames.resize(maximumFrameCount);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+                scratchTracker.add(js135::JsonScratchKind::ReviverFrames,
+                    traversalFrames.capacity() *
+                        sizeof(PortableJsonReviverFrame));
+ #endif
                 snapshotEntries.resize(context_.limits_.maxTotalProperties);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+                scratchTracker.add(
+                    js135::JsonScratchKind::ReviverSnapshotEntries,
+                    snapshotEntries.capacity() *
+                        sizeof(PortablePropertyKeySnapshotEntry));
+ #endif
                 snapshotKeyBytes.resize(
                     context_.limits_.maxTotalPropertyKeyBytes);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+                scratchTracker.add(
+                    js135::JsonScratchKind::ReviverSnapshotKeyBytes,
+                    snapshotKeyBytes.capacity());
+ #endif
                 arrayIndexKeyBytes.resize(maximumFrameCount *
                     arrayIndexKeyStride);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+                scratchTracker.add(
+                    js135::JsonScratchKind::ReviverArrayIndexKeyBytes,
+                    arrayIndexKeyBytes.capacity());
+ #endif
             } catch (const std::bad_alloc&) {
                 fail(RuntimeErrorCode::AllocationFailure, callSite);
                 rollback();
@@ -3034,6 +3124,11 @@ private:
             fail(RuntimeErrorCode::UnsupportedFeature, callSite);
             return false;
         }
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+        Js135JsonOperationScope operationScope(
+            js135::JsonOperationKind::Serialize);
+        Js135JsonScratchTracker scratchTracker;
+#endif
 
         const Value source = arguments.empty() ? Value::undefined()
             : arguments[0];
@@ -3050,11 +3145,32 @@ private:
         std::vector<PortableJsonTraversalFrame> traversalFrames;
         try {
             outputBuffer.resize(outputCapacity);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(js135::JsonScratchKind::SerializeOutputBytes,
+                outputBuffer.capacity());
+ #endif
             snapshotEntries.resize(
                 context_.objectStore_.limits().maxProperties);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(
+                js135::JsonScratchKind::SerializeSnapshotEntries,
+                snapshotEntries.capacity() *
+                    sizeof(PortablePropertyKeySnapshotEntry));
+ #endif
             snapshotKeyBytes.resize(
                 context_.objectStore_.limits().maxPropertyNameBytes);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(
+                js135::JsonScratchKind::SerializeSnapshotKeyBytes,
+                snapshotKeyBytes.capacity());
+ #endif
             traversalFrames.resize(maximumDepth);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(
+                js135::JsonScratchKind::SerializeTraversalFrames,
+                traversalFrames.capacity() *
+                    sizeof(PortableJsonTraversalFrame));
+ #endif
         } catch (const std::bad_alloc&) {
             fail(RuntimeErrorCode::AllocationFailure, callSite);
             return false;
@@ -3132,8 +3248,22 @@ private:
             // Hosted-only values are routed before any callback has run.
             // Restarting after an observable callback would duplicate effects.
             context_.executionSteps_ = previousExecutionSteps;
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            const std::size_t outputCapacityHeld = outputBuffer.capacity();
+            const std::size_t traversalFrameBytesHeld =
+                traversalFrames.capacity() *
+                    sizeof(PortableJsonTraversalFrame);
+#endif
             std::vector<char>().swap(outputBuffer);
             std::vector<PortableJsonTraversalFrame>().swap(traversalFrames);
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.release(
+                js135::JsonScratchKind::SerializeOutputBytes,
+                outputCapacityHeld);
+            scratchTracker.release(
+                js135::JsonScratchKind::SerializeTraversalFrames,
+                traversalFrameBytesHeld);
+#endif
             return stringifyJsonHostedCallbacks(arguments, callSite, result);
         }
 
@@ -3209,6 +3339,11 @@ private:
             fail(RuntimeErrorCode::UnsupportedFeature, callSite);
             return false;
         }
+#if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+        Js135JsonOperationScope operationScope(
+            js135::JsonOperationKind::HostedSerialize);
+        Js135JsonScratchTracker scratchTracker;
+#endif
         const Value source = arguments.empty() ? Value::undefined()
             : arguments[0];
         const std::size_t maximumDepth = std::min(
@@ -3549,6 +3684,11 @@ private:
                 return false;
             if (omitted) return true;
             outputBuffer.resize(outputCapacity);
+ #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
+            scratchTracker.add(
+                js135::JsonScratchKind::HostedSerializeOutputBytes,
+                outputBuffer.capacity());
+ #endif
             output.reset(outputBuffer.data(), outputBuffer.size());
             if (!emitValue(emitValue, prepared, 0u)) return false;
             SourceView outputText;
