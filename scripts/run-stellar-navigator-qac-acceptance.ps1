@@ -9,8 +9,8 @@ param(
     [string]$ArtifactRoot = '',
     [string]$CandidateEspPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\esp',
     [string]$CandidateVerificationPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\candidate-verification.json',
-    [string]$CandidateDiskPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\media-build\stellar-navigator-sn10r8-mbr.raw',
-    [string]$CandidateDiskVerificationPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\media-build\stellar-navigator-sn10r8-verification.json',
+    [string]$CandidateDiskPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\media-build-final\stellar-navigator-sn10r8-mbr.raw',
+    [string]$CandidateDiskVerificationPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\media-build-final\stellar-navigator-sn10r8-verification.json',
     [string]$KernelArtifactPath = '',
     [string]$ExpectedKernelSha256 = '',
     [string]$ExpectedNativeElfSha256 = '',
@@ -25,7 +25,7 @@ $ProgressPreference = 'SilentlyContinue'
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $Qemu = 'C:\Program Files\qemu\qemu-system-x86_64.exe'
 $QacCli = 'D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
-$Kernel = Join-Path $Root 'kernel\build\amd64\bin\kernel.elf'
+$Kernel = Join-Path $CandidateEspPath 'kernel.elf'
 $App = Join-Path $Root 'Apps\StellarNavigator\bin\amd64\stellarnavigator.elf'
 $AppManifest = Join-Path $Root 'Apps\StellarNavigator\app.json'
 $Dataset = Join-Path $Root 'Apps\StellarNavigator\Astronomy.Ephemeris\Data\ephemeris_de440s_chebyshev.sn4bin'
@@ -33,13 +33,13 @@ $Ovmf = Join-Path $Root 'OVMF.fd'
 $Bootloader = Join-Path $Root 'out\mc7-proof\esp\EFI\BOOT\BOOTX64.EFI'
 
 $Expected = @{
-    Kernel = '3aea5f9f10734dc6f248c6bdc05379d3b69a8d0d4b2ad3ec689f4dc71cb9ea1a'
-    NativeElf = 'b767e43e23d34508be9affb77a97aab81fc0dc5156df9304c5460bf801581aed'
+    Kernel = '759d03f90ec167f0245bd41acf35ca586ca63de3eac775cac60d1d1557421faf'
+    NativeElf = '9aa85028f00ff3860020e3d2341f705679f64d86a42114bc7eae0ad9d5d7bac8'
     Dataset = 'd52b91573c29e6a4e5b6dc19c4af4d9747f6da2122f5b3aff4503684a96d2c0a'
     Manifest = '5c0f836f2b82fcde4561b63da6cbbc09b43de7be28364dab5f3910c431610cee'
     Bootloader = '07e5350656e93e28f30cda66bbb924aef7d3d7053498547b27cc469b88d21783'
     Ovmf = '2df617a6fd1bae41ec7c0e3bceca96c928a5a88d8dc198468d34733393ab2792'
-    Disk = '4e92f18a1269918a8ee7dea0f653a3667cb45c0f16a1eb4e0116cc9ea4447884'
+    Disk = '3d2e22c6342b012a3bc58c93a6caad260719dff254d060971c1ad70b8c0ba353'
 }
 
 if ($KernelArtifactPath) { $Kernel = [IO.Path]::GetFullPath($KernelArtifactPath) }
@@ -1965,6 +1965,27 @@ try {
     $overall.checks.resetToEarth = [ordered]@{ passed = $true; input = $resetInjection; key = 'R'; selectedTarget = $earthAfterReset.body; targetNaifId = $earthAfterReset.targetNaifId; defaultEpochEtTdbSeconds = $earthAfterReset.epochEtTdbSeconds; noStaleMoonRecords = $earthAfterReset.noStaleMoonRecords; result = $earthAfterReset.result.comparison }
     $overall.checks.screenshotResetToEarth = Save-Screenshot 'stellar-navigator-earth-reset-et0.ppm'
     if (-not $overall.checks.screenshotResetToEarth.captured) { throw 'Guest screenshot after Reset did not capture the rendered Earth and ET/TDB zero state.' }
+    $targetCases = @(
+        [pscustomobject]@{ body = 'Moon'; target = 301; center = 'emb'; centerId = 3; reference = [double[]]@(-27858348.86743948, 132094664.32014929, 57342550.79915141) },
+        [pscustomobject]@{ body = 'Mars system barycenter'; target = 4; center = 'ssb'; centerId = 0; reference = [double[]]@(206980433.8364514, -186417.01143718, -5667227.497526179) },
+        [pscustomobject]@{ body = 'Jupiter system barycenter'; target = 5; center = 'ssb'; centerId = 0; reference = [double[]]@(597499876.792548, 408990313.93175864, 160756281.9387201) },
+        [pscustomobject]@{ body = 'Earth-Moon barycenter'; target = 3; center = 'ssb'; centerId = 0; reference = [double[]]@(-27570283.695094064, 132358140.38814957, 57417728.59655908) },
+        [pscustomobject]@{ body = 'Sun'; target = 10; center = 'ssb'; centerId = 0; reference = [double[]]@(-1067706.805380953, -396036.184795946, -138065.184286881) },
+        [pscustomobject]@{ body = 'Earth geocenter'; target = 399; center = 'emb'; centerId = 3; reference = [double[]]@(-27566740.482806046, 132361381.15354352, 57418653.286251314) }
+    )
+    $selectedTargetChecks = @()
+    foreach ($targetCase in $targetCases) {
+        $targetStartIndex = $capture.Snapshot().Length
+        $targetInjection = Send-OwnedGuestKey 'right' 120
+        $targetPattern = 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=' + [regex]::Escape($targetCase.body) +
+            ' target_naif=' + $targetCase.target + ' center=' + $targetCase.center +
+            ' center_naif=' + $targetCase.centerId + ' origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km='
+        $targetText = Wait-SerialPattern -Capture $capture -Pattern $targetPattern -Seconds 8 -Description ("interactive selection of $($targetCase.body) (NAIF $($targetCase.target)) at ET/TDB zero") -StartIndex $targetStartIndex
+        $verifiedTarget = Get-VerifiedGuestEphemeris $targetText $targetCase.target 0.0 $targetCase.reference
+        $selectedTargetChecks += [ordered]@{ body = $targetCase.body; targetNaifId = $targetCase.target; center = $targetCase.center; centerNaifId = $targetCase.centerId; input = $targetInjection; numericalComparison = $verifiedTarget.comparison }
+    }
+    if (@($selectedTargetChecks | Select-Object -ExpandProperty targetNaifId -Unique).Count -ne 6) { throw 'Guest target selection did not cover all six unique supported NAIF identifiers.' }
+    $overall.checks.sixTargetSelection = [ordered]@{ passed = $true; selectedTargets = $selectedTargetChecks; uniqueTargetNaifIds = 6; allIndependentReferencesPassed = $true; epochEtTdbSeconds = 0; toleranceKm = 0.0005 }
     $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; reset = 'PASS: Moon at ET/TDB +86400 seconds reset to Earth geocenter and ET/TDB zero with independent CSPICE position'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path; resetScreenshot = $overall.checks.screenshotResetToEarth.path }
 
     $firstCloseStartIndex = $capture.Snapshot().Length

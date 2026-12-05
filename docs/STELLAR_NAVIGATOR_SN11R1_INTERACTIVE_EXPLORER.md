@@ -1,4 +1,39 @@
-# Stellar Navigator SN11R1 Interactive Ephemeris Explorer
+# Stellar Navigator SN11R1R1 Reset Correction
+
+**Current milestone:** 2026-12-04 | **Branch:** `STELLAR_NAVIGATOR` | **Application source commit:** `1848560ec66f37a456b3e53e3cd61be4ba7a1500` | **Phase:** `SN11`
+
+## SN11R1R1 recovery correction
+
+The reconstructed SN11R1 Reset handler restored ET/TDB zero but left the selected target unchanged. SN11R1R1 corrects Reset as one state transition: it selects Earth geocenter (NAIF 399), restores ET/TDB zero, clears stale derived values and status, recalculates the selected Earth result, and redraws the view. The mouse Reset button and keyboard `R` route through the same helper and the same recalculation/redraw path.
+
+Native regression tests cover default state, Moon-to-Earth reset, reset after forward and backward day steps, a combined target/epoch change, independently verified Earth coordinates, repeated idempotent Reset, unavailable default-target handling, and target navigation after Reset. The updated QAC runner checks that a guest Reset produces Earth (399), ET/TDB 0, Earth reference coordinates within 0.0005 km, no stale Moon result, and a reset screenshot. Its next guest pass also cycles through all six supported bodies at ET/TDB zero and compares each to its independent CSPICE vector.
+
+Offline gates passed: native application build and ELF relocation/alignment contract; **37/37** native tests; **323/323** hosted Release tests; QAC runner self-test; and candidate-only integrity verification. No QEMU guest was launched, so this milestone does not claim authentic guest acceptance. `.phase` remains `SN11` pending SN11R2.
+
+## SN11R1R1 candidate
+
+Candidate directory: `E:\bkup\artifacts\SN11R1R1_20261204\candidate-final`
+
+| Artifact | SHA-256 | Disposition |
+| --- | --- | --- |
+| Proof kernel | `759d03f90ec167f0245bd41acf35ca586ca63de3eac775cac60d1d1557421faf` | Reused unchanged from the authenticated SN11R1 candidate |
+| Corrected Native ELF | `9aa85028f00ff3860020e3d2341f705679f64d86a42114bc7eae0ad9d5d7bac8` | Rebuilt from corrected source |
+| App manifest | `5c0f836f2b82fcde4561b63da6cbbc09b43de7be28364dab5f3910c431610cee` | Reused unchanged |
+| Authenticated DE440s resource | `d52b91573c29e6a4e5b6dc19c4af4d9747f6da2122f5b3aff4503684a96d2c0a` | Reused unchanged |
+| UEFI bootloader | `07e5350656e93e28f30cda66bbb924aef7d3d7053498547b27cc469b88d21783` | Reused unchanged |
+| Bootable MBR/FAT32 disk | `3d2e22c6342b012a3bc58c93a6caad260719dff254d060971c1ad70b8c0ba353` | Rebuilt from the corrected staged ESP |
+
+The candidate contains 15 staged ESP files. `candidate-manifest.json` records the ESP payload hashes and artifact identities. `artifact-manifest.json` lists 67 package files; `SHA256SUMS.txt` verifies all 68 other files, and its own SHA-256 is `851b214a380122932dd65cbb6e0bcea7c9779b57978ccae8469c93d2878c3a97`. All 68 entries were rehashed and passed.
+
+SN11R2 execution instructions and the exact QAC command are in `E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\SN11R2_ACCEPTANCE_HANDOFF.md`. The installed QAC CLI is `D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe`; its read-only status check reported Online with zero QEMU processes and zero managed sessions. No reservation was requested.
+
+The source JSON assets protected by `.gitattributes` retain LF line endings: `Astronomy.Time/Data/leap_seconds.sn5json` has 1 LF and 0 CRLF; `Navigation.Core/Data/sun_gm_de440.sn8json` has 9 LF and 0 CRLF. The existing `.gitattributes` protections were not changed.
+
+The current repository does not contain the proof kernel at `kernel\build\amd64\bin\kernel.elf`; the verified proof kernel was reused from the preserved SN11R1 candidate. The previously reported broader filesystem-contract `waveOut`/`winmm` linker issue and missing `mbedtls/private/crypto_adjust_config_enable_builtins.h` were not exercised by this focused recovery milestone.
+
+---
+
+# SN11R1 Historical Baseline (2026-11-21)
 
 **Date:** 2026-11-21 | **Branch:** `STELLAR_NAVIGATOR` | **Starting revision:** `ed2b5847c73c66b5dfa64be52cd7e07eb7aa7970` | **Phase:** `SN11` (guest acceptance remains pending)
 
@@ -10,7 +45,7 @@ Guest interaction and lifecycle acceptance did not run. The QAC lane census foun
 
 ## Explorer behavior
 
-The 640 × 480 app starts on Earth geocenter (NAIF 399) at ET/TDB 0. Target buttons and Left/Right change targets; day buttons and Up/Down change the epoch by exactly 86,400 TDB seconds; Reset and `R` restore ET/TDB 0. Escape and window close retain their existing behavior.
+The original SN11R1 candidate started on Earth geocenter (NAIF 399) at ET/TDB 0. Target buttons and Left/Right changed targets; day buttons and Up/Down changed the epoch by exactly 86,400 TDB seconds; Reset and `R` restored ET/TDB 0 but did not restore the selected target. SN11R1R1 above corrects that behavior. Escape and window close retain their existing behavior.
 
 Only targets present in the authenticated asset and fixed allowlist are offered:
 
