@@ -215,6 +215,8 @@ $state = [ordered]@{
     qmpSchemaVerified = $false
     qmpQueryPci = $null
     qmpQueryUsb = $null
+    qmpQueryUsbAvailable = $false
+    qmpCommandNames = @()
     qmpInputDownAccepted = $false
     qmpInputUpAccepted = $false
     pressReportObserved = $false
@@ -295,9 +297,19 @@ try {
     if (-not $state.bootReady) { throw "Guest did not reach required boot markers within $TimeoutSeconds seconds." }
 
     $pciResponse = Invoke-QmpCommand $writer $reader @{ execute = 'query-pci' } 'query-pci'
-    $usbResponse = Invoke-QmpCommand $writer $reader @{ execute = 'query-usb' } 'query-usb'
     $state.qmpQueryPci = $pciResponse.return
-    $state.qmpQueryUsb = $usbResponse.return
+    $commandResponse = Invoke-QmpCommand $writer $reader @{ execute = 'query-commands' } 'query-commands'
+    $state.qmpCommandNames = @($commandResponse.return | ForEach-Object { $_.name })
+    $commandEvidence = [PSCustomObject]@{
+        commandNames = $state.qmpCommandNames
+        queryUsbAvailable = $state.qmpCommandNames -contains 'query-usb'
+    } | ConvertTo-Json -Depth 8
+    Set-Content -LiteralPath (Join-Path $runDir 'qmp-command-inventory.json') -Value $commandEvidence -Encoding UTF8
+    $state.qmpQueryUsbAvailable = $state.qmpCommandNames -contains 'query-usb'
+    if ($state.qmpQueryUsbAvailable) {
+        $usbResponse = Invoke-QmpCommand $writer $reader @{ execute = 'query-usb' } 'query-usb'
+        $state.qmpQueryUsb = $usbResponse.return
+    }
     $serialText = Get-SerialText
     if ($Scenario -eq 'NoUsb') {
         $state.noUsbControllerObserved = -not $state.xhciRunning -and
