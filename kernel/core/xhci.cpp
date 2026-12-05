@@ -3157,7 +3157,20 @@ static bool enumerate_first_device(EnumeratedDevice* out)
         return false;
     }
 
+    serial_puts("[XHCI] device descriptor prefix speed=");
+    serial_u32_dec(speed);
+    serial_puts(" ep0Mps=");
+    serial_u32_dec(s_controlBuf[7]);
+    serial_puts(" bytes=");
+    for (uint32_t i = 0u; i < 8u; ++i) serial_hex_n(s_controlBuf[i], 2u);
+    serial_puts("\n");
+
     if (!evaluate_ep0_max_packet_size(slotId, speed, s_controlBuf[7])) {
+        serial_puts("[XHCI] device descriptor EP0 max-packet-size rejected speed=");
+        serial_u32_dec(speed);
+        serial_puts(" ep0Mps=");
+        serial_u32_dec(s_controlBuf[7]);
+        serial_puts("\n");
         return false;
     }
 

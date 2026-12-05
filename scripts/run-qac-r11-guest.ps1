@@ -392,6 +392,17 @@ try {
             $state.qmpQuitSent = $true
         } catch { Add-Content -LiteralPath $qmpLog -Value (([DateTime]::UtcNow.ToString('o')) + " QMP_QUIT_ERROR $($_.Exception.Message)") -Encoding UTF8 }
     }
+    if ($null -ne $qacProcess -and $qmpQuitSent) {
+        $qacProcess.Refresh()
+        if (-not $qacProcess.HasExited) {
+            $null = $qacProcess.WaitForExit(30000)
+            $qacProcess.Refresh()
+        }
+        if ($qacProcess.HasExited) {
+            $state.qacExitCode = [int]$qacProcess.ExitCode
+            $state.qemuExitCode = [int]$qacProcess.ExitCode
+        }
+    }
     if ($null -ne $writer) { $writer.Dispose() }
     if ($null -ne $reader) { $reader.Dispose() }
     if ($null -ne $client) { $client.Dispose() }
