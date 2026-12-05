@@ -2581,6 +2581,20 @@ static bool ep0_control_transfer(uint8_t slotId, const UsbControlRequest& req,
 
     dma_write_barrier();
     ring_doorbell(slotId, 1u);
+    serial_puts("[XHCI] EP0 request queued slot=");
+    serial_u32_dec(slotId);
+    serial_puts(" request=0x");
+    serial_hex_n(req.bRequest, 2u);
+    serial_puts(" value=0x");
+    serial_hex_n(req.wValue, 4u);
+    serial_puts(" index=");
+    serial_u32_dec(req.wIndex);
+    serial_puts(" length=");
+    serial_u32_dec(req.wLength);
+    serial_puts(" firstTrb=");
+    kernel::serial::put_hex64(ep0RingPhys +
+        static_cast<uint64_t>(trbIndices[0]) * sizeof(XhciTrb));
+    serial_puts("\n");
 
     const uint64_t startTick = kernel::pit::ticks();
     do {
@@ -2597,6 +2611,17 @@ static bool ep0_control_transfer(uint8_t slotId, const UsbControlRequest& req,
                     xhci_transfer_event_matches(eventPointer, ep0RingPhys,
                                                 trbIndices, trbCount)) {
                     update_erdp();
+                    serial_puts("[XHCI] EP0 completion slot=");
+                    serial_u32_dec(slotId);
+                    serial_puts(" request=0x");
+                    serial_hex_n(req.bRequest, 2u);
+                    serial_puts(" cc=");
+                    serial_puts(completion_code_name(cc));
+                    serial_puts(" residual=");
+                    serial_u32_dec(residual);
+                    serial_puts(" eventTrb=");
+                    kernel::serial::put_hex64(eventPointer);
+                    serial_puts("\n");
                     if (residual > req.wLength ||
                         !xhci_transfer_ring_complete(&s_ep0RingState, trbCount)) {
                         xhci_transfer_ring_poison(&s_ep0RingState);
@@ -3173,10 +3198,14 @@ static bool enumerate_first_device(EnumeratedDevice* out)
         serial_puts("\n");
         return false;
     }
+    serial_puts("[XHCI] device descriptor EP0 max-packet-size accepted\n");
 
     if (!get_device_descriptor(slotId, speed, s_controlBuf, 18u, &info)) {
         return false;
     }
+    serial_puts("[XHCI] full device descriptor accepted configurations=");
+    serial_u32_dec(info.numConfigurations);
+    serial_puts("\n");
 
     const uint32_t* outputSlotContext =
         reinterpret_cast<const uint32_t*>(s_deviceCtx);
