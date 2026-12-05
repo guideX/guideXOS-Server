@@ -16,6 +16,8 @@ The protected fixture manifest verified **42/42** files by size and SHA-256 agai
 
 The corrected fixture and recovery comparison is recorded in `preflight.json`. The artifact destination passed a write/read probe before qualification began.
 
+At completion, the local branch contained the JS137 source and report commits while GitHub remained at the starting commit. A non-mutating HTTPS push dry run authenticated as `guideX224` but GitHub returned HTTP 403 (`Permission to guideX/guideXOS-Server.git denied`). No normal push or second authentication route was attempted. Two full, verified JS137 bundle copies are preserved in `JS137\recovery`; `recovery-summary.json` records their exact hashes and the local/remote refs.
+
 ## 2. JS136 compositor shutdown preservation
 
 `Lifecycle::stopCompositor()` still sends the existing stop request and retries it after each timed wait until `ProcessTable::wait()` reports that the worker has returned. Only then does it remove the process record and allow shutdown to continue. The timed wait is not treated as proof of termination, and no exception is suppressed. The lifecycle source was not changed in JS137.
@@ -172,7 +174,7 @@ The freestanding component remains the selected portable lexer/parser/runtime-co
 
 | Gate | Status | Evidence or remaining gap |
 |---|---|---|
-| E0 — Repository safety | Pass at preflight; final sync recorded with the completion result | Starting branch/HEAD, remote ref, ancestry, fixture manifest, old bundles, and external artifact destination were checked. |
+| E0 — Repository safety | Partial | Preflight and recovery checks passed, but remote write access was denied and the local branch remains ahead of the unchanged remote. The full local history is preserved in two verified bundles. |
 | E1 — JS136 lifecycle preservation | Partial | Three fresh normal exits each for JS109, JS110, and aggregate, with worker-finished markers. A deliberately nonterminating worker was not injectable; app shutdown remains an unbounded wait by design. |
 | E2 — Evaluator recursion analysis | Pass | Recursive expression, statement, call, JSON, and HostAdapter edges are listed above with parser/call/host limits distinguished. |
 | E3 — Evaluator safety mechanism | Partial | Shared 128-frame hard ceiling, lowerable per runtime, explicit error, RAII unwind, side-effect and recovery tests. No universal byte-derived cap for all owning thread stacks. |
