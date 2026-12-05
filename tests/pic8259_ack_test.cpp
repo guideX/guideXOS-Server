@@ -93,8 +93,11 @@ struct Chip {
     uint8_t read_command() const { return read_isr_selected ? isr : irr; }
 };
 
+// A fail-stop path: the kernel halts and never returns into dispatch().
+struct FailStop { uint32_t irq; };
+
 struct Event {
-    enum Kind { Out, In, Handler, Enter, Leave } kind;
+    enum Kind { Out, In, Handler, Enter, Leave, Fatal, Exception } kind;
     uint16_t port;
     uint8_t value;
     uint32_t irq;
@@ -136,12 +139,25 @@ struct Machine {
         log.push_back({Event::In, port, v, 0, depth});
         return v;
     }
+    // CPU7C4 integration: when set, a nested enter() behaves like the kernel's
+    // gxos_amd64_irq_nesting_fatal (never returns), and on_enter runs inside
+    // the owned region like the CPU7C2 IRQ probe (an exception taken and
+    // resumed during dispatch).
+    bool fatal_on_nesting = false;
+    void (*on_enter)(Machine&) = nullptr;
     // Platform
     void enter(uint32_t irq)
     {
-        if (depth != 0) nesting_fault = true;
+        if (depth != 0) {
+            nesting_fault = true;
+            if (fatal_on_nesting) {
+                log.push_back({Event::Fatal, 0, 0, irq, depth});
+                throw FailStop{irq};
+            }
+        }
         depth = 1; ++enters;
         log.push_back({Event::Enter, 0, 0, irq, depth});
+        if (on_enter) on_enter(*this);
     }
     void leave(uint32_t irq, IrqClass)
     {
@@ -571,6 +587,159 @@ void group_ownership()
           "spurious dispatch is owned and released");
 }
 
+// ------------------------------------------------------------------
+// CPU7C4 integration: CPU7C2 ownership x CPU7C3 acknowledgment on the
+// paths the other groups do not reach: an exception taken and resumed
+// inside the owned region, a handler that fail-stops, and a nested
+// dispatch attempt. The kernel's fatal paths never return, so they are
+// modelled by throwing FailStop out of dispatch().
+// ------------------------------------------------------------------
+int g_exception_depth = 0;          // gxos_amd64_exception_depth while the probe runs
+int g_resumed_exceptions = 0;
+bool g_exception_saw_owned = true;
+
+void resumed_exception(Machine& m)  // claim, dispatch, release, IRETQ
+{
+    if (m.depth != 1 || g_exception_depth != 0) g_exception_saw_owned = false;
+    g_exception_depth = 1;
+    m.log.push_back({Event::Exception, 0, 0, 0, m.depth});
+    g_exception_depth = 0;
+    ++g_resumed_exceptions;
+}
+
+void handler_with_resumed_exception()
+{
+    ++g_handler_calls[1];
+    g_machine->log.push_back({Event::Handler, 0, 0, 1, g_machine->depth});
+    resumed_exception(*g_machine);
+    (void)g_machine->in8(0x60);
+}
+
+uint32_t g_fail_irq = 0;
+void fail_stop_handler()            // an exception in the handler that is not recoverable
+{
+    g_machine->log.push_back({Event::Handler, 0, 0, g_fail_irq, g_machine->depth});
+    throw FailStop{g_fail_irq};
+}
+
+uint32_t g_nested_irq = 0;
+void nesting_handler()              // a handler that (wrongly) re-enters dispatch
+{
+    g_machine->log.push_back({Event::Handler, 0, 0, 1, g_machine->depth});
+    AckCounters inner = fresh();
+    (void)dispatch(*g_machine, g_nested_irq, g_handlers, inner);
+}
+
+std::vector<std::pair<uint16_t, uint8_t>> eois_of(const Machine& m)
+{
+    std::vector<std::pair<uint16_t, uint8_t>> eois;
+    for (const Event& ev : m.log)
+        if (ev.kind == Event::Out && is_pic_command(ev.port) && is_eoi_value(ev.value)) eois.push_back({ev.port, ev.value});
+    return eois;
+}
+
+void group_integration()
+{
+    g_group = "integration";
+
+    // 1. An exception taken and resumed at the CPU7C2 probe point (after
+    //    enter, before classification) leaves classification, the handler
+    //    and the exact EOIs unchanged, and ownership is released after them.
+    for (uint32_t irq : {0u, 1u, 3u, 7u, 12u, 15u}) {
+        for (bool real : {true, false}) {
+            if (!real && irq != 7u && irq != 15u) continue;
+            reset_handlers(); install_test_handlers();
+            Machine m; m.program_standard(); g_machine = &m; AckCounters c = fresh();
+            m.on_enter = resumed_exception;
+            g_resumed_exceptions = 0; g_exception_saw_owned = true;
+            int vector = real ? (m.raise(irq), m.inta())
+                              : (irq == 7u ? m.spurious_master_inta() : m.spurious_slave_inta());
+            const std::string tag = "exception-at-enter irq" + std::to_string(irq) + (real ? " real" : " spurious");
+            check(irq_of(m, vector) == irq, tag + ": delivered");
+            m.clear_log();
+            const IrqClass cls = dispatch(m, irq, g_handlers, c);
+            check((cls == IrqClass::Genuine) == real, tag + ": classification unchanged by the exception");
+            check(g_resumed_exceptions == 1 && g_exception_saw_owned && g_exception_depth == 0,
+                  tag + ": exception ran once inside the owned dispatch and released its own depth");
+            size_t exc_at = m.log.size(), first_pic = m.log.size();
+            for (size_t i = 0; i < m.log.size(); ++i) {
+                if (m.log[i].kind == Event::Exception && exc_at == m.log.size()) exc_at = i;
+                if ((m.log[i].kind == Event::Out || m.log[i].kind == Event::In) && is_pic_command(m.log[i].port) &&
+                    first_pic == m.log.size()) first_pic = i;
+            }
+            check(exc_at == 1u && (first_pic == m.log.size() || first_pic > exc_at),
+                  tag + ": exception precedes every PIC command access");
+            check(eois_of(m) == oracle(irq, real).eois, tag + ": exact EOIs after the resumed exception");
+            check(m.master.isr == 0 && m.slave.isr == 0 && m.depth == 0 && m.log.back().kind == Event::Leave,
+                  tag + ": both ISRs retired (spurious: nothing to retire) and ownership released last");
+            check(counters_consistent(c), tag + ": counters consistent");
+        }
+    }
+
+    // 2. An exception inside a handler that resumes: one EOI after the
+    //    handler returns, never before.
+    {
+        reset_handlers(); g_handlers[1] = handler_with_resumed_exception;
+        Machine m; m.program_standard(); g_machine = &m; AckCounters c = fresh();
+        g_resumed_exceptions = 0; g_exception_saw_owned = true;
+        m.raise(1); (void)m.inta(); m.clear_log();
+        (void)dispatch(m, 1, g_handlers, c);
+        size_t exc_at = m.log.size(), eoi_at = m.log.size();
+        for (size_t i = 0; i < m.log.size(); ++i) {
+            if (m.log[i].kind == Event::Exception) exc_at = i;
+            if (m.log[i].kind == Event::Out && is_eoi_value(m.log[i].value) && eoi_at == m.log.size()) eoi_at = i;
+        }
+        check(g_resumed_exceptions == 1 && g_exception_saw_owned, "handler exception: taken once while owned");
+        check(exc_at < eoi_at && eois_of(m) == oracle(1, true).eois, "handler exception: exactly one EOI, after the resumed handler");
+        check(m.master.isr == 0 && m.depth == 0 && counters_consistent(c), "handler exception: ISR retired, ownership released");
+    }
+
+    // 3. A handler that fail-stops: no EOI at all (no partial slave-only
+    //    EOI), no release, ownership stays claimed, and the in-service bits
+    //    stay set for the halted system.
+    for (uint32_t irq : {0u, 3u, 7u, 12u, 15u}) {
+        reset_handlers(); g_fail_irq = irq; g_handlers[irq] = fail_stop_handler;
+        Machine m; m.program_standard(); g_machine = &m; AckCounters c = fresh();
+        m.raise(irq); (void)m.inta(); m.clear_log();
+        const std::string tag = "fail-stop in handler irq" + std::to_string(irq);
+        bool stopped = false;
+        try { (void)dispatch(m, irq, g_handlers, c); } catch (const FailStop& f) { stopped = f.irq == irq; }
+        check(stopped, tag + ": dispatch does not return");
+        check(eois_of(m).empty() && c.master_eoi == 0 && c.slave_eoi == 0, tag + ": no EOI written");
+        check(m.depth == 1 && m.leaves == 0, tag + ": ownership never released");
+        const bool isr_held = irq < 8 ? (m.master.isr == (1u << irq))
+                                      : (m.slave.isr == (1u << (irq - 8)) && m.master.isr == (1u << kCascadeLine));
+        check(isr_held, tag + ": the dispatched IRQ stays in service (master IR2 too for a slave IRQ)");
+    }
+
+    // 4. A nested dispatch attempt from inside a handler is stopped by
+    //    enter() before any PIC access for the nested IRQ, and the outer
+    //    IRQ is not acknowledged either.
+    for (uint32_t nested : {0u, 7u, 12u, 15u}) {
+        reset_handlers(); install_test_handlers(); g_handlers[1] = nesting_handler; g_nested_irq = nested;
+        Machine m; m.program_standard(); g_machine = &m; AckCounters c = fresh();
+        m.fatal_on_nesting = true;
+        m.raise(1); (void)m.inta(); m.clear_log();
+        const std::string tag = "nested dispatch irq1->irq" + std::to_string(nested);
+        bool stopped = false;
+        try { (void)dispatch(m, 1, g_handlers, c); } catch (const FailStop& f) { stopped = f.irq == nested; }
+        size_t fatal_at = m.log.size(); int pic_after = 0, handlers_after = 0;
+        for (size_t i = 0; i < m.log.size(); ++i) {
+            if (m.log[i].kind == Event::Fatal) fatal_at = i;
+            else if (fatal_at < i && (m.log[i].kind == Event::Out || m.log[i].kind == Event::In)) ++pic_after;
+            else if (fatal_at < i && m.log[i].kind == Event::Handler) ++handlers_after;
+        }
+        int pic_command_io = 0;
+        for (const Event& ev : m.log)
+            if ((ev.kind == Event::Out || ev.kind == Event::In) && is_pic_command(ev.port)) ++pic_command_io;
+        check(stopped && m.nesting_fault && fatal_at == m.log.size() - 1, tag + ": fail-stop at the nested enter");
+        check(pic_command_io == 0 && pic_after == 0 && handlers_after == 0 && g_handler_calls[nested] == 0,
+              tag + ": no PIC command I/O (no ISR read, no EOI) and no nested handler");
+        check(m.depth == 1 && m.enters == 1 && m.leaves == 0 && m.master.isr == (1u << 1),
+              tag + ": outer IRQ1 stays owned and in service");
+    }
+}
+
 uint32_t rng_state = 0xC0FFEE01u;
 uint32_t next_rand() { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 17; rng_state ^= rng_state << 5; return rng_state; }
 
@@ -647,6 +816,7 @@ int main()
     group_unhandled_invalid();
     group_device_ack();
     group_ownership();
+    group_integration();
     group_counters();
     group_stress();
     std::printf("pic8259 ack test: checks=%d failures=%d\n", g_checks, g_failures);
