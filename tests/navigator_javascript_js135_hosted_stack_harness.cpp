@@ -379,7 +379,7 @@ int main(int argc, char** argv)
     const unsigned long caseId = std::strtoul(argv[1], nullptr, 10);
     const unsigned long long reserveBytes =
         std::strtoull(argv[2], nullptr, 10);
-    if (caseId < 1u || caseId > 6u || reserveBytes < 256u * 1024u ||
+    if (caseId < 1u || caseId > 9u || reserveBytes < 256u * 1024u ||
         reserveBytes > 8u * 1024u * 1024u) {
         std::printf("invalid case or stack reservation\n");
         return 2;
@@ -417,7 +417,8 @@ int main(int argc, char** argv)
     const auto json =
         gxos::javascript::js135::jsonDiagnosticsSnapshot();
 
-    std::printf("JS135 guarded hosted case %s\n",
+    const char* qualification = g_job.caseId >= 7u ? "JS137" : "JS135";
+    std::printf("%s guarded hosted case %s\n", qualification,
         wait == WAIT_OBJECT_0 && threadExit == 0u &&
             g_job.testExit == 0u && g_job.failures == 0u &&
             g_job.guardFound && highWater != 0u

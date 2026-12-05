@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const evidence = path.resolve(process.argv[2] ?? '');
 const compiler = 'C:\\mingw64\\bin\\x86_64-w64-mingw32-g++.exe';
+const runJs137EvaluatorCases =
+  process.env.GXOS_JS137_EVALUATOR_TESTS === '1';
 const baseFlags = ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
   '-pedantic', '-fno-omit-frame-pointer', '-finstrument-functions',
   '-fstack-usage', '-fcallgraph-info=su', '-Wno-unused-parameter',
@@ -78,7 +80,8 @@ function compileHarness() {
 function runCase(executable, caseId, stackBytes, label) {
   const output = run(label, executable,
     [String(caseId), String(stackBytes)], root, 150_000);
-  const success = output.includes('JS135 guarded hosted case PASS') &&
+  const qualification = caseId >= 7 ? 'JS137' : 'JS135';
+  const success = output.includes(`${qualification} guarded hosted case PASS`) &&
     metric(output, 'process_exit') === '0' &&
     metric(output, 'case_exit') === '0' &&
     metric(output, 'guard_page_verified') === 'true' &&
@@ -120,27 +123,36 @@ function main() {
 
   const executable = compileHarness();
   const results = [];
-  results.push(runCase(executable, 1, 256 * 1024, 'semantics-256k'));
-  const parse1m = runCase(executable, 2, 1024 * 1024, 'nested-parse-1m');
-  results.push(parse1m);
-  if (parse1m.observedStackBytes + 64 * 1024 < 512 * 1024) {
-    results.push(runCase(executable, 2, 512 * 1024, 'nested-parse-512k'));
-  }
-  const stringify1m = runCase(executable, 3, 1024 * 1024,
-    'nested-stringify-1m');
-  results.push(stringify1m);
-  if (stringify1m.observedStackBytes + 64 * 1024 < 512 * 1024) {
-    results.push(runCase(executable, 3, 512 * 1024,
-      'nested-stringify-512k'));
-  }
-  results.push(runCase(executable, 4, 512 * 1024, 'nested-error-512k'));
-  results.push(runCase(executable, 5, 256 * 1024, 'repeated-parse-256k'));
-  const deepSerializer1m = runCase(executable, 6, 1024 * 1024,
-    'deep-hosted-serializer-1m');
-  results.push(deepSerializer1m);
-  if (deepSerializer1m.observedStackBytes + 64 * 1024 < 8 * 1024 * 1024) {
-    results.push(runCase(executable, 6, 8 * 1024 * 1024,
-      'deep-hosted-serializer-8m'));
+  if (runJs137EvaluatorCases) {
+    results.push(runCase(executable, 7, 1024 * 1024,
+      'left-deep-evaluator-1m'));
+    results.push(runCase(executable, 8, 1024 * 1024,
+      'nested-statement-evaluator-1m'));
+    results.push(runCase(executable, 9, 1024 * 1024,
+      'hostadapter-reentry-evaluator-1m'));
+  } else {
+    results.push(runCase(executable, 1, 256 * 1024, 'semantics-256k'));
+    const parse1m = runCase(executable, 2, 1024 * 1024, 'nested-parse-1m');
+    results.push(parse1m);
+    if (parse1m.observedStackBytes + 64 * 1024 < 512 * 1024) {
+      results.push(runCase(executable, 2, 512 * 1024, 'nested-parse-512k'));
+    }
+    const stringify1m = runCase(executable, 3, 1024 * 1024,
+      'nested-stringify-1m');
+    results.push(stringify1m);
+    if (stringify1m.observedStackBytes + 64 * 1024 < 512 * 1024) {
+      results.push(runCase(executable, 3, 512 * 1024,
+        'nested-stringify-512k'));
+    }
+    results.push(runCase(executable, 4, 512 * 1024, 'nested-error-512k'));
+    results.push(runCase(executable, 5, 256 * 1024, 'repeated-parse-256k'));
+    const deepSerializer1m = runCase(executable, 6, 1024 * 1024,
+      'deep-hosted-serializer-1m');
+    results.push(deepSerializer1m);
+    if (deepSerializer1m.observedStackBytes + 64 * 1024 < 8 * 1024 * 1024) {
+      results.push(runCase(executable, 6, 8 * 1024 * 1024,
+        'deep-hosted-serializer-8m'));
+    }
   }
 
   const stackUsage = readdirSync(path.join(evidence, 'objects'),
@@ -170,7 +182,7 @@ function main() {
   };
   writeFileSync(path.join(evidence, 'qualification.json'),
     `${JSON.stringify(summary, null, 2)}\n`);
-  process.stdout.write(`JS135 reentrant hosted stack and memory qualification PASS\n`);
+  process.stdout.write(`${runJs137EvaluatorCases ? 'JS137 evaluator' : 'JS135 reentrant'} hosted stack and memory qualification PASS\n`);
   process.stdout.write(`case_runs=${results.length}\n`);
   for (const result of summary.cases) {
     process.stdout.write(`${result.label}: checks=${result.checks} stack=${result.observedStackBytes} margin=${result.observedMarginBytes} heap_peak=${result.trackedHeapPeakBytes}\n`);

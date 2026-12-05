@@ -35,6 +35,7 @@ enum class RuntimeErrorCode : std::uint8_t {
     UnsupportedFunctionConstruct,
     NotCallable,
     CallDepthExceeded,
+    HostedEvaluatorDepthExceeded,
     EnvironmentLimitExceeded,
     FunctionLimitExceeded,
     InvalidFunction,
@@ -120,6 +121,11 @@ constexpr std::size_t kDefaultMaxJavaScriptRuntimeStringBytes = 256u * 1024u;
 constexpr std::size_t kDefaultMaxJavaScriptRuntimeStringValues = 4096u;
 constexpr std::size_t kDefaultJavaScriptExecutionSteps = 100000u;
 constexpr std::size_t kDefaultMaxJavaScriptCallDepth = 64u;
+// The hosted recursive evaluator counts active expression and statement
+// frames together across synchronous callback reentry. This fixed ceiling is
+// intentionally below the parser's AST-node limit; callers may lower it but
+// cannot raise the implementation's hard admission bound.
+constexpr std::size_t kMaxJavaScriptHostedEvaluatorDepth = 128u;
 // The portable core uses one shared flat pool for live call arguments. It
 // grows by actual call use and reports exhaustion instead of reserving a
 // maximum argument array in every possible call frame.
@@ -213,6 +219,8 @@ struct RuntimeLimits {
         kDefaultMaxJavaScriptJsonNestingDepth;
     std::size_t maxPortableArgumentValues =
         kDefaultMaxJavaScriptPortableArgumentValues;
+    std::size_t maxHostedEvaluatorDepth =
+        kMaxJavaScriptHostedEvaluatorDepth;
 };
 
 // Bounded, native-readable allocation history since the most recent reset.
@@ -738,6 +746,9 @@ private:
     ScriptResult result_;
     Value finalValue_;
     std::size_t activeCallFrames_ = 0;
+    // Shared across Evaluator instances so synchronous HostAdapter/JSON
+    // callbacks consume the same logical native-recursion budget.
+    std::size_t activeHostedEvaluatorDepth_ = 0;
     bool portableCallbackInvocationActive_ = false;
     RuntimeObjectId objectPrototype_ = kInvalidRuntimeObjectId;
     RuntimeObjectId arrayPrototype_ = kInvalidRuntimeObjectId;

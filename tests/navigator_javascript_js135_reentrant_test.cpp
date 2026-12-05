@@ -1,4 +1,5 @@
 #include "navigator_javascript/runtime.h"
+#include "navigator_javascript/navigator_script_host.h"
 #include "navigator_javascript_js135_memory_diagnostics.h"
 
 #include <cmath>
@@ -6,6 +7,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 using namespace gxos::javascript;
 
@@ -337,6 +339,159 @@ int testDeepHostedSerializerComposition()
     return static_cast<int>(g_failures);
 }
 
+std::string leftAssociatedSum(std::size_t additions)
+{
+    std::string expression = "1";
+    for (std::size_t index = 0u; index < additions; ++index)
+        expression += "+1";
+    return expression;
+}
+
+bool invokeNamed(RuntimeContext& runtime, const char* name,
+    Value& result, RuntimeErrorCode& error)
+{
+    const Value* function = runtime.lookup(source(name));
+    if (function == nullptr || !function->isFunction()) {
+        error = RuntimeErrorCode::InvalidFunction;
+        return false;
+    }
+    const std::vector<Value> noArguments;
+    return runtime.invokeFunctionInSameRealm(*function, noArguments, result,
+        error);
+}
+
+int testHostedEvaluatorExpressionAdmission()
+{
+    RuntimeContext runtime;
+    const std::string boundary = leftAssociatedSum(
+        kMaxJavaScriptHostedEvaluatorDepth - 2u);
+    const std::string excessive = leftAssociatedSum(
+        kMaxJavaScriptHostedEvaluatorDepth + 8u);
+    const std::string program =
+        "var sideEffects=0;function boundary(){return " + boundary +
+        ";}function excessive(){sideEffects=sideEffects+1;return " +
+        excessive + ";}function recover(){return 42;}";
+    check(runtime.execute(source(program.c_str())).succeeded(),
+        "left-deep hosted evaluator fixtures parse and install");
+
+    Value result;
+    RuntimeErrorCode error = RuntimeErrorCode::None;
+    const bool boundarySucceeded = invokeNamed(runtime, "boundary", result,
+        error);
+    check(boundarySucceeded && result.isNumber() &&
+            result.numberValue() ==
+                static_cast<double>(kMaxJavaScriptHostedEvaluatorDepth - 1u),
+        "left-deep expression at the evaluator boundary completes");
+
+    error = RuntimeErrorCode::None;
+    const bool excessiveRejected = !invokeNamed(runtime, "excessive", result,
+            error) &&
+        error == RuntimeErrorCode::HostedEvaluatorDepthExceeded;
+    check(excessiveRejected,
+        "left-deep expression beyond the evaluator boundary fails explicitly");
+    check(numberBinding(runtime, "sideEffects", 1.0),
+        "side effects completed before evaluator exhaustion remain visible");
+
+    error = RuntimeErrorCode::None;
+    const bool recovered = invokeNamed(runtime, "recover", result, error);
+    check(recovered && result.isNumber() && result.numberValue() == 42.0,
+        "a valid hosted function succeeds after depth rejection unwinds");
+    return static_cast<int>(g_failures);
+}
+
+int testHostedEvaluatorStatementAdmission()
+{
+    RuntimeContext runtime;
+    std::string nestedIfs;
+    for (std::size_t index = 0u; index <
+            kMaxJavaScriptHostedEvaluatorDepth + 8u; ++index)
+        nestedIfs += "if(true)";
+    const std::string program =
+        "var statementEffects=0;function deepStatements(){"
+        "statementEffects=statementEffects+1;" + nestedIfs +
+        "return 9;}function recoverStatement(){return 7;}";
+    check(runtime.execute(source(program.c_str())).succeeded(),
+        "nested statement fixture parses under existing parser limits");
+
+    Value result;
+    RuntimeErrorCode error = RuntimeErrorCode::None;
+    const bool rejected = !invokeNamed(runtime, "deepStatements", result,
+            error) &&
+        error == RuntimeErrorCode::HostedEvaluatorDepthExceeded;
+    check(rejected,
+        "nested statements stop at the shared hosted evaluator budget");
+    check(numberBinding(runtime, "statementEffects", 1.0),
+        "statement-prefix mutation remains visible after bounded failure");
+    error = RuntimeErrorCode::None;
+    const bool recovered = invokeNamed(runtime, "recoverStatement", result,
+        error);
+    check(recovered && result.isNumber() && result.numberValue() == 7.0,
+        "statement-depth rejection leaves the evaluator reusable");
+    return static_cast<int>(g_failures);
+}
+
+int testHostAdapterReentryAdmission()
+{
+    RuntimeLimits successfulLimits;
+    NavigatorScriptExecutionHarness successful(successfulLimits);
+    RuntimeErrorCode error = RuntimeErrorCode::None;
+    check(successful.loadHtml("file:///js137-host-reentry.html",
+            "<html><body><button id=\"target\">go</button></body></html>",
+            error) && successful.relayout(),
+        "Navigator HostAdapter event fixture loads");
+    std::uint64_t target = 0u;
+    for (const gxos::web::HtmlElementRef& element :
+            successful.document().structuralElements) {
+        if (element.id == "target") target = element.serial;
+    }
+    const ScriptResult setup = successful.execute(
+        "var target=document.getElementById(\"target\");var hits=0;"
+        "target.addEventListener(\"click\",function(){hits=hits+1;"
+        "target.setAttribute(\"data-hit\",\"yes\");});");
+    check(target != 0u && setup.succeeded(),
+        "JavaScript event callback registers through the host adapter");
+    error = RuntimeErrorCode::None;
+    const bool dispatched = successful.dispatchClick(target, error);
+    check(dispatched && error == RuntimeErrorCode::None &&
+            numberBinding(successful.runtime(), "hits", 1.0),
+        "HostAdapter callback can synchronously call back into HostAdapter");
+
+    RuntimeLimits boundedLimits;
+    boundedLimits.maxHostedEvaluatorDepth = 12u;
+    NavigatorScriptExecutionHarness bounded(boundedLimits);
+    error = RuntimeErrorCode::None;
+    const bool boundedLoaded = bounded.loadHtml(
+        "file:///js137-host-reentry-limit.html",
+        "<html><body><button id=\"target\">go</button></body></html>",
+        error) && bounded.relayout();
+    std::uint64_t boundedTarget = 0u;
+    for (const gxos::web::HtmlElementRef& element :
+            bounded.document().structuralElements) {
+        if (element.id == "target") boundedTarget = element.serial;
+    }
+    const ScriptResult boundedSetup = bounded.execute(
+        "var target=document.getElementById(\"target\");var clicks=0;"
+        "function nested(){clicks=clicks+1;target.click();}"
+        "target.addEventListener(\"click\",nested);");
+    check(boundedLoaded && boundedTarget != 0u && boundedSetup.succeeded(),
+        "bounded reentrant event callback registers");
+    error = RuntimeErrorCode::None;
+    const bool dispatchResult = bounded.dispatchClick(boundedTarget, error);
+    check(!dispatchResult && error ==
+            RuntimeErrorCode::HostedEvaluatorDepthExceeded,
+        "nested HostAdapter event dispatch shares evaluator admission");
+    const Value* clicks = bounded.runtime().lookup(source("clicks"));
+    check(clicks != nullptr && clicks->isNumber() &&
+            clicks->numberValue() > 0.0 && clicks->numberValue() < 100.0,
+        "nested host callback stops after bounded visible work");
+    const ScriptResult recovery = bounded.execute(
+        "var recoveredAfterReentry=clicks>0;");
+    check(recovery.succeeded() &&
+            booleanBinding(bounded.runtime(), "recoveredAfterReentry"),
+        "same HostAdapter realm accepts work after reentry exhaustion");
+    return static_cast<int>(g_failures);
+}
+
 } // namespace
 
 extern "C" int navigator_javascript_js135_run_case(std::uint32_t caseId,
@@ -351,15 +506,19 @@ extern "C" int navigator_javascript_js135_run_case(std::uint32_t caseId,
     case 4u: (void)testNestedErrorAndReuse(); break;
     case 5u: (void)testRepeatedParseRetention(); break;
     case 6u: (void)testDeepHostedSerializerComposition(); break;
+    case 7u: (void)testHostedEvaluatorExpressionAdmission(); break;
+    case 8u: (void)testHostedEvaluatorStatementAdmission(); break;
+    case 9u: (void)testHostAdapterReentryAdmission(); break;
     default:
         ++g_checks;
         ++g_failures;
-        std::printf("unknown JS135 case id=%u\n", caseId);
+        std::printf("unknown JS13x case id=%u\n", caseId);
         break;
     }
     if (checks != nullptr) *checks = g_checks;
     if (failures != nullptr) *failures = g_failures;
-    std::printf("JS135 case %u checks: %u/%u passed\n", caseId,
+    std::printf("JS13%u case %u checks: %u/%u passed\n",
+        caseId >= 7u ? 7u : 5u, caseId,
         g_checks - g_failures, g_checks);
     return g_failures == 0u ? 0 : 1;
 }

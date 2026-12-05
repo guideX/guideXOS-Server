@@ -32,6 +32,25 @@ namespace gxos {
 namespace javascript {
 namespace {
 
+class ScopedDepthCounter {
+public:
+    explicit ScopedDepthCounter(std::size_t& value) : value_(value)
+    {
+        ++value_;
+    }
+
+    ~ScopedDepthCounter()
+    {
+        --value_;
+    }
+
+    ScopedDepthCounter(const ScopedDepthCounter&) = delete;
+    ScopedDepthCounter& operator=(const ScopedDepthCounter&) = delete;
+
+private:
+    std::size_t& value_;
+};
+
 #if defined(GXOS_JS135_MEMORY_DIAGNOSTICS)
 class Js135JsonScratchTracker {
 public:
@@ -618,6 +637,20 @@ private:
     {
         if (!validNode(id, SourceLocation())) return false;
         return context_.consumeStep(context_.ast_.node(id).location);
+    }
+
+    bool admitHostedEvaluatorFrame(SourceLocation location)
+    {
+        const std::size_t configuredLimit =
+            context_.limits_.maxHostedEvaluatorDepth;
+        const std::size_t limit = configuredLimit <
+                kMaxJavaScriptHostedEvaluatorDepth
+            ? configuredLimit : kMaxJavaScriptHostedEvaluatorDepth;
+        if (context_.activeHostedEvaluatorDepth_ >= limit) {
+            fail(RuntimeErrorCode::HostedEvaluatorDepthExceeded, location);
+            return false;
+        }
+        return true;
     }
 
     void fail(RuntimeErrorCode code, SourceLocation location)
@@ -1421,7 +1454,12 @@ private:
 
     bool evalExpression(AstNodeId id, Value& value)
     {
-        if (!beginNode(id)) return false;
+        if (!validNode(id, SourceLocation())) return false;
+        const SourceLocation location = context_.ast_.node(id).location;
+        if (!admitHostedEvaluatorFrame(location)) return false;
+        ScopedDepthCounter evaluatorDepth(
+            context_.activeHostedEvaluatorDepth_);
+        if (!context_.consumeStep(location)) return false;
         const AstNode& node = context_.ast_.node(id);
         switch (node.kind) {
         case AstNodeKind::Identifier:
@@ -4815,7 +4853,12 @@ private:
     bool executeStatement(AstNodeId id, bool inLoop, bool inFunction,
         Control& control)
     {
-        if (!beginNode(id)) return false;
+        if (!validNode(id, SourceLocation())) return false;
+        const SourceLocation location = context_.ast_.node(id).location;
+        if (!admitHostedEvaluatorFrame(location)) return false;
+        ScopedDepthCounter evaluatorDepth(
+            context_.activeHostedEvaluatorDepth_);
+        if (!context_.consumeStep(location)) return false;
         const AstNode& node = context_.ast_.node(id);
         switch (node.kind) {
         case AstNodeKind::Program:
@@ -8166,6 +8209,8 @@ const char* runtimeErrorCodeName(RuntimeErrorCode code)
         return "UnsupportedFunctionConstruct";
     case RuntimeErrorCode::NotCallable: return "NotCallable";
     case RuntimeErrorCode::CallDepthExceeded: return "CallDepthExceeded";
+    case RuntimeErrorCode::HostedEvaluatorDepthExceeded:
+        return "HostedEvaluatorDepthExceeded";
     case RuntimeErrorCode::EnvironmentLimitExceeded:
         return "EnvironmentLimitExceeded";
     case RuntimeErrorCode::FunctionLimitExceeded:
