@@ -134,7 +134,7 @@ int main(int argc, char** argv) {
 
     stellar_explorer::State uiState = {};
     check(stellar_explorer::initialize(&uiState, 6u) &&
-          uiState.selectedTargetIndex == 1u && uiState.etTdbSeconds == 0.0,
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
         "initialize bounded explorer state at Earth and ET/TDB zero");
     check(stellar_explorer::stepTarget(&uiState, 1, 6u) && uiState.selectedTargetIndex == 2u &&
           stellar_explorer::stepTarget(&uiState, -1, 6u) && uiState.selectedTargetIndex == 1u,
@@ -148,13 +148,60 @@ int main(int argc, char** argv) {
     check(stellar_explorer::stepEpoch(&uiState, 1) && uiState.etTdbSeconds == 86400.0 &&
           stellar_explorer::stepEpoch(&uiState, -1) && uiState.etTdbSeconds == 0.0 &&
           stellar_explorer::stepEpoch(&uiState, -1) && uiState.etTdbSeconds == -86400.0 &&
-          stellar_explorer::resetEpoch(&uiState) && uiState.etTdbSeconds == 0.0,
-        "step epoch by plus/minus one TDB day and reset to the default");
+          stellar_explorer::reset(&uiState, 6u) &&
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
+        "step epoch by plus/minus one TDB day and reset target plus epoch");
     uiState.etTdbSeconds = std::numeric_limits<double>::infinity();
     check(!stellar_explorer::stepEpoch(&uiState, 1) &&
           !stellar_explorer::stepEpoch(&uiState, 0) &&
-          stellar_explorer::resetEpoch(&uiState) && uiState.etTdbSeconds == 0.0,
+          stellar_explorer::reset(&uiState, 6u) &&
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
         "reject invalid UI epoch transitions and recover through reset");
+    check(stellar_explorer::selectTarget(&uiState, 2u, 6u) &&
+          stellar_explorer::reset(&uiState, 6u) &&
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
+        "reset from Moon restores Earth geocenter and ET/TDB zero");
+    check(stellar_explorer::stepEpoch(&uiState, 1) &&
+          stellar_explorer::reset(&uiState, 6u) &&
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
+        "reset after forward TDB navigation restores epoch zero");
+    check(stellar_explorer::stepEpoch(&uiState, -1) &&
+          stellar_explorer::reset(&uiState, 6u) &&
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
+        "reset after backward TDB navigation restores epoch zero");
+    check(stellar_explorer::selectTarget(&uiState, 2u, 6u) &&
+          stellar_explorer::stepEpoch(&uiState, 1) &&
+          stellar_explorer::reset(&uiState, 6u) &&
+          options[uiState.selectedTargetIndex].naifId == 399 && uiState.etTdbSeconds == 0.0,
+        "reset changing both target and epoch restores both defaults");
+    stellar_native::Vector3 resetPosition = {};
+    check(stellar_native::evaluatePosition(&g_context,
+              options[uiState.selectedTargetIndex].naifId, uiState.etTdbSeconds,
+              &resetPosition) == stellar_native::Error::Ok &&
+          near_reference(resetPosition, -27566740.482806046,
+              132361381.15354352, 57418653.286251314),
+        "recalculate independently verified Earth reference coordinates after reset");
+    const stellar_native::Vector3 firstResetPosition = resetPosition;
+    bool repeatedResetStable = true;
+    for (uint32_t i = 0; i < 100u && repeatedResetStable; ++i) {
+        repeatedResetStable = stellar_explorer::reset(&uiState, 6u) &&
+            uiState.selectedTargetIndex == 1u && uiState.etTdbSeconds == 0.0 &&
+            stellar_native::evaluatePosition(&g_context, 399, 0.0, &resetPosition) ==
+                stellar_native::Error::Ok &&
+            resetPosition.x == firstResetPosition.x &&
+            resetPosition.y == firstResetPosition.y &&
+            resetPosition.z == firstResetPosition.z;
+    }
+    check(repeatedResetStable,
+        "repeated Reset operations preserve deterministic Earth and ET/TDB defaults");
+    stellar_explorer::State unavailableDefault = { 0u, 123.0 };
+    check(!stellar_explorer::reset(&unavailableDefault, 1u) &&
+          unavailableDefault.selectedTargetIndex == 0u && unavailableDefault.etTdbSeconds == 123.0,
+        "reject reset when the default Earth target is unavailable without partial state change");
+    check(stellar_explorer::selectTarget(&uiState, 2u, 6u) &&
+          stellar_explorer::stepEpoch(&uiState, 1) && uiState.selectedTargetIndex == 2u &&
+          uiState.etTdbSeconds == 86400.0,
+        "target selection and TDB navigation remain usable after Reset");
     bool repeatedStateSafe = stellar_explorer::initialize(&uiState, 6u);
     for (uint32_t i = 0; i < 10000u && repeatedStateSafe; ++i) {
         repeatedStateSafe = stellar_explorer::stepTarget(&uiState, 1, 6u) &&

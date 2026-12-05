@@ -7,10 +7,10 @@ param(
     [ValidateSet('none', 'gtk')]
     [string]$DisplayBackend = 'gtk',
     [string]$ArtifactRoot = '',
-    [string]$CandidateEspPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\esp',
-    [string]$CandidateVerificationPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\candidate-verification.json',
-    [string]$CandidateDiskPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\media-rebuild\stellar-navigator-sn10r8-mbr.raw',
-    [string]$CandidateDiskVerificationPath = 'E:\bkup\artifacts\SN11R1_20261121\candidate\media-rebuild\stellar-navigator-sn10r8-verification.json',
+    [string]$CandidateEspPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\esp',
+    [string]$CandidateVerificationPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\candidate-verification.json',
+    [string]$CandidateDiskPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\media-build\stellar-navigator-sn10r8-mbr.raw',
+    [string]$CandidateDiskVerificationPath = 'E:\bkup\artifacts\SN11R1R1_20261204\candidate-final\media-build\stellar-navigator-sn10r8-verification.json',
     [string]$KernelArtifactPath = '',
     [string]$ExpectedKernelSha256 = '',
     [string]$ExpectedNativeElfSha256 = '',
@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $Qemu = 'C:\Program Files\qemu\qemu-system-x86_64.exe'
-$QacCli = 'E:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
+$QacCli = 'D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
 $Kernel = Join-Path $Root 'kernel\build\amd64\bin\kernel.elf'
 $App = Join-Path $Root 'Apps\StellarNavigator\bin\amd64\stellarnavigator.elf'
 $AppManifest = Join-Path $Root 'Apps\StellarNavigator\app.json'
@@ -426,7 +426,7 @@ function New-QemuArguments([string]$DiskPath, [int]$SerialPort, [int]$MonitorPor
 
 function New-RunDirectory {
     if (-not $ArtifactRoot) {
-        $ArtifactRoot = Join-Path $env:USERPROFILE ('.codex\artifacts\SN11R1_' + (Get-Date -Format 'yyyyMMdd'))
+        $ArtifactRoot = Join-Path $env:USERPROFILE ('.codex\artifacts\SN11R1R1_' + (Get-Date -Format 'yyyyMMdd'))
     }
     $full = [IO.Path]::GetFullPath($ArtifactRoot)
     $id = Get-Date -Format 'yyyyMMddTHHmmssfff'
@@ -797,9 +797,19 @@ function Get-VerifiedGuestEphemeris(
     $match = [regex]::Match($line, $pattern)
     $record = [regex]::Match($line, 'STELLAR_NAVIGATOR_EPHEMERIS[^\r\n]*').Value
     if ($record.Length -gt 512 -or $record -match '[^\x20-\x7E]') { throw 'NATIVE_EPHEMERIS_RECORD_INVALID: guest result record is not bounded printable ASCII.' }
+    $expectedBody = switch ($ExpectedTargetId) {
+        10 { 'Sun' }
+        399 { 'Earth geocenter' }
+        301 { 'Moon' }
+        4 { 'Mars system barycenter' }
+        5 { 'Jupiter system barycenter' }
+        3 { 'Earth-Moon barycenter' }
+        default { $null }
+    }
     $expectedCenter = 'ssb'
     if ($ExpectedTargetId -eq 399 -or $ExpectedTargetId -eq 301) { $expectedCenter = 'emb' }
-    if (-not $expectedCenter -or $match.Groups['center'].Value -cne $expectedCenter -or
+    if (-not $expectedBody -or $match.Groups['body'].Value -cne $expectedBody -or
+        $match.Groups['center'].Value -cne $expectedCenter -or
         [int]$match.Groups['centerId'].Value -ne $(if ($expectedCenter -ceq 'emb') { 3 } else { 0 }) -or
         $match.Groups['body'].Value -notmatch '^(Sun|Earth geocenter|Moon|Mars system barycenter|Jupiter system barycenter|Earth-Moon barycenter)$') {
         throw 'NATIVE_EPHEMERIS_RECORD_INVALID: target, immediate center, or body label does not match the supported DE440s segment.'
@@ -818,6 +828,31 @@ function Get-VerifiedGuestEphemeris(
     }
     if (@($comparison | Where-Object { -not $_.passed }).Count -gt 0) { throw 'Guest ephemeris coordinates exceed the 0.0005 km CSPICE-reference tolerance.' }
     return [pscustomobject]@{ line = $line; targetNaifId = $ExpectedTargetId; center = $expectedCenter; epochEtTdbSeconds = $ExpectedEpochEtTdbSeconds; recordLengthBytes = [Text.Encoding]::ASCII.GetByteCount($record); recordPrintableAscii = $true; recordWithin512ByteBound = $true; comparison = $comparison; frame = 'J2000_SSB'; units = 'km'; evaluatorMarkerObserved = $true }
+}
+
+function Get-VerifiedGuestReset([string]$Text) {
+    if ($Text -match '(?m)STELLAR_NAVIGATOR_EPHEMERIS status=(?:available|unavailable) body=Moon target_naif=301(?:\s|$)') {
+        throw 'NATIVE_RESET_RECORD_INVALID: stale Moon result remains after Reset.'
+    }
+    $earth = Get-VerifiedGuestEphemeris $Text 399 0.0 @(-27566740.482806046, 132361381.15354352, 57418653.286251314)
+    return [pscustomobject]@{ targetNaifId = 399; body = 'Earth geocenter'; epochEtTdbSeconds = 0.0; noStaleMoonRecords = $true; result = $earth }
+}
+
+function Test-ResetInputPathContract {
+    $mainPath = Join-Path $Root 'sdk\samples\stellarnavigator\main.cpp'
+    $mainSource = Get-Content -LiteralPath $mainPath -Raw
+    $mouse = [regex]::Match($mainSource, '(?s)static bool handle_mouse_action\(.*?\r?\n\}')
+    $keyboard = [regex]::Match($mainSource, '(?s)static bool handle_key_action\(.*?\r?\n\}')
+    $sharedReset = [regex]::IsMatch($mainSource,
+        '(?s)static bool apply_reset\(AppData\* data\)\s*\{.*?stellar_explorer::reset\(&data->explorer,\s*data->targetCount\)')
+    $mouseReset = $mouse.Success -and $mouse.Value -match 'gx_rect_contains\(kResetButton,.*?\)\s*return\s+apply_reset\(data\);'
+    $keyboardReset = $keyboard.Success -and $keyboard.Value -match "event\.param1\s*==\s*'r'\s*\|\|\s*event\.param1\s*==\s*'R'\)\s*return\s+apply_reset\(data\);"
+    $recalculateAndDraw = [regex]::IsMatch($mainSource,
+        '(?s)handle_mouse_action\(event,\s*&data\)\s*\|\|\s*handle_key_action\(event,\s*&data\)\)\s*\{\s*recalculate\(app,\s*&data\);.*?draw_content\(app,\s*window,\s*data\)')
+    if (-not ($sharedReset -and $mouseReset -and $keyboardReset -and $recalculateAndDraw)) {
+        throw 'Reset UI source contract failed: both input routes must share reset, recalculate, and redraw.'
+    }
+    return [pscustomobject]@{ sharedStateReset = $sharedReset; mouseButtonUsesSharedReset = $mouseReset; keyboardRUsesSharedReset = $keyboardReset; eventDispatcherRecalculatesAndDraws = $recalculateAndDraw }
 }
 
 function Get-NativeElfLayout {
@@ -1296,6 +1331,8 @@ function Invoke-SelfTest {
             expectedNativeElfSha256 = $Expected.NativeElf
             expectedDiskSha256 = $Expected.Disk
         }
+        $resetInputContract = Test-ResetInputPathContract
+        $runnerResult.checks.resetInputPaths = [ordered]@{ passed = $true; source = $resetInputContract; qemuLaunched = $false }
 
         $loadedHelpers = @('SN10R3SerialCapture', 'SN10R3ManagedProcess')
         foreach ($typeName in $loadedHelpers) { if (-not ($typeName -as [type])) { throw "Required C# helper type was not loaded: $typeName" } }
@@ -1458,6 +1495,13 @@ function Invoke-SelfTest {
         $ephemerisFixtureText = "[NATIVE-ELF] app=Stellar Navigator STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=$($Expected.Dataset)"
         $ephemerisFixture = Get-VerifiedGuestEphemeris $ephemerisFixtureText
         if (-not $fixturePlacement.passed -or -not $fixturePlacement.pageRoundedMappedExtentVerified -or -not $titleFixture.nonemptyGuestCopiedTitleVerified -or -not $ephemerisFixture.recordPrintableAscii -or -not $ephemerisFixture.recordWithin512ByteBound) { throw 'Guest load/title/serial record parser fixtures failed.' }
+        $resetFixture = Get-VerifiedGuestReset $ephemerisFixtureText
+        $staleMoonResetRejected = $false
+        try {
+            [void](Get-VerifiedGuestReset ($ephemerisFixtureText + "`nSTELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27858348.867,132094664.320,57342550.799) sha256=$($Expected.Dataset)"))
+        } catch { $staleMoonResetRejected = $_.Exception.Message -like 'NATIVE_RESET_RECORD_INVALID:*' }
+        if (-not $staleMoonResetRejected -or $resetFixture.targetNaifId -ne 399 -or $resetFixture.body -cne 'Earth geocenter' -or $resetFixture.epochEtTdbSeconds -ne 0.0 -or -not $resetFixture.noStaleMoonRecords) { throw 'Reset parser self-test did not require Earth geocenter, ET/TDB zero, independent coordinates, and no stale Moon result.' }
+        $runnerResult.checks.resetAcceptanceParser = [ordered]@{ passed = $true; selectedTargetNaifId = $resetFixture.targetNaifId; selectedBody = $resetFixture.body; epochEtTdbSeconds = $resetFixture.epochEtTdbSeconds; coordinatesComparedToIndependentEarthReference = $true; staleMoonRecordRejected = $staleMoonResetRejected; qemuLaunched = $false }
         $runnerResult.checks.guestRecordParsers = [ordered]@{ passed = $true; actualElfProgramHeadersUsed = $true; pageRoundedMappedExtentAccepted = $true; runtimeBaseAndEntryTranslationChecked = $true; exactNonemptyTitleChecked = $true; boundedPrintableEphemerisRecordChecked = $true; coordinateReferenceFixtureParsed = $true; guestLifecycleAcceptanceClaimed = $false }
 
         $ownedQueued = [pscustomobject]@{ id = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; project = 'StellarNavigator'; mode = 'acceptance'; owner = 'test-user (PID 456)'; state = 'Waiting'; processId = $null }
@@ -1913,13 +1957,15 @@ try {
 
     $resetForwardStartIndex = $capture.Snapshot().Length
     [void](Send-OwnedGuestKey 'up' 120)
-    [void](Wait-SerialPattern -Capture $capture -Pattern 'body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB' -Seconds 8 -Description 'prepare non-default epoch for reset' -StartIndex $resetForwardStartIndex)
+    [void](Wait-SerialPattern -Capture $capture -Pattern 'body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB' -Seconds 8 -Description 'prepare Moon and non-default epoch for reset' -StartIndex $resetForwardStartIndex)
     $resetStartIndex = $capture.Snapshot().Length
     $resetInjection = Send-OwnedGuestKey 'r' 120
-    $resetText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'reset epoch to ET/TDB zero' -StartIndex $resetStartIndex
-    $moonAfterReset = Get-VerifiedGuestEphemeris $resetText 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
-    $overall.checks.epochReset = [ordered]@{ passed = $true; input = $resetInjection; key = 'R'; defaultEpochEtTdbSeconds = 0; result = $moonAfterReset.comparison }
-    $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; resetEpoch = 'PASS: R returned Moon to ET/TDB zero'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path }
+    $resetText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'reset target to Earth geocenter and epoch to ET/TDB zero' -StartIndex $resetStartIndex
+    $earthAfterReset = Get-VerifiedGuestReset $resetText
+    $overall.checks.resetToEarth = [ordered]@{ passed = $true; input = $resetInjection; key = 'R'; selectedTarget = $earthAfterReset.body; targetNaifId = $earthAfterReset.targetNaifId; defaultEpochEtTdbSeconds = $earthAfterReset.epochEtTdbSeconds; noStaleMoonRecords = $earthAfterReset.noStaleMoonRecords; result = $earthAfterReset.result.comparison }
+    $overall.checks.screenshotResetToEarth = Save-Screenshot 'stellar-navigator-earth-reset-et0.ppm'
+    if (-not $overall.checks.screenshotResetToEarth.captured) { throw 'Guest screenshot after Reset did not capture the rendered Earth and ET/TDB zero state.' }
+    $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; reset = 'PASS: Moon at ET/TDB +86400 seconds reset to Earth geocenter and ET/TDB zero with independent CSPICE position'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path; resetScreenshot = $overall.checks.screenshotResetToEarth.path }
 
     $firstCloseStartIndex = $capture.Snapshot().Length
     $firstCloseInjection = Send-OwnedGuestKey 'esc' 120

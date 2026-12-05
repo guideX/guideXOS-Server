@@ -15,7 +15,7 @@ static const int kWindowHeight = 480;
 static const gx_rect kPreviousBodyButton = { 34, 112, 112, 34 };
 static const gx_rect kNextBodyButton = { 494, 112, 112, 34 };
 static const gx_rect kPreviousDayButton = { 34, 216, 142, 34 };
-static const gx_rect kResetEpochButton = { 249, 216, 142, 34 };
+static const gx_rect kResetButton = { 249, 216, 142, 34 };
 static const gx_rect kNextDayButton = { 464, 216, 142, 34 };
 
 struct AppData {
@@ -350,7 +350,7 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
         success = false;
     }
     if (!draw_button(app, window, kPreviousDayButton, "- 1 day")) success = false;
-    if (!draw_button(app, window, kResetEpochButton, "Reset to ET 0")) success = false;
+    if (!draw_button(app, window, kResetButton, "Reset")) success = false;
     if (!draw_button(app, window, kNextDayButton, "+ 1 day")) success = false;
 
     if (!draw_panel(app, window, resultPanel, 0x202E42u)) success = false;
@@ -517,6 +517,16 @@ static bool apply_epoch_step(AppData* data, int32_t direction) {
     return stellar_explorer::stepEpoch(&data->explorer, direction);
 }
 
+static bool apply_reset(AppData* data) {
+    if (!data || !stellar_explorer::reset(&data->explorer, data->targetCount)) return false;
+    data->available = false;
+    data->error = data->datasetReady
+        ? stellar_native::Error::Ok : stellar_native::Error::ReadFailure;
+    data->positionKm = { 0.0, 0.0, 0.0 };
+    copy_text(data->status, sizeof(data->status), "reset to Earth geocenter and ET/TDB zero");
+    return true;
+}
+
 static bool handle_mouse_action(const gx_event& event, AppData* data) {
     if (GX_MOUSE_ACTION(event.param3) != GX_MOUSE_ACTION_DOWN ||
         GX_MOUSE_BUTTON(event.param3) != GX_MOUSE_BUTTON_LEFT) return false;
@@ -528,8 +538,8 @@ static bool handle_mouse_action(const gx_event& event, AppData* data) {
         return apply_epoch_step(data, -1);
     if (gx_rect_contains(kNextDayButton, event.param1, event.param2))
         return apply_epoch_step(data, 1);
-    if (gx_rect_contains(kResetEpochButton, event.param1, event.param2))
-        return stellar_explorer::resetEpoch(&data->explorer);
+    if (gx_rect_contains(kResetButton, event.param1, event.param2))
+        return apply_reset(data);
     return false;
 }
 
@@ -542,7 +552,7 @@ static bool handle_key_action(const gx_event& event, AppData* data) {
     if (event.param1 == GX_KEY_DOWN || event.param1 == '[' || event.param1 == '{')
         return apply_epoch_step(data, -1);
     if (event.param1 == 'r' || event.param1 == 'R')
-        return stellar_explorer::resetEpoch(&data->explorer);
+        return apply_reset(data);
     return false;
 }
 

@@ -5,6 +5,7 @@
 namespace stellar_explorer {
 
 static const uint32_t kMaximumTargets = 6u;
+static const int32_t kDefaultTargetNaifId = 399;
 static const double kDefaultEpochEtTdbSeconds = 0.0;
 static const double kSecondsPerDay = 86400.0;
 
@@ -38,11 +39,24 @@ inline const char* centerLabel(int32_t naifId) {
     return "unsupported center";
 }
 
-inline bool initialize(State* state, uint32_t targetCount) {
+inline bool reset(State* state, uint32_t targetCount) {
     if (!state || targetCount == 0u || targetCount > kMaximumTargets) return false;
-    state->selectedTargetIndex = targetCount > 1u ? 1u : 0u;
+    const TargetOption* options = targetOptions();
+    uint32_t defaultIndex = targetCount;
+    for (uint32_t i = 0; i < targetCount; ++i) {
+        if (options[i].naifId == kDefaultTargetNaifId) {
+            defaultIndex = i;
+            break;
+        }
+    }
+    if (defaultIndex == targetCount) return false;
+    state->selectedTargetIndex = defaultIndex;
     state->etTdbSeconds = kDefaultEpochEtTdbSeconds;
     return true;
+}
+
+inline bool initialize(State* state, uint32_t targetCount) {
+    return reset(state, targetCount);
 }
 
 inline bool selectTarget(State* state, uint32_t index, uint32_t targetCount) {
@@ -78,12 +92,6 @@ inline bool stepEpoch(State* state, int32_t dayDirection) {
         next < -1.7976931348623157e308 || next == state->etTdbSeconds)
         return false;
     state->etTdbSeconds = next;
-    return true;
-}
-
-inline bool resetEpoch(State* state) {
-    if (!state) return false;
-    state->etTdbSeconds = kDefaultEpochEtTdbSeconds;
     return true;
 }
 
