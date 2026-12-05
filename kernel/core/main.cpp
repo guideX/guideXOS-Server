@@ -10,6 +10,9 @@
 #include "include/kernel/build_identity.h"
 #include "include/kernel/amd64_memory_foundation.h"
 #include "include/kernel/protected_task.h"
+#if defined(GXOS_ENABLE_PAGE_EDITOR_DIAGNOSTIC)
+#include "include/kernel/amd64_page_editor_diagnostic.h"
+#endif
 #include "include/kernel/arch.h"
 #include "include/kernel/vga.h"
 #include "include/kernel/framebuffer.h"
@@ -908,6 +911,12 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::pit::init(100);
         kernel::interrupts::register_irq(0, kernel::pit::irq_handler);
         kernel::serial::puts("[KERNEL] PIT timer initialized, IRQ0 registered\n");
+
+#if defined(GXOS_ENABLE_PAGE_EDITOR_DIAGNOSTIC)
+        // CPU7D1 development-only page-editor proof on a diagnostic-owned
+        // page. It restores every leaf it edits before the boot continues.
+        (void)kernel::memory::run_page_editor_diagnostic(is_bootinfo ? bootinfo : nullptr);
+#endif
 
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
         // Development-only, bounded CPL3 proof. The task runs on dedicated
