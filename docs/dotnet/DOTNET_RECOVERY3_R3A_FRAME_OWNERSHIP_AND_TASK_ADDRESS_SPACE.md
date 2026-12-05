@@ -368,3 +368,16 @@ Generated kernels, objects, managed artifacts and hosted outputs under `out/` ar
 9. **Are all relevant commits preserved and pushed?** See the Git closeout below.
 
 ## Git closeout
+
+- **Implementation commit:** `05e08944c196fadf851602af9006db71326edd62` "RECOVERY3-R3A: adopt S22R27 frame owner and private task address space behind TASK_ADDRESS_SPACE_PORT".
+  - It contains the source, tests, script and this report (14 files, +5,095 lines).
+  - `git diff --cached --check` was clean.
+  - The committed shared blobs are `3eaf8614`, `9e445102`, `9802ea29`, `5e81ce2a` and `21e68297`, identical to Main `bc2acf5a` and CPU Improvements `35561ce2`.
+- **Closeout commit:** this section.
+- **Stale lock.** Before staging, `.git/index.lock` was found: 0 bytes, created 2026-11-29 09:01, after the R2 closeout commit, and held by no process. Every git process running at the time belonged to other repositories. It was moved aside, not deleted, and nothing else in `.git` was touched.
+- **Push: failed from this shell.** `git push origin dotnet-recovery2` returned `fatal: Could not read from remote repository` (SSH), the same limitation as R1 and R2. HTTPS `git ls-remote` afterwards shows:
+  - `refs/heads/dotnet-recovery2 = c5f62932` (R2, unchanged);
+  - `refs/heads/v1.1_DOTNET_SUPPORT = 97dc7b0d` (untouched).
+- **Pending local commits:** `05e08944` and this closeout commit, both on `dotnet-recovery2`. They are preserved locally. Nothing was force-pushed or rewritten, and no other branch was touched.
+- **Owner action:** from a terminal with working GitHub credentials, run `git -C E:\dev\guideXOSServer_DOTNET_SUPPORT push origin dotnet-recovery2`. Then confirm with `git ls-remote origin refs/heads/dotnet-recovery2`.
+- Per the brief, R3B (and R3A-G) must not start until the owner confirms synchronization.
