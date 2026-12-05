@@ -837,3 +837,176 @@ Do not fold R10 guest validation into default launch behavior.
 
 - Intel, [xHCI Specification](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/extensible-host-controler-interface-usb-xhci.pdf): USBLEGSUP semaphore bits and USBLEGCTLSTS access semantics; the 16 ms halt bound; event-ring initialization ordering; TRB cycle and Link TRB behavior; and ring/buffer constraints.
 - Intel, [VT-d Architecture Specification, Revision 5.0](https://cdrdv2-public.intel.com/831418/vt-directed-io-spec.pdf): PMEN EPM/PRS state, PLMR/PHMR capability and register definitions, disabled-region encoding, and implementation-specific region alignment.
+
+## INPUT3D-R11: USB HID keyboard report acceptance
+
+**Outcome A — `XHCI_GUEST_HID_REPORT_ACCEPTED`.** R11 demonstrated QAC-managed
+USB boot-keyboard configuration, a real xHCI interrupt-IN completion, and
+matching key-press and key-release bytes in guest DMA memory on two independent
+boots. The result proves keyboard-report reception in QEMU. It does not prove
+desktop keyboard delivery or physical hardware support.
+
+### Scope and source corrections
+
+The accepted R10 baseline was source commit
+`1a9245468cace57e6b682a232c5abb02cd5249ed`; R10's accepted ISO remains
+`dist/guideXOS-ModernInput-INPUT3D-R10-QAC.iso`, SHA-256
+`9dd534ea77be46141c85684e24eef1c24d628e2770ccf838afc25275b3a09e32`.
+The R11 kernel source revision used for the final image is
+`b1b0798211127d0dfdd193e85c44703f91a97dc6` on `MODERN_INPUT`.
+
+R11 corrected these transport defects:
+
+- Slot Context USB Device Address is read from DWORD 3 bits 7:0; Root Hub
+  Port Number is treated as an 8-bit field. The earlier DWORD 4 read stalled
+  enumeration after the device descriptor.
+- HID report startup no longer depends on the undefined
+  `KERNEL_HAS_USB_HID` build macro.
+- `input_manager::poll()` drains xHCI events on USB-enabled builds using the
+  actual `kernel::usb::xhci` namespace. This is required to consume asynchronous
+  Transfer Events. It does not enqueue desktop keyboard events.
+- QAC runner compatibility now checks QMP's advertised command list before
+  using `query-usb` (absent on the tested QEMU 11 build), waits for QAC cleanup,
+  and matches the full zero-padded diagnostic buffer while separately checking
+  `bytes=8` for the transferred report length.
+
+The xHCI hosted suite covers the corrected slot-context fields. No changes were
+made to PacMan, DMA/IOMMU safety gates, general mouse support, phase markers, or
+desktop keyboard routing.
+
+### QAC qualification
+
+QAC 2.0.0 was online and idle before the final matrix. The QEMU build identified
+itself as `v11.0.0-12122-ga4bb4b10c9`. All four accepted runs used the exact same
+ISO SHA-256 `7e6916de372f8f843d55338f957cf4a3d596ced961aada578b33a97fc31ac161`.
+
+| Run | Scenario | QAC reservation | Result |
+|---|---|---|---|
+| `R11-FinalA-NoUsb-20261205` | `pc,usb=off` | `44dc1aea2f0c47b2857acc1856fb88f1` | Boot ready; no xHCI controller or HID reports |
+| `R11-FinalB-EmptyXhci-20261205` | `pc,usb=off` + `qemu-xhci,id=xhci` | `d8406fbede8440ee9c432375c8ec3dda` | Boot ready; xHCI running; no connected device or phantom HID |
+| `R11-FinalE-Keyboard-A-20261205` | xHCI + `usb-kbd,bus=xhci.0,id=hostkbd` | `df5a029ccfa849a9b47e3f90eb560e94` | A press and release reports observed in DMA |
+| `R11-FinalF-Keyboard-B-20261205` | xHCI + `usb-kbd,bus=xhci.0,id=hostkbd` | `19464f0fede7417f8c93e4ed591c4213` | B press and release reports observed in DMA |
+
+Each accepted run had healthy preflight and postflight censuses, QAC and QEMU
+exit code 0, and `qacOwnerStillRunning=false`. The final coordinator census was
+online with zero reservations, managed sessions, queued sessions, or QEMU
+processes.
+
+Two diagnostic attempts were retained but excluded from the acceptance matrix.
+`R11-FinalC-Keyboard-A-20261205` recorded both reports, but the original runner
+pattern rejected the logger's 64-byte zero-padded buffer; the runner now checks
+the first eight bytes and the explicit `bytes=8` transfer length. An experiment
+with `i8042=off` in `R11-FinalD-Keyboard-A-USBOnly-20261205` timed out in the
+existing PS/2 mouse initialization before the keyboard-report start marker; QAC
+cleaned that reservation with exit code 0. The accepted runs use the normal
+machine configuration and the xHCI-attached USB keyboard. The `input-send-event`
+QMP schema was inspected; its optional `device` argument is a display target,
+not a USB keyboard selector. The event's matching usage in the actual xHCI DMA
+report is the routing evidence. No claim is made that QMP delivered the event
+exclusively to one emulated input device.
+
+### Descriptor and transfer evidence
+
+The guest again received Device Descriptor bytes
+`12 01 00 02 00 00 00 40 27 06 01 00 00 00 01 04 0b 01`
+(VID `0627`, PID `0001`, one configuration, EP0 maximum packet 64).
+
+The real Configuration Descriptor set was 34 bytes:
+
+```text
+09 02 22 00 01 01 08 A0 32
+09 04 00 00 01 03 01 01 00
+09 21 11 01 00 01 22 3F 00
+07 05 81 03 08 00 07
+```
+
+It describes one interface (number 0, alternate 0) with one HID boot-keyboard
+endpoint; class/subclass/protocol are `03/01/01`. The HID descriptor is version
+1.11 with a 63-byte Report Descriptor. The endpoint is interrupt-IN `0x81`,
+maximum packet 8, interval 7. The report descriptor was retrieved from the
+guest and is:
+
+```text
+05 01 09 06 A1 01 75 01 95 08 05 07 19 E0 29 E7 15 00 25 01
+81 02 95 01 75 08 81 01 95 05 75 01 05 08 19 01 29 05 91 02
+95 01 75 03 91 01 95 06 75 08 15 00 25 FF 05 07 19 00 29 FF
+81 00 C0
+```
+
+Configure Endpoint completed with `CC_SUCCESS`: slot 1, endpoint ID 3,
+interval field 6, Max ESIT Payload 8, Average TRB Length 8, three context
+entries. SET_CONFIGURATION value 1, SET_PROTOCOL boot mode, and SET_IDLE all
+completed successfully. The event ring consumed Transfer Events and requeued
+the interrupt-IN Normal TRB. The report ring has seven usable TRBs, cycle 1;
+the logged report DMA address was `0x000000003BB46340` and the first transfer
+TRB address was `0x000000003BB46380`.
+
+The report logger prints a fixed 64-byte backing buffer, while `bytes=8`
+identifies the bytes transferred. The accepted eight-byte reports were:
+
+| Run | Press report bytes | Release report bytes |
+|---|---|---|
+| A | `00 00 04 00 00 00 00 00` | `00 00 00 00 00 00 00 00` |
+| B | `00 00 05 00 00 00 00 00` | `00 00 00 00 00 00 00 00` |
+
+Both keyboard runs logged `cc=Success`, slot 1, endpoint 3, `bytes=8`, and
+independent report counters for press and release. QMP sent explicit qcode
+key-down and key-up events for `a` and `b`; each command returned successfully,
+and each DMA payload matched the injected usage before its separately observed
+all-zero release. The complete logs, QMP schema evidence, QAC censuses, and run
+manifests are preserved under `out/input3d-r11/runs/`.
+
+### Build and regressions
+
+The final AMD64 freestanding kernel was built directly with
+`GXOS_INPUT3D_DIAGNOSTICS=1` and `GXOS_INPUT3D_SKIP_PCI_AUDIO=1`; it linked and
+was converted to ELF. The canonical release ISO script packaged and structurally
+verified a UEFI bootable, no-emulation ISO with a FAT32 EFI image.
+
+| Artifact | Size | SHA-256 |
+|---|---:|---|
+| R11 ISO | 91,293,696 bytes | `7e6916de372f8f843d55338f957cf4a3d596ced961aada578b33a97fc31ac161` |
+| Embedded kernel | 2,883,696 bytes | `842c647b4b390dda136dc3e824492a88549f9fb0c53a8efb25e0175f81c5a93d` |
+| UEFI bootloader | 61,952 bytes | `192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2` |
+| Ramdisk | 67,108,864 bytes | `9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9` |
+
+| Hosted regression | Result |
+|---|---|
+| xHCI | Pass, 321 assertions |
+| USB controller foundation | Pass |
+| USB HID transport | Pass, 25 checks |
+| Modern Input diagnostics | Pass, 150 assertions |
+| Intel DMAR/VT-d | Pass, 84 assertions |
+
+No standalone AMD IVRS hosted test runner is present in this checkout; no AMD
+IVRS code changed. The top-level build remained blocked by unrelated PacMan
+audio-link symbols, so the verified direct kernel build and canonical ISO
+packaging path were used. PacMan was not modified.
+
+The ISO manifest records source commit `b1b0798211127d0dfdd193e85c44703f91a97dc6`,
+branch `MODERN_INPUT`, diagnostic flags, input-file hashes, and successful ISO
+verification (`bootable=true`, UEFI platform ID `0xEF`, FAT32). The packaging
+worktree was dirty because generated R11 ESP/ramdisk outputs and preserved
+recovery evidence were present; those files were not folded into the source
+qualification commits. The R10 ISO and its hash remain unchanged.
+
+### Limits and next phase
+
+No physical hardware was tested. Desktop keyboard event delivery was not added;
+the R11 poll change only drains xHCI events. No USB mouse support was added, no
+DMA/IOMMU safety bypass was used, and `.phase-modern-input` remains at
+`last_completed=INPUT2`, `next_expected=INPUT3`.
+
+R12 should connect qualified USB keyboard reports to the existing generic HID
+decoder and input-manager path, with modifier, rollover, and focus-delivery
+tests. Keep desktop delivery and physical qualification as explicit milestones;
+do not begin either automatically. A controlled SARAH_DT test should be planned
+separately after its DMA/IOMMU prerequisites are reviewed. QEMU acceptance does
+not establish that physical test's safety or compatibility.
+
+### R11 specification references
+
+- USB-IF, [USB 2.0 Specification](https://www.usb.org/document-library/usb-20-specification): standard configuration, interface, endpoint, and control-transfer formats.
+- USB-IF, [HID Class Specification 1.11](https://www.usb.org/sites/default/files/hid1_11.pdf): boot keyboard protocol and report-descriptor interpretation.
+- Intel, [xHCI Specification, Table 6-4](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/extensible-host-controler-interface-usb-xhci.pdf#page=447): Slot Context field offsets, including USB Device Address at DWORD 3 bits 7:0.
+- QEMU, [QMP Reference: `input-send-event`](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html#command-input-send-event): accepted key event format and optional display-device/head arguments.

@@ -187,7 +187,7 @@ $state = [ordered]@{
     kernelSha256 = $KernelSha256.ToLowerInvariant()
     sourceCommit = $SourceCommit.ToLowerInvariant()
     key = $Key
-    inputInjection = if ($Scenario -eq 'KeyboardInput') { 'QMP input-send-event without device/head; unconfigured default route; usb-kbd replaces the pc PS/2 keyboard' } else { $null }
+    inputInjection = if ($Scenario -eq 'KeyboardInput') { 'QMP input-send-event; usb-kbd id=hostkbd attached to qemu-xhci id=xhci bus xhci.0; successful DMA report confirms xHCI receipt' } else { $null }
     machine = $machine
     devices = $deviceArgs
     qemuArgs = $qemuArgs
@@ -334,8 +334,8 @@ try {
         $argumentSchema = @($schemaEntries | Where-Object { $_.name -eq $argumentTypeName })
         if ($argumentSchema.Count -ne 1) { throw 'QMP input-send-event argument schema could not be resolved.' }
         $argumentMembers = @($argumentSchema[0].members | ForEach-Object { $_.name })
-        if ($argumentMembers -notcontains 'events' -or $argumentMembers -notcontains 'device') {
-            throw 'QMP input-send-event schema did not contain the expected event and optional routing fields.'
+        if ($argumentMembers -notcontains 'events') {
+            throw 'QMP input-send-event schema did not contain the required events argument.'
         }
         $state.qmpSchemaVerified = $true
         $schemaEvidence = [PSCustomObject]@{
@@ -345,8 +345,8 @@ try {
         Set-Content -LiteralPath (Join-Path $runDir 'input-send-event-schema.json') -Value $schemaEvidence -Encoding UTF8
 
         $usage = if ($Key -eq 'a') { '0000040000000000' } else { '0000050000000000' }
-        $pressPattern = '\[USB-HID\] report=' + $usage + ' slot=\d+ ep=\d+ cc=Success bytes=8 trb=0x[0-9A-Fa-f]{16} reports=\d+ pressed=\d+ released=\d+'
-        $releasePattern = '\[USB-HID\] report=0000000000000000 slot=\d+ ep=\d+ cc=Success bytes=8 trb=0x[0-9A-Fa-f]{16} reports=\d+ pressed=\d+ released=\d+'
+        $pressPattern = '\[USB-HID\] report=' + $usage + '0{112} slot=\d+ ep=\d+ cc=Success bytes=8 trb=0x[0-9A-Fa-f]{16} reports=\d+ pressed=1 released=0'
+        $releasePattern = '\[USB-HID\] report=0{128} slot=\d+ ep=\d+ cc=Success bytes=8 trb=0x[0-9A-Fa-f]{16} reports=\d+ pressed=1 released=1'
         Send-Key $true $Key 'input-send-event-down'
         $state.qmpInputDownAccepted = $true
         $keyDownSent = $true
