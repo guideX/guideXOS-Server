@@ -137,8 +137,8 @@ void test_capabilities_valid()
     expect(c.xecp == 0x100u, "caps xecp");
     expect(c.ac64 && c.csz && c.ppc && !c.pae, "caps hcc flags");
     expect(c.opBase == 0x20u, "caps opBase");
-    expect(c.rtBase == 0x4000u, "caps rtBase");
-    expect(c.dbBase == 0x8000u, "caps dbBase");
+    expect(c.rtBase == 0x1000u, "caps rtBase is byte offset");
+    expect(c.dbBase == 0x2000u, "caps dbBase is byte offset");
     expect(c.xecpBase == 0x400u, "caps xecpBase");
 }
 

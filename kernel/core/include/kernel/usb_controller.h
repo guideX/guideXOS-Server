@@ -149,8 +149,8 @@ struct XhciCapabilities {
     uint32_t maxScratchpadBufs;// HCSPARAMS2 scratchpad buffer count
     uint32_t hccParams1;
     uint32_t hccParams2;
-    uint32_t dboff;            // doorbell array offset (dwords from BAR)
-    uint32_t rtsoff;           // runtime register offset (dwords from BAR)
+    uint32_t dboff;            // doorbell array byte offset from BAR
+    uint32_t rtsoff;           // runtime register byte offset from BAR
     uint32_t xecp;             // extended capabilities offset (dwords from BAR)
     bool     ac64;             // HCCPARAMS1[0] 64-bit addressing capable
     bool     csz;              // HCCPARAMS1[2] context size (true == 64 bytes)
@@ -237,8 +237,9 @@ inline XhciCapabilities parse_xhci_capabilities(const uint32_t* cap,
     c.xecp = (c.hccParams1 >> 16) & 0xFFFFu;
 
     c.opBase   = c.caplength;
-    c.rtBase   = c.rtsoff * 4u;
-    c.dbBase   = c.dboff * 4u;
+    // DBOFF and RTSOFF are byte offsets. Only XECP is expressed in dwords.
+    c.rtBase   = c.rtsoff;
+    c.dbBase   = c.dboff;
     c.xecpBase = c.xecp * 4u;
 
     bool ok = true;
