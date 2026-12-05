@@ -1422,9 +1422,9 @@ inline uint32_t slot_ctx_route_string(uint32_t dw0) { return dw0 & 0x000FFFFFu; 
 inline uint32_t slot_ctx_speed(uint32_t dw0)       { return (dw0 >> 20) & 0x0Fu; }
 inline uint32_t slot_ctx_context_entries(uint32_t dw0) { return (dw0 >> 26) & 0x1Fu; }
 inline uint32_t slot_ctx_max_exit_latency(uint32_t dw1) { return dw1 & 0x0000FFFFu; }
-inline uint32_t slot_ctx_root_port(uint32_t dw1)    { return (dw1 >> 16) & 0xFFFFu; }
-inline uint32_t slot_ctx_interrupter_target(uint32_t dw4) { return dw4 & 0x000003FFu; }
-inline uint32_t slot_ctx_usb_address(uint32_t dw4) { return (dw4 >> 16) & 0x00FFu; }
+inline uint32_t slot_ctx_root_port(uint32_t dw1)    { return (dw1 >> 16) & 0x00FFu; }
+inline uint32_t slot_ctx_interrupter_target(uint32_t dw2) { return (dw2 >> 22) & 0x000003FFu; }
+inline uint32_t slot_ctx_usb_address(uint32_t dw3) { return dw3 & 0x000000FFu; }
 
 inline uint32_t slot_ctx_set_route_string(uint32_t dw0, uint32_t route) {
     return (dw0 & ~0x000FFFFFu) | (route & 0x000FFFFFu);
@@ -1436,13 +1436,13 @@ inline uint32_t slot_ctx_set_context_entries(uint32_t dw0, uint32_t entries) {
     return (dw0 & ~(0x1Fu << 26)) | ((entries & 0x1Fu) << 26);
 }
 inline uint32_t slot_ctx_set_root_port(uint32_t dw1, uint32_t port) {
-    return (dw1 & ~0xFFFF0000u) | ((port & 0xFFFFu) << 16);
+    return (dw1 & ~0x00FF0000u) | ((port & 0x00FFu) << 16);
 }
-inline uint32_t slot_ctx_set_interrupter_target(uint32_t dw4, uint32_t target) {
-    return (dw4 & ~0x000003FFu) | (target & 0x000003FFu);
+inline uint32_t slot_ctx_set_interrupter_target(uint32_t dw2, uint32_t target) {
+    return (dw2 & ~(0x000003FFu << 22)) | ((target & 0x000003FFu) << 22);
 }
-inline uint32_t slot_ctx_set_usb_address(uint32_t dw4, uint32_t addr) {
-    return (dw4 & ~0x00FF0000u) | ((addr & 0x00FFu) << 16);
+inline uint32_t slot_ctx_set_usb_address(uint32_t dw3, uint32_t addr) {
+    return (dw3 & ~0x000000FFu) | (addr & 0x000000FFu);
 }
 
 // ---- Endpoint Context field helpers (dword-indexed) ----

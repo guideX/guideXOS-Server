@@ -2357,7 +2357,7 @@ static bool address_device(uint8_t slotId, uint8_t port, uint8_t speed)
     uint32_t* slotCtx = reinterpret_cast<uint32_t*>(s_inputCtx + ctxSize);
     slotCtx[0] = slot_ctx_set_speed(0u, speed) | slot_ctx_set_context_entries(0u, 1u);
     slotCtx[1] = slot_ctx_set_root_port(0u, port);
-    slotCtx[4] = slot_ctx_set_interrupter_target(0u, 0u);
+    slotCtx[2] = slot_ctx_set_interrupter_target(0u, 0u);
 
     uint32_t* ep0Ctx = reinterpret_cast<uint32_t*>(s_inputCtx + 2u * ctxSize);
     const uint32_t mps = initial_max_packet_size(speed);
@@ -3210,7 +3210,7 @@ static bool enumerate_first_device(EnumeratedDevice* out)
     const uint32_t* outputSlotContext =
         reinterpret_cast<const uint32_t*>(s_deviceCtx);
     const uint8_t usbAddress = static_cast<uint8_t>(
-        slot_ctx_usb_address(outputSlotContext[4]));
+        slot_ctx_usb_address(outputSlotContext[3]));
     if (usbAddress == 0u) {
         diagnostic_stage(modern_input_diagnostics::Stage::AddressDevice,
                          modern_input_diagnostics::Status::Fail,

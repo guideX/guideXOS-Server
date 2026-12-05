@@ -646,15 +646,21 @@ void test_context_helpers()
     }
     // Slot context: root port
     {
-        const uint32_t dw1 = slot_ctx_set_root_port(0u, 9u);
+        const uint32_t dw1 = slot_ctx_set_root_port(0xA5000000u, 9u);
         expect(slot_ctx_root_port(dw1) == 9u, "slot ctx root port 9");
+        expect((dw1 & 0xFF000000u) == 0xA5000000u,
+               "slot ctx root port setter preserves number-of-ports field");
     }
-    // Slot context: interrupter target + usb address
+    // Slot context: interrupter target is in DWORD2, USB address in DWORD3.
     {
-        const uint32_t dw4 = slot_ctx_set_interrupter_target(0u, 0u) |
-                             slot_ctx_set_usb_address(0u, 5u);
-        expect(slot_ctx_interrupter_target(dw4) == 0u, "slot ctx interrupter target");
-        expect(slot_ctx_usb_address(dw4) == 5u, "slot ctx usb address 5");
+        const uint32_t dw2 = slot_ctx_set_interrupter_target(0u, 17u);
+        const uint32_t dw3 = slot_ctx_set_usb_address(0xA5A50000u, 5u);
+        expect(slot_ctx_interrupter_target(dw2) == 17u,
+               "slot ctx DWORD2 interrupter target bits 31:22");
+        expect(slot_ctx_usb_address(dw3) == 5u,
+               "slot ctx DWORD3 USB address bits 7:0");
+        expect((dw3 & 0xFFFFFF00u) == 0xA5A50000u,
+               "slot ctx USB address setter preserves DWORD3 non-address bits");
     }
     // Endpoint context: max packet size
     {
