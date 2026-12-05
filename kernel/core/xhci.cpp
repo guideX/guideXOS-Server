@@ -3615,7 +3615,7 @@ bool enumerate_device(EnumeratedDevice* out)
 
 bool start_hid_keyboard_reports()
 {
-#if ARCH_HAS_PORT_IO && ARCH_HAS_USB && defined(KERNEL_HAS_USB_HID)
+#if ARCH_HAS_PORT_IO && ARCH_HAS_USB
     if (!s_hidKeyboardReady || !s_hidEndpointConfigured ||
         s_hidReportsStarted || s_hidTransportFailed) {
         return false;
