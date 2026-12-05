@@ -104,14 +104,39 @@ EFI_STATUS LoadElf(
           minLoadVaddr, maxLoadVaddr, totalSize);
 
     // --- 4. Allocate contiguous physical memory ---
-    UINTN numPages = (UINTN)((totalSize + EFI_PAGE_SIZE - 1) / EFI_PAGE_SIZE);
-    EFI_PHYSICAL_ADDRESS physBase = 0;
+    // The kernel's statically linked xHCI DMA rings are addressed as offsets
+    // from KernelPhysicalBase. Keep that base 64 KiB aligned so their loaded
+    // physical ranges preserve the boundary-safe layout checked by xHCI.
+    static constexpr UINT64 kKernelPhysicalAlignment = 0x10000u;
+    static constexpr UINTN kAlignmentPages =
+        (UINTN)(kKernelPhysicalAlignment / EFI_PAGE_SIZE);
+    static constexpr UINTN kExtraAlignmentPages = kAlignmentPages - 1u;
+    const UINT64 maxUint64 = ~(UINT64)0;
+    if (totalSize > maxUint64 - (EFI_PAGE_SIZE - 1u)) {
+        Print((CONST CHAR16*)L"ELF: Kernel image size overflows page rounding\n");
+        LocalFreePool(SystemTable, phdrs, phTableSize);
+        return EFI_LOAD_ERROR;
+    }
+
+    const UINT64 requiredPages64 =
+        (totalSize + EFI_PAGE_SIZE - 1u) / EFI_PAGE_SIZE;
+    const UINTN maxPages = (UINTN)-1;
+    if (requiredPages64 == 0u ||
+        requiredPages64 > (UINT64)(maxPages - kExtraAlignmentPages)) {
+        Print((CONST CHAR16*)L"ELF: Kernel image page count is too large\n");
+        LocalFreePool(SystemTable, phdrs, phTableSize);
+        return EFI_OUT_OF_RESOURCES;
+    }
+
+    const UINTN numPages = (UINTN)requiredPages64;
+    const UINTN allocationPages = numPages + kExtraAlignmentPages;
+    EFI_PHYSICAL_ADDRESS allocationBase = 0;
 
     status = SystemTable->BootServices->AllocatePages(
         AllocateAnyPages,
         EfiLoaderData,
-        numPages,
-        &physBase
+        allocationPages,
+        &allocationBase
     );
     if (EFI_ERROR(status)) {
         Print((CONST CHAR16*)L"ELF: AllocatePages failed: %r\n", status);
@@ -119,12 +144,33 @@ EFI_STATUS LoadElf(
         return status;
     }
 
+    if (allocationBase > maxUint64 - (kKernelPhysicalAlignment - 1u)) {
+        SystemTable->BootServices->FreePages(allocationBase, allocationPages);
+        Print((CONST CHAR16*)L"ELF: Kernel physical base alignment overflows\n");
+        LocalFreePool(SystemTable, phdrs, phTableSize);
+        return EFI_OUT_OF_RESOURCES;
+    }
+
+    const EFI_PHYSICAL_ADDRESS physBase =
+        (allocationBase + kKernelPhysicalAlignment - 1u) &
+        ~(EFI_PHYSICAL_ADDRESS)(kKernelPhysicalAlignment - 1u);
+    const EFI_PHYSICAL_ADDRESS alignmentOffset = physBase - allocationBase;
+    if (physBase < allocationBase ||
+        alignmentOffset >
+            (EFI_PHYSICAL_ADDRESS)kExtraAlignmentPages * EFI_PAGE_SIZE) {
+        SystemTable->BootServices->FreePages(allocationBase, allocationPages);
+        Print((CONST CHAR16*)L"ELF: Kernel physical base alignment exceeds reserved pages\n");
+        LocalFreePool(SystemTable, phdrs, phTableSize);
+        return EFI_OUT_OF_RESOURCES;
+    }
+
     UINT8* basePtr = (UINT8*)(UINTN)physBase;
 
     // Zero the entire region first (handles gaps and BSS)
     SetMem(basePtr, (UINTN)totalSize, 0);
 
-    Print((CONST CHAR16*)L"ELF: Allocated %u pages at 0x%lx\n", (UINT32)numPages, physBase);
+    Print((CONST CHAR16*)L"ELF: Allocated %u pages at 0x%lx; aligned kernel base 0x%lx\n",
+          (UINT32)allocationPages, allocationBase, physBase);
 
     // --- 5. Load each PT_LOAD segment at its relative offset ---
     for (UINT16 i = 0; i < ehdr.e_phnum; ++i) {
