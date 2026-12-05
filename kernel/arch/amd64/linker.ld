@@ -51,15 +51,12 @@ SECTIONS
         *(.bss)
         *(.bss.*)
         *(COMMON)
-    }
-
-    /* Keep the runtime stack outside ordinary globals so it can grow down
-       without overwriting device state near the end of the kernel BSS. */
-    .kernel_stack ALIGN(4096) (NOLOAD) :
-    {
+        /* Collect the runtime stack last so it cannot grow down through
+           device state near the end of the kernel BSS. */
+        . = ALIGN(4096);
         KEEP(*(.kernel_stack))
+        __bss_end = .;
     }
-    __bss_end = .;
     
     __kernel_end = .;
     
