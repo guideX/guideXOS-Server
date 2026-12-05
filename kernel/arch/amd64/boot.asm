@@ -39,7 +39,7 @@ _start:
     hlt
     jmp .halt
 
-section .kernel_stack nobits align=4096
+section .bss nobits align=4096
 align 16
 stack_bottom:
     resb 65536  ; 64 KB stack, isolated after the kernel's ordinary BSS

@@ -48,13 +48,12 @@ SECTIONS
     .bss ALIGN(4096) :
     {
         __bss_start = .;
-        *(.bss)
+        *(EXCLUDE_FILE (*boot.o) .bss)
         *(.bss.*)
         *(COMMON)
-        /* Collect the runtime stack last so it cannot grow down through
-           device state near the end of the kernel BSS. */
-        . = ALIGN(4096);
-        KEEP(*(.kernel_stack))
+        /* Collect the entry stack last so it cannot grow down through device
+           state near the end of the kernel BSS. */
+        KEEP(*boot.o(.bss))
         __bss_end = .;
     }
     
