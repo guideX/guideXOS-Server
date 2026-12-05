@@ -164,6 +164,7 @@ REXX_C_SOURCES := $(addprefix $(GUIDEXOS_REPO_ROOT)/, \
 REXX_CPP_SOURCES := ../kernel/shell/rexx_shell_cmd.cpp \
 	../kernel/shell/rexx_vfs_bridge.cpp \
 	../kernel/shell/rexx_alloc.cpp \
+	../kernel/shell/rexx_invocation_gate.cpp \
 	../kernel/shell/rexx_private_stack.cpp
 REXX_ASM_SOURCE := arch/amd64/rexx_private_stack.asm
 endif

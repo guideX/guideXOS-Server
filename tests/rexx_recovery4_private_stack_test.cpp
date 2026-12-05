@@ -1,5 +1,7 @@
 #include "kernel/shell/rexx_private_stack.h"
 #include "kernel/shell/rexx_alloc.h"
+#include "rexx_os_io.h"
+#include "rexx_output.h"
 
 #include <wchar.h>
 #include <windows.h>
@@ -7,6 +9,13 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
+
+#if defined(_MSC_VER)
+#include <intrin.h>
+#define REXX_TEST_NOINLINE __declspec(noinline)
+#else
+#define REXX_TEST_NOINLINE __attribute__((noinline))
+#endif
 
 extern "C" uintptr_t rexx_private_stack_nonvolatile_probe(
     uintptr_t stack_top, int32_t (*entry)(void*), void* context);
@@ -17,6 +26,7 @@ extern "C" void guidexos_rexx_test_fail_on(size_t allocation_attempt);
 extern "C" size_t guidexos_rexx_test_allocation_attempts(void);
 
 static int s_failures;
+#if !defined(_MSC_VER)
 static int s_fail_next_kernel_allocation;
 
 void* operator new(size_t size) throw()
@@ -30,6 +40,7 @@ void* operator new(size_t size) throw()
 
 void operator delete(void* pointer) noexcept { free(pointer); }
 void operator delete(void* pointer, size_t) noexcept { free(pointer); }
+#endif
 
 static void check(bool condition)
 {
@@ -60,9 +71,13 @@ static void write_measurement(const char* label, size_t value)
 
 static uintptr_t current_rsp()
 {
+#if defined(_MSC_VER)
+    return reinterpret_cast<uintptr_t>(_AddressOfReturnAddress());
+#else
     uintptr_t value = 0u;
     __asm__ volatile("mov %%rsp, %0" : "=r"(value));
     return value;
+#endif
 }
 
 struct AbiProbeContext {
@@ -96,11 +111,15 @@ struct NestedContext {
     int32_t inner_code;
     size_t inner_high_water;
     kernel::shell::RexxPrivateStackStatus inner_status;
+    size_t allocations_before_inner;
+    size_t allocations_after_inner;
+    int inner_callback_called;
 };
 
 static int32_t inner_entry(void* opaque, uintptr_t low, uintptr_t top)
 {
     NestedContext* context = static_cast<NestedContext*>(opaque);
+    context->inner_callback_called = 1;
     context->inner_low = low;
     context->inner_top = top;
     context->inner_rsp = current_rsp();
@@ -113,11 +132,263 @@ static int32_t outer_entry(void* opaque, uintptr_t low, uintptr_t top)
     context->outer_low = low;
     context->outer_top = top;
     context->outer_rsp_before = current_rsp();
+    context->allocations_before_inner =
+        guidexos_rexx_test_allocation_attempts();
     context->inner_status = kernel::shell::rexx_run_on_private_stack(
         inner_entry, context, &context->inner_code,
         &context->inner_high_water);
+    context->allocations_after_inner =
+        guidexos_rexx_test_allocation_attempts();
     context->outer_rsp_after = current_rsp();
     return 17;
+}
+
+struct ReentryProbe {
+    kernel::shell::RexxPrivateStackStatus status;
+    int32_t return_code;
+    size_t high_water;
+    size_t allocation_attempts_before;
+    size_t allocation_attempts_after;
+    int callback_called;
+};
+
+static int32_t reentry_probe_entry(void* opaque, uintptr_t low, uintptr_t top)
+{
+    ReentryProbe* probe = static_cast<ReentryProbe*>(opaque);
+    (void)low;
+    (void)top;
+    probe->callback_called = 1;
+    return 99;
+}
+
+static void attempt_private_stack_reentry(ReentryProbe* probe)
+{
+    probe->allocation_attempts_before =
+        guidexos_rexx_test_allocation_attempts();
+    probe->status = kernel::shell::rexx_run_on_private_stack(
+        reentry_probe_entry, probe, &probe->return_code, &probe->high_water);
+    probe->allocation_attempts_after =
+        guidexos_rexx_test_allocation_attempts();
+}
+
+struct AddressReentryContext {
+    ReentryProbe probe;
+    RexxOSIOStatus registration_status;
+    size_t callback_calls;
+    int while_invocation_active;
+};
+
+static int32_t replaced_address_dispatcher(void* opaque,
+                                          const char* environment,
+                                          size_t environment_length,
+                                          const char* command,
+                                          size_t command_length)
+{
+    (void)opaque;
+    (void)environment;
+    (void)environment_length;
+    (void)command;
+    (void)command_length;
+    return 98;
+}
+
+static int32_t address_reentry_dispatcher(void* opaque,
+                                         const char* environment,
+                                         size_t environment_length,
+                                         const char* command,
+                                         size_t command_length)
+{
+    AddressReentryContext* context =
+        static_cast<AddressReentryContext*>(opaque);
+    ++context->callback_calls;
+    if (context->while_invocation_active) {
+        attempt_private_stack_reentry(&context->probe);
+        context->registration_status = rexx_os_set_address_dispatcher(
+            replaced_address_dispatcher, NULL);
+    }
+    (void)environment;
+    (void)environment_length;
+    (void)command;
+    (void)command_length;
+    return 17;
+}
+
+static int32_t address_callback_entry(void* opaque,
+                                     uintptr_t low,
+                                     uintptr_t top)
+{
+    (void)opaque;
+    (void)low;
+    (void)top;
+    return rexx_os_dispatch_address("KERNEL", 6u, "probe", 5u);
+}
+
+struct OutputReentryContext {
+    ReentryProbe probe;
+    size_t callback_calls;
+};
+
+static int output_reentry_writer(void* opaque,
+                                 RexxOutputStream stream,
+                                 const char* bytes,
+                                 size_t length)
+{
+    OutputReentryContext* context =
+        static_cast<OutputReentryContext*>(opaque);
+    ++context->callback_calls;
+    (void)stream;
+    (void)bytes;
+    (void)length;
+    attempt_private_stack_reentry(&context->probe);
+    return 1;
+}
+
+static int32_t output_callback_entry(void* opaque,
+                                    uintptr_t low,
+                                    uintptr_t top)
+{
+    OutputReentryContext* context =
+        static_cast<OutputReentryContext*>(opaque);
+    RexxOutputHost host = {};
+    RexxOutputContext output = {};
+    (void)low;
+    (void)top;
+    host.write = output_reentry_writer;
+    host.context = context;
+    rexx_output_init(&output, &host);
+    return rexx_output_write(&output, REXX_OUTPUT_STDOUT, "ok", 2u) ? 0 : 1;
+}
+
+struct VfsReentryContext {
+    ReentryProbe probe;
+    RexxOSIOStatus registration_status;
+    size_t open_calls;
+    size_t size_calls;
+    size_t read_calls;
+    size_t close_calls;
+    int while_invocation_active;
+};
+
+static RexxOSIOStatus vfs_reentry_open(void* opaque,
+                                       const char* path,
+                                       void** out_handle)
+{
+    VfsReentryContext* context = static_cast<VfsReentryContext*>(opaque);
+    ++context->open_calls;
+    if (context->while_invocation_active) {
+        attempt_private_stack_reentry(&context->probe);
+        context->registration_status = rexx_os_set_vfs_operations(NULL, NULL);
+    }
+    (void)path;
+    *out_handle = reinterpret_cast<void*>(static_cast<uintptr_t>(1u));
+    return REXX_OS_IO_OK;
+}
+
+static RexxOSIOStatus vfs_reentry_size(void* opaque,
+                                       void* handle,
+                                       uint64_t* out_size)
+{
+    VfsReentryContext* context = static_cast<VfsReentryContext*>(opaque);
+    ++context->size_calls;
+    (void)handle;
+    *out_size = 0u;
+    return REXX_OS_IO_OK;
+}
+
+static RexxOSIOStatus vfs_reentry_read(void* opaque,
+                                       void* handle,
+                                       void* buffer,
+                                       uint32_t requested,
+                                       uint32_t* out_read)
+{
+    VfsReentryContext* context = static_cast<VfsReentryContext*>(opaque);
+    ++context->read_calls;
+    (void)handle;
+    (void)buffer;
+    (void)requested;
+    *out_read = 0u;
+    return REXX_OS_IO_READ_FAILED;
+}
+
+static RexxOSIOStatus vfs_reentry_close(void* opaque, void* handle)
+{
+    VfsReentryContext* context = static_cast<VfsReentryContext*>(opaque);
+    ++context->close_calls;
+    (void)handle;
+    return REXX_OS_IO_OK;
+}
+
+static int32_t vfs_callback_entry(void* opaque,
+                                 uintptr_t low,
+                                 uintptr_t top)
+{
+    char* bytes = NULL;
+    size_t length = 0u;
+    (void)opaque;
+    (void)low;
+    (void)top;
+    const RexxOSIOStatus status = rexx_os_read_file_ex(
+        "reentry.rx", &bytes, &length);
+    rexx_os_free_file(bytes);
+    return status == REXX_OS_IO_OK && length == 0u ? 0 : 1;
+}
+
+struct BlockingInvocationContext {
+    HANDLE entered_event;
+    HANDLE release_event;
+    kernel::shell::RexxPrivateStackStatus status;
+    int32_t return_code;
+    size_t high_water;
+};
+
+static int32_t blocking_private_stack_entry(void* opaque,
+                                           uintptr_t low,
+                                           uintptr_t top)
+{
+    BlockingInvocationContext* context =
+        static_cast<BlockingInvocationContext*>(opaque);
+    (void)low;
+    (void)top;
+    if (!SetEvent(context->entered_event)) return 101;
+    return WaitForSingleObject(context->release_event, 5000u) == WAIT_OBJECT_0
+               ? 0 : 102;
+}
+
+static DWORD WINAPI blocking_invocation_thread(void* opaque)
+{
+    BlockingInvocationContext* context =
+        static_cast<BlockingInvocationContext*>(opaque);
+    context->status = kernel::shell::rexx_run_on_private_stack(
+        blocking_private_stack_entry, context, &context->return_code,
+        &context->high_water);
+    return 0u;
+}
+
+struct CompetingInvocationContext {
+    kernel::shell::RexxPrivateStackStatus status;
+    int32_t return_code;
+    size_t high_water;
+    int callback_called;
+};
+
+static int32_t competing_entry(void* opaque, uintptr_t low, uintptr_t top)
+{
+    CompetingInvocationContext* context =
+        static_cast<CompetingInvocationContext*>(opaque);
+    (void)low;
+    (void)top;
+    context->callback_called = 1;
+    return 99;
+}
+
+static DWORD WINAPI competing_invocation_thread(void* opaque)
+{
+    CompetingInvocationContext* context =
+        static_cast<CompetingInvocationContext*>(opaque);
+    context->status = kernel::shell::rexx_run_on_private_stack(
+        competing_entry, context, &context->return_code,
+        &context->high_water);
+    return 0u;
 }
 
 struct RecursionContext {
@@ -126,7 +397,7 @@ struct RecursionContext {
     uint64_t checksum;
 };
 
-__attribute__((noinline)) static int32_t recurse_with_error(
+REXX_TEST_NOINLINE static int32_t recurse_with_error(
     RecursionContext* context, uint32_t depth)
 {
     volatile uint8_t frame[768];
@@ -223,23 +494,87 @@ int main()
           kernel::shell::rexx_private_stack_capacity_bytes());
     check(guidexos_rexx_live_allocations() == 0u);
 
-    // A nested callback allocates a distinct stack while the outer stack stays
-    // live, then returns to the exact outer C frame.
+    // Nested entry fails before allocating another stack and returns to the
+    // exact outer C frame.
     NestedContext nested = {};
     status = kernel::shell::rexx_run_on_private_stack(
         outer_entry, &nested, &callback_code, &high_water);
     check(status == kernel::shell::RexxPrivateStackStatus::Success);
     check(callback_code == 17);
-    check(nested.inner_status == kernel::shell::RexxPrivateStackStatus::Success);
-    check(nested.inner_code == 23 && nested.inner_high_water > 0u);
+    check(nested.inner_status ==
+          kernel::shell::RexxPrivateStackStatus::InvocationBusy);
+    check(nested.inner_code == 0 && nested.inner_high_water == 0u);
+    check(nested.inner_callback_called == 0);
+    check(nested.allocations_after_inner == nested.allocations_before_inner);
     check(nested.outer_rsp_before == nested.outer_rsp_after);
     check(nested.outer_rsp_before >= nested.outer_low &&
           nested.outer_rsp_before < nested.outer_top);
-    check(nested.inner_rsp >= nested.inner_low &&
-          nested.inner_rsp < nested.inner_top);
-    check(nested.outer_top <= nested.inner_low || nested.inner_top <= nested.outer_low);
     check(guidexos_rexx_live_allocations() == 0u);
     check(guidexos_rexx_live_bytes() == 0u);
+
+    // ADDRESS callback reentry and callback-table mutation are both rejected
+    // while the invocation owns the shared gate. The installed callback stays
+    // live until the owner returns.
+    AddressReentryContext address_context = {};
+    address_context.while_invocation_active = 1;
+    check(rexx_os_set_address_dispatcher(address_reentry_dispatcher,
+                                         &address_context) == REXX_OS_IO_OK);
+    status = kernel::shell::rexx_run_on_private_stack(
+        address_callback_entry, &address_context, &callback_code, &high_water);
+    check(status == kernel::shell::RexxPrivateStackStatus::Success);
+    check(callback_code == 17 && address_context.callback_calls == 1u);
+    check(address_context.probe.status ==
+          kernel::shell::RexxPrivateStackStatus::InvocationBusy);
+    check(address_context.probe.return_code == 0 &&
+          address_context.probe.high_water == 0u &&
+          address_context.probe.callback_called == 0);
+    check(address_context.probe.allocation_attempts_after ==
+          address_context.probe.allocation_attempts_before);
+    check(address_context.registration_status == REXX_OS_IO_BUSY);
+    address_context.while_invocation_active = 0;
+    check(rexx_os_dispatch_address("KERNEL", 6u, "probe", 5u) == 17);
+    check(address_context.callback_calls == 2u);
+    check(rexx_os_set_address_dispatcher(NULL, NULL) == REXX_OS_IO_OK);
+
+    // SAY/output callbacks cannot recursively enter the private-stack owner.
+    OutputReentryContext output_context = {};
+    status = kernel::shell::rexx_run_on_private_stack(
+        output_callback_entry, &output_context, &callback_code, &high_water);
+    check(status == kernel::shell::RexxPrivateStackStatus::Success);
+    check(callback_code == 0 && output_context.callback_calls == 1u);
+    check(output_context.probe.status ==
+          kernel::shell::RexxPrivateStackStatus::InvocationBusy);
+    check(output_context.probe.allocation_attempts_after ==
+          output_context.probe.allocation_attempts_before);
+
+    // The VFS callback cannot recurse or replace its process-global table
+    // while a read is in progress. It remains registered for the next read.
+    VfsReentryContext vfs_reentry = {};
+    vfs_reentry.while_invocation_active = 1;
+    RexxOSVFSOperations vfs_operations = {
+        vfs_reentry_open, vfs_reentry_size, vfs_reentry_read, vfs_reentry_close
+    };
+    check(rexx_os_set_vfs_operations(&vfs_operations, &vfs_reentry) ==
+          REXX_OS_IO_OK);
+    status = kernel::shell::rexx_run_on_private_stack(
+        vfs_callback_entry, &vfs_reentry, &callback_code, &high_water);
+    check(status == kernel::shell::RexxPrivateStackStatus::Success);
+    check(callback_code == 0);
+    check(vfs_reentry.probe.status ==
+          kernel::shell::RexxPrivateStackStatus::InvocationBusy);
+    check(vfs_reentry.probe.allocation_attempts_after ==
+          vfs_reentry.probe.allocation_attempts_before);
+    check(vfs_reentry.registration_status == REXX_OS_IO_BUSY);
+    check(vfs_reentry.open_calls == 1u && vfs_reentry.size_calls == 1u &&
+          vfs_reentry.read_calls == 0u && vfs_reentry.close_calls == 1u);
+    vfs_reentry.while_invocation_active = 0;
+    char* vfs_bytes = NULL;
+    size_t vfs_length = 0u;
+    check(rexx_os_read_file_ex("reentry.rx", &vfs_bytes, &vfs_length) ==
+          REXX_OS_IO_OK);
+    rexx_os_free_file(vfs_bytes);
+    check(vfs_reentry.open_calls == 2u && vfs_reentry.close_calls == 2u);
+    check(rexx_os_set_vfs_operations(NULL, NULL) == REXX_OS_IO_OK);
 
     // Recurring calls do not reuse an active stack owner or leak allocations.
     for (uint32_t index = 0u; index < 24u; ++index) {
@@ -269,11 +604,71 @@ int main()
     check(guidexos_rexx_test_allocation_attempts() == 1u);
     guidexos_rexx_test_fail_on(0u);
 
+#if !defined(_MSC_VER)
     s_fail_next_kernel_allocation = 1;
     status = kernel::shell::rexx_run_on_private_stack(
         return_value_entry, &callback_value, &callback_code, &high_water);
     check(status == kernel::shell::RexxPrivateStackStatus::OutOfMemory);
     check(guidexos_rexx_live_allocations() == 0u);
+#endif
+
+    // A failed setup releases admission; a sequential owner can reuse it.
+    status = kernel::shell::rexx_run_on_private_stack(
+        return_value_entry, &callback_value, &callback_code, &high_water);
+    check(status == kernel::shell::RexxPrivateStackStatus::Success);
+    check(callback_code == callback_value && high_water > 0u);
+    check(guidexos_rexx_live_allocations() == 0u);
+
+    // A competing thread is rejected immediately while the owner is active.
+    BlockingInvocationContext blocking = {};
+    blocking.entered_event = CreateEventA(NULL, TRUE, FALSE, NULL);
+    blocking.release_event = CreateEventA(NULL, TRUE, FALSE, NULL);
+    check(blocking.entered_event != NULL && blocking.release_event != NULL);
+    if (blocking.entered_event != NULL && blocking.release_event != NULL) {
+        HANDLE owner = CreateThread(NULL, 0u, blocking_invocation_thread,
+                                    &blocking, 0u, NULL);
+        check(owner != NULL);
+        if (owner != NULL) {
+            const DWORD entered = WaitForSingleObject(
+                blocking.entered_event, 5000u);
+            check(entered == WAIT_OBJECT_0);
+            if (entered == WAIT_OBJECT_0) {
+                CompetingInvocationContext competing = {};
+                const size_t attempts_before =
+                    guidexos_rexx_test_allocation_attempts();
+                HANDLE contender = CreateThread(
+                    NULL, 0u, competing_invocation_thread,
+                    &competing, 0u, NULL);
+                check(contender != NULL);
+                if (contender != NULL) {
+                    check(WaitForSingleObject(contender, 5000u) ==
+                          WAIT_OBJECT_0);
+                    check(competing.status ==
+                          kernel::shell::RexxPrivateStackStatus::InvocationBusy);
+                    check(competing.return_code == 0 &&
+                          competing.high_water == 0u &&
+                          competing.callback_called == 0);
+                    check(guidexos_rexx_test_allocation_attempts() ==
+                          attempts_before);
+                    CloseHandle(contender);
+                }
+            }
+            SetEvent(blocking.release_event);
+            check(WaitForSingleObject(owner, 5000u) == WAIT_OBJECT_0);
+            check(blocking.status ==
+                  kernel::shell::RexxPrivateStackStatus::Success);
+            check(blocking.return_code == 0 && blocking.high_water > 0u);
+            CloseHandle(owner);
+        }
+    }
+    if (blocking.entered_event != NULL) CloseHandle(blocking.entered_event);
+    if (blocking.release_event != NULL) CloseHandle(blocking.release_event);
+
+    // Ownership is reusable after both the competing and owning threads exit.
+    status = kernel::shell::rexx_run_on_private_stack(
+        return_value_entry, &callback_value, &callback_code, &high_water);
+    check(status == kernel::shell::RexxPrivateStackStatus::Success);
+    check(callback_code == callback_value && guidexos_rexx_live_allocations() == 0u);
 
     check(guidexos_rexx_live_allocations() == 0u);
     check(guidexos_rexx_live_bytes() == 0u);

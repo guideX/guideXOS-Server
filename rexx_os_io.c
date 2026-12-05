@@ -8,6 +8,7 @@
  */
 
 #include "rexx_os_io.h"
+#include "kernel/shell/rexx_invocation_gate.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -220,21 +221,25 @@ RexxOSIOStatus rexx_os_set_vfs_operations(
     const RexxOSVFSOperations *operations,
     void *context)
 {
+    if (operations != NULL &&
+        (operations->open == NULL || operations->size == NULL ||
+         operations->read == NULL || operations->close == NULL)) {
+        return REXX_OS_IO_INVALID_ARGUMENT;
+    }
+    if (!guidexos_rexx_invocation_try_acquire()) return REXX_OS_IO_BUSY;
+
     if (operations == NULL) {
         memset(&s_custom_vfs_operations, 0, sizeof(s_custom_vfs_operations));
         s_custom_vfs_context = NULL;
         s_has_custom_vfs_operations = 0;
+        guidexos_rexx_invocation_release();
         return REXX_OS_IO_OK;
-    }
-
-    if (operations->open == NULL || operations->size == NULL ||
-        operations->read == NULL || operations->close == NULL) {
-        return REXX_OS_IO_INVALID_ARGUMENT;
     }
 
     s_custom_vfs_operations = *operations;
     s_custom_vfs_context = context;
     s_has_custom_vfs_operations = 1;
+    guidexos_rexx_invocation_release();
     return REXX_OS_IO_OK;
 }
 
@@ -364,15 +369,19 @@ const char *rexx_os_io_status_name(RexxOSIOStatus status)
     case REXX_OS_IO_OUT_OF_MEMORY: return "out of memory";
     case REXX_OS_IO_BACKEND_UNAVAILABLE: return "VFS backend unavailable";
     case REXX_OS_IO_CLOSE_FAILED: return "cannot close file after reading";
+    case REXX_OS_IO_BUSY: return "REXX invocation is active";
     default: return "unknown I/O error";
     }
 }
 
-void rexx_os_set_address_dispatcher(RexxOSAddressDispatcher dispatcher,
-                                    void *user_data)
+RexxOSIOStatus rexx_os_set_address_dispatcher(
+    RexxOSAddressDispatcher dispatcher, void *user_data)
 {
+    if (!guidexos_rexx_invocation_try_acquire()) return REXX_OS_IO_BUSY;
     s_address_dispatcher = dispatcher;
     s_address_dispatcher_user_data = dispatcher != NULL ? user_data : NULL;
+    guidexos_rexx_invocation_release();
+    return REXX_OS_IO_OK;
 }
 
 int32_t rexx_os_dispatch_address(const char *environment,

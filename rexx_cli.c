@@ -61,11 +61,27 @@ static int rexx_cli_print_usage(RexxOutputContext *output,
 {
     const char *name = (program_name != NULL && program_name[0] != '\0')
                            ? program_name : "rexx";
-    return rexx_output_format(output, stream,
-                              "Usage: %s <script.rx> [arguments...]\n"
-                              "       %s --help\n"
-                              "       %s -- <script-path> [arguments...]\n",
-                              name, name, name);
+    static const char first_suffix[] =
+        " <script.rx> [arguments...]\n       ";
+    static const char second_suffix[] = " --help\n       ";
+    static const char third_suffix[] =
+        " -- <script-path> [arguments...]\n";
+
+    // argv[0] may be an absolute executable path. Formatting all three usage
+    // lines into rexx_output_format's 512-byte scratch buffer made --help
+    // fail with RC 1 and no output for long but valid paths. Write bounded
+    // literal/name slices directly so output length is governed by the host's
+    // existing stream limit instead of that formatter's temporary capacity.
+    return rexx_output_write(output, stream, "Usage: ", sizeof("Usage: ") - 1u) &&
+           rexx_output_write(output, stream, name, strlen(name)) &&
+           rexx_output_write(output, stream, first_suffix,
+                             sizeof(first_suffix) - 1u) &&
+           rexx_output_write(output, stream, name, strlen(name)) &&
+           rexx_output_write(output, stream, second_suffix,
+                             sizeof(second_suffix) - 1u) &&
+           rexx_output_write(output, stream, name, strlen(name)) &&
+           rexx_output_write(output, stream, third_suffix,
+                             sizeof(third_suffix) - 1u);
 }
 
 /* Read through the OS adapter and reject binary input the lexer cannot use. */

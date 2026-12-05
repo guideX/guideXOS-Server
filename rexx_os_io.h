@@ -28,7 +28,8 @@ typedef enum RexxOSIOStatus {
     REXX_OS_IO_TOO_LARGE,
     REXX_OS_IO_OUT_OF_MEMORY,
     REXX_OS_IO_BACKEND_UNAVAILABLE,
-    REXX_OS_IO_CLOSE_FAILED
+    REXX_OS_IO_CLOSE_FAILED,
+    REXX_OS_IO_BUSY
 } RexxOSIOStatus;
 
 /*
@@ -54,6 +55,8 @@ typedef struct RexxOSVFSOperations {
 /*
  * Install custom VFS operations. Passing NULL restores the platform default:
  * native guideXOS VFS in GXOS_BARE_METAL builds, hosted stdio otherwise.
+ * Registration fails with REXX_OS_IO_BUSY while a REXX invocation owns the
+ * shared admission gate; the active callback table remains unchanged.
  */
 RexxOSIOStatus rexx_os_set_vfs_operations(
     const RexxOSVFSOperations *operations,
@@ -85,8 +88,8 @@ typedef int32_t (*RexxOSAddressDispatcher)(void *user_data,
                                           const char *command,
                                           size_t command_length);
 
-void rexx_os_set_address_dispatcher(RexxOSAddressDispatcher dispatcher,
-                                    void *user_data);
+RexxOSIOStatus rexx_os_set_address_dispatcher(
+    RexxOSAddressDispatcher dispatcher, void *user_data);
 int32_t rexx_os_dispatch_address(const char *environment,
                                  size_t environment_length,
                                  const char *command,

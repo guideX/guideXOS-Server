@@ -21,12 +21,14 @@ enum class RexxPrivateStackStatus : uint32_t {
     Success = 0,
     InvalidArgument,
     OutOfMemory,
-    CanaryDamaged
+    CanaryDamaged,
+    InvocationBusy
 };
 
-// Allocate a fresh 1 MiB stack for this call, invoke entry synchronously, and
-// release the allocation after return. Nested calls receive distinct stacks.
-// The return code and high-water measurement are initialized on every path.
+// Admit at most one invocation system-wide. Admission is acquired before any
+// private-stack allocation or callback entry; nested/concurrent calls return
+// InvocationBusy immediately. The return code and measurement are initialized
+// on every path.
 RexxPrivateStackStatus rexx_run_on_private_stack(
     RexxPrivateStackEntry entry, void* context, int32_t* return_code,
     size_t* high_water_bytes);

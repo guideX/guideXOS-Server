@@ -4,6 +4,7 @@
 #include "rexx_private_stack.h"
 
 #include "rexx_alloc.h"
+#include "rexx_invocation_gate.h"
 
 #include <stdint.h>
 
@@ -26,6 +27,26 @@ struct PrivateStackInvocation {
     void* context;
     uintptr_t stack_low;
     uintptr_t stack_top;
+};
+
+class InvocationAdmission {
+public:
+    InvocationAdmission()
+        : acquired_(guidexos_rexx_invocation_try_acquire() != 0)
+    {
+    }
+
+    ~InvocationAdmission()
+    {
+        if (acquired_) guidexos_rexx_invocation_release();
+    }
+
+    bool acquired() const { return acquired_; }
+
+private:
+    InvocationAdmission(const InvocationAdmission&);
+    InvocationAdmission& operator=(const InvocationAdmission&);
+    bool acquired_;
 };
 
 static int32_t invoke_entry(void* opaque)
@@ -71,6 +92,11 @@ RexxPrivateStackStatus rexx_run_on_private_stack(
             kCanaryBytes - (kAlignmentBytes - 1u)) {
         return RexxPrivateStackStatus::InvalidArgument;
     }
+
+    // This try gate is shared with mutable process-global callback
+    // registration. No allocator or interpreter state is touched on denial.
+    InvocationAdmission admission;
+    if (!admission.acquired()) return RexxPrivateStackStatus::InvocationBusy;
 
     const size_t allocation_bytes = kRexxPrivateStackBytes + kCanaryBytes +
                                     (kAlignmentBytes - 1u);
