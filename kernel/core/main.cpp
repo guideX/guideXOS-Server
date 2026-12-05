@@ -31,6 +31,9 @@
 #include "include/kernel/app_launch_target_resolver.h"
 #include "include/kernel/file_association_vfs_storage.h"
 #include "include/kernel/address_space.h"
+#if defined(GXOS_ENABLE_TASK_ADDRESS_SPACE_PORT)
+#include "include/kernel/dotnet_task_memory.h"
+#endif
 #include "include/kernel/nativeaot_application.h"
 #include "built_in_app_metadata.h"
 
@@ -303,6 +306,11 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::virtio::rng::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
             if (kernel::memory::address_space::initialize(bootinfo)) {
                 kernel::serial::puts("[KERNEL] Physical-frame allocator initialized from firmware map\n");
+#if defined(GXOS_ENABLE_TASK_ADDRESS_SPACE_PORT)
+                // RECOVERY3-R3A port profile: build, check and destroy private
+                // task roots in the kernel-image arena. No root is ever loaded.
+                (void)kernel::memory::dotnet_task_memory::initialize_task_memory_port(bootinfo);
+#endif
             } else {
                 kernel::serial::puts("[KERNEL] Physical-frame allocator unavailable\n");
             }

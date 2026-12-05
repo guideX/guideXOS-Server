@@ -145,6 +145,35 @@ ASFLAGS += -DGXOS_ENABLE_EXCEPTION_ENTRY_PORT
 else ifneq ($(EXCEPTION_ENTRY_PORT),0)
 $(error EXCEPTION_ENTRY_PORT must be 0 or 1)
 endif
+
+# DOTNET_RECOVERY3-R3A: task-address-space port profile (default off).
+# TASK_ADDRESS_SPACE_PORT=1 links the shared S22R27 frame owner and private
+# task address space with the .NET adapter, a 2 MiB kernel-image task arena
+# and a boot report that builds and destroys task roots without loading them.
+# It never loads a task CR3, enters CPL3, installs a gate or arms TSS.RSP0.
+# The define may only come from this switch, and in R3A it is qualified alone:
+# it cannot be combined with CPL3_DIAGNOSTIC=1 or EXCEPTION_ENTRY_PORT=1.
+TASK_ADDRESS_SPACE_PORT ?= 0
+ifneq ($(filter -DGXOS_ENABLE_TASK_ADDRESS_SPACE_PORT%,$(EXTRA_CFLAGS)),)
+$(error GXOS_ENABLE_TASK_ADDRESS_SPACE_PORT must be selected with TASK_ADDRESS_SPACE_PORT=1, not EXTRA_CFLAGS)
+endif
+ifneq ($(filter -DGXOS_DOTNET_TASK_MEMORY_HOSTED_TEST%,$(EXTRA_CFLAGS)),)
+$(error GXOS_DOTNET_TASK_MEMORY_HOSTED_TEST is for the hosted regression only)
+endif
+ifeq ($(TASK_ADDRESS_SPACE_PORT),1)
+ifneq ($(ARCH),amd64)
+$(error TASK_ADDRESS_SPACE_PORT=1 is AMD64 only)
+endif
+ifeq ($(CPL3_DIAGNOSTIC),1)
+$(error TASK_ADDRESS_SPACE_PORT=1 cannot be combined with CPL3_DIAGNOSTIC=1 in RECOVERY3-R3A)
+endif
+ifeq ($(EXCEPTION_ENTRY_PORT),1)
+$(error TASK_ADDRESS_SPACE_PORT=1 cannot be combined with EXCEPTION_ENTRY_PORT=1 in RECOVERY3-R3A)
+endif
+CFLAGS += -DGXOS_ENABLE_TASK_ADDRESS_SPACE_PORT
+else ifneq ($(TASK_ADDRESS_SPACE_PORT),0)
+$(error TASK_ADDRESS_SPACE_PORT must be 0 or 1)
+endif
 ifeq ($(ARCH),amd64)
 ASFLAGS += -Iarch/$(ARCH)/
 endif
@@ -169,6 +198,11 @@ endif
 ifneq ($(EXCEPTION_ENTRY_PORT),1)
 ASM_SOURCES := $(filter-out arch/amd64/exception_entry.asm,$(ASM_SOURCES))
 ARCH_SOURCES := $(filter-out arch/amd64/exception_dispatch.cpp arch/amd64/interrupt_stacks.cpp,$(ARCH_SOURCES))
+endif
+# RECOVERY3-R3A: the shared memory foundation and the .NET adapter are left
+# out of every other profile, so the production object set is unchanged.
+ifneq ($(TASK_ADDRESS_SPACE_PORT),1)
+CORE_SOURCES := $(filter-out core/physical_frame_owner.cpp core/task_address_space.cpp core/dotnet_task_memory.cpp core/dotnet_task_memory_platform.cpp,$(CORE_SOURCES))
 endif
 MBEDTLS_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_LINK_ENABLED)),$(MBEDTLS_GUIDEXOS_C_SOURCES))
 MBEDTLS_COMPILE_PROBE_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED)),$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_C_SOURCES))
