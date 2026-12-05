@@ -27,7 +27,7 @@ performed.
 - JS135 recovery bundle and independent copy both verified complete and had SHA-256 `945528F5104754CB1C91C5197A26D9E8814EAB3EB7056B253B330994EDF3E81B`.
 - The previous SSH push failed with `Permission denied (publickey)`; credentials and Git configuration were not changed and SSH was not retried.
 - JS136's source was built and exercised in a detached, separate directory at `E:\CodexArtifacts\guideXOSServer_NAVIGATOR_JAVASCRIPT\JS136\source-copy`, based on the verified JS135 commit. It is not a second branch.
-- Final commit, remote state, and JS136 recovery bundle are recorded in the final qualification update below.
+- JS136 is committed locally. The GitHub update attempt and preserved bundle state are recorded in the final qualification update below; the remote is not advanced if the authenticated update is rejected.
 
 The 42 protected fixture hashes match the saved JS135 manifest: 42 passed,
 zero failed. The root `guideXOSServer.exe` and `.phase` were absent at the
@@ -389,7 +389,7 @@ stack-size recommendation was made.
 
 | Gate | Result | Basis |
 |---|---|---|
-| C0 Repository safety | PASS | Starting branch/HEAD, object connectivity, matching remote checkpoint, JS135 bundles, and protected fixtures verified; final commit/bundle state updated below. |
+| C0 Repository safety | PASS, locally preserved | Starting branch/HEAD, object connectivity, matching remote checkpoint, JS135 bundles, protected fixtures, local JS136 commits, and complete independent bundles verified. GitHub remains at JS135 after a rejected non-force update. |
 | C1 Crash reproduction | PASS, characterized | Historical JS109/aggregate failures; debugger reproduces underlying race in both control and candidate. Pre-fix un-debugged frequency has no complete denominator. |
 | C2 Crash diagnosis | PASS | GDB captured AV at `SystemFont::DrawTextScaled` in compositor WndProc while main thread entered CRT static teardown. |
 | C3 Targeted repair | PASS | Wait/retry until compositor entry completes; no exception suppression. Hosted smoke asserts completion marker. |
@@ -421,11 +421,17 @@ stack-size recommendation was made.
 
 ## Final qualification amendment
 
-At completion, `NAVIGATOR_JAVASCRIPT_SUPPORT` contains the JS136 fix as a
-fast-forward directly after starting HEAD `f81823469ee54a9e579babaca88c9bccc8cdc172`.
-The GitHub branch was advanced with a non-force expected-head update from that
-SHA, then compared read-only against the resulting local commit. Two complete
-JS136 recovery bundles are stored under
+At completion, the local `NAVIGATOR_JAVASCRIPT_SUPPORT` branch contains the
+JS136 fix and its documentation follow-up as two commits directly after
+starting HEAD `f81823469ee54a9e579babaca88c9bccc8cdc172`. The GitHub branch
+remains at `f81823469ee54a9e579babaca88c9bccc8cdc172`: the earlier SSH push
+failed with `Permission denied (publickey)`, and one authenticated
+non-force, expected-head GitHub ref update from `f818...` to the JS136 commit
+was rejected with `UNPROCESSABLE: not_found: missing`. No credentials, Git
+configuration, keys, or remote URLs were changed; the failed update was not
+retried. A read-only comparison confirmed the remote remained at the JS135
+checkpoint. Two complete independent recovery bundles containing the final
+local history are stored under
 `E:\CodexArtifacts\guideXOSServer_NAVIGATOR_JAVASCRIPT\JS136\recovery`; both
 were verified and have matching SHA-256 values. The exact ending HEAD and
-bundle checksum are included in the final completion report.
+bundle checksums are included in the final completion report.
