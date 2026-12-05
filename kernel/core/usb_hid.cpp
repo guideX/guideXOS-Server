@@ -8,6 +8,7 @@
 //
 
 #include "include/kernel/usb_hid.h"
+#include "include/kernel/usb_hid_transport.h"
 #include "include/kernel/usb.h"
 #include "include/kernel/arch.h"
 
@@ -477,11 +478,71 @@ bool probe(uint8_t usbAddress)
     return claimed;
 }
 
+bool register_boot_keyboard_transport(uint8_t usbAddress,
+                                      uint8_t interfaceNumber)
+{
+    for (uint8_t i = 0u; i < MAX_HID_DEVICES; ++i) {
+        HIDDevice* dev = &s_devices[i];
+        if (dev->active && dev->usbAddress == usbAddress &&
+            dev->interfaceNum == interfaceNumber) {
+            dev->asynchronousTransport = true;
+            dev->bootProtocol = true;
+            dev->type = HID_TYPE_KEYBOARD;
+            s_hasKeyboard = true;
+            return true;
+        }
+    }
+    if (s_deviceCount >= MAX_HID_DEVICES) return false;
+
+    for (uint8_t i = 0u; i < MAX_HID_DEVICES; ++i) {
+        HIDDevice* dev = &s_devices[i];
+        if (dev->active) continue;
+        memzero(dev, sizeof(HIDDevice));
+        dev->active = true;
+        dev->usbAddress = usbAddress;
+        dev->interfaceNum = interfaceNumber;
+        dev->asynchronousTransport = true;
+        dev->bootProtocol = true;
+        dev->type = HID_TYPE_KEYBOARD;
+        ++s_deviceCount;
+        s_hasKeyboard = true;
+        return true;
+    }
+    return false;
+}
+
+bool receive_boot_keyboard_report(uint8_t usbAddress,
+                                  uint8_t interfaceNumber,
+                                  const uint8_t* report,
+                                  uint16_t reportLength)
+{
+    HIDDevice* target = nullptr;
+    for (uint8_t i = 0u; i < MAX_HID_DEVICES; ++i) {
+        HIDDevice* dev = &s_devices[i];
+        if (dev->active && dev->asynchronousTransport &&
+            dev->usbAddress == usbAddress &&
+            dev->interfaceNum == interfaceNumber &&
+            dev->type == HID_TYPE_KEYBOARD) {
+            target = dev;
+            break;
+        }
+    }
+    if (target == nullptr) return false;
+
+    KeyboardState decoded{};
+    if (decode_boot_keyboard_report(report, reportLength, &decoded) !=
+        BootKeyboardReportStatus::Valid) {
+        return false;
+    }
+    dispatch_report(target, report, reportLength);
+    return true;
+}
+
 void poll()
 {
     for (uint8_t i = 0; i < MAX_HID_DEVICES; ++i) {
         HIDDevice* dev = &s_devices[i];
-        if (!dev->active) continue;
+        if (!dev->active || dev->asynchronousTransport) continue;
 
         uint8_t reportBuf[64];
         uint16_t bytesRead = 0;

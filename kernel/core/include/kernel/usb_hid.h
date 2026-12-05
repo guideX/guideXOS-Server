@@ -143,6 +143,7 @@ struct HIDDevice {
     uint8_t       inEndpoint;         // interrupt IN endpoint address
     uint16_t      inMaxPacket;
     uint8_t       inInterval;
+    bool          asynchronousTransport;
     HIDDeviceType type;
     bool          bootProtocol;       // true if using boot protocol
 
@@ -169,6 +170,16 @@ void init();
 // Probe a USB device; if it has HID interfaces, claim them.
 // Returns true if at least one HID interface was claimed.
 bool probe(uint8_t usbAddress);
+
+// Claim and deliver reports for an asynchronous host-controller transport.
+// The transport owns endpoint scheduling and passes completed raw reports to
+// this class-driver boundary for the existing HID decoder.
+bool register_boot_keyboard_transport(uint8_t usbAddress,
+                                      uint8_t interfaceNumber);
+bool receive_boot_keyboard_report(uint8_t usbAddress,
+                                  uint8_t interfaceNumber,
+                                  const uint8_t* report,
+                                  uint16_t reportLength);
 
 // Poll all active HID devices for new reports.
 void poll();

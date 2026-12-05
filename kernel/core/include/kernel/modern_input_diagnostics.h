@@ -295,6 +295,20 @@ struct ControllerSnapshot {
     uint16_t vendorDescriptor;
     uint16_t productDescriptor;
     bool deviceDescriptorValid;
+    bool hidKeyboardConfigurationValid;
+    uint8_t hidUsbAddress;
+    uint8_t hidInterfaceNumber;
+    uint8_t hidEndpointAddress;
+    uint8_t hidEndpointId;
+    uint8_t hidInterval;
+    uint16_t hidMaxPacketSize;
+    uint16_t hidReportDescriptorLength;
+    uint32_t hidReportCount;
+    uint32_t hidPressCount;
+    uint32_t hidReleaseCount;
+    uint8_t hidLastReport[8];
+    uint8_t hidLastCompletionCode;
+    bool hidLastReportValid;
     uint32_t inputCounters[5];
     StageResult stages[STAGE_COUNT];
 };
@@ -458,6 +472,20 @@ void record_root_ports(int32_t controllerIndex, uint32_t rootPortCount,
 void record_device_descriptor(int32_t controllerIndex, bool transferSucceeded,
                               bool descriptorValid, uint16_t vendorId,
                               uint16_t productId);
+void record_hid_keyboard_configuration(int32_t controllerIndex,
+                                       uint8_t usbAddress,
+                                       uint8_t interfaceNumber,
+                                       uint8_t endpointAddress,
+                                       uint8_t endpointId,
+                                       uint16_t maxPacketSize,
+                                       uint8_t interval,
+                                       uint16_t reportDescriptorLength);
+void record_hid_keyboard_report(int32_t controllerIndex,
+                                const uint8_t report[8],
+                                uint32_t reportCount,
+                                uint32_t pressCount,
+                                uint32_t releaseCount,
+                                uint8_t completionCode);
 void record_stage(int32_t controllerIndex, Stage stage, Status status,
                   uint32_t errorCode, bool hasErrorCode,
                   uint32_t controllerStatus, bool hasControllerStatus,

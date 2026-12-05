@@ -903,6 +903,57 @@ void record_device_descriptor(int32_t controllerIndex, bool transferSucceeded,
     unlock_snapshot();
 }
 
+void record_hid_keyboard_configuration(int32_t controllerIndex,
+                                       uint8_t usbAddress,
+                                       uint8_t interfaceNumber,
+                                       uint8_t endpointAddress,
+                                       uint8_t endpointId,
+                                       uint16_t maxPacketSize,
+                                       uint8_t interval,
+                                       uint16_t reportDescriptorLength)
+{
+    lock_snapshot();
+    ControllerSnapshot* controller = controller_for_index(controllerIndex);
+    if (controller != nullptr) {
+        controller->hidKeyboardConfigurationValid = true;
+        controller->hidUsbAddress = usbAddress;
+        controller->hidInterfaceNumber = interfaceNumber;
+        controller->hidEndpointAddress = endpointAddress;
+        controller->hidEndpointId = endpointId;
+        controller->hidMaxPacketSize = maxPacketSize;
+        controller->hidInterval = interval;
+        controller->hidReportDescriptorLength = reportDescriptorLength;
+        publish_snapshot_change_locked();
+    }
+    unlock_snapshot();
+}
+
+void record_hid_keyboard_report(int32_t controllerIndex,
+                                const uint8_t report[8],
+                                uint32_t reportCount,
+                                uint32_t pressCount,
+                                uint32_t releaseCount,
+                                uint8_t completionCode)
+{
+    if (report == nullptr) return;
+    lock_snapshot();
+    ControllerSnapshot* controller = controller_for_index(controllerIndex);
+    if (controller != nullptr && controller->hidKeyboardConfigurationValid) {
+        for (uint32_t i = 0u; i < 8u; ++i) controller->hidLastReport[i] = report[i];
+        controller->hidLastReportValid = true;
+        controller->hidLastCompletionCode = completionCode;
+        controller->hidReportCount = reportCount;
+        controller->hidPressCount = pressCount;
+        controller->hidReleaseCount = releaseCount;
+        controller->inputCounters[static_cast<uint32_t>(Counter::KeyboardReports)] = reportCount;
+        const uint64_t eventCount = static_cast<uint64_t>(pressCount) + releaseCount;
+        controller->inputCounters[static_cast<uint32_t>(Counter::DecodedKeyEvents)] =
+            eventCount > 0xFFFFFFFFu ? 0xFFFFFFFFu : static_cast<uint32_t>(eventCount);
+        publish_snapshot_change_locked();
+    }
+    unlock_snapshot();
+}
+
 void record_stage(int32_t controllerIndex, Stage stage, Status status,
                   uint32_t errorCode, bool hasErrorCode,
                   uint32_t controllerStatus, bool hasControllerStatus,

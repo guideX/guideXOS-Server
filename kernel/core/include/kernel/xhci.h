@@ -1446,39 +1446,129 @@ inline uint32_t slot_ctx_set_usb_address(uint32_t dw4, uint32_t addr) {
 }
 
 // ---- Endpoint Context field helpers (dword-indexed) ----
-// DWORD 0: EP State [0:2], RsvdZ [3], Mult [4:5], MaxPStreams [6:10], LSA [11],
-//          Interval [12:15], Max Packet Size [16:31]
-// DWORD 1: CErr [0:1], EP Type [2:4], RsvdZ [5], HID [6], Max Burst Size [7:8], RsvdZ [9:31]
+// DWORD 0: EP State [0:2], Mult [8:9], MaxPStreams [10:14], LSA [15],
+//          Interval [16:19], Max ESIT Payload High [24:31]
+// DWORD 1: CErr [0:1], EP Type [3:5], HID [7], Max Burst Size [8:15],
+//          Max Packet Size [16:31]
 // DWORD 2-3: Dequeue Pointer (64-bit)
-// DWORD 4: Average TRB Length [0:15], Max ESIT Payload [16:31]
-inline uint32_t ep_ctx_state(uint32_t dw0)        { return dw0 & 0x07u; }
-inline uint32_t ep_ctx_interval(uint32_t dw0)     { return (dw0 >> 12) & 0x0Fu; }
-inline uint32_t ep_ctx_max_packet_size(uint32_t dw0) { return (dw0 >> 16) & 0xFFFFu; }
-inline uint32_t ep_ctx_cerr(uint32_t dw1)         { return dw1 & 0x03u; }
-inline uint32_t ep_ctx_type(uint32_t dw1)         { return (dw1 >> 2) & 0x07u; }
-inline uint32_t ep_ctx_max_burst(uint32_t dw1)    { return (dw1 >> 7) & 0x03u; }
+// DWORD 4: Average TRB Length [0:15], Max ESIT Payload Low [16:31]
+inline uint32_t ep_ctx_state(uint32_t dw0) { return dw0 & 0x07u; }
+inline uint32_t ep_ctx_interval(uint32_t dw0) { return (dw0 >> 16) & 0x0Fu; }
+inline uint32_t ep_ctx_mult(uint32_t dw0) { return (dw0 >> 8) & 0x03u; }
+inline uint32_t ep_ctx_max_packet_size(uint32_t dw1) { return (dw1 >> 16) & 0xFFFFu; }
+inline uint32_t ep_ctx_cerr(uint32_t dw1) { return dw1 & 0x03u; }
+inline uint32_t ep_ctx_type(uint32_t dw1) { return (dw1 >> 3) & 0x07u; }
+inline uint32_t ep_ctx_max_burst(uint32_t dw1) { return (dw1 >> 8) & 0xFFu; }
 inline uint64_t ep_ctx_dequeue_ptr(uint32_t dw2, uint32_t dw3) {
     return (static_cast<uint64_t>(dw3) << 32) | dw2;
 }
 inline uint32_t ep_ctx_avg_trb_length(uint32_t dw4) { return dw4 & 0x0000FFFFu; }
+inline uint32_t ep_ctx_max_esit_payload_low(uint32_t dw4) { return dw4 >> 16; }
+
+inline uint32_t ep_ctx_set_interval(uint32_t dw0, uint32_t interval);
+inline uint32_t ep_ctx_set_max_packet_size(uint32_t dw1, uint32_t mps);
+inline uint32_t ep_ctx_set_cerr(uint32_t dw1, uint32_t cerr);
+inline uint32_t ep_ctx_set_type(uint32_t dw1, uint32_t type);
+inline uint32_t ep_ctx_set_max_burst(uint32_t dw1, uint32_t burst);
+inline uint32_t ep_ctx_set_avg_trb_length(uint32_t dw4, uint32_t len);
+inline uint64_t ep_ctx_set_dequeue_cycle(uint64_t dequeuePointer,
+                                         uint32_t cycle);
+
+// Convert USB periodic endpoint bInterval to the xHCI Interval exponent.
+// High/SuperSpeed intervals are encoded directly as 2^(bInterval-1)
+// microframes. Low/FullSpeed intervals are frame counts; xHCI uses the
+// largest power-of-two microframe period not greater than the descriptor.
+inline bool xhci_interrupt_interval(uint8_t speed, uint8_t bInterval,
+                                    uint8_t* intervalOut)
+{
+    if (intervalOut == nullptr || bInterval == 0u) return false;
+    if (speed == XHCI_SPEED_HIGH || speed == XHCI_SPEED_SUPER ||
+        speed == XHCI_SPEED_SUPER_PLUS) {
+        if (bInterval > 16u) return false;
+        *intervalOut = static_cast<uint8_t>(bInterval - 1u);
+        return true;
+    }
+    if (speed != XHCI_SPEED_FULL && speed != XHCI_SPEED_LOW) return false;
+    uint32_t microframes = static_cast<uint32_t>(bInterval) * 8u;
+    uint8_t exponent = 0u;
+    while (microframes > 1u) {
+        microframes >>= 1;
+        ++exponent;
+    }
+    if (exponent > 15u) return false;
+    *intervalOut = exponent;
+    return true;
+}
+
+inline bool xhci_interrupt_in_endpoint_id(uint8_t endpointAddress,
+                                          uint8_t* endpointIdOut)
+{
+    if (endpointIdOut == nullptr || (endpointAddress & 0x70u) != 0u ||
+        (endpointAddress & 0x80u) == 0u) {
+        return false;
+    }
+    const uint8_t endpointNumber = endpointAddress & 0x0Fu;
+    if (endpointNumber == 0u || endpointNumber > 15u) return false;
+    *endpointIdOut = static_cast<uint8_t>(endpointNumber * 2u + 1u);
+    return true;
+}
+
+inline bool xhci_build_interrupt_in_endpoint_context(
+    uint8_t speed, uint8_t endpointAddress, uint16_t maxPacketSize,
+    uint8_t bInterval, uint16_t averageTrbLength,
+    uint64_t transferRingPhys, uint8_t dequeueCycle,
+    uint32_t* contextDwords, uint32_t dwordCount, uint8_t* endpointIdOut)
+{
+    uint8_t endpointId = 0u;
+    uint8_t interval = 0u;
+    if (contextDwords == nullptr || dwordCount < 8u ||
+        (transferRingPhys & 0x0Fu) != 0u || transferRingPhys == 0u ||
+        dequeueCycle > 1u || maxPacketSize == 0u || maxPacketSize > 1024u ||
+        averageTrbLength == 0u || averageTrbLength > maxPacketSize ||
+        !xhci_interrupt_in_endpoint_id(endpointAddress, &endpointId) ||
+        !xhci_interrupt_interval(speed, bInterval, &interval)) {
+        return false;
+    }
+    if ((speed == XHCI_SPEED_LOW && maxPacketSize > 8u) ||
+        (speed == XHCI_SPEED_FULL && maxPacketSize > 64u)) {
+        return false;
+    }
+    for (uint32_t i = 0u; i < dwordCount; ++i) contextDwords[i] = 0u;
+    contextDwords[0] = ep_ctx_set_interval(0u, interval);
+    contextDwords[1] = ep_ctx_set_type(0u, XHCI_EP_TYPE_INT_IN) |
+                       ep_ctx_set_cerr(0u, 3u) |
+                       ep_ctx_set_max_burst(0u, 0u) |
+                       ep_ctx_set_max_packet_size(0u, maxPacketSize);
+    const uint64_t dequeue = ep_ctx_set_dequeue_cycle(transferRingPhys,
+                                                       dequeueCycle);
+    contextDwords[2] = static_cast<uint32_t>(dequeue & 0xFFFFFFFFu);
+    contextDwords[3] = static_cast<uint32_t>(dequeue >> 32);
+    contextDwords[4] = ep_ctx_set_avg_trb_length(
+        maxPacketSize << 16, averageTrbLength);
+    if (endpointIdOut != nullptr) *endpointIdOut = endpointId;
+    return true;
+}
 
 inline uint32_t ep_ctx_set_state(uint32_t dw0, uint32_t state) {
     return (dw0 & ~0x07u) | (state & 0x07u);
 }
 inline uint32_t ep_ctx_set_interval(uint32_t dw0, uint32_t interval) {
-    return (dw0 & ~(0x0Fu << 12)) | ((interval & 0x0Fu) << 12);
+    return (dw0 & ~(0x0Fu << 16)) | ((interval & 0x0Fu) << 16);
 }
-inline uint32_t ep_ctx_set_max_packet_size(uint32_t dw0, uint32_t mps) {
-    return (dw0 & ~0xFFFF0000u) | ((mps & 0xFFFFu) << 16);
+inline uint32_t ep_ctx_set_mult(uint32_t dw0, uint32_t mult) {
+    return (dw0 & ~(0x03u << 8)) | ((mult & 0x03u) << 8);
+}
+inline uint32_t ep_ctx_set_max_packet_size(uint32_t dw1, uint32_t mps) {
+    return (dw1 & ~0xFFFF0000u) | ((mps & 0xFFFFu) << 16);
 }
 inline uint32_t ep_ctx_set_cerr(uint32_t dw1, uint32_t cerr) {
     return (dw1 & ~0x03u) | (cerr & 0x03u);
 }
 inline uint32_t ep_ctx_set_type(uint32_t dw1, uint32_t type) {
-    return (dw1 & ~(0x07u << 2)) | ((type & 0x07u) << 2);
+    return (dw1 & ~(0x07u << 3)) | ((type & 0x07u) << 3);
 }
 inline uint32_t ep_ctx_set_max_burst(uint32_t dw1, uint32_t burst) {
-    return (dw1 & ~(0x03u << 7)) | ((burst & 0x03u) << 7);
+    return (dw1 & ~(0xFFu << 8)) | ((burst & 0xFFu) << 8);
 }
 inline uint32_t ep_ctx_set_avg_trb_length(uint32_t dw4, uint32_t len) {
     return (dw4 & ~0x0000FFFFu) | (len & 0x0000FFFFu);
@@ -1502,6 +1592,28 @@ inline XhciTrb trb_enable_slot(uint8_t slotType)
     trb.status = 0;
     trb.control = (static_cast<uint32_t>(TRB_TYPE_ENABLE_SLOT) << 10) |
                   ((slotType & 0x1Fu) << 16);
+    return trb;
+}
+
+inline XhciTrb trb_configure_endpoint(uint64_t inputCtxPhys, uint8_t slotId)
+{
+    XhciTrb trb{};
+    trb.parameter = inputCtxPhys;
+    trb.control = (static_cast<uint32_t>(TRB_TYPE_CONFIGURE_EP) << 10) |
+                  (static_cast<uint32_t>(slotId) << 24);
+    return trb;
+}
+
+inline XhciTrb trb_normal(uint64_t bufferPhys, uint32_t length,
+                          bool interruptOnCompletion,
+                          bool interruptOnShortPacket)
+{
+    XhciTrb trb{};
+    trb.parameter = bufferPhys;
+    trb.status = length & 0x0001FFFFu;
+    trb.control = (static_cast<uint32_t>(TRB_TYPE_NORMAL) << 10) |
+                  (interruptOnShortPacket ? (1u << 2) : 0u) |
+                  (interruptOnCompletion ? (1u << 5) : 0u);
     return trb;
 }
 
@@ -1703,6 +1815,7 @@ inline UsbControlRequest usb_get_device_descriptor_request(uint16_t length)
 struct EnumeratedDevice {
     bool                    valid;
     uint8_t                 slotId;
+    uint8_t                 usbAddress;
     uint8_t                 port;
     uint8_t                 speed;
     UsbDeviceDescriptorInfo descriptor;
@@ -1759,6 +1872,11 @@ void set_uefi_memory_map(const uint8_t* bytes, uint64_t entryCount,
 
 // Enumerate the first connected USB device (Section 5).
 bool enumerate_device(EnumeratedDevice* out);
+
+// Start the already configured boot-keyboard interrupt-IN ring after the
+// generic HID class driver has initialized. No-op when R11 found no keyboard.
+bool start_hid_keyboard_reports();
+
 
 } // namespace controller
 

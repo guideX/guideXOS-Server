@@ -1041,6 +1041,32 @@ int main()
     require(snapshot.controllers[0].inputCounters[static_cast<uint32_t>(Counter::KeyboardReports)] == 2u &&
             snapshot.controllers[0].inputCounters[static_cast<uint32_t>(Counter::DecodedKeyEvents)] == 1u,
             "event counters increment only through explicit observations");
+    const uint8_t hidReport[8] = {0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
+    record_hid_keyboard_configuration(first, 1u, 0u, 0x81u, 3u,
+                                      8u, 10u, 63u);
+    record_hid_keyboard_report(first, hidReport, 7u, 1u, 1u, 1u);
+    copy_snapshot(&snapshot);
+    require(snapshot.controllers[0].hidKeyboardConfigurationValid &&
+            snapshot.controllers[0].hidUsbAddress == 1u &&
+            snapshot.controllers[0].hidInterfaceNumber == 0u &&
+            snapshot.controllers[0].hidEndpointAddress == 0x81u &&
+            snapshot.controllers[0].hidEndpointId == 3u &&
+            snapshot.controllers[0].hidMaxPacketSize == 8u &&
+            snapshot.controllers[0].hidInterval == 10u &&
+            snapshot.controllers[0].hidReportDescriptorLength == 63u,
+            "HID keyboard configuration is published in the diagnostics snapshot");
+    require(snapshot.controllers[0].hidLastReportValid &&
+            snapshot.controllers[0].hidLastCompletionCode == 1u &&
+            snapshot.controllers[0].hidReportCount == 7u &&
+            snapshot.controllers[0].hidPressCount == 1u &&
+            snapshot.controllers[0].hidReleaseCount == 1u &&
+            snapshot.controllers[0].inputCounters[static_cast<uint32_t>(Counter::KeyboardReports)] == 7u &&
+            snapshot.controllers[0].inputCounters[static_cast<uint32_t>(Counter::DecodedKeyEvents)] == 2u,
+            "successful HID report counters and press/release state are published");
+    for (uint32_t i = 0u; i < 8u; ++i) {
+        require(snapshot.controllers[0].hidLastReport[i] == hidReport[i],
+                "last successful HID report bytes are preserved");
+    }
     require(snapshot.firstFailure.present && snapshot.firstFailure.stage == Stage::AddressDevice &&
             snapshot.firstFailure.result.completionCode == 0x11u,
             "first failure is captured with completion code");

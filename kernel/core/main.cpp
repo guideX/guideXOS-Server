@@ -1102,27 +1102,6 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::usb::xhci::EnumeratedDevice enumerated;
             kernel::usb::xhci::controller::enumerate_device(&enumerated);
         }
-        // The generic USB HID decoder is present, but the current xHCI path
-        // does not enumerate HID interfaces or submit interrupt reports.
-        // Publish that boundary explicitly instead of presenting zero report
-        // counters as evidence that transport failed.
-        {
-            kernel::modern_input_diagnostics::Snapshot snapshot;
-            kernel::modern_input_diagnostics::copy_snapshot(&snapshot);
-            const int32_t selected = snapshot.selectedControllerIndex;
-            kernel::modern_input_diagnostics::record_stage(
-                selected, kernel::modern_input_diagnostics::Stage::HidDiscovery,
-                kernel::modern_input_diagnostics::Status::Unsupported,
-                0u, false, 0u, false, 0u, 0u, 0u, 0u, false);
-            kernel::modern_input_diagnostics::record_stage(
-                selected, kernel::modern_input_diagnostics::Stage::HidReportDelivery,
-                kernel::modern_input_diagnostics::Status::Unsupported,
-                0u, false, 0u, false, 0u, 0u, 0u, 0u, false);
-            kernel::modern_input_diagnostics::record_stage(
-                selected, kernel::modern_input_diagnostics::Stage::InputRouting,
-                kernel::modern_input_diagnostics::Status::Unsupported,
-                0u, false, 0u, false, 0u, 0u, 0u, 0u, false);
-        }
         kernel::desktop::request_redraw();
 #if defined(GXOS_AUDIO_BOOT_SELFTEST)
         // Opt-in full DMA proof (QEMU proof builds only, never default:
@@ -1397,6 +1376,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::input::init(kernel::framebuffer::get_width(),
                             kernel::framebuffer::get_height());
         kernel::serial::puts("[KERNEL] Input manager initialized\n");
+        kernel::usb::xhci::controller::start_hid_keyboard_reports();
         
         // Update feature report for input devices
         kernel::feature_report::complete_init(kernel::feature_report::INPUT_PS2_KB);

@@ -18,6 +18,7 @@
 
 #if ARCH_HAS_USB && defined(KERNEL_HAS_USB_HID)
 #include "include/kernel/usb_hid.h"
+#include "include/kernel/xhci.h"
 #endif
 
 // VirtIO input is optional
@@ -393,6 +394,12 @@ void set_mapping_diagnostics(bool enabled, uint32_t eventLimit)
 
 void poll()
 {
+#if ARCH_HAS_USB && defined(KERNEL_HAS_USB_HID)
+    // Drain asynchronous xHCI report completions independently of the selected
+    // mouse source. Desktop keyboard routing remains outside this phase.
+    xhci::controller::poll_events();
+#endif
+
     // Poll based on active source
     switch (s_activeMouseSource) {
 #if ARCH_HAS_USB && defined(KERNEL_HAS_USB_HID)

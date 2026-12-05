@@ -658,8 +658,8 @@ void test_context_helpers()
     }
     // Endpoint context: max packet size
     {
-        const uint32_t dw0 = ep_ctx_set_max_packet_size(0u, 64u);
-        expect(ep_ctx_max_packet_size(dw0) == 64u, "ep ctx mps 64");
+        const uint32_t dw1 = ep_ctx_set_max_packet_size(0u, 64u);
+        expect(ep_ctx_max_packet_size(dw1) == 64u, "ep ctx mps 64 in DW1");
     }
     // Endpoint context: type + cerr + max burst
     {
@@ -680,6 +680,41 @@ void test_context_helpers()
         const uint32_t dw0 = ep_ctx_set_interval(0u, 5u);
         expect(ep_ctx_interval(dw0) == 5u, "ep ctx interval 5");
     }
+    {
+        uint8_t interval = 0u;
+        expect(xhci_interrupt_interval(XHCI_SPEED_FULL, 10u, &interval) &&
+               interval == 6u,
+               "full-speed interrupt bInterval rounds down in microframes");
+        expect(xhci_interrupt_interval(XHCI_SPEED_HIGH, 4u, &interval) &&
+               interval == 3u,
+               "high-speed interrupt bInterval uses exponent minus one");
+        expect(!xhci_interrupt_interval(XHCI_SPEED_HIGH, 0u, &interval) &&
+               !xhci_interrupt_interval(XHCI_SPEED_FULL, 0u, &interval),
+               "zero interrupt bInterval rejected");
+
+        uint8_t endpointId = 0u;
+        uint32_t context[8] = {};
+        expect(xhci_build_interrupt_in_endpoint_context(
+                   XHCI_SPEED_FULL, 0x81u, 8u, 10u, 8u, 0x2000u, 1u,
+                   context, 8u, &endpointId) && endpointId == 3u,
+               "interrupt-IN endpoint context selects DCI from endpoint address");
+        expect(ep_ctx_interval(context[0]) == 6u &&
+               ep_ctx_type(context[1]) == XHCI_EP_TYPE_INT_IN &&
+               ep_ctx_cerr(context[1]) == 3u &&
+               ep_ctx_max_packet_size(context[1]) == 8u &&
+               ep_ctx_avg_trb_length(context[4]) == 8u &&
+               ep_ctx_max_esit_payload_low(context[4]) == 8u &&
+               ep_ctx_dequeue_ptr(context[2], context[3]) == 0x2001u,
+               "interrupt-IN endpoint context fields and dequeue cycle");
+        expect(!xhci_build_interrupt_in_endpoint_context(
+                   XHCI_SPEED_FULL, 0x01u, 8u, 10u, 8u, 0x2000u, 1u,
+                   context, 8u, &endpointId),
+               "interrupt OUT address rejected by IN context builder");
+        expect(!xhci_build_interrupt_in_endpoint_context(
+                   XHCI_SPEED_FULL, 0x81u, 8u, 10u, 9u, 0x2000u, 1u,
+                   context, 8u, &endpointId),
+               "interrupt average TRB length cannot exceed endpoint packet size");
+    }
     // Invalid speed value (should be masked to 4 bits)
     {
         const uint32_t dw0 = slot_ctx_set_speed(0u, 0xFFu);
@@ -693,6 +728,21 @@ void test_context_helpers()
 
 void test_trb_builders()
 {
+    {
+        const XhciTrb trb = trb_configure_endpoint(0x4000u, 3u);
+        expect(trb_type(trb) == TRB_TYPE_CONFIGURE_EP &&
+               trb.parameter == 0x4000u &&
+               ((trb.control >> 24) & 0xFFu) == 3u,
+               "Configure Endpoint carries input context and slot id");
+    }
+    {
+        const XhciTrb trb = trb_normal(0x5000u, 8u, true, true);
+        expect(trb_type(trb) == TRB_TYPE_NORMAL &&
+               trb.parameter == 0x5000u && (trb.status & 0x1FFFFu) == 8u &&
+               ((trb.control >> 5) & 1u) == 1u &&
+               ((trb.control >> 2) & 1u) == 1u,
+               "interrupt report Normal TRB requests IOC and short packet event");
+    }
     // Enable Slot
     {
         const XhciTrb trb = trb_enable_slot(0);

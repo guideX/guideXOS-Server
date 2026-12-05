@@ -21,6 +21,7 @@
 #include "include/kernel/xhci.h"
 #include "include/kernel/arch.h"
 #include "include/kernel/modern_input_diagnostics.h"
+#include "include/kernel/usb_hid_transport.h"
 #include "include/kernel/mmio.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/dma_memory.h"
@@ -178,11 +179,15 @@ static const uint32_t INPUT_CTX_SIZE     = 33 * MAX_CONTEXT_SIZE;
 static const uint32_t DEVICE_CTX_SIZE    = 32 * MAX_CONTEXT_SIZE;
 static const uint32_t EP0_RING_SIZE      = 8;
 static const uint32_t CONTROL_BUF_SIZE   = 256;
+static const uint32_t HID_RING_SIZE      = 8;
+static const uint32_t HID_REPORT_BUF_SIZE = 64;
 
 alignas(64) static uint8_t  s_inputCtx[INPUT_CTX_SIZE];
 alignas(64) static uint8_t  s_deviceCtx[DEVICE_CTX_SIZE];
 alignas(64) static XhciTrb  s_ep0Ring[EP0_RING_SIZE];
 alignas(64) static uint8_t  s_controlBuf[CONTROL_BUF_SIZE];
+alignas(64) static XhciTrb  s_hidRing[HID_RING_SIZE];
+alignas(64) static uint8_t  s_hidReportBuf[HID_REPORT_BUF_SIZE];
 
 struct XhciDmaAddresses {
     uint64_t commandRing;
@@ -193,6 +198,8 @@ struct XhciDmaAddresses {
     uint64_t deviceCtx;
     uint64_t ep0Ring;
     uint64_t controlBuf;
+    uint64_t hidRing;
+    uint64_t hidReportBuf;
     uint64_t scratchpadArray;
     uint64_t dcbaaScratchpadEntry;
 };
@@ -211,6 +218,25 @@ static uint32_t s_commandRingCycle = 1;
 static bool s_commandRingPoisoned = false;
 static uint32_t s_eventRingIndex = 0;
 static uint32_t s_eventRingCycle = 1;
+static XhciTransferRingState s_hidRingState = {};
+static bool s_hidEndpointConfigured = false;
+static bool s_hidKeyboardReady = false;
+static bool s_hidReportsStarted = false;
+static bool s_hidReportOutstanding = false;
+static bool s_hidTransportFailed = false;
+static uint8_t s_hidSlotId = 0u;
+static uint8_t s_hidUsbAddress = 0u;
+static uint8_t s_hidInterfaceNumber = 0u;
+static uint8_t s_hidEndpointId = 0u;
+static uint8_t s_hidEndpointAddress = 0u;
+static uint8_t s_hidLastReport[8] = {};
+static bool s_hidLastReportValid = false;
+static uint32_t s_hidReportCount = 0u;
+static uint32_t s_hidPressCount = 0u;
+static uint32_t s_hidReleaseCount = 0u;
+static uint32_t s_hidOutstandingIndex = 0u;
+static uint16_t s_hidMaxPacketSize = 0u;
+static uint8_t s_hidInterval = 0u;
 
 // ================================================================
 // MMIO access helpers
@@ -549,7 +575,11 @@ static bool validate_dma_prerequisites()
         !dma_region_address(s_ep0Ring, sizeof(s_ep0Ring), 64u,
                             &s_dmaAddresses.ep0Ring) ||
         !dma_region_address(s_controlBuf, sizeof(s_controlBuf), 64u,
-                            &s_dmaAddresses.controlBuf)) {
+                            &s_dmaAddresses.controlBuf) ||
+        !dma_region_address(s_hidRing, sizeof(s_hidRing), 64u,
+                            &s_dmaAddresses.hidRing) ||
+        !dma_region_address(s_hidReportBuf, sizeof(s_hidReportBuf), 64u,
+                            &s_dmaAddresses.hidReportBuf)) {
         const char* reason = s_kernelPhysicalBaseValid
             ? "STATIC_DMA_REGION_TRANSLATION_ALIGNMENT_OR_AC64_INVALID"
             : "KERNEL_PHYSICAL_BASE_UNAVAILABLE";
@@ -661,30 +691,34 @@ static bool validate_dma_prerequisites()
         return false;
     }
 
-    dma_memory::PhysicalRange workspace[10] = {};
+    dma_memory::PhysicalRange workspace[12] = {};
     uint32_t workspaceCount = 0u;
     bool workspaceRangesValid =
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.commandRing, sizeof(s_commandRing)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.eventRing, sizeof(s_eventRing)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.erst, sizeof(s_erst)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.dcbaa, sizeof(s_dcbaa)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.inputCtx, sizeof(s_inputCtx)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.deviceCtx, sizeof(s_deviceCtx)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
+        append_dma_range(workspace, 12u, &workspaceCount,
                          s_dmaAddresses.ep0Ring, sizeof(s_ep0Ring)) &&
-        append_dma_range(workspace, 10u, &workspaceCount,
-                         s_dmaAddresses.controlBuf, sizeof(s_controlBuf));
+        append_dma_range(workspace, 12u, &workspaceCount,
+                         s_dmaAddresses.controlBuf, sizeof(s_controlBuf)) &&
+        append_dma_range(workspace, 12u, &workspaceCount,
+                         s_dmaAddresses.hidRing, sizeof(s_hidRing)) &&
+        append_dma_range(workspace, 12u, &workspaceCount,
+                         s_dmaAddresses.hidReportBuf, sizeof(s_hidReportBuf));
     if (workspaceRangesValid && s_scratchpadCount != 0u) {
         workspaceRangesValid =
-            append_dma_range(workspace, 10u, &workspaceCount,
+            append_dma_range(workspace, 12u, &workspaceCount,
                              scratchpadStoragePhysical, scratchpadStorageBytes) &&
-            append_dma_range(workspace, 10u, &workspaceCount,
+            append_dma_range(workspace, 12u, &workspaceCount,
                              s_dmaAddresses.scratchpadArray, scratchpadArrayBytes);
     }
     if (!workspaceRangesValid) {
@@ -706,7 +740,11 @@ static bool validate_dma_prerequisites()
         !xhci_range_within_boundary(s_dmaAddresses.ep0Ring,
                                     sizeof(s_ep0Ring), 0x10000u) ||
         !xhci_range_within_boundary(s_dmaAddresses.controlBuf,
-                                    sizeof(s_controlBuf), 0x10000u)) {
+                                    sizeof(s_controlBuf), 0x10000u) ||
+        !xhci_range_within_boundary(s_dmaAddresses.hidRing,
+                                    sizeof(s_hidRing), 0x10000u) ||
+        !xhci_range_within_boundary(s_dmaAddresses.hidReportBuf,
+                                    sizeof(s_hidReportBuf), 0x10000u)) {
         diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
                          modern_input_diagnostics::Status::Blocked,
                          workspaceCount, true, 0u, false,
@@ -1807,6 +1845,208 @@ static void update_erdp()
     rt_write64(XHCI_RT_ERDP, erdpValue);
 }
 
+static bool queue_hid_keyboard_report()
+{
+    if (!s_hidReportsStarted || s_hidTransportFailed ||
+        !s_hidEndpointConfigured || s_hidReportOutstanding ||
+        s_hidRingState.poisoned) {
+        return false;
+    }
+
+    uint64_t reportPhysical = 0u;
+    if (!dma_region_address(s_hidReportBuf, 8u, 1u, &reportPhysical) ||
+        reportPhysical != s_dmaAddresses.hidReportBuf ||
+        !xhci_range_within_boundary(reportPhysical, 8u, 0x10000u)) {
+        s_hidTransportFailed = true;
+        xhci_transfer_ring_poison(&s_hidRingState);
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Blocked,
+                         8u, true, 0u, false, s_hidSlotId, s_selectedPort,
+                         s_hidEndpointId, 0u, false,
+                         "HID_REPORT_BUFFER_DMA_VALIDATION_FAILED");
+        return false;
+    }
+
+    uint32_t indices[1] = {};
+    uint8_t cycles[1] = {};
+    bool crossedLink = false;
+    uint8_t linkCycle = 0u;
+    if (!xhci_transfer_ring_reserve(&s_hidRingState, 1u, indices, cycles,
+                                    1u, &crossedLink, &linkCycle)) {
+        s_hidTransportFailed = true;
+        xhci_transfer_ring_poison(&s_hidRingState);
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Blocked,
+                         s_hidRingState.outstandingTrbs, true, 0u, false,
+                         s_hidSlotId, s_selectedPort, s_hidEndpointId,
+                         0u, false, "HID_TRANSFER_RING_RESERVATION_FAILED");
+        return false;
+    }
+
+    const uint32_t index = indices[0];
+    s_hidRing[index] = trb_normal(reportPhysical, 8u, true, true);
+    s_hidRing[index].control =
+        (s_hidRing[index].control & ~0x01u) | cycles[0];
+    if (crossedLink) {
+        s_hidRing[HID_RING_SIZE - 1u].parameter = s_dmaAddresses.hidRing;
+        s_hidRing[HID_RING_SIZE - 1u].status = 0u;
+        s_hidRing[HID_RING_SIZE - 1u].control =
+            (TRB_TYPE_LINK << 10) | (1u << 1) | linkCycle;
+    }
+
+    s_hidOutstandingIndex = index;
+    s_hidReportOutstanding = true;
+    dma_write_barrier();
+    ring_doorbell(s_hidSlotId, s_hidEndpointId);
+    return true;
+}
+
+static bool hid_report_has_usage(const uint8_t* report, uint8_t usage)
+{
+    if (report == nullptr || usage == 0u) return false;
+    for (uint32_t i = 0u; i < 6u; ++i) {
+        if (report[2u + i] == usage) return true;
+    }
+    return false;
+}
+
+static bool handle_hid_transfer_event(const XhciEventTrb& event)
+{
+    if (!s_hidReportsStarted || !s_hidReportOutstanding ||
+        event_transfer_slot_id(event) != s_hidSlotId ||
+        event_transfer_ep_id(event) != s_hidEndpointId) {
+        return false;
+    }
+
+    const uint64_t expectedPointer = s_dmaAddresses.hidRing +
+        static_cast<uint64_t>(s_hidOutstandingIndex) * sizeof(XhciTrb);
+    if (event_transfer_trb_ptr(event) != expectedPointer) return false;
+
+    const uint8_t completionCode =
+        static_cast<uint8_t>(trb_completion_code(event));
+    const uint32_t residual = event_transfer_length(event);
+    if (residual > 8u ||
+        !xhci_transfer_ring_complete(&s_hidRingState, 1u)) {
+        s_hidTransportFailed = true;
+        s_hidReportOutstanding = false;
+        xhci_transfer_ring_poison(&s_hidRingState);
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Fail,
+                         residual, true, 0u, false, s_hidSlotId, s_selectedPort,
+                         s_hidEndpointId, completionCode, true,
+                         "HID_TRANSFER_EVENT_RESIDUAL_OR_RING_ACCOUNTING_INVALID");
+        return true;
+    }
+    s_hidReportOutstanding = false;
+
+    const uint32_t transferred = 8u - residual;
+    if ((completionCode != CC_SUCCESS && completionCode != CC_SHORT_PACKET) ||
+        transferred != 8u) {
+        s_hidTransportFailed = true;
+        xhci_transfer_ring_poison(&s_hidRingState);
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Fail,
+                         transferred, true, 0u, false, s_hidSlotId, s_selectedPort,
+                         s_hidEndpointId, completionCode, true,
+                         "HID_REPORT_COMPLETION_NOT_EXACTLY_EIGHT_BYTES");
+        serial_puts("[USB-HID] report transfer failed cc=");
+        serial_puts(completion_code_name(completionCode));
+        serial_puts(" bytes=");
+        serial_u32_dec(transferred);
+        serial_puts("\n");
+        return true;
+    }
+
+    dma_read_barrier();
+    if (!usb_hid::receive_boot_keyboard_report(
+            s_hidUsbAddress, s_hidInterfaceNumber, s_hidReportBuf,
+            static_cast<uint16_t>(transferred))) {
+        s_hidTransportFailed = true;
+        xhci_transfer_ring_poison(&s_hidRingState);
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Fail,
+                         transferred, true, 0u, false, s_hidSlotId, s_selectedPort,
+                         s_hidEndpointId, completionCode, true,
+                         "HID_BOOT_KEYBOARD_REPORT_REJECTED_BY_CLASS_DECODER");
+        return true;
+    }
+
+    bool changed = !s_hidLastReportValid;
+    if (s_hidLastReportValid) {
+        for (uint8_t bit = 0u; bit < 8u; ++bit) {
+            const uint8_t mask = static_cast<uint8_t>(1u << bit);
+            if (((s_hidLastReport[0] ^ s_hidReportBuf[0]) & mask) != 0u) {
+                changed = true;
+                if ((s_hidReportBuf[0] & mask) != 0u) ++s_hidPressCount;
+                else ++s_hidReleaseCount;
+            }
+        }
+        for (uint16_t usageValue = 1u; usageValue <= 0xE7u; ++usageValue) {
+            const uint8_t usage = static_cast<uint8_t>(usageValue);
+            const bool wasDown = hid_report_has_usage(s_hidLastReport, usage);
+            const bool isDown = hid_report_has_usage(s_hidReportBuf, usage);
+            if (wasDown == isDown) continue;
+            changed = true;
+            if (isDown) ++s_hidPressCount;
+            else ++s_hidReleaseCount;
+        }
+    } else {
+        s_hidLastReportValid = true;
+    }
+    for (uint32_t i = 0u; i < sizeof(s_hidLastReport); ++i) {
+        s_hidLastReport[i] = s_hidReportBuf[i];
+    }
+    ++s_hidReportCount;
+    if (changed || s_hidReportCount == 1u) {
+        modern_input_diagnostics::record_hid_keyboard_report(
+            s_diagnosticControllerIndex, s_hidReportBuf, s_hidReportCount,
+            s_hidPressCount, s_hidReleaseCount, completionCode);
+    }
+    if (s_hidReportCount == 1u) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Pass,
+                         s_hidReportCount, true, 0u, false, s_hidSlotId,
+                         s_selectedPort, s_hidEndpointId,
+                         completionCode, true);
+    }
+
+    if (changed) {
+        serial_puts("[USB-HID] report=");
+        for (uint32_t i = 0u; i < sizeof(s_hidReportBuf); ++i) {
+            serial_hex_n(s_hidReportBuf[i], 2u);
+        }
+        serial_puts(" slot=");
+        serial_u32_dec(s_hidSlotId);
+        serial_puts(" ep=");
+        serial_u32_dec(s_hidEndpointId);
+        serial_puts(" cc=");
+        serial_puts(completion_code_name(completionCode));
+        serial_puts(" bytes=");
+        serial_u32_dec(transferred);
+        serial_puts(" trb=0x");
+        kernel::serial::put_hex64(expectedPointer);
+        serial_puts(" reports=");
+        serial_u32_dec(s_hidReportCount);
+        serial_puts(" pressed=");
+        serial_u32_dec(s_hidPressCount);
+        serial_puts(" released=");
+        serial_u32_dec(s_hidReleaseCount);
+        serial_puts("\n");
+    }
+
+    for (uint32_t i = 0u; i < 8u; ++i) s_hidReportBuf[i] = 0u;
+    if (!queue_hid_keyboard_report()) {
+        s_hidTransportFailed = true;
+        xhci_transfer_ring_poison(&s_hidRingState);
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Blocked,
+                         0u, false, 0u, false, s_hidSlotId, s_selectedPort,
+                         s_hidEndpointId, 0u, false,
+                         "HID_REPORT_REQUEUE_FAILED");
+    }
+    return true;
+}
+
 static uint32_t process_events()
 {
     uint32_t processed = 0u;
@@ -1831,6 +2071,9 @@ static uint32_t process_events()
             serial_puts(" cc=");
             serial_puts(completion_code_name((uint8_t)cc));
             serial_puts("\n");
+        } else if (type == TRB_TYPE_TRANSFER_EVENT &&
+                   handle_hid_transfer_event(evt)) {
+            // HID reports are logged only when decoded state changes.
         } else if (type == TRB_TYPE_TRANSFER_EVENT) {
             serial_puts("[XHCI] transfer event slot=");
             serial_u32_dec(event_transfer_slot_id(evt));
@@ -2118,8 +2361,9 @@ static bool address_device(uint8_t slotId, uint8_t port, uint8_t speed)
 
     uint32_t* ep0Ctx = reinterpret_cast<uint32_t*>(s_inputCtx + 2u * ctxSize);
     const uint32_t mps = initial_max_packet_size(speed);
-    ep0Ctx[0] = ep_ctx_set_max_packet_size(0u, mps);
-    ep0Ctx[1] = ep_ctx_set_type(0u, XHCI_EP_TYPE_CONTROL) | ep_ctx_set_cerr(0u, 3u);
+    ep0Ctx[1] = ep_ctx_set_type(0u, XHCI_EP_TYPE_CONTROL) |
+                ep_ctx_set_cerr(0u, 3u) |
+                ep_ctx_set_max_packet_size(0u, mps);
     const uint64_t ep0RingPhys = s_dmaAddresses.ep0Ring;
     const uint64_t ep0Dequeue = ep_ctx_set_dequeue_cycle(
         ep0RingPhys, s_ep0RingState.producerCycle);
@@ -2204,7 +2448,7 @@ static bool evaluate_ep0_max_packet_size(uint8_t slotId, uint8_t speed,
     for (uint32_t i = 0u; i < ctxSize / sizeof(uint32_t); ++i) {
         ep0Input[i] = ep0Output[i];
     }
-    ep0Input[0] = ep_ctx_set_max_packet_size(ep0Input[0], updatedMps);
+    ep0Input[1] = ep_ctx_set_max_packet_size(ep0Input[1], updatedMps);
 
     dma_write_barrier();
     CommandResult result;
@@ -2475,6 +2719,360 @@ static bool get_device_descriptor(uint8_t slotId, uint8_t speed,
     return true;
 }
 
+static UsbControlRequest make_control_request(uint8_t requestType,
+                                              uint8_t request,
+                                              uint16_t value,
+                                              uint16_t index,
+                                              uint16_t length,
+                                              bool dataIn)
+{
+    UsbControlRequest req = {};
+    req.bmRequestType = requestType;
+    req.bRequest = request;
+    req.wValue = value;
+    req.wIndex = index;
+    req.wLength = length;
+    req.dataIn = dataIn;
+    req.timeoutMs = 1000u;
+    return req;
+}
+
+static bool execute_exact_control_request(uint8_t slotId,
+                                          const UsbControlRequest& request,
+                                          void* data,
+                                          ControlTransferResult* result)
+{
+    ControlTransferResult transfer = {};
+    if (!ep0_control_transfer(slotId, request,
+                              request.dataIn ? nullptr : data,
+                              request.dataIn ? data : nullptr,
+                              &transfer)) {
+        if (result != nullptr) *result = transfer;
+        return false;
+    }
+    if (result != nullptr) *result = transfer;
+    const bool completionOk = transfer.valid &&
+        (transfer.completionCode == CC_SUCCESS ||
+         (request.wLength != 0u &&
+          transfer.completionCode == CC_SHORT_PACKET));
+    return completionOk &&
+        (request.wLength == 0u || transfer.bytesTransferred == request.wLength);
+}
+
+static void log_hid_descriptor_bytes(const char* label,
+                                     const uint8_t* bytes,
+                                     uint16_t length)
+{
+    serial_puts("[USB-HID] ");
+    serial_puts(label);
+    serial_puts(" length=");
+    serial_u32_dec(length);
+    serial_puts(" bytes=");
+    for (uint16_t i = 0u; i < length; ++i) serial_hex_n(bytes[i], 2u);
+    serial_puts("\n");
+}
+
+static bool configure_hid_interrupt_endpoint(uint8_t slotId, uint8_t speed,
+                                              const usb_hid::BootKeyboardConfiguration& config,
+                                              uint8_t* endpointIdOut)
+{
+    if (speed == XHCI_SPEED_SUPER || speed == XHCI_SPEED_SUPER_PLUS) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Unsupported,
+                         speed, true, 0u, false, slotId, s_selectedPort,
+                         0u, 0u, false,
+                         "SUPERSPEED_HID_COMPANION_DESCRIPTOR_UNSUPPORTED");
+        return false;
+    }
+    if (endpointIdOut == nullptr || config.maxPacketSize < 8u ||
+        config.maxPacketSize > HID_REPORT_BUF_SIZE) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Blocked,
+                         config.maxPacketSize, true, 0u, false,
+                         slotId, s_selectedPort, 0u, 0u, false,
+                         "INTERRUPT_IN_PACKET_SIZE_OUT_OF_BOUNDS");
+        return false;
+    }
+
+    uint8_t endpointId = 0u;
+    uint32_t endpointContext[16] = {};
+    const uint32_t ctxSize = context_size();
+    const uint32_t contextDwords = ctxSize / sizeof(uint32_t);
+    if (contextDwords > 16u ||
+        !xhci_build_interrupt_in_endpoint_context(
+            speed, config.endpointAddress, config.maxPacketSize,
+            config.interval, 8u, s_dmaAddresses.hidRing, 1u,
+            endpointContext, contextDwords, &endpointId) || endpointId > 31u) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Blocked,
+                         config.endpointAddress, true, 0u, false,
+                         slotId, s_selectedPort, 0u, 0u, false,
+                         "INTERRUPT_IN_ENDPOINT_CONTEXT_INVALID");
+        return false;
+    }
+
+    for (uint32_t i = 0u; i < INPUT_CTX_SIZE; ++i) s_inputCtx[i] = 0u;
+    uint32_t* inputControl = reinterpret_cast<uint32_t*>(s_inputCtx);
+    inputControl[1] = XHCI_ADD_CONTEXT_FLAG_SLOT | (1u << endpointId);
+
+    uint32_t* inputSlot = reinterpret_cast<uint32_t*>(s_inputCtx + ctxSize);
+    const uint32_t* outputSlot = reinterpret_cast<const uint32_t*>(s_deviceCtx);
+    for (uint32_t i = 0u; i < contextDwords; ++i) inputSlot[i] = outputSlot[i];
+    inputSlot[0] = slot_ctx_set_context_entries(inputSlot[0], endpointId);
+
+    uint32_t* inputEndpoint = reinterpret_cast<uint32_t*>(
+        s_inputCtx + static_cast<uint32_t>(endpointId + 1u) * ctxSize);
+    for (uint32_t i = 0u; i < contextDwords; ++i) {
+        inputEndpoint[i] = endpointContext[i];
+    }
+
+    dma_write_barrier();
+    CommandResult command = {};
+    if (!submit_command(trb_configure_endpoint(s_dmaAddresses.inputCtx, slotId),
+                        &command, 1000u)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Timeout,
+                         1000u, true, 0u, false, slotId, s_selectedPort,
+                         endpointId, 0u, false,
+                         "CONFIGURE_ENDPOINT_COMMAND_TIMEOUT");
+        return false;
+    }
+    if (!command.valid || command.completionCode != CC_SUCCESS) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         command.completionCode, true, 0u, false,
+                         slotId, s_selectedPort, endpointId,
+                         command.completionCode, true,
+                         "CONFIGURE_ENDPOINT_COMMAND_REJECTED");
+        return false;
+    }
+    serial_puts("[USB-HID] configure-endpoint PASS slot=");
+    serial_u32_dec(slotId);
+    serial_puts(" ep=");
+    serial_u32_dec(endpointId);
+    serial_puts(" cc=");
+    serial_puts(completion_code_name(command.completionCode));
+    serial_puts(" interval=");
+    serial_u32_dec(ep_ctx_interval(endpointContext[0]));
+    serial_puts(" maxEsit=");
+    serial_u32_dec(ep_ctx_max_esit_payload_low(endpointContext[4]));
+    serial_puts(" avgTrb=");
+    serial_u32_dec(ep_ctx_avg_trb_length(endpointContext[4]));
+    serial_puts(" entries=");
+    serial_u32_dec(endpointId);
+    serial_puts("\n");
+
+    UsbControlRequest setConfiguration = make_control_request(
+        0x00u, 0x09u, config.configurationValue, 0u, 0u, false);
+    ControlTransferResult transfer = {};
+    if (!execute_exact_control_request(slotId, setConfiguration, nullptr,
+                                       &transfer)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         transfer.completionCode, true, 0u, false,
+                         slotId, s_selectedPort, endpointId,
+                         transfer.completionCode, true,
+                         "SET_CONFIGURATION_FAILED_AFTER_CONFIGURE_ENDPOINT");
+        return false;
+    }
+    serial_puts("[USB-HID] set-configuration PASS value=");
+    serial_u32_dec(config.configurationValue);
+    serial_puts(" cc=");
+    serial_puts(completion_code_name(transfer.completionCode));
+    serial_puts("\n");
+
+    *endpointIdOut = endpointId;
+    s_hidEndpointConfigured = true;
+    return true;
+}
+
+static bool discover_and_configure_boot_keyboard(uint8_t slotId, uint8_t speed,
+                                                  uint8_t usbAddress,
+                                                  uint8_t configurationCount)
+{
+    s_hidKeyboardReady = false;
+    s_hidEndpointConfigured = false;
+    s_hidTransportFailed = false;
+    if (configurationCount == 0u) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Unsupported,
+                         0u, false, 0u, false, slotId, s_selectedPort,
+                         0u, 0u, false, "DEVICE_ADVERTISES_NO_CONFIGURATIONS");
+        return false;
+    }
+
+    ControlTransferResult transfer = {};
+    UsbControlRequest configHeaderRequest = make_control_request(
+        0x80u, 0x06u, static_cast<uint16_t>(usb::DESC_CONFIGURATION << 8),
+        0u, 9u, true);
+    for (uint32_t i = 0u; i < CONTROL_BUF_SIZE; ++i) s_controlBuf[i] = 0u;
+    if (!execute_exact_control_request(slotId, configHeaderRequest,
+                                       s_controlBuf, &transfer) ||
+        s_controlBuf[0] != 9u || s_controlBuf[1] != usb::DESC_CONFIGURATION) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         transfer.bytesTransferred, true, 0u, false,
+                         slotId, s_selectedPort, 1u,
+                         transfer.completionCode, transfer.valid,
+                         "GET_CONFIGURATION_DESCRIPTOR_HEADER_FAILED");
+        return false;
+    }
+
+    const uint16_t totalLength = usb_hid::usb_hid_read_le16(s_controlBuf + 2u);
+    if (totalLength < 9u || totalLength > CONTROL_BUF_SIZE) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Blocked,
+                         totalLength, true, 0u, false, slotId, s_selectedPort,
+                         1u, 0u, false,
+                         "CONFIGURATION_DESCRIPTOR_TOTAL_LENGTH_OUT_OF_BOUNDS");
+        return false;
+    }
+
+    UsbControlRequest fullConfigRequest = make_control_request(
+        0x80u, 0x06u, static_cast<uint16_t>(usb::DESC_CONFIGURATION << 8),
+        0u, totalLength, true);
+    for (uint32_t i = 0u; i < CONTROL_BUF_SIZE; ++i) s_controlBuf[i] = 0u;
+    if (!execute_exact_control_request(slotId, fullConfigRequest,
+                                       s_controlBuf, &transfer)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         transfer.bytesTransferred, true, 0u, false,
+                         slotId, s_selectedPort, 1u,
+                         transfer.completionCode, transfer.valid,
+                         "GET_COMPLETE_CONFIGURATION_DESCRIPTOR_FAILED");
+        return false;
+    }
+    log_hid_descriptor_bytes("CONFIGURATION_DESCRIPTOR", s_controlBuf,
+                             totalLength);
+
+    usb_hid::BootKeyboardConfiguration config = {};
+    if (!usb_hid::parse_boot_keyboard_configuration(
+            s_controlBuf, totalLength, &config)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Unsupported,
+                         totalLength, true, 0u, false, slotId, s_selectedPort,
+                         0u, transfer.completionCode, true,
+                         "NO_UNIQUE_BOUNDED_BOOT_KEYBOARD_CONFIGURATION");
+        serial_puts("[USB-HID] no boot keyboard accepted from configuration\n");
+        return false;
+    }
+
+    serial_puts("[USB-HID] boot keyboard iface=");
+    serial_u32_dec(config.interfaceNumber);
+    serial_puts(" alt=");
+    serial_u32_dec(config.alternateSetting);
+    serial_puts(" class=0x");
+    serial_hex_n(config.interfaceClass, 2u);
+    serial_puts(" subclass=0x");
+    serial_hex_n(config.interfaceSubClass, 2u);
+    serial_puts(" protocol=0x");
+    serial_hex_n(config.interfaceProtocol, 2u);
+    serial_puts(" endpoints=");
+    serial_u32_dec(config.interfaceEndpointCount);
+    serial_puts(" hidVersion=0x");
+    serial_hex_n(config.hidVersion, 4u);
+    serial_puts(" endpoint=0x");
+    serial_hex_n(config.endpointAddress, 2u);
+    serial_puts(" mps=");
+    serial_u32_dec(config.maxPacketSize);
+    serial_puts(" interval=");
+    serial_u32_dec(config.interval);
+    serial_puts(" reportLength=");
+    serial_u32_dec(config.reportDescriptorLength);
+    serial_puts(" configuration=");
+    serial_u32_dec(config.configurationValue);
+    serial_puts(" interfaces=");
+    serial_u32_dec(config.interfaceCount);
+    serial_puts(" attributes=0x");
+    serial_hex_n(config.attributes, 2u);
+    serial_puts(" maxPower=");
+    serial_u32_dec(config.maxPower);
+    serial_puts("\n");
+
+    uint8_t endpointId = 0u;
+    if (!configure_hid_interrupt_endpoint(slotId, speed, config,
+                                          &endpointId)) {
+        return false;
+    }
+
+    UsbControlRequest reportDescriptorRequest = make_control_request(
+        0x81u, 0x06u,
+        static_cast<uint16_t>((usb::DESC_HID_REPORT << 8) | 0u),
+        config.interfaceNumber, config.reportDescriptorLength, true);
+    for (uint32_t i = 0u; i < CONTROL_BUF_SIZE; ++i) s_controlBuf[i] = 0u;
+    if (!execute_exact_control_request(slotId, reportDescriptorRequest,
+                                       s_controlBuf, &transfer) ||
+        !usb_hid::validate_keyboard_report_descriptor(
+            s_controlBuf, static_cast<uint16_t>(transfer.bytesTransferred),
+            config.reportDescriptorLength)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         transfer.bytesTransferred, true, 0u, false,
+                         slotId, s_selectedPort, endpointId,
+                         transfer.completionCode, transfer.valid,
+                         "HID_REPORT_DESCRIPTOR_FETCH_OR_VALIDATION_FAILED");
+        return false;
+    }
+    log_hid_descriptor_bytes("REPORT_DESCRIPTOR", s_controlBuf,
+                             config.reportDescriptorLength);
+
+    UsbControlRequest setProtocol = make_control_request(
+        0x21u, 0x0Bu, 0u, config.interfaceNumber, 0u, false);
+    if (!execute_exact_control_request(slotId, setProtocol, nullptr, &transfer)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         transfer.completionCode, true, 0u, false,
+                         slotId, s_selectedPort, endpointId,
+                         transfer.completionCode, transfer.valid,
+                         "HID_SET_PROTOCOL_BOOT_FAILED");
+        return false;
+    }
+    serial_puts("[USB-HID] set-protocol PASS mode=boot cc=");
+    serial_puts(completion_code_name(transfer.completionCode));
+    serial_puts("\n");
+
+    UsbControlRequest setIdle = make_control_request(
+        0x21u, 0x0Au, 0u, config.interfaceNumber, 0u, false);
+    if (!execute_exact_control_request(slotId, setIdle, nullptr, &transfer)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                         modern_input_diagnostics::Status::Fail,
+                         transfer.completionCode, true, 0u, false,
+                         slotId, s_selectedPort, endpointId,
+                         transfer.completionCode, transfer.valid,
+                         "HID_SET_IDLE_FAILED");
+        return false;
+    }
+    serial_puts("[USB-HID] set-idle PASS cc=");
+    serial_puts(completion_code_name(transfer.completionCode));
+    serial_puts("\n");
+
+    s_hidSlotId = slotId;
+    s_hidUsbAddress = usbAddress;
+    s_hidInterfaceNumber = config.interfaceNumber;
+    s_hidEndpointId = endpointId;
+    s_hidEndpointAddress = config.endpointAddress;
+    s_hidMaxPacketSize = config.maxPacketSize;
+    s_hidInterval = config.interval;
+    modern_input_diagnostics::record_hid_keyboard_configuration(
+        s_diagnosticControllerIndex, usbAddress, config.interfaceNumber,
+        config.endpointAddress, endpointId, config.maxPacketSize,
+        config.interval, config.reportDescriptorLength);
+    s_hidKeyboardReady = true;
+    diagnostic_stage(modern_input_diagnostics::Stage::HidDiscovery,
+                     modern_input_diagnostics::Status::Pass,
+                     config.reportDescriptorLength, true, 0u, false,
+                     slotId, s_selectedPort, endpointId,
+                     transfer.completionCode, true);
+    serial_puts("[USB-HID] discovery/configuration PASS address=");
+    serial_u32_dec(usbAddress);
+    serial_puts(" slot=");
+    serial_u32_dec(slotId);
+    serial_puts(" endpointId=");
+    serial_u32_dec(endpointId);
+    serial_puts("\n");
+    return true;
+}
+
 // ================================================================
 // Enumeration orchestration (Section 5)
 // ================================================================
@@ -2567,9 +3165,23 @@ static bool enumerate_first_device(EnumeratedDevice* out)
         return false;
     }
 
+    const uint32_t* outputSlotContext =
+        reinterpret_cast<const uint32_t*>(s_deviceCtx);
+    const uint8_t usbAddress = static_cast<uint8_t>(
+        slot_ctx_usb_address(outputSlotContext[4]));
+    if (usbAddress == 0u) {
+        diagnostic_stage(modern_input_diagnostics::Stage::AddressDevice,
+                         modern_input_diagnostics::Status::Fail,
+                         0u, false, 0u, false, slotId, port,
+                         1u, 0u, false,
+                         "ADDRESS_DEVICE_OUTPUT_SLOT_HAS_ZERO_USB_ADDRESS");
+        return false;
+    }
+
     if (out != nullptr) {
         out->valid = true;
         out->slotId = slotId;
+        out->usbAddress = usbAddress;
         out->port = port;
         out->speed = speed;
         out->descriptor = info;
@@ -2590,6 +3202,9 @@ static bool enumerate_first_device(EnumeratedDevice* out)
     if (info.deviceClass == 0x09u) {
         serial_puts("[USB] device is a hub; downstream enumeration deferred to INPUT4\n");
     }
+
+    (void)discover_and_configure_boot_keyboard(
+        slotId, speed, usbAddress, info.numConfigurations);
 
     return true;
 }
@@ -2952,6 +3567,74 @@ bool enumerate_device(EnumeratedDevice* out)
     return enumerate_first_device(out);
 #else
     (void)out;
+    return false;
+#endif
+}
+
+bool start_hid_keyboard_reports()
+{
+#if ARCH_HAS_PORT_IO && ARCH_HAS_USB && defined(KERNEL_HAS_USB_HID)
+    if (!s_hidKeyboardReady || !s_hidEndpointConfigured ||
+        s_hidReportsStarted || s_hidTransportFailed) {
+        return false;
+    }
+    if (!usb_hid::register_boot_keyboard_transport(
+            s_hidUsbAddress, s_hidInterfaceNumber)) {
+        diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                         modern_input_diagnostics::Status::Blocked,
+                         0u, false, 0u, false, s_hidSlotId, s_selectedPort,
+                         s_hidEndpointId, 0u, false,
+                         "GENERIC_HID_KEYBOARD_REGISTRATION_FAILED");
+        return false;
+    }
+
+    for (uint32_t i = 0u; i < HID_RING_SIZE; ++i) {
+        s_hidRing[i] = {};
+    }
+    s_hidRing[HID_RING_SIZE - 1u].parameter = s_dmaAddresses.hidRing;
+    s_hidRing[HID_RING_SIZE - 1u].status = 0u;
+    s_hidRing[HID_RING_SIZE - 1u].control =
+        (TRB_TYPE_LINK << 10) | (1u << 1) | 1u;
+    for (uint32_t i = 0u; i < HID_REPORT_BUF_SIZE; ++i) {
+        s_hidReportBuf[i] = 0u;
+    }
+    for (uint32_t i = 0u; i < sizeof(s_hidLastReport); ++i) {
+        s_hidLastReport[i] = 0u;
+    }
+    s_hidLastReportValid = true;
+    s_hidReportCount = 0u;
+    s_hidPressCount = 0u;
+    s_hidReleaseCount = 0u;
+    s_hidReportOutstanding = false;
+    if (!xhci_transfer_ring_initialize(&s_hidRingState, HID_RING_SIZE, 1u)) {
+        s_hidTransportFailed = true;
+        return false;
+    }
+    s_hidReportsStarted = true;
+    if (!queue_hid_keyboard_report()) {
+        s_hidReportsStarted = false;
+        s_hidTransportFailed = true;
+        return false;
+    }
+    serial_puts("[USB-HID] interrupt-IN reports started endpoint=");
+    serial_u32_dec(s_hidEndpointId);
+    serial_puts(" address=0x");
+    serial_hex_n(s_hidEndpointAddress, 2u);
+    serial_puts(" maxPacket=");
+    serial_u32_dec(s_hidMaxPacketSize);
+    serial_puts(" ring=0x");
+    kernel::serial::put_hex64(s_dmaAddresses.hidRing);
+    serial_puts(" ringTrbs=");
+    serial_u32_dec(HID_RING_SIZE - 1u);
+    serial_puts(" cycle=1 reportDma=0x");
+    kernel::serial::put_hex64(s_dmaAddresses.hidReportBuf);
+    serial_puts(" reportBytes=8 interval=");
+    serial_u32_dec(s_hidInterval);
+    serial_puts(" usbAddress=");
+    serial_u32_dec(s_hidUsbAddress);
+    serial_puts("\n");
+    return true;
+#else
     return false;
 #endif
 }

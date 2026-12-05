@@ -9457,6 +9457,71 @@ static void input3d_panel_draw_controller_details(
         controller.stages[static_cast<uint32_t>(Stage::HidDiscovery)]);
     input3d_panel_status_line(writer, "HID reports",
         controller.stages[static_cast<uint32_t>(Stage::HidReportDelivery)]);
+    if (controller.hidKeyboardConfigurationValid) {
+        line[0] = '\0';
+        position = input3d_panel_append(line, sizeof(line), 0u, "HID keyboard: addr=");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidUsbAddress);
+        position = input3d_panel_append(line, sizeof(line), position, " iface=");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidInterfaceNumber);
+        position = input3d_panel_append(line, sizeof(line), position, " ep=0x");
+        position = input3d_panel_hex(line, sizeof(line), position,
+                                     controller.hidEndpointAddress, 2u);
+        position = input3d_panel_append(line, sizeof(line), position, "/");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidEndpointId);
+        position = input3d_panel_append(line, sizeof(line), position, " mps=");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidMaxPacketSize);
+        position = input3d_panel_append(line, sizeof(line), position, " interval=");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidInterval);
+        position = input3d_panel_append(line, sizeof(line), position, " report=");
+        input3d_panel_decimal(line, sizeof(line), position,
+                              controller.hidReportDescriptorLength);
+        input3d_panel_draw_line(writer, line, rgb(170, 225, 186));
+    }
+    if (controller.hidLastReportValid) {
+        line[0] = '\0';
+        position = input3d_panel_append(line, sizeof(line), 0u,
+                                        "HID report: len=8 bytes=");
+        for (uint32_t i = 0u; i < 8u; ++i) {
+            position = input3d_panel_hex(line, sizeof(line), position,
+                                         controller.hidLastReport[i], 2u);
+        }
+        input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+
+        uint8_t lastUsage = 0u;
+        for (uint32_t i = 0u; i < 6u; ++i) {
+            if (controller.hidLastReport[2u + i] != 0u) {
+                lastUsage = controller.hidLastReport[2u + i];
+                break;
+            }
+        }
+        line[0] = '\0';
+        position = input3d_panel_append(line, sizeof(line), 0u, "HID keys: press=");
+        position = input3d_panel_append(line, sizeof(line), position,
+            controller.hidPressCount != 0u ? "YES" : "NO");
+        position = input3d_panel_append(line, sizeof(line), position, " (");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidPressCount);
+        position = input3d_panel_append(line, sizeof(line), position, ") release=");
+        position = input3d_panel_append(line, sizeof(line), position,
+            controller.hidReleaseCount != 0u ? "YES" : "NO");
+        position = input3d_panel_append(line, sizeof(line), position, " (");
+        position = input3d_panel_decimal(line, sizeof(line), position,
+                                         controller.hidReleaseCount);
+        position = input3d_panel_append(line, sizeof(line), position, ") usage=0x");
+        position = input3d_panel_hex(line, sizeof(line), position, lastUsage, 2u);
+        position = input3d_panel_append(line, sizeof(line), position, " modifier=0x");
+        position = input3d_panel_hex(line, sizeof(line), position,
+                                     controller.hidLastReport[0], 2u);
+        position = input3d_panel_append(line, sizeof(line), position, " cc=0x");
+        input3d_panel_hex(line, sizeof(line), position,
+                          controller.hidLastCompletionCode, 2u);
+        input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+    }
     input3d_panel_status_line(writer, "Input routing",
         controller.stages[static_cast<uint32_t>(Stage::InputRouting)]);
 }
@@ -9493,10 +9558,10 @@ static uint64_t draw_input3d_diagnostics_panel()
     if (layout.compact) {
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
         uint32_t compactPosition = input3d_panel_append(line, sizeof(line), 0u,
-            "Build: INPUT3D-R7-AUDIO-BYPASS / ");
+            "Build: INPUT3D-R11-AUDIO-BYPASS / ");
 #else
         uint32_t compactPosition = input3d_panel_append(line, sizeof(line), 0u,
-            "Build: INPUT3D-R7 / ");
+            "Build: INPUT3D-R11 / ");
 #endif
         input3d_panel_append(line, sizeof(line), compactPosition,
                              GXOS_BUILD_SOURCE_REVISION);
@@ -9731,18 +9796,32 @@ static uint64_t draw_input3d_diagnostics_panel()
             modern_input_diagnostics::stage_name(snapshot.latestStage));
         compactPosition = input3d_panel_append(line, sizeof(line), compactPosition,
                                                " ");
-        input3d_panel_append(line, sizeof(line), compactPosition,
+        compactPosition = input3d_panel_append(line, sizeof(line), compactPosition,
             modern_input_diagnostics::status_name(snapshot.latestStatus.status));
+        if (compactSelected != nullptr && compactSelected->hidKeyboardConfigurationValid) {
+            compactPosition = input3d_panel_append(line, sizeof(line), compactPosition,
+                                                   " HID R=");
+            compactPosition = input3d_panel_decimal(line, sizeof(line), compactPosition,
+                compactSelected->hidReportCount);
+            compactPosition = input3d_panel_append(line, sizeof(line), compactPosition,
+                                                   " +");
+            compactPosition = input3d_panel_decimal(line, sizeof(line), compactPosition,
+                compactSelected->hidPressCount);
+            compactPosition = input3d_panel_append(line, sizeof(line), compactPosition,
+                                                   " -");
+            input3d_panel_decimal(line, sizeof(line), compactPosition,
+                compactSelected->hidReleaseCount);
+        }
         input3d_panel_draw_line(&writer, line, rgb(157, 190, 229));
         return snapshot.snapshotSequence;
     }
 
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
     uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
-        "Build: INPUT3D-R7-AUDIO-BYPASS / ");
+        "Build: INPUT3D-R11-AUDIO-BYPASS / ");
 #else
     uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
-        "Build: INPUT3D-R7 / ");
+        "Build: INPUT3D-R11 / ");
 #endif
     input3d_panel_append(line, sizeof(line), position, GXOS_BUILD_SOURCE_REVISION);
     input3d_panel_draw_line(&writer, line, rgb(157, 190, 229));
