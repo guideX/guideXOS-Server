@@ -41,6 +41,14 @@ bool expect(bool value, const char* label)
 
 using namespace kernel::usb::xhci;
 
+void test_runtime_register_offsets()
+{
+    expect(XHCI_RT_MFINDEX == 0x00u && XHCI_RT_IMAN == 0x20u &&
+           XHCI_RT_IMOD == 0x24u && XHCI_RT_ERSTSZ == 0x28u &&
+           XHCI_RT_ERSTBA == 0x30u && XHCI_RT_ERDP == 0x38u,
+           "runtime interrupter offsets include the MFINDEX prefix");
+}
+
 // ================================================================
 // BAR validation tests
 // ================================================================
@@ -1153,6 +1161,7 @@ void test_controller_state_change_preconditions()
 
 int main()
 {
+    test_runtime_register_offsets();
     test_bar_validation();
     test_mmio_mapping_validation();
     test_ownership_detection();

@@ -158,8 +158,8 @@ struct XhciCapabilities {
     bool     pae;              // HCCPARAMS1[8] port power always on
     // Derived byte offsets within the BAR.
     uint32_t opBase;           // == caplength
-    uint32_t rtBase;           // == rtsoff * 4
-    uint32_t dbBase;           // == dboff  * 4
+    uint32_t rtBase;           // == rtsoff byte offset
+    uint32_t dbBase;           // == dboff byte offset
     uint32_t xecpBase;         // == xecp   * 4
 };
 

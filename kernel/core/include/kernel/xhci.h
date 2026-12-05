@@ -211,11 +211,11 @@ static const uint64_t XHCI_DCBAAP_PTR_MASK = 0xFFFFFFFFFFFFFFC0ULL;
 // ================================================================
 
 static const uint32_t XHCI_RT_MFINDEX     = 0x00;
-static const uint32_t XHCI_RT_IMAN        = 0x00; // IMAN is at rtBase + 0x20
-static const uint32_t XHCI_RT_IMOD        = 0x04; // IMOD is at rtBase + 0x24
-static const uint32_t XHCI_RT_ERSTSZ      = 0x08; // ERSTSZ is at rtBase + 0x28
-static const uint32_t XHCI_RT_ERSTBA      = 0x10; // ERSTBA is at rtBase + 0x30
-static const uint32_t XHCI_RT_ERDP        = 0x18; // ERDP is at rtBase + 0x38
+static const uint32_t XHCI_RT_IMAN        = 0x20;
+static const uint32_t XHCI_RT_IMOD        = 0x24;
+static const uint32_t XHCI_RT_ERSTSZ      = 0x28;
+static const uint32_t XHCI_RT_ERSTBA      = 0x30;
+static const uint32_t XHCI_RT_ERDP        = 0x38;
 
 // IMAN bits
 static const uint32_t XHCI_IMAN_IP       = 0x00000001;
