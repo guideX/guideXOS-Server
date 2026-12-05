@@ -166,7 +166,8 @@ Window placement: production 0x002E9000, port 0x002F1000, exception port 0x002EE
 
 ## H. Git closeout
 
-- Commit 1 (this report, the window and GDT fixes, tests, scripts and the QAC guest runner) is on `dotnet-recovery2`. A closeout commit records its identity and the push result.
+- Implementation commit: `286f458122fb9e39152e4f4716f69640443531f9` on `dotnet-recovery2`, parent `e085164ed4270e64509d9b84d246db83de52730a`.
+- Push: SSH from Claude's terminal hangs, as in R3A, so both commits were left local for the owner to push. The owner then verifies with HTTPS `git ls-remote origin refs/heads/dotnet-recovery2`.
 - No `out/` artifacts, kernels, images or secrets were committed.
 - No reset, clean, rebase, merge, stash, checkout or force-push was used.
 - The `v1.1_DOTNET_SUPPORT`, Main Integration and CPU Improvements branches were not touched.
