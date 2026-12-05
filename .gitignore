@@ -1,5 +1,6 @@
 /.vs
 /x64
+/out/
 /guideXOSServer
 /edk2-master
 /guideXOSBootLoader/guideXOS.1fedf2ad
