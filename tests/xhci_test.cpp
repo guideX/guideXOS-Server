@@ -49,6 +49,17 @@ void test_runtime_register_offsets()
            "runtime interrupter offsets include the MFINDEX prefix");
 }
 
+void test_split_register_write_order()
+{
+    XhciSplitRegisterWrite order[2] = {};
+    expect(xhci_split_register_write_order(order, 2u) == 2u &&
+           order[0] == XhciSplitRegisterWrite::Low &&
+           order[1] == XhciSplitRegisterWrite::High,
+           "64-bit xHCI register writes publish the high dword last");
+    expect(xhci_split_register_write_order(order, 1u) == 0u,
+           "64-bit xHCI register write order rejects short output");
+}
+
 // ================================================================
 // BAR validation tests
 // ================================================================
@@ -1162,6 +1173,7 @@ void test_controller_state_change_preconditions()
 int main()
 {
     test_runtime_register_offsets();
+    test_split_register_write_order();
     test_bar_validation();
     test_mmio_mapping_validation();
     test_ownership_detection();

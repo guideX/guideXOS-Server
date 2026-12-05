@@ -569,6 +569,21 @@ inline uint32_t xhci_erst_register_write_order(
     return 3u;
 }
 
+enum class XhciSplitRegisterWrite : uint8_t {
+    Low = 0,
+    High
+};
+
+inline uint32_t xhci_split_register_write_order(
+    XhciSplitRegisterWrite* output, uint32_t capacity)
+{
+    if (output == nullptr || capacity < 2u) return 0u;
+    // High-dword writes latch split address registers such as CRCR and ERSTBA.
+    output[0] = XhciSplitRegisterWrite::Low;
+    output[1] = XhciSplitRegisterWrite::High;
+    return 2u;
+}
+
 inline uint64_t erst_encode_base(uint64_t base)
 {
     return base & XHCI_ERSTBA_PTR_MASK;

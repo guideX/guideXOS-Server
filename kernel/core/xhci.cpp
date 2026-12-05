@@ -818,17 +818,31 @@ static bool validate_dma_prerequisites()
 
 static void op_write64(uint32_t offset, uint64_t value)
 {
-    op_write32(offset + 4u, static_cast<uint32_t>(value >> 32));
-    mmio_write_barrier();
-    op_write32(offset, static_cast<uint32_t>(value & 0xFFFFFFFFu));
+    XhciSplitRegisterWrite order[2] = {};
+    const uint32_t orderCount = xhci_split_register_write_order(order, 2u);
+    for (uint32_t i = 0u; i < orderCount; ++i) {
+        if (order[i] == XhciSplitRegisterWrite::Low) {
+            op_write32(offset, static_cast<uint32_t>(value & 0xFFFFFFFFu));
+        } else {
+            mmio_write_barrier();
+            op_write32(offset + 4u, static_cast<uint32_t>(value >> 32));
+        }
+    }
     mmio_write_barrier();
 }
 
 static void rt_write64(uint32_t offset, uint64_t value)
 {
-    rt_write32(offset + 4u, static_cast<uint32_t>(value >> 32));
-    mmio_write_barrier();
-    rt_write32(offset, static_cast<uint32_t>(value & 0xFFFFFFFFu));
+    XhciSplitRegisterWrite order[2] = {};
+    const uint32_t orderCount = xhci_split_register_write_order(order, 2u);
+    for (uint32_t i = 0u; i < orderCount; ++i) {
+        if (order[i] == XhciSplitRegisterWrite::Low) {
+            rt_write32(offset, static_cast<uint32_t>(value & 0xFFFFFFFFu));
+        } else {
+            mmio_write_barrier();
+            rt_write32(offset + 4u, static_cast<uint32_t>(value >> 32));
+        }
+    }
     mmio_write_barrier();
 }
 
