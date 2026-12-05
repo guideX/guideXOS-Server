@@ -285,8 +285,22 @@ inline const char* fault_name(FoundationFault fault)
     return "unknown";
 }
 
+// Bit 40 is the descriptor's Accessed bit (type bit 0). Loading a segment
+// register from a code or data descriptor makes the CPU set it in memory.
+static const uint64_t kDescriptorAccessedBit = 1ull << 40;
+
+// Exact before loading. After the segment reloads the CPU may have set the
+// Accessed bit (and nothing else) on a code or data descriptor.
+constexpr bool segment_descriptor_matches(uint64_t actual, uint64_t expected,
+                                          bool afterLoad)
+{
+    return actual == expected ||
+        (afterLoad && actual == (expected | kDescriptorAccessedBit));
+}
+
 // tssBusy: false before LTR (descriptor available), true after LTR (the CPU
-// sets the busy bit in memory).
+// sets the busy bit in memory). The same post-load call also accepts the
+// Accessed bit the segment reloads set on the code and data descriptors.
 inline FoundationFault validate_gdt(const uint64_t* gdt, uint32_t count,
                                     uint64_t expectedTssBase, bool tssBusy)
 {
@@ -294,10 +308,18 @@ inline FoundationFault validate_gdt(const uint64_t* gdt, uint32_t count,
     if (!contract::valid_selector_layout()) return FoundationFault::SelectorLayout;
     if (count != kGdtEntryCount) return FoundationFault::SelectorLayout;
     if (gdt[kGdtNullIndex] != 0u) return FoundationFault::NullDescriptor;
-    if (gdt[kGdtKernelCodeIndex] != kernel_code_descriptor()) return FoundationFault::KernelCode;
-    if (gdt[kGdtKernelDataIndex] != kernel_data_descriptor()) return FoundationFault::KernelData;
-    if (gdt[kGdtUserDataIndex] != user_data_descriptor()) return FoundationFault::UserData;
-    if (gdt[kGdtUserCodeIndex] != user_code_descriptor()) return FoundationFault::UserCode;
+    if (!segment_descriptor_matches(gdt[kGdtKernelCodeIndex], kernel_code_descriptor(), tssBusy)) {
+        return FoundationFault::KernelCode;
+    }
+    if (!segment_descriptor_matches(gdt[kGdtKernelDataIndex], kernel_data_descriptor(), tssBusy)) {
+        return FoundationFault::KernelData;
+    }
+    if (!segment_descriptor_matches(gdt[kGdtUserDataIndex], user_data_descriptor(), tssBusy)) {
+        return FoundationFault::UserData;
+    }
+    if (!segment_descriptor_matches(gdt[kGdtUserCodeIndex], user_code_descriptor(), tssBusy)) {
+        return FoundationFault::UserCode;
+    }
 
     const uint64_t low = gdt[kGdtTssLowIndex];
     const uint64_t high = gdt[kGdtTssHighIndex];

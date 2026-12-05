@@ -13,6 +13,13 @@
 #     object/symbol presence, arena placement, no CR3/CR4/MSR writes, and the
 #     object-by-object comparison with the R2 production build.
 #  7. Mutants of the adapter and of the shared code, each of which must fail.
+#
+# RECOVERY3-R3A1 adds the physical-access window: address_space.cpp now
+# reaches frames through a dedicated page-aligned kernel-image block instead of
+# the fixed 0x07F00000 range inside the runtime VM's region table. Section 4b
+# runs its hosted regression, section 6 checks the linked symbol in both
+# kernels, and -ExpectedChangedObjects names the production objects that may
+# differ from the R2 baseline because of it.
 # Hosted execution is not hardware-enforced protection and not guest evidence.
 param(
     [Parameter(Mandatory = $true)]
@@ -25,6 +32,7 @@ param(
     [string]$MainRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'guideXOSServer'),
     [string]$CpuImprovementsRoot = (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'guideXOSServer_CPU_IMPROVEMENTS'),
     [string]$BaseRevision = 'c5f62932736ea1ea6e162f19fe356e0ad18a6b95',
+    [string[]]$ExpectedChangedObjects = @(),
     [switch]$NoMutations
 )
 
@@ -125,6 +133,27 @@ $ledgerChecks = 0
 if ($ledgerText -match 'DOTNET_TASK_ARENA_LEDGER checks=(\d+) failures=(\d+)') { $ledgerChecks = [int]$Matches[1] }
 Check ($ledgerExit -eq 0 -and $ledgerText -match 'DOTNET_TASK_ARENA_LEDGER checks=\d+ failures=0') 'real-ledger regression passes'
 
+# ---------------------------------------------------------------- 4b. physical-access window
+function Build-Window([string]$sourceRoot, [string]$exe, [string[]]$extraFlags = @()) {
+    $k = Join-Path $sourceRoot 'kernel'
+    $log = & $compiler @commonFlags @extraFlags '-idirafter' $k '-idirafter' (Join-Path $k 'core\include') '-idirafter' (Join-Path $k 'arch\amd64\include') `
+        (Join-Path $sourceRoot 'tests\dotnet_access_window_test.cpp') (Join-Path $k 'core\address_space.cpp') @linkFlags -o $exe 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { Write-Host $log }
+    return $LASTEXITCODE
+}
+$windowExe = Join-Path $outputPath 'dotnet_access_window_test.exe'
+Check ((Build-Window $repoRoot $windowExe) -eq 0) 'access-window regression compiles with address_space.cpp'
+$windowOut = & $windowExe
+$windowExit = $LASTEXITCODE
+$windowOut | ForEach-Object { Write-Output "  [WINDOW] $_" }
+$windowText = $windowOut -join "`n"
+$windowChecks = 0
+if ($windowText -match 'DOTNET_ACCESS_WINDOW checks=(\d+) failures=(\d+)') { $windowChecks = [int]$Matches[1] }
+Check ($windowExit -eq 0 -and $windowText -match 'DOTNET_ACCESS_WINDOW checks=\d+ failures=0') 'access-window regression passes'
+$addressSource = Get-Content -LiteralPath (Join-Path $core 'address_space.cpp') -Raw
+Check (-not ($addressSource -match '0x0?7F00000')) 'address_space.cpp has no fixed physical-access window address'
+Check ($addressSource -match 'alignas\(4096\) unsigned char g_physicalAccessWindowPages\[kPhysicalAccessSlots \* kPageSize\]') 'access window is a dedicated page-aligned block'
+
 # ---------------------------------------------------------------- 4. feature gates (Makefile)
 $make = (Get-Command 'mingw32-make' -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 $kernelDir = Join-Path $repoRoot 'kernel'
@@ -189,12 +218,14 @@ $callers = @($cxxFiles | Select-String -Pattern 'create_task_memory\s*\(|create_
     Where-Object { $_.Path -notmatch 'dotnet_task_memory(_platform)?\.cpp$|dotnet_task_memory\.h$|task_address_space\.(cpp|h)$|physical_frame_owner\.(cpp|h)$' })
 Check ($callers.Count -eq 0) 'no kernel caller of the task-memory API outside the adapter'
 Check ($adapterHeader -match '(?s)#if defined\(GXOS_DOTNET_TASK_MEMORY_HOSTED_TEST\).*test_set_slot_generation.*#endif') 'test hooks exist only under the hosted-test define'
-$protected = @('kernel/core/address_space.cpp', 'kernel/core/include/kernel/address_space.h',
-    'kernel/core/nativeaot_application.cpp', 'kernel/core/include/kernel/nativeaot_application.h',
+# address_space.cpp/.h changed in R3A1 (physical-access window only); see 4b.
+# amd64_privilege_foundation.h changed in R3A1 (post-load Accessed bit); the
+# R1 suite (scripts/test-amd64-privilege-foundation.ps1) covers it.
+$protected = @('kernel/core/nativeaot_application.cpp', 'kernel/core/include/kernel/nativeaot_application.h',
     'kernel/core/native_virtual_memory_qemu_test.cpp', 'kernel/core/interrupts.cpp', 'kernel/core/include/kernel/interrupts.h',
     'kernel/arch/amd64/syscall.cpp', 'kernel/arch/amd64/protected_task.asm', 'kernel/arch/amd64/exception_entry.asm',
     'kernel/arch/amd64/exception_dispatch.cpp', 'kernel/arch/amd64/interrupt_stacks.cpp',
-    'kernel/core/include/kernel/amd64_protected_task_contract.h', 'kernel/core/include/kernel/amd64_privilege_foundation.h',
+    'kernel/core/include/kernel/amd64_protected_task_contract.h',
     'kernel/core/include/kernel/amd64_exception_frame.h', 'kernel/arch/amd64/linker.ld',
     'guideXOSBootLoader', 'runtime', 'tools/dotnet/runtime-pack', 'samples/managed')
 foreach ($p in $protected) {
@@ -231,6 +262,7 @@ if ($BaselineObjDir -and $ProductionObjDir) {
     $base = Get-ChildItem -LiteralPath $BaselineObjDir -Recurse -File -Filter *.o
     $diffs = New-Object System.Collections.Generic.List[string]
     $stampOnly = New-Object System.Collections.Generic.List[string]
+    $expectedChanged = New-Object System.Collections.Generic.List[string]
     foreach ($f in $base) {
         $rel = [IO.Path]::GetRelativePath($BaselineObjDir, $f.FullName)
         $other = Join-Path $ProductionObjDir $rel
@@ -242,7 +274,9 @@ if ($BaselineObjDir -and $ProductionObjDir) {
         for ($i = 0; $coffStampOnly -and $i -lt $a.Length; $i++) {
             if (($i -lt 4 -or $i -gt 7) -and $a[$i] -ne $b[$i]) { $coffStampOnly = $false }
         }
-        if ($coffStampOnly) { $stampOnly.Add($rel) } else { $diffs.Add("differs:$rel") }
+        if ($coffStampOnly) { $stampOnly.Add($rel) }
+        elseif ($ExpectedChangedObjects -contains $rel.Replace('\','/')) { $expectedChanged.Add($rel) }
+        else { $diffs.Add("differs:$rel") }
     }
     $extra = @(Get-ChildItem -LiteralPath $ProductionObjDir -Recurse -File -Filter *.o | Where-Object {
         -not (Test-Path -LiteralPath (Join-Path $BaselineObjDir ([IO.Path]::GetRelativePath($ProductionObjDir, $_.FullName)))) })
@@ -250,9 +284,39 @@ if ($BaselineObjDir -and $ProductionObjDir) {
     Write-Output "PRODUCTION_OBJECTS compared=$($base.Count) differences=$($diffs.Count)"
     $diffs | ForEach-Object { Write-Output "  OBJECT $_" }
     $stampOnly | ForEach-Object { Write-Output "  OBJECT coff-timestamp-only:$_" }
-    Check ($diffs.Count -eq 0) 'every production object is byte-identical to the R2 production build (COFF TimeDateStamp excepted)'
+    $expectedChanged | ForEach-Object { Write-Output "  OBJECT expected-change:$_" }
+    foreach ($e in $ExpectedChangedObjects) {
+        Check ($expectedChanged -contains $e.Replace('/', [IO.Path]::DirectorySeparatorChar)) "expected production change present: $e"
+    }
+    Check ($diffs.Count -eq 0) 'every other production object is byte-identical to the R2 production build (COFF TimeDateStamp excepted)'
+}
+function Test-WindowSymbol([string]$kernel, [string]$label) {
+    # The window must be its own page-aligned 32 KiB block inside the image.
+    # The PE-to-ELF link records symbol sizes as 0, so ownership is shown by
+    # address order: no other symbol starts inside the block.
+    $lines = @(& $nm -n $kernel | Where-Object { $_ -match '^[0-9a-fA-F]{16} [A-Za-z] ' })
+    $w = @($lines | Where-Object { $_ -match 'g_physicalAccessWindowPages' })
+    Check ($w.Count -eq 1) "$label kernel has one physical-access window symbol"
+    if ($w.Count -ne 1) { return $null }
+    $addr = [Convert]::ToUInt64(($w[0] -split '\s+')[0], 16)
+    $size = [uint64]0x8000
+    Check (($addr % 4096) -eq 0) "$label window is page aligned"
+    $end = [Convert]::ToUInt64(((@(& $nm $kernel | Where-Object { $_ -match ' __kernel_end$' })[0]) -split '\s+')[0], 16)
+    Check ($addr -ge 0x100000 -and ($addr + $size) -le $end) "$label window lies inside the kernel image"
+    $inside = @($lines | Where-Object {
+        $a = [Convert]::ToUInt64(($_ -split '\s+')[0], 16)
+        $_ -notmatch 'g_physicalAccessWindowPages' -and $a -gt $addr -and $a -lt ($addr + $size) })
+    $inside | ForEach-Object { Write-Host "  WINDOW-OVERLAP $_" }
+    Check ($inside.Count -eq 0) "$label window contains no other linked symbol"
+    $regions = @($lines | Where-Object { $_ -match 'virtual_memory.*g_regions' })
+    if ($regions.Count -eq 1) {
+        Check ([Convert]::ToUInt64(($regions[0] -split '\s+')[0], 16) -ge ($addr + $size)) "$label window lies before the runtime VM region table"
+    }
+    Write-Host ("{0}_WINDOW virtual=0x{1:X} bytes=0x{2:X}" -f $label.ToUpperInvariant(), $addr, $size)
+    return [pscustomobject]@{ Base = $addr; Bytes = $size }
 }
 if ($ProductionKernel) {
+    $null = Test-WindowSymbol $ProductionKernel 'production'
     $syms = (& $nm $ProductionKernel) -join "`n"
     foreach ($s in $portSymbols) { Check (-not $syms.Contains($s)) "production kernel lacks $s" }
     Check (-not $syms.Contains('s_taskArena')) 'production kernel links no task arena'
@@ -277,7 +341,10 @@ if ($PortKernel) {
         Check (($addr % 4096) -eq 0) 'port arena is page aligned'
         Check ($size -eq 0x200000) 'port arena is 2 MiB (512 frames)'
         Check ($addr -ge 0x100000 -and ($addr + $size) -le $end) 'port arena lies inside the kernel image'
-        Check (($addr + $size) -le 0x07F00000 -or $addr -ge 0x08000000) 'port arena avoids the physical-access window'
+        $window = Test-WindowSymbol $PortKernel 'port'
+        if ($window) {
+            Check (($addr + $size) -le $window.Base -or $addr -ge ($window.Base + $window.Bytes)) 'port arena avoids the physical-access window'
+        }
     }
     Write-Output "PORT_KERNEL_SHA256=$((Get-FileHash -LiteralPath $PortKernel -Algorithm SHA256).Hash)"
 }
@@ -296,7 +363,7 @@ function Invoke-Mutant([string]$name, [string]$relative, [string]$find, [string]
     foreach ($f in @('address_space.cpp', 'dotnet_task_memory.cpp', 'physical_frame_owner.cpp', 'task_address_space.cpp')) {
         Copy-Item -LiteralPath (Join-Path $core $f) -Destination (Join-Path $root "kernel\core\$f")
     }
-    foreach ($f in @('dotnet_task_memory_test.cpp', 'dotnet_task_arena_ledger_test.cpp')) {
+    foreach ($f in @('dotnet_task_memory_test.cpp', 'dotnet_task_arena_ledger_test.cpp', 'dotnet_access_window_test.cpp')) {
         Copy-Item -LiteralPath (Join-Path $repoRoot "tests\$f") -Destination (Join-Path $root "tests\$f")
     }
     $target = Join-Path $root $relative
@@ -306,7 +373,9 @@ function Invoke-Mutant([string]$name, [string]$relative, [string]$find, [string]
     $exe = Join-Path $root 'mutant.exe'
     # A mutation may leave a helper or parameter unused; that must not stop it building.
     $mutantFlags = @('-Wno-error')
-    $built = if ($suite -eq 'ledger') { Build-Ledger $root $exe $mutantFlags } else { Build-Adapter $root $exe $mutantFlags }
+    $built = if ($suite -eq 'ledger') { Build-Ledger $root $exe $mutantFlags }
+             elseif ($suite -eq 'window') { Build-Window $root $exe $mutantFlags }
+             else { Build-Adapter $root $exe $mutantFlags }
     if ($built -ne 0) { Check $false "mutant $name builds"; return }
     $out = & $exe 2>&1
     $exit = $LASTEXITCODE
@@ -348,13 +417,15 @@ if (-not $NoMutations) {
     void* pointer' '    if (record.mapped) return FrameStatus::FrameMapped;
     void* pointer' 'adapter'
     Invoke-Mutant 'shared-no-loader-data-check' $f '    if (!arena_is_loader_data(config, arenaEnd)) {' '    if (false) {' 'adapter'
+    $a = 'kernel\core\address_space.cpp'
+    Invoke-Mutant 'window-fixed-address' $a '    return reinterpret_cast<uintptr_t>(g_physicalAccessWindowPages) +' '    return static_cast<uintptr_t>(0x07F00000u) +' 'window'
     $mutantResults | ForEach-Object { Write-Output "  MUTANT $_" }
 }
 
 Write-Output "S22R27_SHARED_REGRESSION=$(if ($s22r27Exit -eq 0) { 'PASS' } else { 'FAIL' })"
-Write-Output "ADAPTER_CHECKS=$adapterChecks LEDGER_CHECKS=$ledgerChecks"
+Write-Output "ADAPTER_CHECKS=$adapterChecks LEDGER_CHECKS=$ledgerChecks WINDOW_CHECKS=$windowChecks"
 Write-Output "SCRIPT_CHECKS=$($script:checks) SCRIPT_FAILURES=$($script:failures.Count)"
-$total = $script:checks + $adapterChecks + $ledgerChecks
+$total = $script:checks + $adapterChecks + $ledgerChecks + $windowChecks
 if ($script:failures.Count -ne 0) {
     Write-Output "DOTNET_TASK_MEMORY_HOSTED=FAIL total_checks=$total"
     exit 1

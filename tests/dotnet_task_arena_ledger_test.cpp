@@ -116,8 +116,8 @@ static dtm::LayoutFault validate_with_ledger()
     input.kernelPhysicalBase = kKernelPhys;
     input.arenaVirtualBase = 0x100000ull + 256u * kPage;
     input.arenaBytes = kArenaFrames * kPage;
-    input.accessWindowBase = dtm::kPhysicalAccessWindowBase;
-    input.accessWindowEnd = dtm::kPhysicalAccessWindowEnd;
+    input.accessWindowBase = as::physicalAccessWindowBase();
+    input.accessWindowEnd = as::physicalAccessWindowBase() + as::physicalAccessWindowBytes();
     input.kernelRootPhysical = 0x10000000ull;
     input.readTable = &no_tables;
     input.inGeneralAllocator = &in_ledger;

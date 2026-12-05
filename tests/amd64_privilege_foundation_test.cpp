@@ -155,6 +155,51 @@ static void test_gdt(uint64_t tssBase)
     CHECK_FAULT(validate_gdt(busy, kGdtEntryCount, tssBase, true), None);
     CHECK_FAULT(validate_gdt(busy, kGdtEntryCount, tssBase, false), TssType);
 
+    // The far return and the DS/ES/FS/GS/SS reloads set the Accessed bit of
+    // the descriptors they load (a guest boot showed 0x92 -> 0x93 on kernel
+    // data). Post-load validation accepts exactly that bit; pre-load does not.
+    uint64_t loaded[kGdtEntryCount];
+    memcpy(loaded, busy, sizeof(busy));
+    loaded[kGdtKernelCodeIndex] |= kDescriptorAccessedBit;
+    loaded[kGdtKernelDataIndex] |= kDescriptorAccessedBit;
+    CHECK(descriptor_access(loaded[kGdtKernelDataIndex]) == 0x93u);
+    CHECK(descriptor_access(loaded[kGdtKernelCodeIndex]) == 0x9Bu);
+    CHECK_FAULT(validate_gdt(loaded, kGdtEntryCount, tssBase, true), None);
+    const uint32_t userIndices[2] = {kGdtUserDataIndex, kGdtUserCodeIndex};
+    for (uint32_t index : userIndices) {
+        uint64_t copy[kGdtEntryCount];
+        memcpy(copy, loaded, sizeof(loaded));
+        copy[index] |= kDescriptorAccessedBit;
+        CHECK_FAULT(validate_gdt(copy, kGdtEntryCount, tssBase, true), None);
+    }
+    {
+        uint64_t preload[kGdtEntryCount];
+        memcpy(preload, gdt, sizeof(gdt));
+        preload[kGdtKernelDataIndex] |= kDescriptorAccessedBit;
+        CHECK_FAULT(validate_gdt(preload, kGdtEntryCount, tssBase, false), KernelData);
+        memcpy(preload, gdt, sizeof(gdt));
+        preload[kGdtKernelCodeIndex] |= kDescriptorAccessedBit;
+        CHECK_FAULT(validate_gdt(preload, kGdtEntryCount, tssBase, false), KernelCode);
+    }
+    {
+        // Only the Accessed bit is tolerated: DPL, writable and present
+        // changes still fail after loading.
+        const struct { uint32_t index; uint64_t mask; FoundationFault expected; } post[] = {
+            {kGdtKernelDataIndex, kDescriptorAccessedBit | (3ull << 45), FoundationFault::KernelData},
+            {kGdtKernelDataIndex, kDescriptorAccessedBit | (1ull << 41), FoundationFault::KernelData},
+            {kGdtKernelCodeIndex, kDescriptorAccessedBit | (1ull << 53), FoundationFault::KernelCode},
+            {kGdtKernelCodeIndex, kDescriptorAccessedBit | (1ull << 47), FoundationFault::KernelCode},
+            {kGdtUserCodeIndex, kDescriptorAccessedBit | (1ull << 42), FoundationFault::UserCode},
+            {kGdtUserDataIndex, kDescriptorAccessedBit | (1ull << 16), FoundationFault::UserData},
+        };
+        for (const auto& m : post) {
+            uint64_t copy[kGdtEntryCount];
+            memcpy(copy, busy, sizeof(busy));
+            copy[m.index] ^= m.mask;
+            CHECK(validate_gdt(copy, kGdtEntryCount, tssBase, true) == m.expected);
+        }
+    }
+
     struct Mutation {
         uint32_t index;
         uint64_t xorMask;

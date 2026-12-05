@@ -408,10 +408,11 @@ Push-Location $repoRoot
 try {
     $null = & git --no-optional-locks cat-file -e "$BaseRevision^{commit}" 2>$null
     Check ($LASTEXITCODE -eq 0) "base revision $BaseRevision present"
+    # amd64_privilege_foundation.h left this list in RECOVERY3-R3A1: its post-load
+    # GDT check now accepts the Accessed bit the segment reloads set (guest finding).
     foreach ($p in @('kernel/core/nativeaot_application.cpp', 'kernel/core/include/kernel/nativeaot_application.h',
                      'kernel/core/native_virtual_memory_qemu_test.cpp', 'kernel/core/include/kernel/interrupts.h',
                      'kernel/arch/amd64/syscall.cpp', 'kernel/arch/amd64/protected_task.asm',
-                     'kernel/core/include/kernel/amd64_privilege_foundation.h',
                      'kernel/core/include/kernel/amd64_protected_task_contract.h',
                      'runtime', 'tools/dotnet/runtime-pack', 'samples/managed')) {
         if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $p))) { continue }

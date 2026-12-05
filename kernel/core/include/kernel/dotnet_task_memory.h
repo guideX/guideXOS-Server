@@ -43,10 +43,6 @@ static const uint32_t kMaxTaskMemorySlots = 4u;
 // Frame-owner identities used by this adapter. They are monotonic and never
 // reused; the range is distinct from Main's diagnostic task identities.
 static const uint32_t kFirstTaskIdentity = 0x4E000001u;
-// address_space.cpp rewrites the PTEs of this kernel virtual range as its
-// short-lived physical-page access window. Arena pages must not live there.
-static const uint64_t kPhysicalAccessWindowBase = 0x07F00000ull;
-static const uint64_t kPhysicalAccessWindowEnd = 0x08000000ull;
 static const uint32_t kMaxProtectedRanges = 16u;
 
 enum class LayoutFault : uint8_t {
@@ -86,8 +82,8 @@ struct ArenaLayoutInput {
     uint64_t kernelPhysicalBase;      // BootInfo v1 KernelPhysicalBase
     uint64_t arenaVirtualBase;
     uint64_t arenaBytes;
-    uint64_t accessWindowBase;
-    uint64_t accessWindowEnd;
+    uint64_t accessWindowBase;        // address_space::physicalAccessWindowBase()
+    uint64_t accessWindowEnd;         // whose leaf PTEs are rewritten at run time
     const ProtectedRange* protectedRanges; // physical ranges the arena must avoid
     uint32_t protectedRangeCount;
     uint64_t kernelRootPhysical;      // CR3 & address mask

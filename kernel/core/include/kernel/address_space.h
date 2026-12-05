@@ -79,6 +79,11 @@ bool zeroFrame(uint64_t physicalAddress);
 // invalid sentinel is deliberately distinct from every valid frame index.
 uint64_t frameIndexForPhysical(uint64_t physicalAddress);
 
+// The kernel virtual range whose leaf PTEs address_space rewrites to reach
+// physical frames.  Nothing else may be placed on, or depend on, these pages.
+uintptr_t physicalAccessWindowBase();
+uint64_t physicalAccessWindowBytes();
+
 bool mapPage(AddressSpace* owner, uintptr_t virtualAddress,
              uint64_t physicalAddress, uint64_t flags);
 bool unmapPage(AddressSpace* owner, uintptr_t virtualAddress,

@@ -34,14 +34,27 @@ constexpr uint64_t kMaxUsableRanges = 256;
 constexpr uint64_t kPtePresent = 1ULL << 0;
 constexpr uint64_t kPteWritable = 1ULL << 1;
 constexpr uint64_t kPtePageSize = 1ULL << 7;
-// The bootloader identity-maps the allocator window at 0x04000000-0x08000000,
-// then overlays the kernel virtual image starting at 0x00100000.  The tail
-// remains identity-mapped and is reserved here as a short-lived physical-page
-// access window.  Physical frames are not assumed to be directly addressable
-// by their numeric address after the kernel mapping is installed.
-constexpr uintptr_t kPhysicalAccessWindow = 0x07F00000u;
+// Physical frames are not assumed to be directly addressable by their numeric
+// address after the kernel mapping is installed: the kernel image overlays the
+// bootloader's identity window.  Frames are reached instead through a
+// short-lived physical-page access window whose leaf PTEs are rewritten.
+//
+// The window is a dedicated page-aligned block of the kernel image, so nothing
+// else ever lives on its pages.  (It used to be a fixed range at the top of
+// the bootloader identity window, which the grown kernel image places inside
+// the runtime VM's region table.)
+// The bootloader maps the whole image with 4 KiB pages, so every slot has a
+// leaf PTE.  The block's own LoaderData frames are simply never referenced.
+constexpr uint32_t kPhysicalAccessSlots = 8;
 constexpr uint32_t kPhysicalAccessTableSlot = 0;
 constexpr uint32_t kPhysicalAccessDataSlot = 7;
+static_assert(kPhysicalAccessDataSlot < kPhysicalAccessSlots, "data slot inside the window");
+alignas(4096) unsigned char g_physicalAccessWindowPages[kPhysicalAccessSlots * kPageSize];
+
+uintptr_t physicalAccessSlotAddress(uint32_t slot) {
+    return reinterpret_cast<uintptr_t>(g_physicalAccessWindowPages) +
+        static_cast<uintptr_t>(slot) * kPageSize;
+}
 constexpr uint8_t kFrameStateMask = 0x03;
 constexpr uint8_t kFrameMappedBit = 0x04;
 constexpr uint64_t kInvalidFrameIndex = static_cast<uint64_t>(-1);
@@ -213,9 +226,8 @@ uint64_t* physicalPointer(uint64_t physicalAddress) {
 
 uint64_t* physicalAccessPte(uint32_t slot) {
 #if defined(ARCH_AMD64)
-    if (slot >= 8) return nullptr;
-    const uintptr_t virtualAddress = kPhysicalAccessWindow +
-        static_cast<uintptr_t>(slot) * kPageSize;
+    if (slot >= kPhysicalAccessSlots) return nullptr;
+    const uintptr_t virtualAddress = physicalAccessSlotAddress(slot);
     const uint64_t rootPhysical = arch::amd64::read_cr3() & kPageMask;
     uint64_t* pml4 = physicalPointer(rootPhysical);
     uint64_t entry = pml4[(virtualAddress >> 39) & 0x1FFULL];
@@ -240,10 +252,8 @@ uint64_t* mapPhysicalPage(uint64_t physicalAddress, uint32_t slot) {
     uint64_t* entry = physicalAccessPte(slot);
     if (entry == nullptr) return nullptr;
     *entry = (physicalAddress & kPageMask) | kPtePresent | kPteWritable;
-    ::kernel::memory::address_space::invalidateTlb(kPhysicalAccessWindow +
-        static_cast<uintptr_t>(slot) * kPageSize);
-    return reinterpret_cast<uint64_t*>(
-        kPhysicalAccessWindow + static_cast<uintptr_t>(slot) * kPageSize);
+    ::kernel::memory::address_space::invalidateTlb(physicalAccessSlotAddress(slot));
+    return reinterpret_cast<uint64_t*>(physicalAccessSlotAddress(slot));
 #else
     (void)physicalAddress;
     (void)slot;
@@ -573,6 +583,14 @@ bool zeroFrame(uint64_t physicalAddress) {
     if (bytes == nullptr) return false;
     for (uint64_t i = 0; i < kPageSize; ++i) bytes[i] = 0;
     return true;
+}
+
+uintptr_t physicalAccessWindowBase() {
+    return reinterpret_cast<uintptr_t>(g_physicalAccessWindowPages);
+}
+
+uint64_t physicalAccessWindowBytes() {
+    return sizeof(g_physicalAccessWindowPages);
 }
 
 uint64_t frameIndexForPhysical(uint64_t physicalAddress) {

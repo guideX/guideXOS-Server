@@ -219,8 +219,9 @@ static ArenaLayoutInput make_input()
     input.kernelPhysicalBase = kKernelPhysBase;
     input.arenaVirtualBase = va(&s_image[kArenaOffsetPages * kPage]);
     input.arenaBytes = kArenaFrames * kPage;
-    input.accessWindowBase = kPhysicalAccessWindowBase;
-    input.accessWindowEnd = kPhysicalAccessWindowEnd;
+    // A simulated access window outside the simulated kernel image.
+    input.accessWindowBase = 0x07F00000ull;
+    input.accessWindowEnd = 0x07F08000ull;
     input.protectedRanges = s_protected;
     input.protectedRangeCount = 3u;
     input.kernelRootPhysical = s_kernelRoot;

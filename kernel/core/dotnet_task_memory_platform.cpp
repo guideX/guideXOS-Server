@@ -163,8 +163,8 @@ bool initialize_task_memory_port(const void* bootInfoPointer)
     input.kernelPhysicalBase = bootInfo->KernelPhysicalBase;
     input.arenaVirtualBase = reinterpret_cast<uintptr_t>(s_taskArena);
     input.arenaBytes = sizeof(s_taskArena);
-    input.accessWindowBase = kPhysicalAccessWindowBase;
-    input.accessWindowEnd = kPhysicalAccessWindowEnd;
+    input.accessWindowBase = address_space::physicalAccessWindowBase();
+    input.accessWindowEnd = input.accessWindowBase + address_space::physicalAccessWindowBytes();
     input.protectedRanges = s_protectedRanges;
     input.protectedRangeCount = count;
     input.kernelRootPhysical = arch::amd64::read_cr3() & kPageTableAddressMask;
