@@ -32,16 +32,16 @@ if ($SkipPciAudioForInput3D -and (-not $ModernInputDiagnostics -or $Arch -ne "am
 }
 
 $BuildIdentity = if ($SkipPciAudioForInput3D) {
-    "GXOS-INPUT3D-R8-AUDIO-BYPASS"
+    "GXOS-INPUT3D-R10-QAC"
 } elseif ($ModernInputDiagnostics) {
-    "GXOS-INPUT3D-R8"
+    "GXOS-INPUT3D-R10-QAC"
 } else {
     "GXOS-DEVELOPMENT"
 }
 $BuildProbeId = if ($SkipPciAudioForInput3D) {
-    "INPUT3D-R8-AUDIO-BYPASS-20261115-01"
+    "INPUT3D-R10-QAC-20261204-01"
 } elseif ($ModernInputDiagnostics) {
-    "INPUT3D-R8-20261115-01"
+    "INPUT3D-R10-QAC-20261204-02"
 } else {
     "GXOS-DEV"
 }

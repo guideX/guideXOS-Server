@@ -21,10 +21,16 @@ _start:
     mov gs, ax
     mov ss, ax
     
-    ; Set up stack pointer (will be properly configured by bootloader)
+    ; The UEFI handoff trampoline already switches to its separately
+    ; allocated stack before entering _start. Keep that stack so deep kernel
+    ; frames cannot grow down through the kernel's BSS globals. The legacy
+    ; AMD64 Multiboot path supplies its magic in EDX but no handoff stack.
+    cmp edx, 0x2BADB002
+    jne .stack_ready
     mov rsp, stack_top
+.stack_ready:
     ; Keep headroom below the fixed stack boundary for the integrated kernel
-    ; entry frame's final spill; stack_top itself is one-past the BSS stack.
+    ; entry frame's final spill on the legacy Multiboot stack.
     sub rsp, 0x20
     
     ; Clear direction flag
