@@ -1602,7 +1602,15 @@ static void init_event_ring()
     s_erst[0].ringSegmentSize = EVENT_RING_SIZE;
     s_erst[0].reserved = 0;
 
-    const uint64_t erdp = eventRingBase;
+    s_eventRingIndex = 0;
+    s_eventRingCycle = 1;
+
+    serial_puts("[XHCI] event ring memory initialized\n");
+}
+
+static void program_event_ring()
+{
+    const uint64_t erdp = s_dmaAddresses.eventRing;
     const uint64_t erstba = s_dmaAddresses.erst;
     XhciErstRegisterWrite order[3] = {};
     const uint32_t orderCount =
@@ -1624,9 +1632,6 @@ static void init_event_ring()
                 break;
         }
     }
-
-    s_eventRingIndex = 0;
-    s_eventRingCycle = 1;
 
     serial_puts("[XHCI] event ring configured\n");
 }
@@ -2751,8 +2756,6 @@ bool init()
     init_command_ring();
     init_event_ring();
     init_interrupter();
-    diagnostic_stage(modern_input_diagnostics::Stage::RingInitialization,
-                     modern_input_diagnostics::Status::Pass);
 
     if (!enable_pci_bus_master()) {
         diagnostic_stage(modern_input_diagnostics::Stage::RingInitialization,
@@ -2760,10 +2763,17 @@ bool init()
                          pci_read16(s_bus, s_dev, s_func, 0x04u), true,
                          0u, false, 0u, 0u, 0u, 0u, false,
                          "PCI_BUS_MASTER_ENABLE_FAILED_AFTER_DMA_VALIDATION");
-        serial_puts("[XHCI] PCI bus mastering blocked after DMA/ring setup\n");
+        serial_puts("[XHCI] PCI bus mastering blocked after DMA validation and ring memory setup\n");
         return false;
     }
     s_pciCommand = pci_read16(s_bus, s_dev, s_func, 0x04u);
+
+    // Publishing ERSTBA causes some controllers to fetch the ERST immediately.
+    // All DMA addresses and ring memory are validated and initialized above;
+    // bus mastering must be enabled before that final publication step.
+    program_event_ring();
+    diagnostic_stage(modern_input_diagnostics::Stage::RingInitialization,
+                     modern_input_diagnostics::Status::Pass);
 
     if (!start_controller()) {
         return false;
