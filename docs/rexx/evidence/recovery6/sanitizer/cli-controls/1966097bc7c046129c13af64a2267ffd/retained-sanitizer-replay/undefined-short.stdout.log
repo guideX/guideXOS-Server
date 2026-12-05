@@ -1,0 +1,3 @@
+Usage: C:\r6\cli-replay\undefined-short.exe <script.rx> [arguments...]
+       C:\r6\cli-replay\undefined-short.exe --help
+       C:\r6\cli-replay\undefined-short.exe -- <script-path> [arguments...]

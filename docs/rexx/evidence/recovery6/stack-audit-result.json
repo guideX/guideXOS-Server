@@ -1,0 +1,28 @@
+{
+  "schema": "guidexos.rexx.recovery6.stack-audit.v1",
+  "command": "mingw32-make -C kernel -j4 SHELL=cmd.exe ARCH=amd64 REXX_INTEGRATION=1 EXTRA_CFLAGS=\"-fstack-usage -fcallgraph-info=su\" BUILD_DIR=build/amd64/recovery6-stack-audit OBJ_DIR=build/amd64/recovery6-stack-audit/obj BIN_DIR=build/amd64/recovery6-stack-audit/bin KERNEL_PE=build/amd64/recovery6-stack-audit/bin/kernel.pe KERNEL=build/amd64/recovery6-stack-audit/bin/kernel.elf all",
+  "exit_code": 0,
+  "translation_units": 15,
+  "stack_usage_report_files": 15,
+  "callgraph_report_files_generated_and_retained_locally": 15,
+  "stack_usage_function_records": 318,
+  "selected_current_frames_bytes": {
+    "rexx_compiler_compile": 6368,
+    "rexx_decimal_multiply": 6368,
+    "rexx_decimal_add": 5392,
+    "rexx_cli_execute_source": 5344,
+    "rexx_run_on_private_stack": 128,
+    "invoke_entry": 8,
+    "guidexos_rexx_invocation_try_acquire": 8,
+    "guidexos_rexx_invocation_release": 8,
+    "rexx_os_read_file_ex": 160,
+    "shell_cmd_rexx_line": 128,
+    "shell_cmd_rexx": 48,
+    "shell_rexx_address_dispatch": 48,
+    "guidexos_rexx_vfs_open": 320,
+    "guidexos_rexx_vfs_size": 8,
+    "guidexos_rexx_vfs_read": 48,
+    "guidexos_rexx_vfs_close": 48
+  },
+  "limitation": "Per-function static frames do not close recursive paths, downstream service frames, caller-supplied callbacks, or asynchronous exception entry."
+}

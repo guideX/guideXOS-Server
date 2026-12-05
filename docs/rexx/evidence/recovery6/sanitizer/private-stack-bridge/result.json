@@ -1,0 +1,178 @@
+{
+  "schema": "guidexos.rexx.recovery6.bridge-sanitizer.v1",
+  "address_compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+  "undefined_compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+  "assembler": "C:\\mingw64\\bin\\nasm.exe",
+  "sources": [
+    "tests/rexx_recovery4_private_stack_test.cpp",
+    "kernel/shell/rexx_private_stack.cpp",
+    "kernel/shell/rexx_alloc.cpp",
+    "kernel/shell/rexx_invocation_gate.cpp",
+    "rexx_os_io.c",
+    "rexx_output.c"
+  ],
+  "assembly_instrumented": false,
+  "compiled_c_and_cpp_sources_instrumented": true,
+  "outcomes": [
+    {
+      "kind": "address",
+      "source": "tests\\rexx_recovery4_private_stack_test.cpp",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c /fsanitize=address tests\\rexx_recovery4_private_stack_test.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\test_cpp.obj",
+      "exit_code": 0,
+      "log": "address-test_cpp.compile.log"
+    },
+    {
+      "kind": "address",
+      "source": "kernel\\shell\\rexx_private_stack.cpp",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c /fsanitize=address kernel\\shell\\rexx_private_stack.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\private_stack_cpp.obj",
+      "exit_code": 0,
+      "log": "address-private_stack_cpp.compile.log"
+    },
+    {
+      "kind": "address",
+      "source": "kernel\\shell\\rexx_alloc.cpp",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c /fsanitize=address kernel\\shell\\rexx_alloc.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\alloc_cpp.obj",
+      "exit_code": 0,
+      "log": "address-alloc_cpp.compile.log"
+    },
+    {
+      "kind": "address",
+      "source": "kernel\\shell\\rexx_invocation_gate.cpp",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c /fsanitize=address kernel\\shell\\rexx_invocation_gate.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\gate_cpp.obj",
+      "exit_code": 0,
+      "log": "address-gate_cpp.compile.log"
+    },
+    {
+      "kind": "address",
+      "source": "rexx_os_io.c",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /std:c11 /O1 /I. /c /fsanitize=address rexx_os_io.c /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\os_io_c.obj",
+      "exit_code": 0,
+      "log": "address-os_io_c.compile.log"
+    },
+    {
+      "kind": "address",
+      "source": "rexx_output.c",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /std:c11 /O1 /I. /c /fsanitize=address rexx_output.c /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\output_c.obj",
+      "exit_code": 0,
+      "log": "address-output_c.compile.log"
+    },
+    {
+      "kind": "address",
+      "source": "kernel\\arch\\amd64\\rexx_private_stack.asm",
+      "compiler": "C:\\mingw64\\bin\\nasm.exe",
+      "args": "-f win64 -o D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\stack_switch_asm.obj kernel\\arch\\amd64\\rexx_private_stack.asm",
+      "exit_code": 0,
+      "log": "address-stack_switch_asm.nasm.log"
+    },
+    {
+      "kind": "address",
+      "source": "tests\\rexx_recovery4_private_stack_probe.asm",
+      "compiler": "C:\\mingw64\\bin\\nasm.exe",
+      "args": "-f win64 -o D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\stack_probe_asm.obj tests\\rexx_recovery4_private_stack_probe.asm",
+      "exit_code": 0,
+      "log": "address-stack_probe_asm.nasm.log"
+    },
+    {
+      "kind": "address",
+      "source": "link",
+      "compiler": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64\\cl.exe",
+      "args": "/nologo /fsanitize=address /Fe:D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\private_stack_test.exe D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\test_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\private_stack_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\alloc_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\gate_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\os_io_c.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\output_c.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\stack_switch_asm.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\stack_probe_asm.obj /link /INCREMENTAL:NO",
+      "exit_code": 0,
+      "log": "address-link-v2.log"
+    },
+    {
+      "kind": "address",
+      "source": "run",
+      "compiler": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\address\\private_stack_test.exe",
+      "exit_code": 0,
+      "log": "address-run-v2.log",
+      "sha256": "3cc7b344bf0e16c43e9ac068e5183157657227fca7c543b7f4517b85914540a9"
+    },
+    {
+      "kind": "undefined",
+      "source": "tests\\rexx_recovery4_private_stack_test.cpp",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c -fsanitize=undefined -fno-sanitize-recover=all tests\\rexx_recovery4_private_stack_test.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\test_cpp.obj",
+      "exit_code": 0,
+      "log": "undefined-test_cpp.compile.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "kernel\\shell\\rexx_private_stack.cpp",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c -fsanitize=undefined -fno-sanitize-recover=all kernel\\shell\\rexx_private_stack.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\private_stack_cpp.obj",
+      "exit_code": 0,
+      "log": "undefined-private_stack_cpp.compile.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "kernel\\shell\\rexx_alloc.cpp",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c -fsanitize=undefined -fno-sanitize-recover=all kernel\\shell\\rexx_alloc.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\alloc_cpp.obj",
+      "exit_code": 0,
+      "log": "undefined-alloc_cpp.compile.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "kernel\\shell\\rexx_invocation_gate.cpp",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo /std:c++14 /EHsc /O1 /DGXOS_REXX_ALLOCATOR_TEST /I. /c -fsanitize=undefined -fno-sanitize-recover=all kernel\\shell\\rexx_invocation_gate.cpp /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\gate_cpp.obj",
+      "exit_code": 0,
+      "log": "undefined-gate_cpp.compile.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "rexx_os_io.c",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo /std:c11 /O1 /I. /c -fsanitize=undefined -fno-sanitize-recover=all rexx_os_io.c /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\os_io_c.obj",
+      "exit_code": 0,
+      "log": "undefined-os_io_c.compile.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "rexx_output.c",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo /std:c11 /O1 /I. /c -fsanitize=undefined -fno-sanitize-recover=all rexx_output.c /FoD:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\output_c.obj",
+      "exit_code": 0,
+      "log": "undefined-output_c.compile.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "kernel\\arch\\amd64\\rexx_private_stack.asm",
+      "compiler": "C:\\mingw64\\bin\\nasm.exe",
+      "args": "-f win64 -o D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\stack_switch_asm.obj kernel\\arch\\amd64\\rexx_private_stack.asm",
+      "exit_code": 0,
+      "log": "undefined-stack_switch_asm.nasm.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "tests\\rexx_recovery4_private_stack_probe.asm",
+      "compiler": "C:\\mingw64\\bin\\nasm.exe",
+      "args": "-f win64 -o D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\stack_probe_asm.obj tests\\rexx_recovery4_private_stack_probe.asm",
+      "exit_code": 0,
+      "log": "undefined-stack_probe_asm.nasm.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "link",
+      "compiler": "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+      "args": "/nologo -fsanitize=undefined -fno-sanitize-recover=all /Fe:D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\private_stack_test.exe D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\test_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\private_stack_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\alloc_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\gate_cpp.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\os_io_c.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\output_c.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\stack_switch_asm.obj D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\stack_probe_asm.obj /link /INCREMENTAL:NO",
+      "exit_code": 0,
+      "log": "undefined-link-v2.log"
+    },
+    {
+      "kind": "undefined",
+      "source": "run",
+      "compiler": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-sanitizer-bridge-v2\\undefined\\private_stack_test.exe",
+      "exit_code": 0,
+      "log": "undefined-run-v2.log",
+      "sha256": "415f099dc6b046399aee90cb9b35ded8b0d2cb8bef650b24d9fc64a8571a793f"
+    }
+  ]
+}

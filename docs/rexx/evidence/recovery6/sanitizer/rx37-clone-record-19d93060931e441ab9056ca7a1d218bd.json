@@ -1,0 +1,13 @@
+{
+  "schema": "guidexos.rexx.recovery6.sanitizer-clone.v1",
+  "run_id": "19d93060931e441ab9056ca7a1d218bd",
+  "source_repository": "D:\\dev\\guideXOSServer_REXX",
+  "source_branch": "REXX_SUPPORT",
+  "source_head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "clone_repository": "C:\\r6",
+  "cli_source_patched_only_in_clone": true,
+  "patched_source_sha256": "768f2c23f86c20bf92f1f406838624bbf4b292ed650ed4a8c14185d70d0e4bca",
+  "patch_description": "Replaced only rexx_cli_print_usage with the recovery6 bounded-slice output implementation.",
+  "guard_manifest": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\rx37-clone-guard-19d93060931e441ab9056ca7a1d218bd.json",
+  "output_root": "C:\\r6\\build\\rexx\\rx37\\recovery6-short-physical"
+}

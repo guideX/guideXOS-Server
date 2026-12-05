@@ -1,0 +1,27 @@
+Microsoft (R) COFF/PE Dumper Version 14.51.36263.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+
+Dump of file D:\dev\guideXOSServer_REXX_INTEGRATION\docs\rexx\evidence\recovery6\sanitizer\cli-controls\1966097bc7c046129c13af64a2267ffd\build\rx1_cli_unsanitized.exe
+
+File Type: EXECUTABLE IMAGE
+
+  Image has the following dependencies:
+
+    KERNEL32.dll
+    VCRUNTIME140.dll
+    api-ms-win-crt-heap-l1-1-0.dll
+    api-ms-win-crt-string-l1-1-0.dll
+    api-ms-win-crt-runtime-l1-1-0.dll
+    api-ms-win-crt-stdio-l1-1-0.dll
+    api-ms-win-crt-math-l1-1-0.dll
+    api-ms-win-crt-convert-l1-1-0.dll
+    api-ms-win-crt-locale-l1-1-0.dll
+
+  Summary
+
+        3000 .data
+        2000 .pdata
+        5000 .rdata
+        1000 .reloc
+       3C000 .text

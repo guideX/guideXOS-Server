@@ -1,0 +1,1 @@
+RX35 EXTERNALS seed=0x52583335 direct_assertions=18 property_cases=4096 property_assertions=4096 boundary_groups=4 total_assertions=4114 failures=0

@@ -1,0 +1,81 @@
+{
+  "schema": "guidexos.rexx.recovery6.cli-sanitizer-path-replay.v1",
+  "binary_sources": {
+    "address": "D:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\sanitizer-address-0d0007b3f1db4884bdc6e5539bac7267\\bin\\rx1_cli\\rx1_cli.exe",
+    "undefined": "D:\\dev\\guideXOSServer_REXX\\build\\rexx\\rx37\\sanitizer-undefined-7cf1c45f63364aee8db20e6b3998e389\\bin\\rx1_cli\\rx1_cli.exe",
+    "unsanitized": "docs/rexx/evidence/recovery6/sanitizer/cli-controls/1966097bc7c046129c13af64a2267ffd/build/rx1_cli_unsanitized.exe"
+  },
+  "runtime_directory": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.51.36231\\bin\\HostX64\\x64",
+  "arguments": [
+    "--help"
+  ],
+  "records": [
+    {
+      "sanitizer": "address",
+      "path_class": "short",
+      "executable": "C:\\r6\\cli-replay\\address-short.exe",
+      "path_length": 34,
+      "formatted_output_required": 190,
+      "exit_code": 0,
+      "stdout_bytes": 195,
+      "stderr_bytes": 0,
+      "sha256": "1990d3d43778c82cf5bd289086fbed01b38e37e5243cb2836edd24c3e2163390"
+    },
+    {
+      "sanitizer": "address",
+      "path_class": "long",
+      "executable": "C:\\r6\\cli-replay\\address-long\\LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\\rx1_cli.exe",
+      "path_length": 153,
+      "formatted_output_required": 547,
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "sha256": "1990d3d43778c82cf5bd289086fbed01b38e37e5243cb2836edd24c3e2163390"
+    },
+    {
+      "sanitizer": "undefined",
+      "path_class": "short",
+      "executable": "C:\\r6\\cli-replay\\undefined-short.exe",
+      "path_length": 36,
+      "formatted_output_required": 196,
+      "exit_code": 0,
+      "stdout_bytes": 201,
+      "stderr_bytes": 0,
+      "sha256": "8271c6b9cb26002e0a742d23610a7e79e1305cff7dad8b43e757ec636e1dc0a8"
+    },
+    {
+      "sanitizer": "undefined",
+      "path_class": "long",
+      "executable": "C:\\r6\\cli-replay\\undefined-long\\LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\\rx1_cli.exe",
+      "path_length": 153,
+      "formatted_output_required": 547,
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "sha256": "8271c6b9cb26002e0a742d23610a7e79e1305cff7dad8b43e757ec636e1dc0a8"
+    },
+    {
+      "sanitizer": "unsanitized",
+      "path_class": "short",
+      "executable": "C:\\r6\\cli-replay\\unsanitized-short.exe",
+      "path_length": 38,
+      "formatted_output_required": 202,
+      "exit_code": 0,
+      "stdout_bytes": 207,
+      "stderr_bytes": 0,
+      "sha256": "781fd8de3405c1312419ee1620cf6dbfa2690d00935f87247533594af20147f1"
+    },
+    {
+      "sanitizer": "unsanitized",
+      "path_class": "long",
+      "executable": "C:\\r6\\cli-replay\\unsanitized-long\\LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL\\rx1_cli.exe",
+      "path_length": 153,
+      "formatted_output_required": 547,
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "sha256": "781fd8de3405c1312419ee1620cf6dbfa2690d00935f87247533594af20147f1"
+    }
+  ],
+  "conclusion": "Original retained ASan and UBSan binaries and the unsanitized control pass at short argv[0] and fail at long argv[0] when usage output requires 547 bytes, exceeding the formatter scratch capacity. The runner itself propagates exit status."
+}

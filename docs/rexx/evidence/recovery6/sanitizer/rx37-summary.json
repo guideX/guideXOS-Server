@@ -1,0 +1,28 @@
+{
+  "schema": "guidexos.rexx.recovery6.rx37-sanitizer-summary.v1",
+  "source_commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "source_patch": "Recovery6 CLI usage fix only, applied in disposable C:\\r6 clone.",
+  "source_checkout": "C:\\r6 (moved from Temp to keep Windows corpus paths within MAX_PATH)",
+  "asan": {
+    "target_builds": 36,
+    "hosted_tests": 36,
+    "rx1_cli_help_exit": 0,
+    "rx1_cli_sha256": "560ff952da3acbdb41b0dd50ddbd1346617ad35f823e226bf427cf10a4ce495c",
+    "evidence": "rx37-address"
+  },
+  "ubsan": {
+    "target_builds": 36,
+    "hosted_tests": 36,
+    "rx1_cli_help_exit": 0,
+    "rx1_cli_sha256": "9db3de6a6fcce603b341082f531822c405b875652b56f51b817b64f4b590aae8",
+    "evidence": "rx37-undefined"
+  },
+  "differential": {
+    "corpus_cases": 196,
+    "local_cli_executions": 196,
+    "reference_cases": 0,
+    "status": "NOT_RUN",
+    "reason": "Regina reference executable unavailable, as reported by RX11 runner."
+  },
+  "artifact_guard": "PASS for builds, hosted tests, and corpus stages; 4 root .obj sentinels unchanged."
+}

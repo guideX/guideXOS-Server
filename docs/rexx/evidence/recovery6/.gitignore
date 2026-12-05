@@ -1,0 +1,15 @@
+hosted-ec3d21975ecf4532bbb4e5e5106512ef/
+hosted-ffa901dfabe641bda2ee8120721e5954/
+sanitizer/cli-controls/2a0cb2f62aad45e7a67c4486d9e*
+sanitizer/cli-controls/9dfe7f2f708946efb332612b097*
+sanitizer/private-stack-bridge/address-link.log
+sanitizer/cli-controls/**/*.exe
+sanitizer/cli-controls/**/*.obj
+sanitizer/cli-controls/**/*.pdb
+sanitizer/cli-controls/1966097bc7c046129c13af64a2267ffd/control.json
+sanitizer/rx37-address/results.json
+sanitizer/rx37-undefined/results.json
+stack-audit/*.ci
+default-off-dry-run.log
+freestanding-amd64-build.log
+freestanding-amd64-stack-audit.log

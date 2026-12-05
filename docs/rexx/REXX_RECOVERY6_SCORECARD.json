@@ -1,0 +1,50 @@
+{
+  "schema": "guidexos.rexx.recovery6.scorecard.v1",
+  "outcome": "A_SCOPE_ACCEPTED",
+  "repository": "guideX/guideXOS-Server",
+  "integration_branch": "integration/rexx-recovery6",
+  "integration_start_sha": "4b1cff4b5f89fb085e245dfa32165cd6182ae22c",
+  "integration_start_parent": "327824351276515d83a7254bd1ba459e6cb57dd4",
+  "mainline_sha": "36b396fcc834a5dd976439c19a4c1f2e9d360776",
+  "mainline_modified": false,
+  "original_rexx_checkout_modified": false,
+  "checks": {
+    "sanitizer_root_cause": "PASS_PATH_LENGTH_FORMATTER_OVERFLOW",
+    "cli_fix_and_regression": "PASS",
+    "rx37_asan": "PASS_36_OF_36",
+    "rx37_ubsan": "PASS_36_OF_36",
+    "sanitizer_bridge": "PASS_C_AND_CPP_INSTRUMENTED_ASSEMBLY_NOT_INSTRUMENTED",
+    "differential_reference": "NOT_RUN_REGINA_UNAVAILABLE",
+    "indirect_calls": {
+      "recovery4_documented": 44,
+      "recovery4_preserved": 41,
+      "recovery4_rexx_only": 37,
+      "recovery5_original_c": 36,
+      "recovery5_integration": 37,
+      "unique_integration_sites": 27,
+      "repeated_graph_records": 10,
+      "unpreserved_vs_recovery4_documentation": 3
+    },
+    "invocation_admission": "PASS_LOCK_FREE_NONBLOCKING_SINGLE_OWNER",
+    "rx37_hosted": "PASS_4203_ASSERTIONS_28_OF_28_CLI_CASES",
+    "recovery3_bridge": "PASS",
+    "freestanding_amd64_pe_elf": "PASS",
+    "default_off_isolation": "PASS_REXX_INTEGRATION_ZERO_DEFAULT",
+    "production_shell": "DISABLED_RC127",
+    "cumulative_stack_bound": "INCOMPLETE_NO_PROVEN_HEADROOM",
+    "preventive_kernel_guard": "NOT_IMPLEMENTED_BY_SCOPE"
+  },
+  "publication": {
+    "branch_creation": "PASS_AT_BASE_SHA",
+    "final_update_policy": "FAST_FORWARD_EXPECTED_SHA_NON_FORCE",
+    "published_head": "reported_in_delivery_after_remote_verification"
+  },
+  "next_phase_acceptance": [
+    "Guarded supervisor stack allocation with rollback-safe page ownership",
+    "Verified compiler probing for every frame larger than one page",
+    "Dedicated safe #PF and #DF emergency IST paths with terminal guard-fault behavior",
+    "Explicit policy for other same-CPL exceptions during REXX execution",
+    "Cumulative phase and callback/service stack budget with reserve",
+    "Hosted and native paging/exception tests preserving CPL3 and Native ELF paths"
+  ]
+}

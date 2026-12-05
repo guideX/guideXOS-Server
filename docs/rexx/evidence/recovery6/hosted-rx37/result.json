@@ -1,0 +1,25 @@
+{
+  "schema": "guidexos.rexx.recovery6.hosted-rx37-qualification.v1",
+  "source_commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "source_fix": "CLI usage formatter fix applied only to disposable C:\\r6 source clone",
+  "command": "powershell -ExecutionPolicy Bypass -File tests/run_rexx_tests.ps1 -Phase RX37 -GuardManifestPath D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\rx37-clone-guard-19d93060931e441ab9056ca7a1d218bd.json",
+  "exit_code": 0,
+  "result": "PASS",
+  "focused_assertions": 4203,
+  "focused_assertion_failures": 0,
+  "cli_cases": "28/28 PASS",
+  "fixtures": {
+    "RX32": "PASS",
+    "RX33": "PASS",
+    "RX34": "PASS",
+    "RX35": "PASS"
+  },
+  "differential": {
+    "local_cli_executions": 196,
+    "reference": "NOT_RUN",
+    "reason": "Regina reference unavailable"
+  },
+  "artifact_preservation": "PASS: 4/4 protected root .obj and sentinel artifacts unchanged",
+  "raw_console_transcript_saved": false,
+  "test_run_directory": "isolated C:\\r6\\build\\rexx\\rx37\\hosted-846643f55f9a46d187c9a77926356834"
+}

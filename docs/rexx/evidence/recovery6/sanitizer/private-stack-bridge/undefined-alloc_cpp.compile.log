@@ -1,0 +1,4 @@
+kernel\shell\rexx_alloc.cpp(10,7): warning: exception specification in declaration does not match previous declaration [-Wmicrosoft-exception-spec]
+   10 | void* operator new(size_t size) throw();
+      |       ^
+1 warning generated.

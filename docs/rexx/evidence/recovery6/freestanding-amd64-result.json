@@ -1,0 +1,25 @@
+{
+  "schema": "guidexos.rexx.recovery6.freestanding-amd64-build.v1",
+  "command": "mingw32-make -C kernel -j4 SHELL=cmd.exe ARCH=amd64 REXX_INTEGRATION=1 CXX=x86_64-w64-mingw32-g++ LD=ld AS=nasm BUILD_DIR=build/amd64/recovery6 OBJ_DIR=build/amd64/recovery6/obj BIN_DIR=build/amd64/recovery6/bin KERNEL_PE=build/amd64/recovery6/bin/kernel.pe KERNEL=build/amd64/recovery6/bin/kernel.elf all",
+  "exit_code": 0,
+  "compiler": "x86_64-w64-mingw32-g++ 15.2.0",
+  "assembler": "NASM 2.16.03",
+  "rexx_object_count": 15,
+  "artifacts": [
+    {
+      "path": "kernel/build/amd64/recovery6/bin/kernel.pe",
+      "size_bytes": 3221033,
+      "sha256": "d7fff07c758da76657340f09b970df02bbe2ba2d286b1eb29a6240085966b692"
+    },
+    {
+      "path": "kernel/build/amd64/recovery6/bin/kernel.elf",
+      "size_bytes": 3084152,
+      "sha256": "fefc1a16cf9934581849249a3a0d273e4cf01e84d2d8f6bc71c0c04d0c889403"
+    }
+  ],
+  "default_off": {
+    "REXX_INTEGRATION": 0,
+    "dry_run_exit_code": 0,
+    "rexx_compile_lines": 0
+  }
+}

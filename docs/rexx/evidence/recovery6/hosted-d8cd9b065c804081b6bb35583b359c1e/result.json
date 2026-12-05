@@ -1,0 +1,17 @@
+{
+  "schema": "guidexos.rexx.recovery6.hosted-tests.v1",
+  "run_id": "d8cd9b065c804081b6bb35583b359c1e",
+  "compiler": "C:\\mingw64\\bin\\x86_64-w64-mingw32-g++.exe",
+  "compiler_version": "x86_64-w64-mingw32-g++.exe (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+  "c_compiler": "C:\\mingw64\\bin\\x86_64-w64-mingw32-gcc.exe",
+  "c_compiler_version": "x86_64-w64-mingw32-gcc.exe (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+  "assembler": "C:\\mingw64\\bin\\nasm.exe",
+  "assembler_version": "NASM version 2.16.03 compiled on Mar 28 2026",
+  "private_stack_command": "C++14 MinGW test linked to rexx_private_stack.cpp, rexx_alloc.cpp, rexx_invocation_gate.cpp, rexx_os_io.c, rexx_output.c and both AMD64 NASM probes",
+  "private_stack_exit_code": 0,
+  "private_stack_pass": true,
+  "private_stack_stdout": "RECOVERY4_DEEP_ERROR_STACK_HIGH_WATER_BYTES=80832",
+  "cli_usage_command": "C11 MinGW test linked to RX38 interpreter/CLI sources plus rexx_invocation_gate.cpp",
+  "cli_usage_exit_code": 0,
+  "cli_usage_pass": true
+}

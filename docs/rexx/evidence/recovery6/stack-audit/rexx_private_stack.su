@@ -1,0 +1,3 @@
+../kernel/shell/rexx_private_stack.cpp:52:16:int32_t kernel::shell::{anonymous}::invoke_entry(void*)	8	static
+../kernel/shell/rexx_private_stack.cpp:79:8:size_t kernel::shell::rexx_private_stack_capacity_bytes()	8	static
+../kernel/shell/rexx_private_stack.cpp:84:24:kernel::shell::RexxPrivateStackStatus kernel::shell::rexx_run_on_private_stack(RexxPrivateStackEntry, void*, int32_t*, size_t*)	128	static

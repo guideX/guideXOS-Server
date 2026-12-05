@@ -1,0 +1,16 @@
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:694:12:rexx_compiler_map_operator	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:186:12:rexx_compiler_reserve	48	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:138:13:rexx_compiler_fail	48	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:445:17:rexx_compiler_add_constant	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:302:12:rexx_compiler_index_list_push	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:238:17:rexx_compiler_emit	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:1561:6:rexx_bytecode_chunk_free.part.0	80	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:370:17:rexx_compiler_intern_symbol	112	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:675:12:rexx_compiler_emit_variable	80	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:285:12:rexx_compiler_patch	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:782:12:rexx_compiler_emit_call	112	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:816:12:rexx_compiler_compile_expression	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:1521:12:rexx_compiler_compile_clause_list	240	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:1561:6:rexx_bytecode_chunk_free	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:1593:20:rexx_compiler_compile	6368	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:1687:13:rexx_compiler_status_name	8	static

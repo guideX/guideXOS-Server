@@ -1,0 +1,9 @@
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:54:28:insert.part.0	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:21:21:rexx_data_stack_init	48	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:35:6:rexx_data_stack_destroy	80	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:100:21:rexx_data_stack_push	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:106:21:rexx_data_stack_queue	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:112:21:rexx_data_stack_take_head	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:146:6:rexx_data_stack_item_clear	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:154:21:rexx_data_stack_get_count	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:168:21:rexx_data_stack_peek	32	static

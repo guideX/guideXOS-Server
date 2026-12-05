@@ -1,0 +1,4 @@
+../kernel/shell/rexx_vfs_bridge.cpp:8:20:int32_t guidexos_rexx_vfs_open(const char*, uint8_t*)	320	static
+../kernel/shell/rexx_vfs_bridge.cpp:38:20:int64_t guidexos_rexx_vfs_size(uint8_t)	8	static
+../kernel/shell/rexx_vfs_bridge.cpp:42:20:int32_t guidexos_rexx_vfs_read(uint8_t, void*, uint32_t)	48	static
+../kernel/shell/rexx_vfs_bridge.cpp:51:20:int32_t guidexos_rexx_vfs_close(uint8_t)	48	static

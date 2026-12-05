@@ -1,0 +1,15 @@
+{
+  "schema": "guidexos.rexx.recovery6.bridge-qualification.v1",
+  "command": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\build\\rexx\\recovery6-bridge-qualification\\rexx_recovery3_bridge_test.exe allowed.rex rejected.rex failed.rex",
+  "exit_code": 0,
+  "passed": true,
+  "executable_sha256": "794db1d465c9f5cbc20671f3208a7f7da112d4438b13121919c95e33de5817ff",
+  "assembly": "rexx_private_stack.asm built with NASM win64",
+  "covers": [
+    "ADDRESS KERNEL exact allowlist and malformed input RC127",
+    "VFS OPEN_READ path resolution short read error and cleanup",
+    "real CLI callback on private stack",
+    "shell_cmd_rexx_line remains RC127",
+    "allocator cleanup"
+  ]
+}

@@ -1,0 +1,12 @@
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:34:23:rexx_os_native_open	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:105:23:rexx_os_native_close	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:82:23:rexx_os_native_read	48	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:63:23:rexx_os_native_size	48	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:220:16:rexx_os_set_vfs_operations	48	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:246:16:rexx_os_read_file_ex	160	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:338:7:rexx_os_read_file	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:355:6:rexx_os_free_file	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:360:13:rexx_os_io_status_name	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:377:16:rexx_os_set_address_dispatcher	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:387:9:rexx_os_dispatch_address	64	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:404:9:rexx_os_vm_address_dispatcher	8	static

@@ -1,0 +1,1567 @@
+{
+  "schema": "guidexos.rexx.recovery6.indirect-call-inventory.v1",
+  "report_baseline_commit": "4b1cff4b5f89fb085e245dfa32165cd6182ae22c",
+  "datasets": {
+    "recovery4_all_preserved_ci": {
+      "records": 41,
+      "by_graph": {
+        "core-amd64_memory_foundation": 2,
+        "core-interrupts": 1,
+        "core-native_elf_baremetal": 1,
+        "rexx_builtin": 2,
+        "rexx_cli": 1,
+        "rexx_data_stack": 3,
+        "rexx_os_io": 8,
+        "rexx_output": 2,
+        "rexx_private_stack": 1,
+        "rexx_vm": 20
+      },
+      "rexx_translation_unit_records": 37,
+      "non_rexx_translation_unit_records": 4,
+      "non_rexx_files": [
+        "core-amd64_memory_foundation.ci",
+        "core-interrupts.ci",
+        "core-native_elf_baremetal.ci"
+      ]
+    },
+    "recovery5_original_rexx_support_ci": {
+      "records": 36,
+      "by_graph": {
+        "rexx_builtin": 2,
+        "rexx_cli": 1,
+        "rexx_data_stack": 3,
+        "rexx_os_io": 8,
+        "rexx_output": 2,
+        "rexx_vm": 20
+      }
+    },
+    "recovery5_integration_ci": {
+      "records": 37,
+      "unique_source_locations": 27,
+      "repeated_graph_records": 10,
+      "by_graph": {
+        "rexx_builtin": 2,
+        "rexx_cli": 1,
+        "rexx_data_stack": 3,
+        "rexx_os_io": 8,
+        "rexx_output": 2,
+        "rexx_private_stack": 1,
+        "rexx_vm": 20
+      }
+    }
+  },
+  "interpretation": {
+    "recovery4_documented_records": 44,
+    "recovery4_raw_preserved_records": 41,
+    "recovery4_raw_rexx_only_records": 37,
+    "undocumented_or_unpreserved_vs_documented": 3,
+    "recovery4_documented_minus_recovery5_integration": 7,
+    "recovery5_integration_vs_original_c_source": 1,
+    "source_snapshots": "RECOVERY5 docs identify rexx_builtin.c, rexx_cli.c, and rexx_cli.h as differing. Their raw C edge count remains 36; integration adds one C++ private-stack translation-unit edge."
+  },
+  "records": [
+    {
+      "graph_file": "rexx_builtin.ci",
+      "graph_line": 506,
+      "source_name": "rexx_builtin_dispatch_with_vm",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:4685:18",
+      "source_file": "rexx_builtin.c",
+      "source_line_number": 4685,
+      "source_column": 18,
+      "source_path_at_rec5": "rexx_builtin.c",
+      "source_expression_line": "        status = descriptor->context_function(vm, arguments, argument_count,",
+      "source_context": {
+        "before": "    if (descriptor->context_function != NULL)",
+        "at": "        status = descriptor->context_function(vm, arguments, argument_count,",
+        "after": "                                              result);"
+      }
+    },
+    {
+      "graph_file": "rexx_builtin.ci",
+      "graph_line": 507,
+      "source_name": "rexx_builtin_dispatch_with_vm",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:4688:18",
+      "source_file": "rexx_builtin.c",
+      "source_line_number": 4688,
+      "source_column": 18,
+      "source_path_at_rec5": "rexx_builtin.c",
+      "source_expression_line": "        status = descriptor->function(arguments, argument_count, result);",
+      "source_context": {
+        "before": "    else if (descriptor->function != NULL)",
+        "at": "        status = descriptor->function(arguments, argument_count, result);",
+        "after": "    else"
+      }
+    },
+    {
+      "graph_file": "rexx_cli.ci",
+      "graph_line": 14,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:rexx_cli_vm_output_capability",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:54:12",
+      "source_file": "rexx_cli.c",
+      "source_line_number": 54,
+      "source_column": 12,
+      "source_path_at_rec5": "rexx_cli.c",
+      "source_expression_line": "    return output->host->read_capability(output->host->context, capability);",
+      "source_context": {
+        "before": "        return REXX_VM_OUTPUT_CAPABILITY_READ_UNSUPPORTED;",
+        "at": "    return output->host->read_capability(output->host->context, capability);",
+        "after": "}"
+      }
+    },
+    {
+      "graph_file": "rexx_data_stack.ci",
+      "graph_line": 4,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:76:33",
+      "source_file": "rexx_data_stack.c",
+      "source_line_number": 76,
+      "source_column": 33,
+      "source_path_at_rec5": "rexx_data_stack.c",
+      "source_expression_line": "    node = (RexxDataStackNode *)stack->allocate(stack->allocator_context,",
+      "source_context": {
+        "before": "    allocation_size = sizeof(*node) + length;",
+        "at": "    node = (RexxDataStackNode *)stack->allocate(stack->allocator_context,",
+        "after": "                                                 allocation_size);"
+      }
+    },
+    {
+      "graph_file": "rexx_data_stack.ci",
+      "graph_line": 11,
+      "source_name": "rexx_data_stack_destroy",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:48:33",
+      "source_file": "rexx_data_stack.c",
+      "source_line_number": 48,
+      "source_column": 33,
+      "source_path_at_rec5": "rexx_data_stack.c",
+      "source_expression_line": "        if (deallocate != NULL) deallocate(allocator_context, node);",
+      "source_context": {
+        "before": "        next = node->next;",
+        "at": "        if (deallocate != NULL) deallocate(allocator_context, node);",
+        "after": "        node = next;"
+      }
+    },
+    {
+      "graph_file": "rexx_data_stack.ci",
+      "graph_line": 20,
+      "source_name": "rexx_data_stack_item_clear",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:150:9",
+      "source_file": "rexx_data_stack.c",
+      "source_line_number": 150,
+      "source_column": 9,
+      "source_path_at_rec5": "rexx_data_stack.c",
+      "source_expression_line": "        item->deallocate(item->allocator_context, item->storage);",
+      "source_context": {
+        "before": "    if (item->storage != NULL && item->deallocate != NULL)",
+        "at": "        item->deallocate(item->allocator_context, item->storage);",
+        "after": "    memset(item, 0, sizeof(*item));"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 24,
+      "source_name": "rexx_os_read_file_ex",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:272:14",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 272,
+      "source_column": 14,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "    status = operations->open(context, filepath, &handle);",
+      "source_context": {
+        "before": "",
+        "at": "    status = operations->open(context, filepath, &handle);",
+        "after": "    if (status != REXX_OS_IO_OK) {"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 25,
+      "source_name": "rexx_os_read_file_ex",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:275:19",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 275,
+      "source_column": 19,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "            (void)operations->close(context, handle);",
+      "source_context": {
+        "before": "        if (handle != NULL) {",
+        "at": "            (void)operations->close(context, handle);",
+        "after": "        }"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 26,
+      "source_name": "rexx_os_read_file_ex",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:283:14",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 283,
+      "source_column": 14,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "    status = operations->size(context, handle, &file_size);",
+      "source_context": {
+        "before": "",
+        "at": "    status = operations->size(context, handle, &file_size);",
+        "after": "    if (status != REXX_OS_IO_OK) {"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 28,
+      "source_name": "rexx_os_read_file_ex",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:305:18",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 305,
+      "source_column": 18,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "        status = operations->read(context, handle, buffer + offset,",
+      "source_context": {
+        "before": "",
+        "at": "        status = operations->read(context, handle, buffer + offset,",
+        "after": "                                  requested, &bytes_read);"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 29,
+      "source_name": "rexx_os_read_file_ex",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:319:20",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 319,
+      "source_column": 20,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "    close_status = operations->close(context, handle);",
+      "source_context": {
+        "before": "cleanup:",
+        "at": "    close_status = operations->close(context, handle);",
+        "after": "    if (status == REXX_OS_IO_OK && close_status != REXX_OS_IO_OK) {"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 31,
+      "source_name": "rexx_os_read_file_ex",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:319:20",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 319,
+      "source_column": 20,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "    close_status = operations->close(context, handle);",
+      "source_context": {
+        "before": "cleanup:",
+        "at": "    close_status = operations->close(context, handle);",
+        "after": "    if (status == REXX_OS_IO_OK && close_status != REXX_OS_IO_OK) {"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 40,
+      "source_name": "rexx_os_dispatch_address",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:390:12",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 390,
+      "source_column": 12,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+      "source_context": {
+        "before": "    }",
+        "at": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+        "after": "                               environment, environment_length,"
+      }
+    },
+    {
+      "graph_file": "rexx_os_io.ci",
+      "graph_line": 42,
+      "source_name": "rexx_os_vm_address_dispatcher",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:390:12",
+      "source_file": "rexx_os_io.c",
+      "source_line_number": 390,
+      "source_column": 12,
+      "source_path_at_rec5": "rexx_os_io.c",
+      "source_expression_line": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+      "source_context": {
+        "before": "    }",
+        "at": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+        "after": "                               environment, environment_length,"
+      }
+    },
+    {
+      "graph_file": "rexx_output.ci",
+      "graph_line": 6,
+      "source_name": "rexx_output_write",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:172:18",
+      "source_file": "rexx_output.c",
+      "source_line_number": 172,
+      "source_column": 18,
+      "source_path_at_rec5": "rexx_output.c",
+      "source_expression_line": "        result = output->host->write(output->host->context, stream, bytes, length);",
+      "source_context": {
+        "before": "    if (output->host != NULL && output->host->write != NULL) {",
+        "at": "        result = output->host->write(output->host->context, stream, bytes, length);",
+        "after": "    } else {"
+      }
+    },
+    {
+      "graph_file": "rexx_output.ci",
+      "graph_line": 8,
+      "source_name": "rexx_output_flush",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:190:16",
+      "source_file": "rexx_output.c",
+      "source_line_number": 190,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_output.c",
+      "source_expression_line": "        return output->host->flush(output->host->context, stream) != 0;",
+      "source_context": {
+        "before": "    if (output->host != NULL && output->host->flush != NULL) {",
+        "at": "        return output->host->flush(output->host->context, stream) != 0;",
+        "after": "    }"
+      }
+    },
+    {
+      "graph_file": "rexx_private_stack.ci",
+      "graph_line": 4,
+      "source_name": "../kernel/shell/rexx_private_stack.cpp:_ZN6kernel5shell12_GLOBAL__N_1L12invoke_entryEPv",
+      "target": "__indirect_call",
+      "label": "../kernel/shell/rexx_private_stack.cpp:35:29",
+      "source_file": "rexx_private_stack.cpp",
+      "source_line_number": 35,
+      "source_column": 29,
+      "source_path_at_rec5": "kernel/shell/rexx_private_stack.cpp",
+      "source_expression_line": "    return invocation->entry(invocation->context, invocation->stack_low,",
+      "source_context": {
+        "before": "        static_cast<PrivateStackInvocation*>(opaque);",
+        "at": "    return invocation->entry(invocation->context, invocation->stack_low,",
+        "after": "                             invocation->stack_top);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 177,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 178,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 179,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 180,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 181,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 182,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 183,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 184,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 185,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2391,
+      "source_column": 16,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "source_context": {
+        "before": "    if (vm->output_writer != NULL)",
+        "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+        "after": "                   != 0"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 200,
+      "source_name": "rexx_vm_clock_read_for_clause",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:415:27",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 415,
+      "source_column": 27,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "            read_status = vm->clock_reader(vm->clock_reader_user_data,",
+      "source_context": {
+        "before": "        if (vm->clock_reader != NULL) {",
+        "at": "            read_status = vm->clock_reader(vm->clock_reader_user_data,",
+        "after": "                                           &context->reading);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 355,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:dispatch_command",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2493:18",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2493,
+      "source_column": 18,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        vm->rc = vm->address_dispatcher(",
+      "source_context": {
+        "before": "    if (vm->address_dispatcher != NULL) {",
+        "at": "        vm->rc = vm->address_dispatcher(",
+        "after": "            vm->address_dispatcher_user_data, environment,"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 356,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:dispatch_command",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2498:18",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2498,
+      "source_column": 18,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        vm->rc = vm->command_dispatcher(",
+      "source_context": {
+        "before": "        /* Preserve the legacy command-only embedding API. */",
+        "at": "        vm->rc = vm->command_dispatcher(",
+        "after": "            vm->command_dispatcher_user_data, command, command_length);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 633,
+      "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:execute_parse",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:3519:27",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 3519,
+      "source_column": 27,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "            read_status = reader(reader_user_data, &line);",
+      "source_context": {
+        "before": "            line.ownership = REXX_VM_INPUT_OWNERSHIP_UNSPECIFIED;",
+        "at": "            read_status = reader(reader_user_data, &line);",
+        "after": "            switch (read_status) {"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 719,
+      "source_name": "rexx_vm_get_output_capability",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:1670:19",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 1670,
+      "source_column": 19,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "    read_status = reader(writer_user_data, &candidate);",
+      "source_context": {
+        "before": "    vm->output_capability_callback_active = 1u;",
+        "at": "    read_status = reader(writer_user_data, &candidate);",
+        "after": "    vm->output_capability_callback_active = 0u;"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 734,
+      "source_name": "rexx_vm_resolve_byte_stream_status",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2051:22",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2051,
+      "source_column": 22,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "    resolve_status = provider.resolve(vm->byte_stream_provider_user_data,",
+      "source_context": {
+        "before": "    vm->byte_stream_callback_active = 1u;",
+        "at": "    resolve_status = provider.resolve(vm->byte_stream_provider_user_data,",
+        "after": "                                      use_default, name, name_length, &stream);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 744,
+      "source_name": "rexx_vm_charin",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2152:22",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2152,
+      "source_column": 22,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "    resolve_status = provider.resolve(provider_user_data, use_default, name,",
+      "source_context": {
+        "before": "    callback_guard = 1;",
+        "at": "    resolve_status = provider.resolve(provider_user_data, use_default, name,",
+        "after": "                                     name_length, &stream);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 749,
+      "source_name": "rexx_vm_charin",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2204:23",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2204,
+      "source_column": 23,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        seek_status = provider.seek(provider_user_data, stream.identity,",
+      "source_context": {
+        "before": "        RexxVMByteStreamSeekStatus seek_status;",
+        "at": "        seek_status = provider.seek(provider_user_data, stream.identity,",
+        "after": "                                    one_based_start);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 751,
+      "source_name": "rexx_vm_charin",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2230:23",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 2230,
+      "source_column": 23,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "        read_status = provider.read(provider_user_data, stream.identity,",
+      "source_context": {
+        "before": "        read_result.ownership = REXX_VM_INPUT_OWNERSHIP_UNSPECIFIED;",
+        "at": "        read_status = provider.read(provider_user_data, stream.identity,",
+        "after": "                                    requested_length, &read_result);"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 885,
+      "source_name": "rexx_vm_execute",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:6139:26",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 6139,
+      "source_column": 26,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "                         vm->output_writer(vm->output_writer_user_data,",
+      "source_context": {
+        "before": "                    if ((length != 0u &&",
+        "at": "                         vm->output_writer(vm->output_writer_user_data,",
+        "after": "                                           text, length) == 0) ||"
+      }
+    },
+    {
+      "graph_file": "rexx_vm.ci",
+      "graph_line": 886,
+      "source_name": "rexx_vm_execute",
+      "target": "__indirect_call",
+      "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:6141:25",
+      "source_file": "rexx_vm.c",
+      "source_line_number": 6141,
+      "source_column": 25,
+      "source_path_at_rec5": "rexx_vm.c",
+      "source_expression_line": "                        vm->output_writer(vm->output_writer_user_data,",
+      "source_context": {
+        "before": "                                           text, length) == 0) ||",
+        "at": "                        vm->output_writer(vm->output_writer_user_data,",
+        "after": "                                          &newline, 1u) == 0) {"
+      }
+    }
+  ],
+  "unique_sites": [
+    {
+      "source_file": "rexx_builtin.c",
+      "line": 4685,
+      "column": 18,
+      "source_expression_line": "        status = descriptor->context_function(vm, arguments, argument_count,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_builtin.ci",
+          "graph_line": 506,
+          "source_name": "rexx_builtin_dispatch_with_vm",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:4685:18",
+          "source_file": "rexx_builtin.c",
+          "source_line_number": 4685,
+          "source_column": 18,
+          "source_path_at_rec5": "rexx_builtin.c",
+          "source_expression_line": "        status = descriptor->context_function(vm, arguments, argument_count,",
+          "source_context": {
+            "before": "    if (descriptor->context_function != NULL)",
+            "at": "        status = descriptor->context_function(vm, arguments, argument_count,",
+            "after": "                                              result);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_builtin.c",
+      "line": 4688,
+      "column": 18,
+      "source_expression_line": "        status = descriptor->function(arguments, argument_count, result);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_builtin.ci",
+          "graph_line": 507,
+          "source_name": "rexx_builtin_dispatch_with_vm",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:4688:18",
+          "source_file": "rexx_builtin.c",
+          "source_line_number": 4688,
+          "source_column": 18,
+          "source_path_at_rec5": "rexx_builtin.c",
+          "source_expression_line": "        status = descriptor->function(arguments, argument_count, result);",
+          "source_context": {
+            "before": "    else if (descriptor->function != NULL)",
+            "at": "        status = descriptor->function(arguments, argument_count, result);",
+            "after": "    else"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_cli.c",
+      "line": 54,
+      "column": 12,
+      "source_expression_line": "    return output->host->read_capability(output->host->context, capability);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_cli.ci",
+          "graph_line": 14,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:rexx_cli_vm_output_capability",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:54:12",
+          "source_file": "rexx_cli.c",
+          "source_line_number": 54,
+          "source_column": 12,
+          "source_path_at_rec5": "rexx_cli.c",
+          "source_expression_line": "    return output->host->read_capability(output->host->context, capability);",
+          "source_context": {
+            "before": "        return REXX_VM_OUTPUT_CAPABILITY_READ_UNSUPPORTED;",
+            "at": "    return output->host->read_capability(output->host->context, capability);",
+            "after": "}"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_data_stack.c",
+      "line": 48,
+      "column": 33,
+      "source_expression_line": "        if (deallocate != NULL) deallocate(allocator_context, node);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_data_stack.ci",
+          "graph_line": 11,
+          "source_name": "rexx_data_stack_destroy",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:48:33",
+          "source_file": "rexx_data_stack.c",
+          "source_line_number": 48,
+          "source_column": 33,
+          "source_path_at_rec5": "rexx_data_stack.c",
+          "source_expression_line": "        if (deallocate != NULL) deallocate(allocator_context, node);",
+          "source_context": {
+            "before": "        next = node->next;",
+            "at": "        if (deallocate != NULL) deallocate(allocator_context, node);",
+            "after": "        node = next;"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_data_stack.c",
+      "line": 76,
+      "column": 33,
+      "source_expression_line": "    node = (RexxDataStackNode *)stack->allocate(stack->allocator_context,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_data_stack.ci",
+          "graph_line": 4,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:76:33",
+          "source_file": "rexx_data_stack.c",
+          "source_line_number": 76,
+          "source_column": 33,
+          "source_path_at_rec5": "rexx_data_stack.c",
+          "source_expression_line": "    node = (RexxDataStackNode *)stack->allocate(stack->allocator_context,",
+          "source_context": {
+            "before": "    allocation_size = sizeof(*node) + length;",
+            "at": "    node = (RexxDataStackNode *)stack->allocate(stack->allocator_context,",
+            "after": "                                                 allocation_size);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_data_stack.c",
+      "line": 150,
+      "column": 9,
+      "source_expression_line": "        item->deallocate(item->allocator_context, item->storage);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_data_stack.ci",
+          "graph_line": 20,
+          "source_name": "rexx_data_stack_item_clear",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:150:9",
+          "source_file": "rexx_data_stack.c",
+          "source_line_number": 150,
+          "source_column": 9,
+          "source_path_at_rec5": "rexx_data_stack.c",
+          "source_expression_line": "        item->deallocate(item->allocator_context, item->storage);",
+          "source_context": {
+            "before": "    if (item->storage != NULL && item->deallocate != NULL)",
+            "at": "        item->deallocate(item->allocator_context, item->storage);",
+            "after": "    memset(item, 0, sizeof(*item));"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_os_io.c",
+      "line": 272,
+      "column": 14,
+      "source_expression_line": "    status = operations->open(context, filepath, &handle);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 24,
+          "source_name": "rexx_os_read_file_ex",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:272:14",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 272,
+          "source_column": 14,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "    status = operations->open(context, filepath, &handle);",
+          "source_context": {
+            "before": "",
+            "at": "    status = operations->open(context, filepath, &handle);",
+            "after": "    if (status != REXX_OS_IO_OK) {"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_os_io.c",
+      "line": 275,
+      "column": 19,
+      "source_expression_line": "            (void)operations->close(context, handle);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 25,
+          "source_name": "rexx_os_read_file_ex",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:275:19",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 275,
+          "source_column": 19,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "            (void)operations->close(context, handle);",
+          "source_context": {
+            "before": "        if (handle != NULL) {",
+            "at": "            (void)operations->close(context, handle);",
+            "after": "        }"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_os_io.c",
+      "line": 283,
+      "column": 14,
+      "source_expression_line": "    status = operations->size(context, handle, &file_size);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 26,
+          "source_name": "rexx_os_read_file_ex",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:283:14",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 283,
+          "source_column": 14,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "    status = operations->size(context, handle, &file_size);",
+          "source_context": {
+            "before": "",
+            "at": "    status = operations->size(context, handle, &file_size);",
+            "after": "    if (status != REXX_OS_IO_OK) {"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_os_io.c",
+      "line": 305,
+      "column": 18,
+      "source_expression_line": "        status = operations->read(context, handle, buffer + offset,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 28,
+          "source_name": "rexx_os_read_file_ex",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:305:18",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 305,
+          "source_column": 18,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "        status = operations->read(context, handle, buffer + offset,",
+          "source_context": {
+            "before": "",
+            "at": "        status = operations->read(context, handle, buffer + offset,",
+            "after": "                                  requested, &bytes_read);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_os_io.c",
+      "line": 319,
+      "column": 20,
+      "source_expression_line": "    close_status = operations->close(context, handle);",
+      "record_count": 2,
+      "records": [
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 29,
+          "source_name": "rexx_os_read_file_ex",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:319:20",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 319,
+          "source_column": 20,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "    close_status = operations->close(context, handle);",
+          "source_context": {
+            "before": "cleanup:",
+            "at": "    close_status = operations->close(context, handle);",
+            "after": "    if (status == REXX_OS_IO_OK && close_status != REXX_OS_IO_OK) {"
+          }
+        },
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 31,
+          "source_name": "rexx_os_read_file_ex",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:319:20",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 319,
+          "source_column": 20,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "    close_status = operations->close(context, handle);",
+          "source_context": {
+            "before": "cleanup:",
+            "at": "    close_status = operations->close(context, handle);",
+            "after": "    if (status == REXX_OS_IO_OK && close_status != REXX_OS_IO_OK) {"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_os_io.c",
+      "line": 390,
+      "column": 12,
+      "source_expression_line": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+      "record_count": 2,
+      "records": [
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 40,
+          "source_name": "rexx_os_dispatch_address",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:390:12",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 390,
+          "source_column": 12,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+          "source_context": {
+            "before": "    }",
+            "at": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+            "after": "                               environment, environment_length,"
+          }
+        },
+        {
+          "graph_file": "rexx_os_io.ci",
+          "graph_line": 42,
+          "source_name": "rexx_os_vm_address_dispatcher",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:390:12",
+          "source_file": "rexx_os_io.c",
+          "source_line_number": 390,
+          "source_column": 12,
+          "source_path_at_rec5": "rexx_os_io.c",
+          "source_expression_line": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+          "source_context": {
+            "before": "    }",
+            "at": "    return s_address_dispatcher(s_address_dispatcher_user_data,",
+            "after": "                               environment, environment_length,"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_output.c",
+      "line": 172,
+      "column": 18,
+      "source_expression_line": "        result = output->host->write(output->host->context, stream, bytes, length);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_output.ci",
+          "graph_line": 6,
+          "source_name": "rexx_output_write",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:172:18",
+          "source_file": "rexx_output.c",
+          "source_line_number": 172,
+          "source_column": 18,
+          "source_path_at_rec5": "rexx_output.c",
+          "source_expression_line": "        result = output->host->write(output->host->context, stream, bytes, length);",
+          "source_context": {
+            "before": "    if (output->host != NULL && output->host->write != NULL) {",
+            "at": "        result = output->host->write(output->host->context, stream, bytes, length);",
+            "after": "    } else {"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_output.c",
+      "line": 190,
+      "column": 16,
+      "source_expression_line": "        return output->host->flush(output->host->context, stream) != 0;",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_output.ci",
+          "graph_line": 8,
+          "source_name": "rexx_output_flush",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:190:16",
+          "source_file": "rexx_output.c",
+          "source_line_number": 190,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_output.c",
+          "source_expression_line": "        return output->host->flush(output->host->context, stream) != 0;",
+          "source_context": {
+            "before": "    if (output->host != NULL && output->host->flush != NULL) {",
+            "at": "        return output->host->flush(output->host->context, stream) != 0;",
+            "after": "    }"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_private_stack.cpp",
+      "line": 35,
+      "column": 29,
+      "source_expression_line": "    return invocation->entry(invocation->context, invocation->stack_low,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_private_stack.ci",
+          "graph_line": 4,
+          "source_name": "../kernel/shell/rexx_private_stack.cpp:_ZN6kernel5shell12_GLOBAL__N_1L12invoke_entryEPv",
+          "target": "__indirect_call",
+          "label": "../kernel/shell/rexx_private_stack.cpp:35:29",
+          "source_file": "rexx_private_stack.cpp",
+          "source_line_number": 35,
+          "source_column": 29,
+          "source_path_at_rec5": "kernel/shell/rexx_private_stack.cpp",
+          "source_expression_line": "    return invocation->entry(invocation->context, invocation->stack_low,",
+          "source_context": {
+            "before": "        static_cast<PrivateStackInvocation*>(opaque);",
+            "at": "    return invocation->entry(invocation->context, invocation->stack_low,",
+            "after": "                             invocation->stack_top);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 415,
+      "column": 27,
+      "source_expression_line": "            read_status = vm->clock_reader(vm->clock_reader_user_data,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 200,
+          "source_name": "rexx_vm_clock_read_for_clause",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:415:27",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 415,
+          "source_column": 27,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "            read_status = vm->clock_reader(vm->clock_reader_user_data,",
+          "source_context": {
+            "before": "        if (vm->clock_reader != NULL) {",
+            "at": "            read_status = vm->clock_reader(vm->clock_reader_user_data,",
+            "after": "                                           &context->reading);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 1670,
+      "column": 19,
+      "source_expression_line": "    read_status = reader(writer_user_data, &candidate);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 719,
+          "source_name": "rexx_vm_get_output_capability",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:1670:19",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 1670,
+          "source_column": 19,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "    read_status = reader(writer_user_data, &candidate);",
+          "source_context": {
+            "before": "    vm->output_capability_callback_active = 1u;",
+            "at": "    read_status = reader(writer_user_data, &candidate);",
+            "after": "    vm->output_capability_callback_active = 0u;"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2051,
+      "column": 22,
+      "source_expression_line": "    resolve_status = provider.resolve(vm->byte_stream_provider_user_data,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 734,
+          "source_name": "rexx_vm_resolve_byte_stream_status",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2051:22",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2051,
+          "source_column": 22,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "    resolve_status = provider.resolve(vm->byte_stream_provider_user_data,",
+          "source_context": {
+            "before": "    vm->byte_stream_callback_active = 1u;",
+            "at": "    resolve_status = provider.resolve(vm->byte_stream_provider_user_data,",
+            "after": "                                      use_default, name, name_length, &stream);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2152,
+      "column": 22,
+      "source_expression_line": "    resolve_status = provider.resolve(provider_user_data, use_default, name,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 744,
+          "source_name": "rexx_vm_charin",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2152:22",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2152,
+          "source_column": 22,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "    resolve_status = provider.resolve(provider_user_data, use_default, name,",
+          "source_context": {
+            "before": "    callback_guard = 1;",
+            "at": "    resolve_status = provider.resolve(provider_user_data, use_default, name,",
+            "after": "                                     name_length, &stream);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2204,
+      "column": 23,
+      "source_expression_line": "        seek_status = provider.seek(provider_user_data, stream.identity,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 749,
+          "source_name": "rexx_vm_charin",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2204:23",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2204,
+          "source_column": 23,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        seek_status = provider.seek(provider_user_data, stream.identity,",
+          "source_context": {
+            "before": "        RexxVMByteStreamSeekStatus seek_status;",
+            "at": "        seek_status = provider.seek(provider_user_data, stream.identity,",
+            "after": "                                    one_based_start);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2230,
+      "column": 23,
+      "source_expression_line": "        read_status = provider.read(provider_user_data, stream.identity,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 751,
+          "source_name": "rexx_vm_charin",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2230:23",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2230,
+          "source_column": 23,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        read_status = provider.read(provider_user_data, stream.identity,",
+          "source_context": {
+            "before": "        read_result.ownership = REXX_VM_INPUT_OWNERSHIP_UNSPECIFIED;",
+            "at": "        read_status = provider.read(provider_user_data, stream.identity,",
+            "after": "                                    requested_length, &read_result);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2391,
+      "column": 16,
+      "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+      "record_count": 9,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 177,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 178,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 179,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 180,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 181,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 182,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 183,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 184,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        },
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 185,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2391,
+          "source_column": 16,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+          "source_context": {
+            "before": "    if (vm->output_writer != NULL)",
+            "at": "        return vm->output_writer(vm->output_writer_user_data, bytes, length)",
+            "after": "                   != 0"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2493,
+      "column": 18,
+      "source_expression_line": "        vm->rc = vm->address_dispatcher(",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 355,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:dispatch_command",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2493:18",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2493,
+          "source_column": 18,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        vm->rc = vm->address_dispatcher(",
+          "source_context": {
+            "before": "    if (vm->address_dispatcher != NULL) {",
+            "at": "        vm->rc = vm->address_dispatcher(",
+            "after": "            vm->address_dispatcher_user_data, environment,"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 2498,
+      "column": 18,
+      "source_expression_line": "        vm->rc = vm->command_dispatcher(",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 356,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:dispatch_command",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2498:18",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 2498,
+          "source_column": 18,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "        vm->rc = vm->command_dispatcher(",
+          "source_context": {
+            "before": "        /* Preserve the legacy command-only embedding API. */",
+            "at": "        vm->rc = vm->command_dispatcher(",
+            "after": "            vm->command_dispatcher_user_data, command, command_length);"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 3519,
+      "column": 27,
+      "source_expression_line": "            read_status = reader(reader_user_data, &line);",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 633,
+          "source_name": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:execute_parse",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:3519:27",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 3519,
+          "source_column": 27,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "            read_status = reader(reader_user_data, &line);",
+          "source_context": {
+            "before": "            line.ownership = REXX_VM_INPUT_OWNERSHIP_UNSPECIFIED;",
+            "at": "            read_status = reader(reader_user_data, &line);",
+            "after": "            switch (read_status) {"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 6139,
+      "column": 26,
+      "source_expression_line": "                         vm->output_writer(vm->output_writer_user_data,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 885,
+          "source_name": "rexx_vm_execute",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:6139:26",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 6139,
+          "source_column": 26,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "                         vm->output_writer(vm->output_writer_user_data,",
+          "source_context": {
+            "before": "                    if ((length != 0u &&",
+            "at": "                         vm->output_writer(vm->output_writer_user_data,",
+            "after": "                                           text, length) == 0) ||"
+          }
+        }
+      ]
+    },
+    {
+      "source_file": "rexx_vm.c",
+      "line": 6141,
+      "column": 25,
+      "source_expression_line": "                        vm->output_writer(vm->output_writer_user_data,",
+      "record_count": 1,
+      "records": [
+        {
+          "graph_file": "rexx_vm.ci",
+          "graph_line": 886,
+          "source_name": "rexx_vm_execute",
+          "target": "__indirect_call",
+          "label": "E:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:6141:25",
+          "source_file": "rexx_vm.c",
+          "source_line_number": 6141,
+          "source_column": 25,
+          "source_path_at_rec5": "rexx_vm.c",
+          "source_expression_line": "                        vm->output_writer(vm->output_writer_user_data,",
+          "source_context": {
+            "before": "                                           text, length) == 0) ||",
+            "at": "                        vm->output_writer(vm->output_writer_user_data,",
+            "after": "                                          &newline, 1u) == 0) {"
+          }
+        }
+      ]
+    }
+  ]
+}

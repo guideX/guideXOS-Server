@@ -1,0 +1,62 @@
+{
+  "schema": "guidexos.rexx.recovery6.sanitizer-path-control.v1",
+  "same_binary_sha256": "781fd8de3405c1312419ee1620cf6dbfa2690d00935f87247533594af20147f1",
+  "long_path": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\cli-controls\\1966097bc7c046129c13af64a2267ffd\\build\\rx1_cli_unsanitized.exe",
+  "short_path": "C:\\Users\\guideX\\AppData\\Local\\Temp\\rx6-a6f8bb0e\\rx.exe",
+  "fixed_usage_characters_without_program_names": 88,
+  "capacity": 512,
+  "long_program_name_length": 153,
+  "predicted_formatted_length": 547,
+  "short_program_name_length": 54,
+  "short_predicted_formatted_length": 250,
+  "runner": [
+    {
+      "mode": "powershell-direct-redirection",
+      "cwd": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\cli-controls\\1966097bc7c046129c13af64a2267ffd\\build",
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    },
+    {
+      "mode": "ProcessStartInfo-captured",
+      "cwd": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\cli-controls\\1966097bc7c046129c13af64a2267ffd\\build",
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    },
+    {
+      "mode": "powershell-direct-redirection",
+      "cwd": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\cli-controls\\1966097bc7c046129c13af64a2267ffd\\runner-cwd",
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    },
+    {
+      "mode": "ProcessStartInfo-captured",
+      "cwd": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\cli-controls\\1966097bc7c046129c13af64a2267ffd\\runner-cwd",
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    }
+  ],
+  "results": [
+    {
+      "label": "long",
+      "exe": "D:\\dev\\guideXOSServer_REXX_INTEGRATION\\docs\\rexx\\evidence\\recovery6\\sanitizer\\cli-controls\\1966097bc7c046129c13af64a2267ffd\\build\\rx1_cli_unsanitized.exe",
+      "exe_path_chars": 153,
+      "exit_code": 1,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "stdout": ""
+    },
+    {
+      "label": "short",
+      "exe": "C:\\Users\\guideX\\AppData\\Local\\Temp\\rx6-a6f8bb0e\\rx.exe",
+      "exe_path_chars": 54,
+      "exit_code": 0,
+      "stdout_bytes": 255,
+      "stderr_bytes": 0,
+      "stdout": "Usage: C:\\Users\\guideX\\AppData\\Local\\Temp\\rx6-a6f8bb0e\\rx.exe <script.rx> [arguments...]\r\n       C:\\Users\\guideX\\AppData\\Local\\Temp\\rx6-a6f8bb0e\\rx.exe --help\r\n       C:\\Users\\guideX\\AppData\\Local\\Temp\\rx6-a6f8bb0e\\rx.exe -- <script-path> [arguments...]\r\n"
+    }
+  ]
+}

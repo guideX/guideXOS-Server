@@ -1,0 +1,5 @@
+../kernel/shell/rexx_shell_cmd.cpp:177:13:bool kernel::shell::{anonymous}::text_equals(const char*, const char*)	8	static
+../kernel/shell/rexx_shell_cmd.cpp:353:6:bool kernel::shell::rexx_cli_available()	8	static
+../kernel/shell/rexx_shell_cmd.cpp:362:9:int32_t kernel::shell::shell_rexx_address_dispatch(void*, const char*, size_t, const char*, size_t)	48	static
+../kernel/shell/rexx_shell_cmd.cpp:378:5:int kernel::shell::shell_cmd_rexx(int, char**)	48	static
+../kernel/shell/rexx_shell_cmd.cpp:394:25:kernel::shell::RexxShellTokenizeStatus kernel::shell::shell_cmd_rexx_line(const char*, int*)	128	static

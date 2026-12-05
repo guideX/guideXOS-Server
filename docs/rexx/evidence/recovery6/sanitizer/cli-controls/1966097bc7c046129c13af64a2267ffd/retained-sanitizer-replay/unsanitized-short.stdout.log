@@ -1,0 +1,3 @@
+Usage: C:\r6\cli-replay\unsanitized-short.exe <script.rx> [arguments...]
+       C:\r6\cli-replay\unsanitized-short.exe --help
+       C:\r6\cli-replay\unsanitized-short.exe -- <script-path> [arguments...]

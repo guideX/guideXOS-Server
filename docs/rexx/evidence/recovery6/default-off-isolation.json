@@ -1,0 +1,8 @@
+{
+  "schema": "guidexos.rexx.recovery6.default-off-isolation.v1",
+  "make_command": "mingw32-make -C kernel -n ARCH=amd64 REXX_INTEGRATION=0 CXX=x86_64-w64-mingw32-g++ LD=ld AS=nasm all",
+  "exit_code": 0,
+  "rexx_integration_compile_lines": 0,
+  "matching_lines": [],
+  "pass": true
+}

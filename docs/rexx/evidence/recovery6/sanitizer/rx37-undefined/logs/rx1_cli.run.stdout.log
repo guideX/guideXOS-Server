@@ -1,0 +1,3 @@
+Usage: C:\r6\build\rexx\rx37\recovery6-short-physical\sanitizer-undefined-bb7bbad4ad724b709fef63a60e2fc51a\bin\rx1_cli\rx1_cli.exe <script.rx> [arguments...]
+       C:\r6\build\rexx\rx37\recovery6-short-physical\sanitizer-undefined-bb7bbad4ad724b709fef63a60e2fc51a\bin\rx1_cli\rx1_cli.exe --help
+       C:\r6\build\rexx\rx37\recovery6-short-physical\sanitizer-undefined-bb7bbad4ad724b709fef63a60e2fc51a\bin\rx1_cli\rx1_cli.exe -- <script-path> [arguments...]

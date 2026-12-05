@@ -1,0 +1,1 @@
+RX32 VALUE seed=0x52583332 direct_assertions=27 property_cases=4096 property_assertions=20481 boundary_groups=4 total_assertions=20533 failures=0

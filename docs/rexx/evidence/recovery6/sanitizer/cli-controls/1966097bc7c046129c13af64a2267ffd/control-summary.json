@@ -1,0 +1,27 @@
+{
+  "schema": "guidexos.rexx.recovery6.sanitizer-cli-control-summary.v1",
+  "run_id": "1966097bc7c046129c13af64a2267ffd",
+  "source_checkout": "D:\\dev\\guideXOSServer_REXX",
+  "source_head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+  "source_branch": "REXX_SUPPORT",
+  "compiler": "MSVC 19.51.36263 x64",
+  "command_arguments": [
+    "--help"
+  ],
+  "runner_controls": [
+    {
+      "mode": "direct redirected execution",
+      "result": "exit 1; stdout 0 bytes; stderr 0 bytes"
+    },
+    {
+      "mode": "runner-shaped ProcessStartInfo capture",
+      "result": "exit 1; stdout 0 bytes; stderr 0 bytes"
+    }
+  ],
+  "contract": {
+    "documented_help_exit": 0,
+    "measured_formula": "88 + 3 * byte_length(argv[0])",
+    "capacity": 512
+  },
+  "interpretation": "The original unsanitized control compiled successfully and reproduced the same long-path formatting failure under direct and runner-shaped execution. Retained ASan and UBSan binaries separately passed at short paths and failed at the long path. See retained-sanitizer-replay/result.json."
+}
