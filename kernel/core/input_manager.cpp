@@ -400,7 +400,7 @@ void poll()
 #if ARCH_HAS_USB
     // Drain asynchronous xHCI report completions independently of the selected
     // mouse source. Desktop keyboard routing remains outside this phase.
-    xhci::controller::poll_events();
+    usb::xhci::controller::poll_events();
 #endif
 
     // Poll based on active source
