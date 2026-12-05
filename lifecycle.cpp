@@ -101,10 +101,32 @@ namespace gxos {
 
     void Lifecycle::stopCompositor(){
         if(g_state.compositorPid==0) return;
-        // Send a polite stop request; compositor interprets MT_Ping with "bye" as shutdown
-        ipc::Message m; m.type = (uint32_t)gui::MsgType::MT_Ping; m.data.assign({'b','y','e'});
-        ipc::Bus::publish("gui.input", std::move(m), false);
-        ProcessTable::wait(g_state.compositorPid, 2000, nullptr);
+        const auto requestStop = [] {
+            // The compositor interprets MT_Ping with "bye" as shutdown.
+            ipc::Message message;
+            message.type = (uint32_t)gui::MsgType::MT_Ping;
+            message.data.assign({'b','y','e'});
+            ipc::Bus::publish("gui.input", std::move(message), false);
+        };
+
+        requestStop();
+        int compositorExitCode = 0;
+        // ProcessTable::spawn detaches this worker. A timed wait expiring
+        // does not stop it, so keep teardown behind the finished signal.
+        while (!ProcessTable::wait(g_state.compositorPid, 2000, &compositorExitCode)) {
+            Logger::write(LogLevel::Warn,
+                "[lifecycle] compositor stop is still pending; retrying the stop request");
+            requestStop();
+        }
+
+        if (compositorExitCode == 0) {
+            Logger::write(LogLevel::Info,
+                "[lifecycle] compositor worker finished (exitCode=0)");
+        } else {
+            Logger::write(LogLevel::Error,
+                "[lifecycle] compositor worker finished with exitCode=" +
+                    std::to_string(compositorExitCode));
+        }
         ProcessTable::terminate(g_state.compositorPid);
         g_state.compositorPid = 0;
     }

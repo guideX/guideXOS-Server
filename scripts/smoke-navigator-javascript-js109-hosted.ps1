@@ -91,6 +91,9 @@ try {
     if ($appProc.ExitCode -ne 0) {
         throw "Hosted Navigator process exited with code $($appProc.ExitCode); see $evidence"
     }
+    if ($output -notmatch "(?m)^\[lifecycle\] compositor worker finished \(exitCode=0\)\r?$") {
+        throw "Hosted Navigator exited without confirming compositor shutdown; see $evidence"
+    }
     if ($output -notmatch "(?m)^NAVIGATOR_GOTO_RESULT: PASS\r?$") {
         throw "Hosted Navigator did not report a successful JS109 page load; see $evidence"
     }
@@ -110,8 +113,10 @@ try {
         "Requested URL: $url"
         "Hosted JS109 page load: PASS"
         "Hosted JS109 inline JavaScript error: none"
+        "Hosted compositor shutdown: PASS"
     ) | Add-Content -LiteralPath $evidence
     Write-Output "Hosted JS109 Navigator page PASS"
+    Write-Output "Hosted JS109 compositor shutdown PASS"
     Write-Output "Hosted executable SHA256: $exeHash"
     Write-Output "Hosted JS109 evidence: $evidence"
     Write-Output $output

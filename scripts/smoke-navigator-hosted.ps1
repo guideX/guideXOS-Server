@@ -146,7 +146,13 @@ try {
     if ($processExecutableHash -ne $freshExecutableHash) {
         throw "Hosted process executable hash does not match the freshly built server."
     }
-    Wait-Process -Id $appProc.Id
+    [void]$appProc.WaitForExit()
+    $appProc.Refresh()
+    $appExitCode = $appProc.ExitCode
+    Write-Host "HOSTED_PROCESS_EXIT_CODE=$appExitCode"
+    if ($appExitCode -ne 0) {
+        throw "Hosted Navigator process exited with code $appExitCode; see $log"
+    }
     $output = Get-Content $log -Raw
 } finally {
     Set-EnvFlag -Name "GXOS_NAVIGATOR_SMOKE_ALLOW_SELF_SIGNED_LOCALHOST" -Value $oldTlsSmokeFlag
