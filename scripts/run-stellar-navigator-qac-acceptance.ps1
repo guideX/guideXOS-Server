@@ -622,6 +622,10 @@ function Get-CompleteGuestEphemerisPattern([string]$Prefix) {
     return $Prefix + '\([-+0-9.]+,[-+0-9.]+,[-+0-9.]+\) sha256=' + [regex]::Escape([string]$Expected.Dataset)
 }
 
+function Get-UniqueGuestTargetNaifIds([object[]]$TargetChecks) {
+    return @($TargetChecks | ForEach-Object { [int]$_['targetNaifId'] } | Sort-Object -Unique)
+}
+
 function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireResult) {
     $rootMount = Get-GuestRootVfsMountMarker $Text
     $markers = @(
@@ -1539,6 +1543,17 @@ function Invoke-SelfTest {
         if (-not $completeEphemerisWaitPassed -or -not $partialEphemerisWaitRejected) { throw 'Ephemeris wait fixture accepted a partial coordinate record or rejected a complete authenticated record.' }
         if (-not $fixturePlacement.passed -or -not $fixturePlacement.pageRoundedMappedExtentVerified -or -not $titleFixture.nonemptyGuestCopiedTitleVerified -or -not $ephemerisFixture.recordPrintableAscii -or -not $ephemerisFixture.recordWithin512ByteBound) { throw 'Guest load/title/serial record parser fixtures failed.' }
         $runnerResult.checks.ephemerisRecordCompletion = [ordered]@{ passed = $true; completeCoordinatesAndDatasetHashRequiredBeforeParsing = $true; partialRecordRejected = $true; qemuLaunched = $false }
+        $targetIdFixture = @(
+            [ordered]@{ targetNaifId = 301 },
+            [ordered]@{ targetNaifId = 4 },
+            [ordered]@{ targetNaifId = 5 },
+            [ordered]@{ targetNaifId = 3 },
+            [ordered]@{ targetNaifId = 10 },
+            [ordered]@{ targetNaifId = 399 }
+        )
+        $targetIdFixtureUnique = @(Get-UniqueGuestTargetNaifIds $targetIdFixture)
+        if ($targetIdFixtureUnique.Count -ne 6) { throw 'Six-target aggregation self-test failed for ordered guest result records.' }
+        $runnerResult.checks.targetIdCollectionParser = [ordered]@{ passed = $true; targetCount = $targetIdFixtureUnique.Count; orderedDictionaryAccess = $true; qemuLaunched = $false }
         $resetFixture = Get-VerifiedGuestReset $ephemerisFixtureText
         $staleMoonResetRejected = $false
         try {
@@ -2029,7 +2044,8 @@ try {
         $verifiedTarget = Get-VerifiedGuestEphemeris $targetText $targetCase.target 0.0 $targetCase.reference
         $selectedTargetChecks += [ordered]@{ body = $targetCase.body; targetNaifId = $targetCase.target; center = $targetCase.center; centerNaifId = $targetCase.centerId; input = $targetInjection; numericalComparison = $verifiedTarget.comparison }
     }
-    if (@($selectedTargetChecks | Select-Object -ExpandProperty targetNaifId -Unique).Count -ne 6) { throw 'Guest target selection did not cover all six unique supported NAIF identifiers.' }
+    $uniqueTargetNaifIds = @(Get-UniqueGuestTargetNaifIds $selectedTargetChecks)
+    if ($uniqueTargetNaifIds.Count -ne 6) { throw 'Guest target selection did not cover all six unique supported NAIF identifiers.' }
     $overall.checks.sixTargetSelection = [ordered]@{ passed = $true; selectedTargets = $selectedTargetChecks; uniqueTargetNaifIds = 6; allIndependentReferencesPassed = $true; epochEtTdbSeconds = 0; toleranceKm = 0.0005 }
     $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; reset = 'PASS: Moon at ET/TDB +86400 seconds reset to Earth geocenter and ET/TDB zero with independent CSPICE position'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path; resetScreenshot = $overall.checks.screenshotResetToEarth.path }
 
