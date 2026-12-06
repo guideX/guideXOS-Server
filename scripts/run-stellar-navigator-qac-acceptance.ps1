@@ -617,6 +617,11 @@ function Get-GuestRootVfsMountPattern {
     return "\[SN10-VFS\] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND|\[VFS\] Mounted FAT32 at '/'|\[KERNEL\] Successfully mounted persistent storage from [^\r\n]+"
 }
 
+function Get-CompleteGuestEphemerisPattern([string]$Prefix) {
+    if (-not $Prefix.EndsWith('position_km=')) { throw 'Ephemeris wait prefix must end at position_km=.' }
+    return $Prefix + '\([-+0-9.]+,[-+0-9.]+,[-+0-9.]+\) sha256=' + [regex]::Escape([string]$Expected.Dataset)
+}
+
 function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireResult) {
     $rootMount = Get-GuestRootVfsMountMarker $Text
     $markers = @(
@@ -1524,7 +1529,16 @@ function Invoke-SelfTest {
         $titleFixture = Get-VerifiedGuestWindowTitle '[NATIVE-ELF] window PASS app=Stellar Navigator title=Stellar Navigator SN11 size=640x480 compositor'
         $ephemerisFixtureText = "[NATIVE-ELF] app=Stellar Navigator STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=$($Expected.Dataset)"
         $ephemerisFixture = Get-VerifiedGuestEphemeris $ephemerisFixtureText
+        $ephemerisWaitPrefix = 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km='
+        $ephemerisCompletePattern = Get-CompleteGuestEphemerisPattern $ephemerisWaitPrefix
+        $hashSuffixIndex = $ephemerisFixtureText.IndexOf(') sha256=', [StringComparison]::Ordinal)
+        if ($hashSuffixIndex -lt 0) { throw 'Ephemeris completion fixture did not contain its coordinate/hash boundary.' }
+        $partialEphemerisFixture = $ephemerisFixtureText.Substring(0, $hashSuffixIndex + 1)
+        $completeEphemerisWaitPassed = $ephemerisFixtureText -match $ephemerisCompletePattern
+        $partialEphemerisWaitRejected = $partialEphemerisFixture -notmatch $ephemerisCompletePattern
+        if (-not $completeEphemerisWaitPassed -or -not $partialEphemerisWaitRejected) { throw 'Ephemeris wait fixture accepted a partial coordinate record or rejected a complete authenticated record.' }
         if (-not $fixturePlacement.passed -or -not $fixturePlacement.pageRoundedMappedExtentVerified -or -not $titleFixture.nonemptyGuestCopiedTitleVerified -or -not $ephemerisFixture.recordPrintableAscii -or -not $ephemerisFixture.recordWithin512ByteBound) { throw 'Guest load/title/serial record parser fixtures failed.' }
+        $runnerResult.checks.ephemerisRecordCompletion = [ordered]@{ passed = $true; completeCoordinatesAndDatasetHashRequiredBeforeParsing = $true; partialRecordRejected = $true; qemuLaunched = $false }
         $resetFixture = Get-VerifiedGuestReset $ephemerisFixtureText
         $staleMoonResetRejected = $false
         try {
@@ -1966,7 +1980,7 @@ try {
 
     $targetChangeStartIndex = $capture.Snapshot().Length
     $targetChangeInjection = Send-OwnedGuestKey 'right' 120
-    $targetChangeText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'interactive target selection to the Moon' -StartIndex $targetChangeStartIndex
+    $targetChangeText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'interactive target selection to the Moon' -StartIndex $targetChangeStartIndex
     $moonAtDefaultEpoch = Get-VerifiedGuestEphemeris $targetChangeText 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
     $overall.checks.targetSelection = [ordered]@{ passed = $true; input = $targetChangeInjection; key = 'Right'; targetNaifId = 301; selectedBody = 'Moon'; immediateCenter = 'Earth-Moon barycenter (NAIF 3)'; epochEtTdbSeconds = 0; result = $moonAtDefaultEpoch.comparison }
     $overall.checks.screenshotTargetChanged = Save-Screenshot 'stellar-navigator-moon-et0.ppm'
@@ -1974,7 +1988,7 @@ try {
 
     $forwardStartIndex = $capture.Snapshot().Length
     $forwardInjection = Send-OwnedGuestKey 'up' 120
-    $forwardText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'positive one-day ET/TDB navigation' -StartIndex $forwardStartIndex
+    $forwardText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'positive one-day ET/TDB navigation' -StartIndex $forwardStartIndex
     $moonAtPlusOneDay = Get-VerifiedGuestEphemeris $forwardText 301 86400.0 @(-30365675.15358944, 131588312.03236857, 57121047.22411914)
     $overall.checks.epochForward = [ordered]@{ passed = $true; input = $forwardInjection; key = 'Up'; stepSeconds = 86400; result = $moonAtPlusOneDay.comparison }
     $overall.checks.screenshotEpochChanged = Save-Screenshot 'stellar-navigator-moon-et-plus-1-day.ppm'
@@ -1982,16 +1996,16 @@ try {
 
     $backwardStartIndex = $capture.Snapshot().Length
     $backwardInjection = Send-OwnedGuestKey 'down' 120
-    $backwardText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'negative one-day ET/TDB navigation' -StartIndex $backwardStartIndex
+    $backwardText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'negative one-day ET/TDB navigation' -StartIndex $backwardStartIndex
     $moonAfterBackwardStep = Get-VerifiedGuestEphemeris $backwardText 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
     $overall.checks.epochBackward = [ordered]@{ passed = $true; input = $backwardInjection; key = 'Down'; stepSeconds = -86400; result = $moonAfterBackwardStep.comparison }
 
     $resetForwardStartIndex = $capture.Snapshot().Length
     [void](Send-OwnedGuestKey 'up' 120)
-    [void](Wait-SerialPattern -Capture $capture -Pattern 'body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB' -Seconds 8 -Description 'prepare Moon and non-default epoch for reset' -StartIndex $resetForwardStartIndex)
+    [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'prepare Moon and non-default epoch for reset' -StartIndex $resetForwardStartIndex)
     $resetStartIndex = $capture.Snapshot().Length
     $resetInjection = Send-OwnedGuestKey 'r' 120
-    $resetText = Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=' -Seconds 8 -Description 'reset target to Earth geocenter and epoch to ET/TDB zero' -StartIndex $resetStartIndex
+    $resetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'reset target to Earth geocenter and epoch to ET/TDB zero' -StartIndex $resetStartIndex
     $earthAfterReset = Get-VerifiedGuestReset $resetText
     $overall.checks.resetToEarth = [ordered]@{ passed = $true; input = $resetInjection; key = 'R'; selectedTarget = $earthAfterReset.body; targetNaifId = $earthAfterReset.targetNaifId; defaultEpochEtTdbSeconds = $earthAfterReset.epochEtTdbSeconds; noStaleMoonRecords = $earthAfterReset.noStaleMoonRecords; result = $earthAfterReset.result.comparison }
     $overall.checks.screenshotResetToEarth = Save-Screenshot 'stellar-navigator-earth-reset-et0.ppm'
@@ -2011,7 +2025,7 @@ try {
         $targetPattern = 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=' + [regex]::Escape($targetCase.body) +
             ' target_naif=' + $targetCase.target + ' center=' + $targetCase.center +
             ' center_naif=' + $targetCase.centerId + ' origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km='
-        $targetText = Wait-SerialPattern -Capture $capture -Pattern $targetPattern -Seconds 8 -Description ("interactive selection of $($targetCase.body) (NAIF $($targetCase.target)) at ET/TDB zero") -StartIndex $targetStartIndex
+        $targetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern $targetPattern) -Seconds 8 -Description ("interactive selection of $($targetCase.body) (NAIF $($targetCase.target)) at ET/TDB zero") -StartIndex $targetStartIndex
         $verifiedTarget = Get-VerifiedGuestEphemeris $targetText $targetCase.target 0.0 $targetCase.reference
         $selectedTargetChecks += [ordered]@{ body = $targetCase.body; targetNaifId = $targetCase.target; center = $targetCase.center; centerNaifId = $targetCase.centerId; input = $targetInjection; numericalComparison = $verifiedTarget.comparison }
     }
