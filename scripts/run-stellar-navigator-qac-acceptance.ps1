@@ -595,10 +595,33 @@ function Get-GuestApplicationResponseStage([string]$Text) {
     return [pscustomobject]@{ stage = $stage; guestPs2IrqReceived = $deviceObserved; nativeElfDispatcherDequeued = $inputObserved; applicationHandledEscape = $applicationResponded }
 }
 
+function Get-GuestRootVfsMountMarker([string]$Text) {
+    $mountMarkers = @(
+        '[SN10-VFS] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND',
+        "[VFS] Mounted FAT32 at '/'",
+        '[KERNEL] Successfully mounted persistent storage from '
+    )
+    $rootMountMatches = [System.Collections.Generic.List[object]]::new()
+    foreach ($candidate in $mountMarkers) {
+        $position = $Text.IndexOf($candidate, [StringComparison]::Ordinal)
+        if ($position -lt 0) { continue }
+        $lineEnd = $Text.IndexOf("`n", $position)
+        $length = if ($lineEnd -ge 0) { $lineEnd - $position } else { $Text.Length - $position }
+        $rootMountMatches.Add([pscustomobject]@{ marker = $Text.Substring($position, $length).TrimEnd("`r"); position = $position })
+    }
+    if ($rootMountMatches.Count -eq 0) { throw 'DEFERRED_LAUNCH_ORDER_FAILURE: guest did not confirm a mounted VFS root.' }
+    return ($rootMountMatches | Sort-Object -Property position | Select-Object -First 1)
+}
+
+function Get-GuestRootVfsMountPattern {
+    return "\[SN10-VFS\] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND|\[VFS\] Mounted FAT32 at '/'|\[KERNEL\] Successfully mounted persistent storage from [^\r\n]+"
+}
+
 function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireResult) {
+    $rootMount = Get-GuestRootVfsMountMarker $Text
     $markers = @(
         '[KERNEL] Desktop drawn',
-        '[KERNEL] VFS layer initialized',
+        $rootMount.marker,
         'App Model package discovered package=StellarNavigator id=com.guidexos.stellarnavigator displayName=Stellar Navigator',
         '[KERNEL] PS/2 mouse init complete',
         '[KERNEL] IRQ12 handler registered and unmasked',
@@ -636,6 +659,8 @@ function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireRe
         keyboardAndIrqReadyBeforeLaunch = $true
         inputManagerReadyBeforeLaunch = $true
         desktopLoopOperationalBeforeLaunch = $true
+        rootVfsMountMarker = $rootMount.marker
+        rootVfsMountConfirmedBeforeAppModelDiscovery = $true
         launchIsOneShot = $true
     }
 }
@@ -948,7 +973,7 @@ try {
     $stream = $client.GetStream()
     $lines = switch ($Scenario) {
         'Markers' { @('[TEST] boot-ready', '[TEST] app-visible', '[TEST] first-ephemeris-evaluated', '[TEST] first-close-requested', '[TEST] first-shutdown-complete', '[TEST] first-appmodel-return', '[TEST] reopen-command-dispatched', '[TEST] second-window-created', '[TEST] second-ephemeris-evaluated', '[TEST] second-close-requested', '[TEST] second-shutdown-complete', '[TEST] second-cleanup-complete', 'partial-after-nonzero-exit') }
-        'BootLaunch' { @('[KERNEL] Desktop drawn', '[KERNEL] VFS layer initialized', '[NATIVE-ELF] App Model package discovered package=StellarNavigator id=com.guidexos.stellarnavigator displayName=Stellar Navigator', '[KERNEL] PS/2 mouse init complete', '[KERNEL] IRQ12 handler registered and unmasked', '[PS2KB] Keyboard initialized (scancode set 2)', '[KERNEL] IRQ1 (keyboard) handler registered', '[KERNEL] Input manager initialized', '[KERNEL] Entering main loop (waiting for input)...', '[SN10-GUEST] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational', '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator', 'STELLAR_NAVIGATOR_UI status=window-created', 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=fixture', 'STELLAR_NAVIGATOR_UI status=initial-content-drawn', 'STELLAR_NAVIGATOR_LIFECYCLE status=initialized-evaluated-shutdown', 'lifecycle PASS window/resource cleanup complete', '[SN10-GUEST] appmodel-launch result=success', '[SN10-GUEST] desktop-loop-resumed input=active') }
+        'BootLaunch' { @('[KERNEL] Desktop drawn', '[SN10-VFS] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND', '[NATIVE-ELF] App Model package discovered package=StellarNavigator id=com.guidexos.stellarnavigator displayName=Stellar Navigator', '[KERNEL] PS/2 mouse init complete', '[KERNEL] IRQ12 handler registered and unmasked', '[PS2KB] Keyboard initialized (scancode set 2)', '[KERNEL] IRQ1 (keyboard) handler registered', '[KERNEL] Input manager initialized', '[KERNEL] Entering main loop (waiting for input)...', '[SN10-GUEST] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational', '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator', 'STELLAR_NAVIGATOR_UI status=window-created', 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=+0.000000 frame=J2000_SSB units=km position_km=(-27566740.483,132361381.154,57418653.286) sha256=fixture', 'STELLAR_NAVIGATOR_UI status=initial-content-drawn', 'STELLAR_NAVIGATOR_LIFECYCLE status=initialized-evaluated-shutdown', 'lifecycle PASS window/resource cleanup complete', '[SN10-GUEST] appmodel-launch result=success', '[SN10-GUEST] desktop-loop-resumed input=active') }
         'Partial' { @('[TEST] partial-progress') }
         'PartialHold' { @('[TEST] partial-progress') }
         'Fatal' { @('[KERNEL-PANIC] assertion=offline-fixture halted=1') }
@@ -1466,7 +1491,7 @@ function Invoke-SelfTest {
         $sourceLaunchContract = Get-SN10DeferredLaunchSourceContract
         $validLaunchFixture = @(
             '[KERNEL] Desktop drawn',
-            '[KERNEL] VFS layer initialized',
+            '[SN10-VFS] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND',
             'App Model package discovered package=StellarNavigator id=com.guidexos.stellarnavigator displayName=Stellar Navigator',
             '[KERNEL] PS/2 mouse init complete',
             '[KERNEL] IRQ12 handler registered and unmasked',
@@ -1478,11 +1503,16 @@ function Invoke-SelfTest {
             '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator'
         ) -join "`n"
         $fixtureLaunchContract = Get-SN10DeferredLaunchRuntimeContract $validLaunchFixture
+        $alternateMountFixture = $validLaunchFixture.Replace(
+            '[SN10-VFS] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND',
+            "[VFS] Mounted FAT32 at '/'")
+        $alternateMountContract = Get-SN10DeferredLaunchRuntimeContract $alternateMountFixture
+        if (-not $alternateMountContract.rootVfsMountConfirmedBeforeAppModelDiscovery) { throw 'Deferred launch parser rejected the standard FAT32 root mount marker.' }
         $duplicateLaunchRejected = $false
         try { [void](Get-SN10DeferredLaunchRuntimeContract ($validLaunchFixture + "`n[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator")) }
         catch { $duplicateLaunchRejected = $true }
         if (-not $duplicateLaunchRejected) { throw 'Deferred launch one-shot fixture accepted a duplicate proof launch.' }
-        $runnerResult.checks.deferredLaunch = [ordered]@{ passed = $true; source = $sourceLaunchContract; runtimeOrderParser = $fixtureLaunchContract; duplicateProofLaunchRejected = $duplicateLaunchRejected }
+        $runnerResult.checks.deferredLaunch = [ordered]@{ passed = $true; source = $sourceLaunchContract; runtimeOrderParser = $fixtureLaunchContract; alternateRootMountMarkerAccepted = $alternateMountContract.rootVfsMountConfirmedBeforeAppModelDiscovery; duplicateProofLaunchRejected = $duplicateLaunchRejected }
         $runnerResult.checks.initialLaunch = [ordered]@{ passed = $true; method = 'SN10 proof driver invokes desktop::launch_app exactly once after the normal desktop loop completes an input pass'; noShellCommandRequired = $true; keyboardIrqAndInputManagerReadyBeforeLaunch = $true; desktopLoopResumesAfterAppCleanup = $true }
 
         $elfLayout = Get-NativeElfLayout
@@ -1543,7 +1573,7 @@ function Invoke-SelfTest {
         $bootCapturePath = Join-Path $script:RunRoot 'selftest-boot-launch-order.serial.log'
         $bootCapture = [SN10R3SerialCapture]::new($bootCapturePath)
         $bootProducer = Start-TestProducer -Port $bootCapture.Port -Scenario BootLaunch -ExitCode 0
-        [void](Wait-SerialPattern -Capture $bootCapture -Pattern '\[KERNEL\] VFS layer initialized' -Seconds 5 -Description 'boot-launch VFS marker')
+        [void](Wait-SerialPattern -Capture $bootCapture -Pattern (Get-GuestRootVfsMountPattern) -Seconds 5 -Description 'boot-launch mounted VFS root marker')
         [void](Wait-SerialPattern -Capture $bootCapture -Pattern 'App Model package discovered.*Stellar Navigator' -Seconds 5 -Description 'boot-launch AppModel discovery marker')
         $bootAppText = Wait-SerialPattern -Capture $bootCapture -Pattern 'STELLAR_NAVIGATOR_UI status=initial-content-drawn' -Seconds 5 -Description 'deferred boot-time native app content after desktop input readiness'
         $bootLaunchContract = Get-SN10DeferredLaunchRuntimeContract $bootCapture.Snapshot()
@@ -1889,8 +1919,9 @@ try {
     }
 
     $remaining = [Math]::Max(1, [int][Math]::Ceiling(($script:RunDeadline - [DateTimeOffset]::UtcNow).TotalSeconds))
-    $bootText = Wait-SerialPattern -Capture $capture -Pattern '\[KERNEL\] VFS layer initialized' -Seconds $remaining -Description 'AMD64 kernel VFS boot marker'
-    $overall.checks.kernelBoot = [ordered]@{ passed = $true; marker = '[KERNEL] VFS layer initialized'; desktopRequiredSeparateMarker = $false }
+    $bootText = Wait-SerialPattern -Capture $capture -Pattern (Get-GuestRootVfsMountPattern) -Seconds $remaining -Description 'AMD64 mounted VFS root marker'
+    $rootMountMarker = Get-GuestRootVfsMountMarker $bootText
+    $overall.checks.kernelBoot = [ordered]@{ passed = $true; marker = $rootMountMarker.marker; vfsRootMounted = $true; desktopRequiredSeparateMarker = $false }
     $remaining = [Math]::Max(1, [int][Math]::Ceiling(($script:RunDeadline - [DateTimeOffset]::UtcNow).TotalSeconds))
     $discoveryText = Wait-SerialPattern -Capture $capture -Pattern 'App Model package discovered.*Stellar Navigator|displayName=Stellar Navigator' -Seconds $remaining -Description 'Stellar Navigator AppModel discovery'
     $overall.checks.appModelDiscovery = [ordered]@{ passed = $true; marker = ($discoveryText -split "`r?`n" | Where-Object { $_ -match 'App Model package discovered.*Stellar Navigator|displayName=Stellar Navigator' } | Select-Object -Last 1) }
