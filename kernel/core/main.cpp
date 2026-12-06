@@ -1553,7 +1553,6 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                     kernel::desktop::draw_cursor(
                         kernel::input::mouse_x(),
                         kernel::input::mouse_y());
-                    }
                 }
             }
 
