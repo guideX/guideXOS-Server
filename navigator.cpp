@@ -14,13 +14,23 @@
 #include "logger.h"
 #include "navigator_file_io.h"
 #include "navigator_html_parser.h"
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+#include "navigator_javascript/hosted_runtime_entry.h"
+#include "navigator_javascript/hosted_windows_stack_admission.h"
+#endif
 #include <algorithm>
+#include <chrono>
 #include <cctype>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
+#include <deque>
 #include <fstream>
 #include <functional>
+#include <future>
 #include <limits>
+#include <memory>
+#include <mutex>
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
@@ -168,10 +178,168 @@ static void ensureInlineLayout(const WebDocument& doc);
 
 constexpr uint64_t kNavigatorLifecycleCounterCap = 1000000;
 
+namespace {
+
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+gxos::javascript::HostedRuntimeEntryGate& hostedNavigatorRuntimeGate()
+{
+    // Intentionally process-lifetime: a late rejected callback can safely
+    // consult the closed gate while other static objects are being destroyed.
+    static auto* gate = new gxos::javascript::HostedRuntimeEntryGate();
+    return *gate;
+}
+
+using HostedDiagnosticTask = std::shared_ptr<std::packaged_task<void()>>;
+std::mutex g_hostedDiagnosticTaskMutex;
+std::condition_variable g_hostedDiagnosticTaskChanged;
+std::deque<HostedDiagnosticTask> g_hostedDiagnosticTasks;
+bool g_hostedDiagnosticTaskQueueOpen = false;
+
+void processHostedDiagnosticTasks()
+{
+    if (!hostedNavigatorRuntimeGate().isOwnerThread()) return;
+    for (;;) {
+        HostedDiagnosticTask task;
+        {
+            std::lock_guard<std::mutex> lock(g_hostedDiagnosticTaskMutex);
+            if (g_hostedDiagnosticTasks.empty()) return;
+            task = std::move(g_hostedDiagnosticTasks.front());
+            g_hostedDiagnosticTasks.pop_front();
+        }
+        gxos::javascript::HostedRuntimeEntryScope activeDiagnostic(
+            hostedNavigatorRuntimeGate());
+        if (!activeDiagnostic.entered()) {
+            task.reset();
+            continue;
+        }
+        (*task)();
+    }
+}
+
+void setHostedDiagnosticTaskQueueOpen(bool open)
+{
+    {
+        std::lock_guard<std::mutex> lock(g_hostedDiagnosticTaskMutex);
+        g_hostedDiagnosticTaskQueueOpen = open;
+        if (!open) g_hostedDiagnosticTasks.clear();
+    }
+    g_hostedDiagnosticTaskChanged.notify_all();
+}
+
+void reportHostedRuntimeEntryRejection(
+    gxos::javascript::HostedRuntimeEntryStatus status)
+{
+    switch (status) {
+    case gxos::javascript::HostedRuntimeEntryStatus::OwnerNotEstablished:
+    case gxos::javascript::HostedRuntimeEntryStatus::WrongThread:
+        OutputDebugStringA("Navigator runtime entry rejected: RuntimeThreadOwnershipViolation\n");
+        break;
+    case gxos::javascript::HostedRuntimeEntryStatus::ShuttingDown:
+        OutputDebugStringA("Navigator runtime entry rejected: RuntimeShuttingDown\n");
+        break;
+    case gxos::javascript::HostedRuntimeEntryStatus::Entered:
+        break;
+    }
+}
+#endif
+
+class NavigatorRuntimeEntry {
+public:
+    NavigatorRuntimeEntry()
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        : scope_(hostedNavigatorRuntimeGate())
+#else
+        : entered_(true)
+#endif
+    {
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        if (!scope_.entered())
+            reportHostedRuntimeEntryRejection(scope_.status());
+#endif
+    }
+
+    bool entered() const
+    {
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        return scope_.entered();
+#else
+        return entered_;
+#endif
+    }
+
+private:
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+    gxos::javascript::HostedRuntimeEntryScope scope_;
+#else
+    bool entered_;
+#endif
+};
+
+} // namespace
+
 static void incrementLifecycleCounter(uint64_t& value)
 {
 	if (value < kNavigatorLifecycleCounterCap) ++value;
 }
+
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+bool Navigator::quiesceHostedJavaScriptRuntime()
+{
+	if (!hostedNavigatorRuntimeGate().closeAndWait()) {
+		OutputDebugStringA("Navigator runtime shutdown rejected: RuntimeEntryActiveOnShutdownThread\n");
+		return false;
+	}
+	return true;
+}
+
+bool Navigator::WaitForHostedDiagnosticOwner(uint32_t timeoutMs)
+{
+	if (hostedNavigatorRuntimeGate().isOwnerThread()) return true;
+	std::unique_lock<std::mutex> lock(g_hostedDiagnosticTaskMutex);
+	if (!g_hostedDiagnosticTaskQueueOpen &&
+		!g_hostedDiagnosticTaskChanged.wait_for(lock,
+			std::chrono::milliseconds(timeoutMs), [] {
+				return g_hostedDiagnosticTaskQueueOpen;
+			})) return false;
+	return g_hostedDiagnosticTaskQueueOpen;
+}
+
+bool Navigator::RunHostedDiagnosticOnOwnerThread(std::function<void()> task,
+	uint32_t timeoutMs)
+{
+	if (!task) return false;
+	if (hostedNavigatorRuntimeGate().isOwnerThread()) {
+		gxos::javascript::HostedRuntimeEntryScope activeDiagnostic(
+			hostedNavigatorRuntimeGate());
+		if (!activeDiagnostic.entered()) return false;
+		try {
+			task();
+			return true;
+		} catch (...) {
+			return false;
+		}
+	}
+
+	auto packagedTask = std::make_shared<std::packaged_task<void()>>(
+		std::move(task));
+	std::future<void> completion = packagedTask->get_future();
+	if (!WaitForHostedDiagnosticOwner(timeoutMs)) return false;
+	{
+		std::lock_guard<std::mutex> lock(g_hostedDiagnosticTaskMutex);
+		if (!g_hostedDiagnosticTaskQueueOpen) return false;
+		g_hostedDiagnosticTasks.push_back(packagedTask);
+	}
+	g_hostedDiagnosticTaskChanged.notify_all();
+	if (completion.wait_for(std::chrono::milliseconds(timeoutMs)) !=
+		std::future_status::ready) return false;
+	try {
+		completion.get();
+		return true;
+	} catch (...) {
+		return false;
+	}
+}
+#endif
 
 void Navigator::recordJavaScriptError(const std::string& phase,
 	gxos::javascript::RuntimeErrorCode error)
@@ -186,6 +354,8 @@ void Navigator::recordJavaScriptError(const std::string& phase,
 
 bool Navigator::resetJavaScriptRealmForNavigation()
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	s_lastJavaScriptError.clear();
 	s_focusTransitionActive = false;
 	s_pendingFocusRequest = false;
@@ -199,6 +369,10 @@ bool Navigator::resetJavaScriptRealmForNavigation()
 	s_scriptHostAdapter.setActivationDefaultActionCallback(
 		&Navigator::requestJavaScriptElementActivation, nullptr);
 	s_scriptRuntime.setHostAdapter(&s_scriptHostAdapter);
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+	s_scriptRuntime.setHostedStackAdmissionProvider(
+		&gxos::javascript::admitHostedWindowsStack, nullptr);
+#endif
 	s_scriptRuntime.reset();
 	if (s_scriptRuntime.lastResult().succeeded()) return true;
 	recordJavaScriptError("realm reset", s_scriptRuntime.lastResult().runtimeError.code);
@@ -207,6 +381,8 @@ bool Navigator::resetJavaScriptRealmForNavigation()
 
 void Navigator::executeJavaScriptDocumentScripts()
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	if (!s_scriptRuntime.builtInsInitialized()) return;
 	RuntimeErrorCode error = RuntimeErrorCode::None;
 	if (!s_scriptRuntime.installHostGlobal("document",
@@ -241,6 +417,8 @@ void Navigator::executeJavaScriptDocumentScripts()
 
 bool Navigator::dispatchJavaScriptClick(int blockIndex, bool* defaultPrevented)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (blockIndex < 0 || blockIndex >= static_cast<int>(s_currentDoc.blocks.size()))
 		return false;
 	const std::uint64_t serial = s_currentDoc.blocks[
@@ -257,6 +435,8 @@ bool Navigator::requestJavaScriptElementActivation(void*,
 	std::uint64_t serial,
 	gxos::javascript::NavigatorScriptActivationProvenance provenance)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	return performElementDefaultAction(serial, provenance);
 }
 
@@ -265,6 +445,8 @@ bool Navigator::requestElementActivation(
 	gxos::javascript::NavigatorScriptActivationProvenance provenance,
 	bool* defaultPrevented)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	RuntimeErrorCode error = RuntimeErrorCode::None;
 	const bool activated = s_scriptHostAdapter.requestElementActivation(
 		s_scriptRuntime, serial, provenance, error, defaultPrevented);
@@ -282,6 +464,8 @@ bool Navigator::performElementDefaultAction(
 	std::uint64_t serial,
 	gxos::javascript::NavigatorScriptActivationProvenance)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (serial == 0 || s_scriptHostAdapter.document() != &s_currentDoc)
 		return false;
 	const int blockIndex = blockIndexForElementSerial(serial);
@@ -308,6 +492,8 @@ bool Navigator::performElementDefaultAction(
 bool Navigator::dispatchJavaScriptKeyboardEvent(int keyCode,
 	const std::string& action, bool* defaultPrevented)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (action != "down" && action != "up") return false;
 	std::uint64_t targetSerial = 0;
 	const int focusedIndex = focusedFormControlBlockIndex();
@@ -328,6 +514,8 @@ bool Navigator::dispatchJavaScriptKeyboardEvent(int keyCode,
 bool Navigator::dispatchJavaScriptFocusEvent(std::uint64_t targetSerial,
     bool gained, bool bubblingVariant, std::uint64_t relatedTargetSerial)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (targetSerial == 0 || s_scriptHostAdapter.document() != &s_currentDoc ||
 		!s_scriptRuntime.builtInsInitialized()) return false;
     RuntimeErrorCode error = RuntimeErrorCode::None;
@@ -341,6 +529,8 @@ bool Navigator::dispatchJavaScriptFocusEvent(std::uint64_t targetSerial,
 
 bool Navigator::dispatchJavaScriptInputEvent(std::uint64_t targetSerial)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (targetSerial == 0 || s_scriptHostAdapter.document() != &s_currentDoc ||
 		!s_scriptRuntime.builtInsInitialized()) return false;
 	RuntimeErrorCode error = RuntimeErrorCode::None;
@@ -353,6 +543,8 @@ bool Navigator::dispatchJavaScriptInputEvent(std::uint64_t targetSerial)
 
 bool Navigator::dispatchJavaScriptChangeEvent(std::uint64_t targetSerial)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (targetSerial == 0 || s_scriptHostAdapter.document() != &s_currentDoc ||
 		!s_scriptRuntime.builtInsInitialized()) return false;
 	RuntimeErrorCode error = RuntimeErrorCode::None;
@@ -366,6 +558,8 @@ bool Navigator::dispatchJavaScriptChangeEvent(std::uint64_t targetSerial)
 bool Navigator::dispatchJavaScriptSubmitEvent(std::uint64_t formSerial,
 	bool* defaultPrevented)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (defaultPrevented != nullptr) *defaultPrevented = false;
 	if (formSerial == 0 || s_scriptHostAdapter.document() != &s_currentDoc ||
 		!s_scriptRuntime.builtInsInitialized()) return false;
@@ -380,6 +574,8 @@ bool Navigator::dispatchJavaScriptSubmitEvent(std::uint64_t formSerial,
 bool Navigator::requestFormReset(std::uint64_t formSerial,
 	bool* defaultPrevented)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	if (defaultPrevented != nullptr) *defaultPrevented = false;
 	if (formSerial == 0 || s_scriptHostAdapter.document() != &s_currentDoc ||
 		!s_scriptRuntime.builtInsInitialized()) return false;
@@ -399,6 +595,8 @@ bool Navigator::requestFormReset(std::uint64_t formSerial,
 
 void Navigator::commitJavaScriptFormEdit(std::uint64_t targetSerial)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	bool changed = false;
 	if (!s_scriptHostAdapter.commitFormEditSession(targetSerial, changed) ||
 		!changed) return;
@@ -407,6 +605,8 @@ void Navigator::commitJavaScriptFormEdit(std::uint64_t targetSerial)
 
 bool Navigator::requestJavaScriptFocus(void*, std::uint64_t serial, bool focus)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return false;
 	const int blockIndex = blockIndexForControlSerial(serial);
 	const bool focusable = blockIndex >= 0 &&
 		blockIndex < static_cast<int>(s_currentDoc.blocks.size()) &&
@@ -442,6 +642,8 @@ bool Navigator::requestJavaScriptFocus(void*, std::uint64_t serial, bool focus)
 
 void Navigator::completeJavaScriptFocusDispatch(void*)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	// Focus requests made by a keyboard or other event listener are deferred
 	// until the current Event object has completed its propagation. Requests
 	// made during an existing focus transition are drained by that transition's
@@ -15720,16 +15922,22 @@ bool Navigator::SmokeDocumentDirty()
 
 size_t Navigator::SmokeJavaScriptHandlerCount()
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return 0u;
 	return s_scriptHostAdapter.clickHandlerCount();
 }
 
 size_t Navigator::SmokeJavaScriptListenerCount()
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return 0u;
 	return s_scriptHostAdapter.clickListenerCount();
 }
 
 std::string Navigator::SmokeJavaScriptLastError()
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return "RuntimeThreadOwnershipViolation";
 	return s_lastJavaScriptError;
 }
 
@@ -16333,7 +16541,17 @@ std::vector<int> Navigator::SmokeToolbarWidgetIds()
 
 int Navigator::main(int, char**)
 {
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+	if (hostedNavigatorRuntimeGate().establishCurrentThreadAsOwner() !=
+		gxos::javascript::HostedRuntimeEntryStatus::Entered) {
+		OutputDebugStringA("Navigator process entry could not establish runtime ownership\n");
+		return 1;
+	}
+#endif
 	Logger::write(LogLevel::Info, "guideXOS Navigator starting");
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+	setHostedDiagnosticTaskQueueOpen(false);
+#endif
 	s_windowId        = 0;
 	s_scrollOffset    = 0;
 	s_documentHeight  = 0;
@@ -16401,7 +16619,12 @@ int Navigator::main(int, char**)
 	bool running = true;
 	while (running) {
 		ipc::Message msg;
-		if (!ipc::Bus::pop("gui.output", msg, 100)) continue;
+		if (!ipc::Bus::pop("gui.output", msg, 100)) {
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+			processHostedDiagnosticTasks();
+#endif
+			continue;
+		}
 
 		MsgType msgType = static_cast<MsgType>(msg.type);
 		std::string payload(msg.data.begin(), msg.data.end());
@@ -16414,6 +16637,9 @@ int Navigator::main(int, char**)
 					if (s_windowId == 0) {
 						s_windowId = createdId;
 						updateDisplay();
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+						setHostedDiagnosticTaskQueueOpen(true);
+#endif
 					}
 				} catch (...) {
 					Logger::write(LogLevel::Warn, "Navigator failed to parse create ack");
@@ -16498,7 +16724,13 @@ int Navigator::main(int, char**)
 		default:
 			break;
 		}
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+		processHostedDiagnosticTasks();
+#endif
 	}
+	#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+	setHostedDiagnosticTaskQueueOpen(false);
+	#endif
 
 	cleanupRemoteImageTempFiles();
 	Logger::write(LogLevel::Info, "guideXOS Navigator terminated");
@@ -17806,6 +18038,8 @@ void Navigator::updateHoverStatus(HitTarget target, int linkBlockIndex)
 
 void Navigator::handleToolbarAction(int widgetId)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	// Any toolbar button click while the address bar is focused cancels the edit,
 	// except AddBookmark which explicitly uses the committed document URL anyway.
 	if (s_addressFocused) {
@@ -18589,6 +18823,8 @@ void Navigator::handleDocumentClick(HitTarget target, int linkBlockIndex)
 
 void Navigator::handleMouseInput(int x, int y, int button, const std::string& action)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	if (button == 0 && action.rfind("wheel:", 0) == 0) {
 		int steps = 0;
 		try {
@@ -18928,6 +19164,8 @@ void Navigator::handleMouseInput(int x, int y, int button, const std::string& ac
 
 void Navigator::focusDocumentInputInternal(int blockIndex, FormFocusOrigin origin)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	if (blockIndex < 0 || blockIndex >= static_cast<int>(s_currentDoc.blocks.size()) ||
 		!isFocusableFormControl(s_currentDoc.blocks[blockIndex])) return;
 	DocBlock& block = s_currentDoc.blocks[static_cast<size_t>(blockIndex)];
@@ -20026,6 +20264,8 @@ static char navigatorTextInputCharacter(int keyCode, bool shiftPressed)
 
 void Navigator::handleKeyPress(int keyCode, const std::string& action)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	if (action == "up" && (keyCode == 32 || keyCode == 13) &&
 		s_staleKeyReleaseGeneration == s_documentGeneration &&
 		s_staleKeyReleaseGeneration != 0) {
@@ -20704,6 +20944,8 @@ WebDocument Navigator::buildBookmarksDocument()
 void Navigator::loadUrl(const std::string& url, bool updateDisplayAfterLoad,
 	NavigatorTransitionCategory transition)
 {
+	NavigatorRuntimeEntry runtimeEntry;
+	if (!runtimeEntry.entered()) return;
 	Logger::write(LogLevel::Info, std::string("Navigator loadUrl: ") + url);
 	const bool hadFocus = s_currentDoc.formRuntimeState.initialized &&
 		s_currentDoc.formRuntimeState.focusValid &&

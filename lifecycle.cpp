@@ -12,6 +12,10 @@
 #include "notification_manager.h"
 #include "firewall.h"
 #include "module_manager.h"
+#include "compositor_stop_contract.h"
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+#include "navigator.h"
+#endif
 
 namespace gxos {
     static LifecycleState g_state;
@@ -109,15 +113,23 @@ namespace gxos {
             ipc::Bus::publish("gui.input", std::move(message), false);
         };
 
-        requestStop();
-        int compositorExitCode = 0;
         // ProcessTable::spawn detaches this worker. A timed wait expiring
         // does not stop it, so keep teardown behind the finished signal.
-        while (!ProcessTable::wait(g_state.compositorPid, 2000, &compositorExitCode)) {
-            Logger::write(LogLevel::Warn,
-                "[lifecycle] compositor stop is still pending; retrying the stop request");
+        bool requestedOnce = false;
+        auto boundedStopRequest = [&] {
+            if (requestedOnce) {
+                Logger::write(LogLevel::Warn,
+                    "[lifecycle] compositor stop is still pending; retrying the stop request");
+            }
             requestStop();
-        }
+            requestedOnce = true;
+        };
+        const int compositorExitCode = gxos::detail::stopAndWaitForWorkerCompletion(
+            boundedStopRequest,
+            [&](std::uint64_t timeoutMs, int* exitCodeOut) {
+                return ProcessTable::wait(g_state.compositorPid,
+                    timeoutMs, exitCodeOut);
+            }, 2000);
 
         if (compositorExitCode == 0) {
             Logger::write(LogLevel::Info,
@@ -135,6 +147,15 @@ namespace gxos {
         if(g_state.phase == Phase::Stopped) return;
         setPhase(Phase::ShuttingDown);
         stopCompositor();
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        // The compositor has stopped dispatching Navigator messages. Close the
+        // hosted JS entry gate before CRT teardown can destroy the static realm.
+        if (!apps::Navigator::quiesceHostedJavaScriptRuntime()) {
+            Logger::write(LogLevel::Error,
+                "[lifecycle] Navigator runtime remained active during shutdown");
+            return;
+        }
+#endif
         if(g_state.consolePid!=0){
             Logger::write(LogLevel::Info, "[lifecycle] console stop is SHADOWED (no teardown hook yet)");
             g_state.consolePid = 0;

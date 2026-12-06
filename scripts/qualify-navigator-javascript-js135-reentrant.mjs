@@ -8,6 +8,8 @@ const evidence = path.resolve(process.argv[2] ?? '');
 const compiler = 'C:\\mingw64\\bin\\x86_64-w64-mingw32-g++.exe';
 const runJs137EvaluatorCases =
   process.env.GXOS_JS137_EVALUATOR_TESTS === '1';
+const runJs138HostedCases =
+  process.env.GXOS_JS138_HOSTED_TESTS === '1';
 const baseFlags = ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
   '-pedantic', '-fno-omit-frame-pointer', '-finstrument-functions',
   '-fstack-usage', '-fcallgraph-info=su', '-Wno-unused-parameter',
@@ -17,6 +19,8 @@ const defines = ['-DGXOS_BARE_METAL', '-DGXOS_RELATIVE_SELECTOR_DIAGNOSTICS',
   '-DGXOS_JAVASCRIPT_LIFETIME_DIAGNOSTICS',
   '-DGXOS_JAVASCRIPT_TEST_FAILURE_INJECTION',
   '-DGXOS_JS135_MEMORY_DIAGNOSTICS'];
+if (runJs138HostedCases)
+  defines.push('-DGXOS_JS138_TEST_WINDOWS_STACK_ADMISSION');
 const sources = [
   'tests/navigator_javascript_js135_hosted_stack_harness.cpp',
   'tests/navigator_javascript_js135_reentrant_test.cpp',
@@ -80,7 +84,8 @@ function compileHarness() {
 function runCase(executable, caseId, stackBytes, label) {
   const output = run(label, executable,
     [String(caseId), String(stackBytes)], root, 150_000);
-  const qualification = caseId >= 7 ? 'JS137' : 'JS135';
+  const qualification = caseId >= 10 ? 'JS138' :
+    (caseId >= 7 ? 'JS137' : 'JS135');
   const success = output.includes(`${qualification} guarded hosted case PASS`) &&
     metric(output, 'process_exit') === '0' &&
     metric(output, 'case_exit') === '0' &&
@@ -123,7 +128,14 @@ function main() {
 
   const executable = compileHarness();
   const results = [];
-  if (runJs137EvaluatorCases) {
+  if (runJs138HostedCases) {
+    results.push(runCase(executable, 10, 1024 * 1024,
+      'injected-stack-admission-1m'));
+    results.push(runCase(executable, 11, 1024 * 1024,
+      'thread-ownership-and-shutdown-1m'));
+    results.push(runCase(executable, 12, 1024 * 1024,
+      'windows-stack-bounds-admission-1m'));
+  } else if (runJs137EvaluatorCases) {
     results.push(runCase(executable, 7, 1024 * 1024,
       'left-deep-evaluator-1m'));
     results.push(runCase(executable, 8, 1024 * 1024,
@@ -182,7 +194,10 @@ function main() {
   };
   writeFileSync(path.join(evidence, 'qualification.json'),
     `${JSON.stringify(summary, null, 2)}\n`);
-  process.stdout.write(`${runJs137EvaluatorCases ? 'JS137 evaluator' : 'JS135 reentrant'} hosted stack and memory qualification PASS\n`);
+  const qualificationName = runJs138HostedCases
+    ? 'JS138 hosted safety'
+    : (runJs137EvaluatorCases ? 'JS137 evaluator' : 'JS135 reentrant');
+  process.stdout.write(`${qualificationName} hosted stack and memory qualification PASS\n`);
   process.stdout.write(`case_runs=${results.length}\n`);
   for (const result of summary.cases) {
     process.stdout.write(`${result.label}: checks=${result.checks} stack=${result.observedStackBytes} margin=${result.observedMarginBytes} heap_peak=${result.trackedHeapPeakBytes}\n`);

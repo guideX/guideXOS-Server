@@ -36,6 +36,8 @@ enum class RuntimeErrorCode : std::uint8_t {
     NotCallable,
     CallDepthExceeded,
     HostedEvaluatorDepthExceeded,
+    HostedStackBudgetExceeded,
+    HostedStackBoundsUnavailable,
     EnvironmentLimitExceeded,
     FunctionLimitExceeded,
     InvalidFunction,
@@ -95,6 +97,21 @@ struct RuntimeError {
     RuntimeErrorCode code = RuntimeErrorCode::None;
     SourceLocation location;
 };
+
+enum class HostedStackAdmissionResult : std::uint8_t {
+    Admitted,
+    BoundsUnavailable,
+    BudgetExceeded,
+};
+
+using HostedStackAdmissionProvider = HostedStackAdmissionResult (*)(
+    void* userData, std::size_t requiredHeadroomBytes);
+
+// JS137's production -O2 stack records compose to about 5 KiB for the
+// evaluator -> HostAdapter event -> JavaScript callback edge. Rounded to 8 KiB
+// for ABI alignment and unlisted wrapper frames. Windows admission separately
+// withholds one OS page at the reserved stack boundary.
+constexpr std::size_t kHostedEvaluatorNextEntryHeadroomBytes = 8u * 1024u;
 
 enum class ScriptStatus : std::uint8_t {
     Success = 0,
@@ -274,6 +291,11 @@ public:
     // host handles, or the shared execution/host-operation budgets.
     ScriptResult executeInSameRealm(SourceView source);
     void reset();
+
+    // Hosted integration may install a platform stack query. The portable
+    // interpreter leaves this unset and has no OS or thread dependency.
+    void setHostedStackAdmissionProvider(HostedStackAdmissionProvider provider,
+        void* userData = nullptr);
 
     const RuntimeLimits& limits() const { return limits_; }
     const Environment& environment() const { return environment_; }
@@ -749,6 +771,8 @@ private:
     // Shared across Evaluator instances so synchronous HostAdapter/JSON
     // callbacks consume the same logical native-recursion budget.
     std::size_t activeHostedEvaluatorDepth_ = 0;
+    HostedStackAdmissionProvider hostedStackAdmissionProvider_ = nullptr;
+    void* hostedStackAdmissionUserData_ = nullptr;
     bool portableCallbackInvocationActive_ = false;
     RuntimeObjectId objectPrototype_ = kInvalidRuntimeObjectId;
     RuntimeObjectId arrayPrototype_ = kInvalidRuntimeObjectId;

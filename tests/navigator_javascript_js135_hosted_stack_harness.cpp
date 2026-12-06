@@ -54,6 +54,7 @@ struct Job {
 
 Job g_job;
 volatile bool g_trackStack = false;
+DWORD g_stackOwnerThread = 0u;
 
 std::uintptr_t g_minimumStackPointer =
     static_cast<std::uintptr_t>(-1);
@@ -61,6 +62,7 @@ std::uintptr_t g_minimumStackPointer =
 __attribute__((no_instrument_function))
 void updateMinimumStackPointer()
 {
+    if (GetCurrentThreadId() != g_stackOwnerThread) return;
     std::uintptr_t currentStackPointer = 0u;
     __asm__ __volatile__("movq %%rsp, %0" : "=r"(currentStackPointer));
     if (currentStackPointer < g_minimumStackPointer)
@@ -175,11 +177,13 @@ DWORD WINAPI runCaseOnDedicatedStack(void* opaque)
     }
 
     g_minimumStackPointer = static_cast<std::uintptr_t>(-1);
+    g_stackOwnerThread = GetCurrentThreadId();
     g_trackStack = true;
     job->testExit = static_cast<DWORD>(navigator_javascript_js135_run_case(
         job->caseId, &job->checks, &job->failures));
     updateMinimumStackPointer();
     g_trackStack = false;
+    g_stackOwnerThread = 0u;
     job->minimumStackPointer = g_minimumStackPointer;
     return job->testExit;
 }
@@ -189,13 +193,15 @@ DWORD WINAPI runCaseOnDedicatedStack(void* opaque)
 extern "C" __attribute__((no_instrument_function, noinline))
 void __cyg_profile_func_enter(void*, void*)
 {
-    if (g_trackStack) updateMinimumStackPointer();
+    if (g_trackStack && GetCurrentThreadId() == g_stackOwnerThread)
+        updateMinimumStackPointer();
 }
 
 extern "C" __attribute__((no_instrument_function, noinline))
 void __cyg_profile_func_exit(void*, void*)
 {
-    if (g_trackStack) updateMinimumStackPointer();
+    if (g_trackStack && GetCurrentThreadId() == g_stackOwnerThread)
+        updateMinimumStackPointer();
 }
 
 namespace gxos {
@@ -379,7 +385,7 @@ int main(int argc, char** argv)
     const unsigned long caseId = std::strtoul(argv[1], nullptr, 10);
     const unsigned long long reserveBytes =
         std::strtoull(argv[2], nullptr, 10);
-    if (caseId < 1u || caseId > 9u || reserveBytes < 256u * 1024u ||
+    if (caseId < 1u || caseId > 12u || reserveBytes < 256u * 1024u ||
         reserveBytes > 8u * 1024u * 1024u) {
         std::printf("invalid case or stack reservation\n");
         return 2;
@@ -417,7 +423,8 @@ int main(int argc, char** argv)
     const auto json =
         gxos::javascript::js135::jsonDiagnosticsSnapshot();
 
-    const char* qualification = g_job.caseId >= 7u ? "JS137" : "JS135";
+    const char* qualification = g_job.caseId >= 10u ? "JS138" :
+        (g_job.caseId >= 7u ? "JS137" : "JS135");
     std::printf("%s guarded hosted case %s\n", qualification,
         wait == WAIT_OBJECT_0 && threadExit == 0u &&
             g_job.testExit == 0u && g_job.failures == 0u &&

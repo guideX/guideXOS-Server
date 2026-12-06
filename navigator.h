@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -806,6 +807,16 @@ struct NavigatorLifecycleDiagnostics {
 class Navigator {
 public:
 	static uint64_t Launch();
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+	// Close hosted JavaScript entry after the Navigator/compositor callback
+	// sources stop, then wait for any synchronous callback already in flight.
+	static bool quiesceHostedJavaScriptRuntime();
+	// Hosted smoke diagnostics are synchronous callers on the server thread.
+	// Submit the diagnostic body to Navigator's event-loop owner explicitly.
+	static bool RunHostedDiagnosticOnOwnerThread(std::function<void()> task,
+		uint32_t timeoutMs = 5000);
+	static bool WaitForHostedDiagnosticOwner(uint32_t timeoutMs = 5000);
+#endif
 	static bool SmokeNavigateTo(const std::string& url);
 	static bool SmokeNavigateToQuiet(const std::string& url);
 	static bool SmokeNavigateToWithHistory(const std::string& url);

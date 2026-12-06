@@ -85,6 +85,7 @@
 #include <array>
 #include <cctype>
 #include <chrono>
+#include <memory>
 #include <sstream>
 #include <vector>
 #include <iomanip>
@@ -303,7 +304,8 @@ static std::string desktopStartupAppModelRegressionDiagnostic() {
     return oss.str();
 }
 
-static std::string navigatorHostedSmokeDiagnostic() {
+static std::string navigatorHostedSmokeDiagnosticOnOwnerThread(
+    bool navigatorLaunchSucceeded, const std::string& navigatorLaunchError) {
     struct Check {
         std::string name;
         bool pass;
@@ -416,9 +418,8 @@ static std::string navigatorHostedSmokeDiagnostic() {
     uint64_t compositorPid = gxos::Lifecycle::ensureCompositor();
     add("compositor available", compositorPid != 0, "pid=" + std::to_string(compositorPid));
 
-    std::string launchError;
-    bool launched = gxos::gui::DesktopService::LaunchApp("guideXOS Navigator", launchError);
-    add("DesktopService launches Navigator", launched, launched ? "LaunchApp returned true" : launchError);
+    add("DesktopService launches Navigator", navigatorLaunchSucceeded,
+        navigatorLaunchSucceeded ? "LaunchApp returned true" : navigatorLaunchError);
 
     gxos::gui::WindowDebugInfo navWindow;
     bool foundWindow = false;
@@ -10546,7 +10547,27 @@ static std::string navigatorHostedSmokeDiagnostic() {
     return out.str();
 }
 
-static std::string navigatorPositionedLinkProbeDiagnostic() {
+static std::string navigatorHostedSmokeDiagnostic() {
+    (void)gxos::Lifecycle::ensureCompositor();
+    std::string launchError;
+    const bool launched = gxos::gui::DesktopService::LaunchApp(
+        "guideXOS Navigator", launchError);
+    const auto result = std::make_shared<std::string>();
+    const bool completed = gxos::apps::Navigator::RunHostedDiagnosticOnOwnerThread(
+        [result, launched, launchError] {
+            *result = navigatorHostedSmokeDiagnosticOnOwnerThread(
+                launched, launchError);
+        }, 300000);
+    if (!completed) {
+        return "NAVIGATOR_SMOKE_RESULT: FAIL\n"
+            "Navigator owner-thread diagnostic did not complete\n"
+            "NAVIGATOR_SMOKE_END\n";
+    }
+    return *result;
+}
+
+static std::string navigatorPositionedLinkProbeDiagnosticOnOwnerThread(
+    bool launchRequested, const std::string& launchError) {
     auto rectText = [](int x, int y, int w, int h) {
         return std::to_string(x) + ":" + std::to_string(y) + ":" +
             std::to_string(w) + ":" + std::to_string(h);
@@ -10572,11 +10593,8 @@ static std::string navigatorPositionedLinkProbeDiagnostic() {
     out << "NAVIGATOR_POSITIONED_LINK_PROBE_BEGIN\n";
     const std::string fixtureUrl =
         "http://127.0.0.1:8080/navigator-smoke/typography-phase7a.html";
-    std::string launchError;
     bool loaded = gxos::apps::Navigator::SmokeCurrentUrl() == fixtureUrl;
-    bool launchRequested = false;
     if (!loaded) {
-        launchRequested = gxos::gui::DesktopService::LaunchApp("guideXOS Navigator", launchError);
         for (int attempt = 0; attempt < 30 && !loaded; ++attempt) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             loaded = gxos::apps::Navigator::SmokeNavigateTo(fixtureUrl);
@@ -10628,7 +10646,28 @@ static std::string navigatorPositionedLinkProbeDiagnostic() {
     return out.str();
 }
 
-static std::string navigatorGotoDiagnostic(const std::string& url) {
+static std::string navigatorPositionedLinkProbeDiagnostic() {
+    bool launchRequested = false;
+    std::string launchError;
+    if (!gxos::apps::Navigator::WaitForHostedDiagnosticOwner(250)) {
+        launchRequested = gxos::gui::DesktopService::LaunchApp(
+            "guideXOS Navigator", launchError);
+    }
+    const auto result = std::make_shared<std::string>();
+    const bool completed = gxos::apps::Navigator::RunHostedDiagnosticOnOwnerThread(
+        [result, launchRequested, launchError] {
+            *result = navigatorPositionedLinkProbeDiagnosticOnOwnerThread(
+                launchRequested, launchError);
+        }, 120000);
+    if (!completed)
+        return "NAVIGATOR_POSITIONED_LINK_PROBE_BEGIN\n"
+            "positioned_link_probe=FAIL\n"
+            "owner-thread diagnostic did not complete\n"
+            "NAVIGATOR_POSITIONED_LINK_PROBE_END\n";
+    return *result;
+}
+
+static std::string navigatorGotoDiagnosticOnOwnerThread(const std::string& url) {
     std::ostringstream out;
     if (url.empty()) {
         return "NAVIGATOR_GOTO_RESULT: FAIL missing URL\n";
@@ -10636,22 +10675,6 @@ static std::string navigatorGotoDiagnostic(const std::string& url) {
 
     bool ok = gxos::apps::Navigator::SmokeNavigateTo(url);
     if (!ok) {
-        std::string err;
-        if (!gxos::gui::DesktopService::LaunchApp("guideXOS Navigator", err)) {
-            return "NAVIGATOR_GOTO_RESULT: FAIL launch failed: " + err + "\n";
-        }
-        for (int attempt = 0; attempt < 30; ++attempt) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            bool ready = false;
-            for (const gxos::gui::WindowDebugInfo& window : gxos::gui::Compositor::debugWindowsSnapshot()) {
-                if (window.title.find("guideXOS Navigator") != std::string::npos ||
-                    window.title.find("Navigator") != std::string::npos) {
-                    ready = true;
-                    break;
-                }
-            }
-            if (ready) break;
-        }
         for (int attempt = 0; attempt < 30 && !ok; ++attempt) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             ok = gxos::apps::Navigator::SmokeNavigateTo(url);
@@ -10665,6 +10688,29 @@ static std::string navigatorGotoDiagnostic(const std::string& url) {
 	out << "javascript_error=" << gxos::apps::Navigator::SmokeJavaScriptLastError() << "\n";
 	out << gxos::apps::Navigator::SmokePageDiagnostics();
     return out.str();
+}
+
+static std::string navigatorGotoDiagnostic(const std::string& url) {
+    if (url.empty()) return "NAVIGATOR_GOTO_RESULT: FAIL missing URL\n";
+    if (!gxos::apps::Navigator::WaitForHostedDiagnosticOwner(250)) {
+        std::string launchError;
+        if (!gxos::gui::DesktopService::LaunchApp("guideXOS Navigator",
+                launchError)) {
+            return "NAVIGATOR_GOTO_RESULT: FAIL launch failed: " +
+                launchError + "\n";
+        }
+    }
+    if (!gxos::apps::Navigator::WaitForHostedDiagnosticOwner(10000))
+        return "NAVIGATOR_GOTO_RESULT: FAIL Navigator owner thread unavailable\n";
+
+    const auto result = std::make_shared<std::string>();
+    const bool completed = gxos::apps::Navigator::RunHostedDiagnosticOnOwnerThread(
+        [result, url] {
+            *result = navigatorGotoDiagnosticOnOwnerThread(url);
+        }, 120000);
+    if (!completed)
+        return "NAVIGATOR_GOTO_RESULT: FAIL owner-thread diagnostic timed out\n";
+    return *result;
 }
 
 static void help(){

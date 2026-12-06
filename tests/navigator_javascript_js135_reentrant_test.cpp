@@ -1,13 +1,22 @@
 #include "navigator_javascript/runtime.h"
 #include "navigator_javascript/navigator_script_host.h"
+#include "navigator_javascript/hosted_runtime_entry.h"
+#if defined(GXOS_JS138_TEST_WINDOWS_STACK_ADMISSION)
+#include "navigator_javascript/hosted_windows_stack_admission.h"
+#endif
 #include "navigator_javascript_js135_memory_diagnostics.h"
 
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
+#include <memory>
 #include <string>
+#include <thread>
 
 using namespace gxos::javascript;
 
@@ -492,6 +501,185 @@ int testHostAdapterReentryAdmission()
     return static_cast<int>(g_failures);
 }
 
+struct InjectedStackBudget {
+    std::size_t admittedCalls = 0u;
+    std::size_t calls = 0u;
+    HostedStackAdmissionResult rejection =
+        HostedStackAdmissionResult::BudgetExceeded;
+};
+
+HostedStackAdmissionResult injectedStackAdmission(void* opaque,
+    std::size_t requiredHeadroomBytes)
+{
+    auto* budget = static_cast<InjectedStackBudget*>(opaque);
+    if (budget == nullptr || requiredHeadroomBytes !=
+            kHostedEvaluatorNextEntryHeadroomBytes)
+        return HostedStackAdmissionResult::BoundsUnavailable;
+    ++budget->calls;
+    return budget->calls <= budget->admittedCalls
+        ? HostedStackAdmissionResult::Admitted : budget->rejection;
+}
+
+int testHostedByteAdmission()
+{
+    RuntimeContext runtime;
+    const ScriptResult setup = runtime.execute(source(
+        "var byteAdmissionEffects=0;"
+        "function byteAdmissionWork(){byteAdmissionEffects="
+        "byteAdmissionEffects+1;return 4+4;}"));
+    check(setup.succeeded(),
+        "byte-admission fixture is prepared before provider injection");
+
+    InjectedStackBudget budget;
+    budget.admittedCalls = 5u;
+    runtime.setHostedStackAdmissionProvider(&injectedStackAdmission,
+        &budget);
+    Value result;
+    RuntimeErrorCode error = RuntimeErrorCode::None;
+    const bool completed = invokeNamed(runtime, "byteAdmissionWork", result,
+        error);
+    check(!completed && error == RuntimeErrorCode::HostedStackBudgetExceeded,
+        "injected low headroom returns HostedStackBudgetExceeded");
+    check(budget.calls > budget.admittedCalls &&
+            numberBinding(runtime, "byteAdmissionEffects", 1.0),
+        "admission rejects before the next statement and preserves prior writes");
+    check(std::string(runtimeErrorCodeName(
+            RuntimeErrorCode::HostedStackBudgetExceeded)) ==
+            "HostedStackBudgetExceeded",
+        "stack-budget error name is stable");
+
+    budget = InjectedStackBudget{};
+    budget.rejection = HostedStackAdmissionResult::BoundsUnavailable;
+    error = RuntimeErrorCode::None;
+    const bool boundsCompleted = invokeNamed(runtime, "byteAdmissionWork",
+        result, error);
+    check(!boundsCompleted &&
+            error == RuntimeErrorCode::HostedStackBoundsUnavailable,
+        "unavailable stack bounds fail closed with a separate classification");
+
+    budget = InjectedStackBudget{};
+    budget.admittedCalls = (std::numeric_limits<std::size_t>::max)();
+    error = RuntimeErrorCode::None;
+    const bool recovered = invokeNamed(runtime, "byteAdmissionWork", result,
+        error);
+    check(recovered && error == RuntimeErrorCode::None && result.isNumber() &&
+            result.numberValue() == 8.0 &&
+            numberBinding(runtime, "byteAdmissionEffects", 2.0),
+        "same realm succeeds after injected stack-admission rejection");
+    runtime.setHostedStackAdmissionProvider(nullptr, nullptr);
+    return static_cast<int>(g_failures);
+}
+
+int testHostedRuntimeThreadOwnership()
+{
+    auto runtime = std::make_unique<RuntimeContext>();
+    check(runtime->execute(source("var ownerThreadValue=41;")).succeeded(),
+        "owner-thread runtime fixture initializes");
+
+    HostedRuntimeEntryGate gate;
+    std::atomic<int> foreignStatus{-1};
+    std::atomic<unsigned> foreignMutations{0u};
+    std::atomic<bool> shutdownStarted{false};
+    std::atomic<bool> shutdownReturned{false};
+    bool closeResult = false;
+    std::thread shutdown;
+    {
+        HostedRuntimeEntryScope beforeOwner(gate);
+        check(beforeOwner.status() ==
+                HostedRuntimeEntryStatus::OwnerNotEstablished,
+            "entry before Navigator main establishes ownership cannot claim it");
+    }
+    check(gate.establishCurrentThreadAsOwner() ==
+            HostedRuntimeEntryStatus::Entered,
+        "designated lifecycle entry explicitly establishes the owner token");
+    {
+        HostedRuntimeEntryScope owner(gate);
+        check(owner.entered(), "owner-thread execution enters after explicit binding");
+        {
+            HostedRuntimeEntryScope nested(gate);
+            check(nested.entered(), "same-thread synchronous reentry succeeds");
+        }
+
+        std::thread foreign([&] {
+            HostedRuntimeEntryScope entry(gate);
+            foreignStatus.store(static_cast<int>(entry.status()),
+                std::memory_order_release);
+            if (entry.entered()) {
+                foreignMutations.fetch_add(1u, std::memory_order_relaxed);
+                (void)runtime->execute(source("ownerThreadValue=99;"));
+            }
+        });
+        foreign.join();
+        check(foreignStatus.load(std::memory_order_acquire) ==
+                static_cast<int>(HostedRuntimeEntryStatus::WrongThread),
+            "foreign-thread entry is rejected before runtime access");
+        check(foreignMutations.load(std::memory_order_relaxed) == 0u &&
+                numberBinding(*runtime, "ownerThreadValue", 41.0),
+            "rejected cross-thread operation leaves the realm unchanged");
+        const ScriptResult afterRejection = runtime->executeInSameRealm(
+            source("ownerThreadValue=ownerThreadValue+1;"));
+        check(afterRejection.succeeded() &&
+                numberBinding(*runtime, "ownerThreadValue", 42.0),
+            "owner-thread execution remains valid after a rejected foreign entry");
+
+        shutdown = std::thread([&] {
+            shutdownStarted.store(true, std::memory_order_release);
+            closeResult = gate.closeAndWait();
+            shutdownReturned.store(true, std::memory_order_release);
+        });
+        while (!shutdownStarted.load(std::memory_order_acquire))
+            std::this_thread::yield();
+        const auto deadline = std::chrono::steady_clock::now() +
+            std::chrono::seconds(2);
+        while (!gate.shuttingDownForTesting() &&
+                std::chrono::steady_clock::now() < deadline)
+            std::this_thread::yield();
+        check(gate.shuttingDownForTesting(),
+            "shutdown closes admission before waiting for active entries");
+        HostedRuntimeEntryScope duringShutdown(gate);
+        check(duringShutdown.status() ==
+                HostedRuntimeEntryStatus::ShuttingDown,
+            "entry attempted during shutdown is rejected explicitly");
+        check(!shutdownReturned.load(std::memory_order_acquire),
+            "shutdown waits while the owner entry remains active");
+    }
+
+    // The detached waiter has now observed the final entry leave; runtime
+    // destruction is sequenced after that completion signal.
+    shutdown.join();
+    check(closeResult && shutdownReturned.load(std::memory_order_acquire),
+        "shutdown completes after the owner entry leaves");
+    runtime.reset();
+    check(runtime == nullptr,
+        "runtime storage can be destroyed after active entries finish");
+    return static_cast<int>(g_failures);
+}
+
+#if defined(GXOS_JS138_TEST_WINDOWS_STACK_ADMISSION)
+int testActualHostedWindowsStackAdmission()
+{
+    RuntimeContext runtime;
+    const ScriptResult setup = runtime.execute(source(
+        "var actualStackAdmissionValue=0;"
+        "function actualStackAdmissionWork(){"
+        "actualStackAdmissionValue=actualStackAdmissionValue+1;return 42;}"));
+    check(setup.succeeded(),
+        "actual Windows stack-admission fixture initializes");
+    runtime.setHostedStackAdmissionProvider(
+        &admitHostedWindowsStack, nullptr);
+    Value result;
+    RuntimeErrorCode error = RuntimeErrorCode::None;
+    const bool completed = invokeNamed(runtime, "actualStackAdmissionWork",
+        result, error);
+    check(completed && error == RuntimeErrorCode::None && result.isNumber() &&
+            result.numberValue() == 42.0 &&
+            numberBinding(runtime, "actualStackAdmissionValue", 1.0),
+        "real GetCurrentThreadStackLimits and VirtualQuery admission succeeds on the guarded worker");
+    runtime.setHostedStackAdmissionProvider(nullptr, nullptr);
+    return static_cast<int>(g_failures);
+}
+#endif
+
 } // namespace
 
 extern "C" int navigator_javascript_js135_run_case(std::uint32_t caseId,
@@ -509,6 +697,11 @@ extern "C" int navigator_javascript_js135_run_case(std::uint32_t caseId,
     case 7u: (void)testHostedEvaluatorExpressionAdmission(); break;
     case 8u: (void)testHostedEvaluatorStatementAdmission(); break;
     case 9u: (void)testHostAdapterReentryAdmission(); break;
+    case 10u: (void)testHostedByteAdmission(); break;
+    case 11u: (void)testHostedRuntimeThreadOwnership(); break;
+#if defined(GXOS_JS138_TEST_WINDOWS_STACK_ADMISSION)
+    case 12u: (void)testActualHostedWindowsStackAdmission(); break;
+#endif
     default:
         ++g_checks;
         ++g_failures;

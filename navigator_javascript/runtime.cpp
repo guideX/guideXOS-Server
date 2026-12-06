@@ -650,6 +650,19 @@ private:
             fail(RuntimeErrorCode::HostedEvaluatorDepthExceeded, location);
             return false;
         }
+        if (context_.hostedStackAdmissionProvider_ != nullptr) {
+            const HostedStackAdmissionResult stackResult =
+                context_.hostedStackAdmissionProvider_(
+                    context_.hostedStackAdmissionUserData_,
+                    kHostedEvaluatorNextEntryHeadroomBytes);
+            if (stackResult != HostedStackAdmissionResult::Admitted) {
+                fail(stackResult == HostedStackAdmissionResult::BudgetExceeded
+                        ? RuntimeErrorCode::HostedStackBudgetExceeded
+                        : RuntimeErrorCode::HostedStackBoundsUnavailable,
+                    location);
+                return false;
+            }
+        }
         return true;
     }
 
@@ -5409,6 +5422,13 @@ RuntimeContext::RuntimeContext(RuntimeLimits limits)
     reset();
 }
 
+void RuntimeContext::setHostedStackAdmissionProvider(
+    HostedStackAdmissionProvider provider, void* userData)
+{
+    hostedStackAdmissionProvider_ = provider;
+    hostedStackAdmissionUserData_ = userData;
+}
+
 void RuntimeContext::clearRuntimeState()
 {
     GXOS_JS84_DIAGNOSTIC(diagnostics_ = RuntimeDiagnostics());
@@ -8211,6 +8231,10 @@ const char* runtimeErrorCodeName(RuntimeErrorCode code)
     case RuntimeErrorCode::CallDepthExceeded: return "CallDepthExceeded";
     case RuntimeErrorCode::HostedEvaluatorDepthExceeded:
         return "HostedEvaluatorDepthExceeded";
+    case RuntimeErrorCode::HostedStackBudgetExceeded:
+        return "HostedStackBudgetExceeded";
+    case RuntimeErrorCode::HostedStackBoundsUnavailable:
+        return "HostedStackBoundsUnavailable";
     case RuntimeErrorCode::EnvironmentLimitExceeded:
         return "EnvironmentLimitExceeded";
     case RuntimeErrorCode::FunctionLimitExceeded:
