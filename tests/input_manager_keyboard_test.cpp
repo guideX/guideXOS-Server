@@ -133,12 +133,17 @@ static void test_real_input_manager_publication()
 
     const input::KeyboardReportState inactivePs2 = state(0x04u);
     expect(submit(input::InputSource::PS2, 0x0001u, 0u, inactivePs2) &&
-           !next_event(&event),
-           "inactive PS/2 state does not duplicate USB queue events");
+           next_event(&event) && event.source == input::InputSource::PS2 &&
+           event.action == input::KeyAction::Down,
+           "non-selected PS/2 source still publishes its own key transition");
+    expect(submit(input::InputSource::PS2, 0x0001u, 0u, state()) &&
+           next_event(&event) && event.source == input::InputSource::PS2 &&
+           event.action == input::KeyAction::Up,
+           "non-selected PS/2 release remains paired with its own press");
     expect(submit(input::InputSource::USB_HID, usbDevice, 0u, aDown) &&
            next_event(&event) && event.source == input::InputSource::USB_HID &&
            event.action == input::KeyAction::Down,
-           "USB device state remains independent of the inactive PS/2 device");
+           "USB device state remains independent of the PS/2 device");
     expect(submit(input::InputSource::USB_HID, usbDevice, 0u, state()) &&
            next_event(&event) && event.action == input::KeyAction::Up,
            "USB A release remains paired with the USB-owned press");

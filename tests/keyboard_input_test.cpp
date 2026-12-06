@@ -219,7 +219,7 @@ static void test_source_policy_queue_and_focus()
         (1u << static_cast<uint8_t>(InputSource::PS2)));
     expect(choose_keyboard_source(usbAndPs2, InputSource::None) ==
                InputSource::USB_HID,
-           "USB wins keyboard arbitration when USB and PS/2 are both present");
+           "USB is the preferred source for the manager's legacy snapshot");
     expect(choose_keyboard_source(usbAndPs2, InputSource::PS2) ==
                InputSource::PS2,
            "an explicit available PS/2 preference is honored");

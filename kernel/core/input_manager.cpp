@@ -787,20 +787,18 @@ KeyboardSubmitResult submit_keyboard_report(InputSource source,
 
     KeyboardEvent events[kKeyboardMaxReportTransitions] = {};
     uint32_t eventCount = 0u;
-    if (source == s_activeKeyboardSource) {
-        if (!build_keyboard_transitions(source, deviceId, previous, next, events,
-                kKeyboardMaxReportTransitions, &eventCount))
-            return KeyboardSubmitResult::Failed;
-        if (eventCount != 0u && !s_keyboardEvents.push_batch(events, eventCount)) {
-            if (!s_keyboardOverflowLogged) {
-                serial::puts("[INPUT-R12] keyboard queue full; report state retained for retry\n");
-                s_keyboardOverflowLogged = true;
-            }
-            modern_input_diagnostics::record_keyboard_queue_overflow();
-            return KeyboardSubmitResult::Retry;
+    if (!build_keyboard_transitions(source, deviceId, previous, next, events,
+            kKeyboardMaxReportTransitions, &eventCount))
+        return KeyboardSubmitResult::Failed;
+    if (eventCount != 0u && !s_keyboardEvents.push_batch(events, eventCount)) {
+        if (!s_keyboardOverflowLogged) {
+            serial::puts("[INPUT-R12] keyboard queue full; report state retained for retry\n");
+            s_keyboardOverflowLogged = true;
         }
-        record_keyboard_batch(events, eventCount);
+        modern_input_diagnostics::record_keyboard_queue_overflow();
+        return KeyboardSubmitResult::Retry;
     }
+    record_keyboard_batch(events, eventCount);
 
     device->active = true;
     device->pendingRelease = false;
@@ -816,24 +814,22 @@ void release_keyboard_device(InputSource source, uint16_t deviceId)
     const int32_t index = find_keyboard_device(source, deviceId);
     if (index < 0) return;
     KeyboardDeviceState* device = &s_keyboardDevices[static_cast<uint8_t>(index)];
+    KeyboardReportState released = {};
+    KeyboardEvent events[kKeyboardMaxReportTransitions] = {};
+    uint32_t count = 0u;
+    if (build_keyboard_transitions(source, deviceId, device->state,
+            released, events, kKeyboardMaxReportTransitions, &count) &&
+        (count == 0u || s_keyboardEvents.push_batch(events, count))) {
+        record_keyboard_batch(events, count);
+        clear_keyboard_device(device);
+    } else {
+        device->active = false;
+        device->pendingRelease = true;
+    }
     if (source == s_activeKeyboardSource) {
-        KeyboardReportState released = {};
-        KeyboardEvent events[kKeyboardMaxReportTransitions] = {};
-        uint32_t count = 0u;
-        if (build_keyboard_transitions(source, deviceId, device->state,
-                released, events, kKeyboardMaxReportTransitions, &count) &&
-            (count == 0u || s_keyboardEvents.push_batch(events, count))) {
-            record_keyboard_batch(events, count);
-            clear_keyboard_device(device);
-        } else {
-            device->active = false;
-            device->pendingRelease = true;
-        }
         s_keyboard.modifiers = 0u;
         for (uint32_t k = 0u; k < 6u; ++k) s_keyboard.keys[k] = 0u;
         update_active_keyboard_state();
-    } else {
-        clear_keyboard_device(device);
     }
 }
 
@@ -867,8 +863,7 @@ void note_legacy_keyboard_event(InputSource source, uint32_t keyCode,
 {
     modern_input_diagnostics::record_keyboard_legacy_event(
         static_cast<uint8_t>(source), keyCode,
-        static_cast<uint8_t>(action),
-        static_cast<uint8_t>(source == s_activeKeyboardSource));
+        static_cast<uint8_t>(action), 1u);
     if (s_keyboardTraceCount >= 128u) return;
     ++s_keyboardTraceCount;
     serial::puts("[INPUT-R12] source=");
@@ -878,7 +873,7 @@ void note_legacy_keyboard_event(InputSource source, uint32_t keyCode,
     serial::puts(" action=");
     serial::puts(action == KeyAction::Down ? "DOWN" : "UP");
     serial::puts(source == s_activeKeyboardSource
-        ? " route=ACTIVE\n" : " route=ARBITRATED\n");
+        ? " route=ACTIVE_DELIVERED\n" : " route=NONSELECTED_DELIVERED\n");
 }
 
 void record_keyboard_desktop_delivery(InputSource source, uint8_t usage,

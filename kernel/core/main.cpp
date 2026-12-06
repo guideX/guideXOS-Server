@@ -1531,20 +1531,18 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                     kernel::input::note_legacy_keyboard_event(
                         kernel::input::InputSource::PS2, key,
                         kernel::input::KeyAction::Down);
-                    if (kernel::input::is_keyboard_source_active(
-                            kernel::input::InputSource::PS2)) {
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
-                        if (handle_manual_topology_control_key(key)) {
-                            kernel::desktop::request_redraw();
-                        } else
+                    if (handle_manual_topology_control_key(key)) {
+                        kernel::desktop::request_redraw();
+                    } else
 #endif
-                        {
-                            kernel::desktop::handle_key(key);
-                            kernel::input::record_keyboard_desktop_delivery(
-                                kernel::input::InputSource::PS2, 0u, key,
-                                kernel::input::KeyAction::Down,
-                                kernel::desktop::focused_keyboard_window_id());
-                        }
+                    {
+                        kernel::desktop::handle_key(key);
+                        kernel::input::record_keyboard_desktop_delivery(
+                            kernel::input::InputSource::PS2, 0u, key,
+                            kernel::input::KeyAction::Down,
+                            kernel::desktop::focused_keyboard_window_id());
+                    }
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
                     // handle_key() redraws the software canvas directly, but
                     // the live VirtIO-GPU presenter must also observe an

@@ -9037,12 +9037,10 @@ void cooperative_yield()
         if (key != 0) {
             input::note_legacy_keyboard_event(
                 input::InputSource::PS2, key, input::KeyAction::Down);
-            if (input::is_keyboard_source_active(input::InputSource::PS2)) {
-                handle_key(key);
-                input::record_keyboard_desktop_delivery(
-                    input::InputSource::PS2, 0u, key, input::KeyAction::Down,
-                    focused_keyboard_window_id());
-            }
+            handle_key(key);
+            input::record_keyboard_desktop_delivery(
+                input::InputSource::PS2, 0u, key, input::KeyAction::Down,
+                focused_keyboard_window_id());
         }
     }
 
@@ -12290,8 +12288,7 @@ void handle_key(uint32_t key)
     }
 
     if (key == kAltF4KeyCode) {
-        const bool ps2Candidate = input::keyboard_source() == input::InputSource::PS2 &&
-            ps2keyboard::was_alt_f4_shortcut_candidate();
+        const bool ps2Candidate = ps2keyboard::was_alt_f4_shortcut_candidate();
         const uint8_t altMask = input::ModifierLeftAlt | input::ModifierRightAlt;
         const bool usbCandidate = input::keyboard_source() == input::InputSource::USB_HID &&
             input::is_modifier_down(altMask);
