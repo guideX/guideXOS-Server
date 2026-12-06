@@ -758,6 +758,21 @@ void KernelCompositor::handleKeyDown(uint32_t keyCode) {
     }
 }
 
+void KernelCompositor::handleKeyUp(uint32_t keyCode) {
+    app::KernelWindow* focused = getFocusedWindow();
+    if (focused && focused->owner) {
+        focused->owner->onKeyUp(keyCode);
+    }
+}
+
+void KernelCompositor::handleKeyUpForWindow(uint32_t windowId,
+                                            uint32_t keyCode) {
+    app::KernelWindow* target = getWindow(windowId);
+    if (target && target->owner) {
+        target->owner->onKeyUp(keyCode);
+    }
+}
+
 void KernelCompositor::handleKeyChar(char c) {
     app::KernelWindow* focused = getFocusedWindow();
     if (focused && focused->owner) {

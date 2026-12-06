@@ -1020,6 +1020,120 @@ void increment_counter(int32_t controllerIndex, Counter counter)
     unlock_snapshot();
 }
 
+static void increment_saturating(uint32_t* value)
+{
+    if (value != nullptr && *value != 0xFFFFFFFFu) ++(*value);
+}
+
+void record_keyboard_source_selected(uint8_t source)
+{
+    lock_snapshot();
+    if (s_snapshot.keyboardRouting.activeSource != source) {
+        s_snapshot.keyboardRouting.activeSource = source;
+        publish_snapshot_change_locked();
+    }
+    unlock_snapshot();
+}
+
+void record_keyboard_report(uint8_t source, bool stateChanged)
+{
+    lock_snapshot();
+    if (source == 1u) {
+        increment_saturating(&s_snapshot.keyboardRouting.usbReports);
+        if (stateChanged) publish_snapshot_change_locked();
+    }
+    unlock_snapshot();
+}
+
+void record_keyboard_transition(uint8_t source, uint8_t usage,
+                               uint32_t logicalKey, uint8_t modifiers,
+                               uint8_t action)
+{
+    lock_snapshot();
+    KeyboardRoutingDiagnostics* routing = &s_snapshot.keyboardRouting;
+    increment_saturating(&routing->inputQueuePublished);
+    if (source == 1u) {
+        if (action == 1u) increment_saturating(&routing->usbKeyDown);
+        else increment_saturating(&routing->usbKeyUp);
+        routing->lastUsbUsage = usage;
+        routing->lastUsbModifiers = modifiers;
+        routing->lastTransition = action;
+        routing->lastLogicalKey = logicalKey;
+        routing->lastUsbEventValid = true;
+    }
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+void record_keyboard_event_consumed(uint8_t source, uint8_t usage,
+                                    uint32_t logicalKey, uint8_t action)
+{
+    lock_snapshot();
+    KeyboardRoutingDiagnostics* routing = &s_snapshot.keyboardRouting;
+    increment_saturating(&routing->inputQueueConsumed);
+    if (source == 1u) {
+        routing->lastUsbUsage = usage;
+        routing->lastTransition = action;
+        routing->lastLogicalKey = logicalKey;
+        routing->lastUsbEventValid = true;
+    }
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+void record_keyboard_queue_overflow()
+{
+    lock_snapshot();
+    increment_saturating(&s_snapshot.keyboardRouting.queueOverflows);
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+void record_keyboard_legacy_event(uint8_t source, uint32_t logicalKey,
+                                  uint8_t action, uint8_t routed)
+{
+    lock_snapshot();
+    if (source == 2u) increment_saturating(&s_snapshot.keyboardRouting.ps2KeyEvents);
+    else if (source == 3u) increment_saturating(&s_snapshot.keyboardRouting.virtioKeyEvents);
+    if (routed != 0u) {
+        s_snapshot.keyboardRouting.lastLogicalKey = logicalKey;
+        s_snapshot.keyboardRouting.lastTransition = action;
+    }
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+void record_keyboard_desktop_delivery(uint8_t source, uint8_t usage,
+                                      uint32_t logicalKey, uint8_t action,
+                                      uint32_t focusedWindowId)
+{
+    lock_snapshot();
+    KeyboardRoutingDiagnostics* routing = &s_snapshot.keyboardRouting;
+    increment_saturating(&routing->desktopKeyEvents);
+    routing->focusedWindowId = focusedWindowId;
+    routing->lastLogicalKey = logicalKey;
+    routing->lastTransition = action;
+    if (source == 1u) {
+        routing->lastUsbUsage = usage;
+        routing->lastUsbEventValid = true;
+        if (focusedWindowId != 0u && s_snapshot.selectedControllerIndex >= 0) {
+            ControllerSnapshot* controller =
+                controller_for_index(s_snapshot.selectedControllerIndex);
+            if (controller != nullptr && controller->hidKeyboardConfigurationValid) {
+                StageResult result = {};
+                result.status = Status::Pass;
+                result.detail = "USB keyboard event delivered to focused window";
+                controller->stages[static_cast<uint32_t>(Stage::InputRouting)] = result;
+                s_snapshot.latestControllerIndex = s_snapshot.selectedControllerIndex;
+                s_snapshot.latestStage = Stage::InputRouting;
+                s_snapshot.latestStatus = result;
+            }
+        }
+    }
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
 void copy_snapshot(Snapshot* outSnapshot)
 {
     if (outSnapshot == nullptr) return;

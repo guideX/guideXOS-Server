@@ -128,6 +128,8 @@ public:
     static void handleMouseUp(int32_t mx, int32_t my, uint8_t button);
     static void handleMouseWheel(int32_t mx, int32_t my, int8_t wheelDelta);
     static void handleKeyDown(uint32_t keyCode);
+    static void handleKeyUp(uint32_t keyCode);
+    static void handleKeyUpForWindow(uint32_t windowId, uint32_t keyCode);
     static void handleKeyChar(char c);
     
     // Rendering

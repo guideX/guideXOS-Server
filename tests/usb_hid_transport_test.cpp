@@ -168,8 +168,20 @@ static void test_boot_keyboard_report_decoder()
 
     const uint8_t rollover[] = {0, 0, 1, 0, 0, 0, 0, 0};
     expect(decode_boot_keyboard_report(rollover, sizeof(rollover), &state) ==
-               BootKeyboardReportStatus::Rollover,
-           "keyboard rollover is rejected without changing state");
+               BootKeyboardReportStatus::Rollover && state.modifiers == 0x02u &&
+               state.keys[0] == 0x04u,
+           "keyboard rollover is ignored without changing the prior state");
+
+    const uint8_t postFailure[] = {0, 0, 2, 0, 0, 0, 0, 0};
+    expect(decode_boot_keyboard_report(postFailure, sizeof(postFailure), &state) ==
+               BootKeyboardReportStatus::ErrorUsage && state.modifiers == 0x02u &&
+               state.keys[0] == 0x04u,
+           "POST-failure usage is ignored without changing the prior state");
+
+    const uint8_t errorUndefined[] = {0, 0, 3, 0, 0, 0, 0, 0};
+    expect(decode_boot_keyboard_report(errorUndefined, sizeof(errorUndefined), &state) ==
+               BootKeyboardReportStatus::ErrorUsage,
+           "error-undefined usage is rejected without changing state");
 
     const uint8_t invalidUsage[] = {0, 0, 0xE8, 0, 0, 0, 0, 0};
     expect(decode_boot_keyboard_report(invalidUsage, sizeof(invalidUsage),

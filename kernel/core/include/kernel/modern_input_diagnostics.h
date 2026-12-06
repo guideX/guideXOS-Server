@@ -327,6 +327,25 @@ struct FirstFailure {
     StageResult result;
 };
 
+struct KeyboardRoutingDiagnostics {
+    uint32_t usbReports;
+    uint32_t usbKeyDown;
+    uint32_t usbKeyUp;
+    uint32_t ps2KeyEvents;
+    uint32_t virtioKeyEvents;
+    uint32_t inputQueuePublished;
+    uint32_t inputQueueConsumed;
+    uint32_t desktopKeyEvents;
+    uint32_t queueOverflows;
+    uint8_t activeSource;
+    uint8_t lastUsbUsage;
+    uint8_t lastUsbModifiers;
+    uint8_t lastTransition;
+    uint32_t lastLogicalKey;
+    uint32_t focusedWindowId;
+    bool lastUsbEventValid;
+};
+
 struct Snapshot {
     BootStage bootStage;
     uint64_t bootSequence;
@@ -378,6 +397,7 @@ struct Snapshot {
     bool acpiRemappingTablePresent;
     bool dmaMappingEstablished;
     const char* dmaDecisionReason;
+    KeyboardRoutingDiagnostics keyboardRouting;
 };
 
 struct PanelLayout {
@@ -493,6 +513,19 @@ void record_stage(int32_t controllerIndex, Stage stage, Status status,
                   uint8_t completionCode, bool hasCompletionCode,
                   const char* detail = nullptr);
 void increment_counter(int32_t controllerIndex, Counter counter);
+void record_keyboard_source_selected(uint8_t source);
+void record_keyboard_report(uint8_t source, bool stateChanged);
+void record_keyboard_transition(uint8_t source, uint8_t usage,
+                               uint32_t logicalKey, uint8_t modifiers,
+                               uint8_t action);
+void record_keyboard_event_consumed(uint8_t source, uint8_t usage,
+                                    uint32_t logicalKey, uint8_t action);
+void record_keyboard_queue_overflow();
+void record_keyboard_legacy_event(uint8_t source, uint32_t logicalKey,
+                                  uint8_t action, uint8_t routed);
+void record_keyboard_desktop_delivery(uint8_t source, uint8_t usage,
+                                      uint32_t logicalKey, uint8_t action,
+                                      uint32_t focusedWindowId);
 void copy_snapshot(Snapshot* outSnapshot);
 
 const char* status_name(Status status);

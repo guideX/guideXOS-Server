@@ -223,7 +223,9 @@ static bool s_hidEndpointConfigured = false;
 static bool s_hidKeyboardReady = false;
 static bool s_hidReportsStarted = false;
 static bool s_hidReportOutstanding = false;
+static bool s_hidReportRearmDeferred = false;
 static bool s_hidTransportFailed = false;
+static uint8_t s_hidInvalidReportStreak = 0u;
 static uint8_t s_hidSlotId = 0u;
 static uint8_t s_hidUsbAddress = 0u;
 static uint8_t s_hidInterfaceNumber = 0u;
@@ -1858,6 +1860,7 @@ static bool queue_hid_keyboard_report()
         reportPhysical != s_dmaAddresses.hidReportBuf ||
         !xhci_range_within_boundary(reportPhysical, 8u, 0x10000u)) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         xhci_transfer_ring_poison(&s_hidRingState);
         diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
                          modern_input_diagnostics::Status::Blocked,
@@ -1874,6 +1877,7 @@ static bool queue_hid_keyboard_report()
     if (!xhci_transfer_ring_reserve(&s_hidRingState, 1u, indices, cycles,
                                     1u, &crossedLink, &linkCycle)) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         xhci_transfer_ring_poison(&s_hidRingState);
         diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
                          modern_input_diagnostics::Status::Blocked,
@@ -1928,6 +1932,7 @@ static bool handle_hid_transfer_event(const XhciEventTrb& event)
     if (residual > 8u ||
         !xhci_transfer_ring_complete(&s_hidRingState, 1u)) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         s_hidReportOutstanding = false;
         xhci_transfer_ring_poison(&s_hidRingState);
         diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
@@ -1943,6 +1948,7 @@ static bool handle_hid_transfer_event(const XhciEventTrb& event)
     if ((completionCode != CC_SUCCESS && completionCode != CC_SHORT_PACKET) ||
         transferred != 8u) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         xhci_transfer_ring_poison(&s_hidRingState);
         diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
                          modern_input_diagnostics::Status::Fail,
@@ -1958,10 +1964,13 @@ static bool handle_hid_transfer_event(const XhciEventTrb& event)
     }
 
     dma_read_barrier();
-    if (!usb_hid::receive_boot_keyboard_report(
+    const usb_hid::KeyboardReportResult reportResult =
+        usb_hid::receive_boot_keyboard_report(
             s_hidUsbAddress, s_hidInterfaceNumber, s_hidReportBuf,
-            static_cast<uint16_t>(transferred))) {
+            static_cast<uint16_t>(transferred));
+    if (reportResult == usb_hid::KeyboardReportResult::Failed) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         xhci_transfer_ring_poison(&s_hidRingState);
         diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
                          modern_input_diagnostics::Status::Fail,
@@ -1970,6 +1979,45 @@ static bool handle_hid_transfer_event(const XhciEventTrb& event)
                          "HID_BOOT_KEYBOARD_REPORT_REJECTED_BY_CLASS_DECODER");
         return true;
     }
+    if (reportResult == usb_hid::KeyboardReportResult::Ignored) {
+        modern_input_diagnostics::record_keyboard_report(1u, true);
+        if (s_hidInvalidReportStreak != 0xFFu) ++s_hidInvalidReportStreak;
+        serial_puts("[USB-HID] invalid report ignored streak=");
+        serial_u32_dec(s_hidInvalidReportStreak);
+        serial_puts(" transitions=none\n");
+        if (s_hidInvalidReportStreak >= 3u) {
+            s_hidTransportFailed = true;
+            usb_hid::release(s_hidUsbAddress);
+            s_hidReportOutstanding = false;
+            xhci_transfer_ring_poison(&s_hidRingState);
+            diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                             modern_input_diagnostics::Status::Fail,
+                             transferred, true, 0u, false, s_hidSlotId,
+                             s_selectedPort, s_hidEndpointId, completionCode,
+                             true, "HID_INVALID_REPORT_STREAK");
+            return true;
+        }
+        for (uint32_t i = 0u; i < 8u; ++i) s_hidReportBuf[i] = 0u;
+        if (!queue_hid_keyboard_report()) {
+            s_hidTransportFailed = true;
+            usb_hid::release(s_hidUsbAddress);
+            xhci_transfer_ring_poison(&s_hidRingState);
+            diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                             modern_input_diagnostics::Status::Blocked,
+                             0u, false, 0u, false, s_hidSlotId, s_selectedPort,
+                             s_hidEndpointId, 0u, false,
+                             "HID_REPORT_REQUEUE_FAILED");
+        }
+        return true;
+    }
+    if (reportResult == usb_hid::KeyboardReportResult::Retry) {
+        modern_input_diagnostics::record_keyboard_report(1u, true);
+        s_hidReportRearmDeferred = true;
+        for (uint32_t i = 0u; i < 8u; ++i) s_hidReportBuf[i] = 0u;
+        serial_puts("[USB-HID] input queue full; report retained for bounded retry\n");
+        return true;
+    }
+    s_hidInvalidReportStreak = 0u;
 
     bool changed = !s_hidLastReportValid;
     if (s_hidLastReportValid) {
@@ -2037,6 +2085,7 @@ static bool handle_hid_transfer_event(const XhciEventTrb& event)
     for (uint32_t i = 0u; i < 8u; ++i) s_hidReportBuf[i] = 0u;
     if (!queue_hid_keyboard_report()) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         xhci_transfer_ring_poison(&s_hidRingState);
         diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
                          modern_input_diagnostics::Status::Blocked,
@@ -3526,6 +3575,19 @@ uint32_t poll_events()
     if (!s_running) {
         return 0u;
     }
+    if (s_hidReportRearmDeferred && s_hidReportsStarted &&
+        !s_hidTransportFailed && !s_hidReportOutstanding) {
+        s_hidReportRearmDeferred = false;
+        if (!queue_hid_keyboard_report()) {
+            s_hidTransportFailed = true;
+            usb_hid::release(s_hidUsbAddress);
+            diagnostic_stage(modern_input_diagnostics::Stage::HidReportDelivery,
+                             modern_input_diagnostics::Status::Blocked,
+                             0u, false, 0u, false, s_hidSlotId, s_selectedPort,
+                             s_hidEndpointId, 0u, false,
+                             "HID_REPORT_DEFERRED_REQUEUE_FAILED");
+        }
+    }
     return process_events();
 #else
     return 0u;
@@ -3647,15 +3709,19 @@ bool start_hid_keyboard_reports()
     s_hidReportCount = 0u;
     s_hidPressCount = 0u;
     s_hidReleaseCount = 0u;
+    s_hidInvalidReportStreak = 0u;
+    s_hidReportRearmDeferred = false;
     s_hidReportOutstanding = false;
     if (!xhci_transfer_ring_initialize(&s_hidRingState, HID_RING_SIZE, 1u)) {
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         return false;
     }
     s_hidReportsStarted = true;
     if (!queue_hid_keyboard_report()) {
         s_hidReportsStarted = false;
         s_hidTransportFailed = true;
+        usb_hid::release(s_hidUsbAddress);
         return false;
     }
     serial_puts("[USB-HID] interrupt-IN reports started endpoint=");

@@ -10,6 +10,23 @@
 #define KERNEL_SERIAL_DEBUG_H
 
 #include "kernel/types.h"
+
+#if defined(GXOS_HOSTED_TEST)
+
+namespace kernel {
+namespace serial {
+inline void init() { }
+inline void putc(char) { }
+inline void puts(const char*) { }
+inline void put_hex8(uint8_t) { }
+inline void put_hex32(uint32_t) { }
+inline void put_hex16(uint16_t) { }
+inline void put_hex64(uint64_t) { }
+} // namespace serial
+} // namespace kernel
+
+#else
+
 #include "kernel/arch.h"
 
 // Define ARCH_HAS_PORT_IO for x86/amd64 architectures if not already defined
@@ -100,5 +117,7 @@ inline void put_hex64(uint64_t) { }
 
 } // namespace serial
 } // namespace kernel
+
+#endif // GXOS_HOSTED_TEST
 
 #endif // KERNEL_SERIAL_DEBUG_H

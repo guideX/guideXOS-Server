@@ -10,6 +10,7 @@
 #include "include/kernel/desktop.h"
 #include "include/kernel/shell.h"
 #include "include/kernel/ps2keyboard.h"
+#include "include/kernel/input_manager.h"
 #include "include/kernel/vfs.h"
 #include "include/kernel/pit.h"
 #include "include/kernel/time.h"
@@ -1365,7 +1366,8 @@ void NotepadApp::onKeyDown(uint32_t key) {
         return;
     }
 
-    bool ctrl = ps2keyboard::is_ctrl_down();
+    bool ctrl = input::is_modifier_down(
+        input::ModifierLeftCtrl | input::ModifierRightCtrl);
     m_ctrlPressed = ctrl;
     
     // Ctrl shortcuts
@@ -4931,7 +4933,8 @@ void FileExplorerApp::onKeyDown(uint32_t key) {
         return;
     }
 
-    if (ps2keyboard::is_ctrl_down()) {
+    if (input::is_modifier_down(
+            input::ModifierLeftCtrl | input::ModifierRightCtrl)) {
         if (key == 'c' || key == 'C') {
             beginCopySelected();
             return;

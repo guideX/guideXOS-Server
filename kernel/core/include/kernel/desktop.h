@@ -19,6 +19,7 @@
 #define KERNEL_DESKTOP_H
 
 #include "kernel/types.h"
+#include "kernel/keyboard_input.h"
 
 namespace kernel {
 namespace desktop {
@@ -93,6 +94,12 @@ void handle_mouse_wheel(int32_t mx, int32_t my, int8_t wheelDelta);
 // Routes to focused GUI app, shell, or desktop shortcuts
 // Special keys use codes from shell.h (KEY_UP, KEY_DOWN, etc.)
 void handle_key(uint32_t key);
+// Route a source-attributed key transition through the existing desktop and
+// focused compositor window. Returns true when a desktop consumer handled it.
+bool handle_keyboard_event(const input::KeyboardEvent& event,
+                           uint32_t* deliveredWindowId = nullptr);
+uint32_t focused_keyboard_window_id();
+void poll_keyboard_events();
 
 // Draw the mouse cursor at the given position (overlay on framebuffer)
 void draw_cursor(int32_t mx, int32_t my);

@@ -54,6 +54,13 @@ struct KeyboardState {
     uint8_t keys[6];
 };
 
+enum class KeyboardReportResult : uint8_t {
+    Accepted = 0,
+    Retry,
+    Ignored,
+    Failed,
+};
+
 // Modifier bitmask constants
 enum KeyboardModifier : uint8_t {
     MOD_LEFT_CTRL   = 0x01,
@@ -176,10 +183,9 @@ bool probe(uint8_t usbAddress);
 // this class-driver boundary for the existing HID decoder.
 bool register_boot_keyboard_transport(uint8_t usbAddress,
                                       uint8_t interfaceNumber);
-bool receive_boot_keyboard_report(uint8_t usbAddress,
-                                  uint8_t interfaceNumber,
-                                  const uint8_t* report,
-                                  uint16_t reportLength);
+KeyboardReportResult receive_boot_keyboard_report(
+    uint8_t usbAddress, uint8_t interfaceNumber,
+    const uint8_t* report, uint16_t reportLength);
 
 // Poll all active HID devices for new reports.
 void poll();

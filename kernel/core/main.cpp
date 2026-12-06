@@ -1377,6 +1377,16 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                             kernel::framebuffer::get_height());
         kernel::serial::puts("[KERNEL] Input manager initialized\n");
         kernel::usb::xhci::controller::start_hid_keyboard_reports();
+#if defined(GXOS_INPUT3D_DIAGNOSTICS)
+        const bool inputAcceptanceTargetReady =
+            kernel::desktop::launch_app("Notepad");
+        kernel::serial::puts("[INPUT-R12] focused target=Notepad ready=");
+        kernel::serial::puts(inputAcceptanceTargetReady ? "1" : "0");
+        kernel::serial::puts(" window=0x");
+        kernel::serial::put_hex32(
+            kernel::desktop::focused_keyboard_window_id());
+        kernel::serial::putc('\n');
+#endif
         
         // Update feature report for input devices
         kernel::feature_report::complete_init(kernel::feature_report::INPUT_PS2_KB);
@@ -1477,6 +1487,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
 
             // Poll input manager for updates (handles USB HID polling)
             kernel::input::poll();
+            kernel::desktop::poll_keyboard_events();
 
             // Service bounded host-runtime requests on the dedicated COM2
             // channel. This reads current kernel providers per request.
@@ -1517,12 +1528,23 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             if (kernel::ps2keyboard::has_key()) {
                 uint32_t key = kernel::ps2keyboard::get_key();
                 if (key != 0) {
+                    kernel::input::note_legacy_keyboard_event(
+                        kernel::input::InputSource::PS2, key,
+                        kernel::input::KeyAction::Down);
+                    if (kernel::input::is_keyboard_source_active(
+                            kernel::input::InputSource::PS2)) {
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
-                    if (handle_manual_topology_control_key(key)) {
-                        kernel::desktop::request_redraw();
-                    } else
+                        if (handle_manual_topology_control_key(key)) {
+                            kernel::desktop::request_redraw();
+                        } else
 #endif
-                    kernel::desktop::handle_key(key);
+                        {
+                            kernel::desktop::handle_key(key);
+                            kernel::input::record_keyboard_desktop_delivery(
+                                kernel::input::InputSource::PS2, 0u, key,
+                                kernel::input::KeyAction::Down,
+                                kernel::desktop::focused_keyboard_window_id());
+                        }
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
                     // handle_key() redraws the software canvas directly, but
                     // the live VirtIO-GPU presenter must also observe an
@@ -1533,6 +1555,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                     kernel::desktop::draw_cursor(
                         kernel::input::mouse_x(),
                         kernel::input::mouse_y());
+                    }
                 }
             }
 
@@ -1662,6 +1685,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         while (!kernel::virtio::gpu::presentation_finished()) {
             if (inputLayoutReady) {
                 kernel::input::poll();
+                kernel::desktop::poll_keyboard_events();
                 if (kernel::input::mouse_dirty()) {
                     kernel::input::mouse_clear_dirty();
                     const kernel::display_input::DisplayPointerEvent* pointer =

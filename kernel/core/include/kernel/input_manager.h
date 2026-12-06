@@ -16,21 +16,10 @@
 
 #include "kernel/types.h"
 #include "kernel/display_input_mapper.h"
+#include "kernel/keyboard_input.h"
 
 namespace kernel {
 namespace input {
-
-// ================================================================
-// Input source priority (lower = higher priority)
-// ================================================================
-
-enum class InputSource : uint8_t {
-    None          = 0,
-    USB_HID       = 1,   // Highest priority - USB HID mouse/tablet
-    PS2           = 2,   // PS/2 mouse (legacy)
-    VirtIO        = 3,   // VirtIO input device
-    Platform      = 4,   // Platform-specific (ADB, Sun, etc.)
-};
 
 // ================================================================
 // Mouse button flags (compatible with PS/2 and USB HID)
@@ -69,7 +58,7 @@ struct MouseState {
 };
 
 // ================================================================
-// Unified keyboard state (for future expansion)
+// Unified current keyboard state
 // ================================================================
 
 struct KeyboardState {
@@ -77,6 +66,12 @@ struct KeyboardState {
     uint8_t     keys[6];     // Up to 6 simultaneous keys (USB HID style)
     InputSource source;      // Active input source
     bool        dirty;       // State changed since last clear
+};
+
+enum class KeyboardSubmitResult : uint8_t {
+    Accepted = 0,
+    Retry,
+    Failed,
 };
 
 // ================================================================
@@ -139,7 +134,7 @@ const display_input::DisplayInputMapperCounters* get_mapping_counters();
 const display_input::DisplayInputMapper* get_display_input_mapper();
 
 // ----------------------------------------------------------------
-// Keyboard accessors (for future expansion)
+// Keyboard accessors and source publication
 // ----------------------------------------------------------------
 
 // Check if keyboard state changed since last clear
@@ -153,6 +148,31 @@ InputSource keyboard_source();
 
 // Get the full keyboard state structure
 const KeyboardState* get_keyboard_state();
+InputSource keyboard_source();
+bool is_keyboard_source_available(InputSource source);
+bool is_keyboard_source_active(InputSource source);
+const char* keyboard_source_name(InputSource source);
+
+// Providers submit a validated snapshot. The manager owns state transitions,
+// source arbitration, bounded event publication, and device-specific release.
+KeyboardSubmitResult submit_keyboard_report(InputSource source,
+                                             uint16_t deviceId,
+                                             uint8_t modifiers,
+                                             const uint8_t usages[6]);
+void release_keyboard_device(InputSource source, uint16_t deviceId);
+void refresh_keyboard_sources();
+bool get_keyboard_event(KeyboardEvent* outEvent);
+uint8_t keyboard_modifiers();
+bool is_modifier_down(uint8_t modifierMask);
+bool is_key_down(uint8_t hidUsage);
+
+// Legacy providers use this for source diagnostics before their existing
+// desktop dispatch path. It does not enqueue a second copy of their input.
+void note_legacy_keyboard_event(InputSource source, uint32_t keyCode,
+                                KeyAction action);
+void record_keyboard_desktop_delivery(InputSource source, uint8_t usage,
+                                     uint32_t keyCode, KeyAction action,
+                                     uint32_t focusedWindowId);
 
 // ----------------------------------------------------------------
 // Source management

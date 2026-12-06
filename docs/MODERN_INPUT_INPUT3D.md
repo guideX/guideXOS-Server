@@ -1010,3 +1010,68 @@ not establish that physical test's safety or compatibility.
 - USB-IF, [HID Class Specification 1.11](https://www.usb.org/sites/default/files/hid1_11.pdf): boot keyboard protocol and report-descriptor interpretation.
 - Intel, [xHCI Specification, Table 6-4](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/extensible-host-controler-interface-usb-xhci.pdf#page=447): Slot Context field offsets, including USB Device Address at DWORD 3 bits 7:0.
 - QEMU, [QMP Reference: `input-send-event`](https://www.qemu.org/docs/master/interop/qemu-qmp-ref.html#command-input-send-event): accepted key event format and optional display-device/head arguments.
+
+## INPUT3D-R12: USB HID keyboard desktop integration
+
+R12 connects the existing asynchronous xHCI boot-keyboard transport to the
+keyboard state manager and native desktop application callbacks. The USB HID
+driver does not call a window or application directly. The path is:
+
+```text
+xHCI Transfer Event and DMA report
+  -> boot-keyboard validation and per-device report state
+  -> input-manager source arbitration and bounded event queue
+  -> desktop event consumer
+  -> existing handle_key / KernelCompositor callbacks
+  -> focused KernelApp
+```
+
+### Existing input architecture and integration boundary
+
+- PS/2 IRQ input continues through its legacy key queue and `desktop::handle_key`.
+  Source-specific counters record it, and the legacy desktop route is suppressed
+  while an enumerated USB keyboard owns keyboard input. This preserves the
+  existing PS/2 path and avoids counting QMP's possible PS/2 copy as USB proof.
+- `input_manager` now owns USB per-device report state, the active keyboard
+  source, modifier state, transition queue, overflow policy, and consume
+  counters. Source identity remains internal (`USB_HID`, `PS2`, `VirtIO`, and
+  `Platform`); no application ABI structure changed.
+- The current VirtIO input implementation exposes mouse polling but no keyboard
+  provider in this build. Its existing source-selection behavior is retained;
+  this change does not add a VirtIO keyboard driver.
+- The desktop drains at most 16 common-queue events per pass. It dispatches
+  printable text through the existing `handle_key` and `onKeyChar` path and
+  control/special keys through `onKeyDown`. A bounded source/device/usage owner
+  table routes key-up to the window that received key-down, including after a
+  focus change, and uses the existing `onKeyUp` callback.
+- The diagnostic build launches the existing Notepad via `AppManager` after
+  input initialization and logs its focused window ID. This is a regular
+  desktop application target, not a USB-specific consumer.
+
+### HID state, mapping, and safety
+
+- Each validated eight-byte boot report is compared with the prior state for
+  that USB address/interface. Key order changes and duplicate usages do not
+  create false transitions; identical reports are deduplicated. Modifier
+  transitions precede new keys, and releases precede modifier releases.
+- Physical HID usage remains in the internal event for provenance. Logical
+  key identity uses the existing desktop key representation; text is a
+  separate field so Shift changes text without changing the physical usage.
+  This build supplies a minimal US-QWERTY text map. Runtime keyboard-layout
+  selection is not implemented by R12.
+- Rollover, POST-failure, error-undefined, and out-of-range usages are ignored
+  without changing the prior valid report state. Three consecutive invalid
+  reports fail the transport and release held keys through the input manager.
+  A manager queue-full result retains the prior state and defers one xHCI
+  rearm until a later bounded event poll, allowing the desktop to make room
+  without blocking Event Ring consumption.
+- Device state is fixed-capacity (eight keyboards) and queue capacity is 64
+  events. Report publication is atomic; there is no heap allocation in the
+  polling path. The queue producer and desktop consumer run serially on the
+  kernel main loop. DMA translation and IOMMU authorization are unchanged.
+- The Modern Input diagnostics panel retains its R11 xHCI information and adds
+  USB/PS2/VirtIO counts, active source, queue publication/consumption, desktop
+  delivery, focus ID, and last USB usage/logical key/transition.
+
+Hosted regression suites and QAC guest evidence for this revision are recorded
+in the R12 qualification section below.

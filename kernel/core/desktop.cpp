@@ -3982,12 +3982,14 @@ static void save_icon_position(int displayIndex)
 
 static bool is_ctrl_modifier_down()
 {
-    return ps2keyboard::is_ctrl_down();
+    return input::is_modifier_down(
+        input::ModifierLeftCtrl | input::ModifierRightCtrl);
 }
 
 static bool is_shift_modifier_down()
 {
-    return ps2keyboard::is_shift_down();
+    return input::is_modifier_down(
+        input::ModifierLeftShift | input::ModifierRightShift);
 }
 
 static void log_selection_change(const char* action)
@@ -9024,6 +9026,7 @@ void cooperative_yield()
 
     if (file_clipboard::operation_active()) update_clock_during_file_operation();
     input::poll();
+    poll_keyboard_events();
     if (input::mouse_dirty()) {
         input::mouse_clear_dirty();
         handle_mouse(input::mouse_x(), input::mouse_y(), input::mouse_buttons());
@@ -9031,7 +9034,16 @@ void cooperative_yield()
 
     if (ps2keyboard::has_key()) {
         uint32_t key = ps2keyboard::get_key();
-        if (key != 0) handle_key(key);
+        if (key != 0) {
+            input::note_legacy_keyboard_event(
+                input::InputSource::PS2, key, input::KeyAction::Down);
+            if (input::is_keyboard_source_active(input::InputSource::PS2)) {
+                handle_key(key);
+                input::record_keyboard_desktop_delivery(
+                    input::InputSource::PS2, 0u, key, input::KeyAction::Down,
+                    focused_keyboard_window_id());
+            }
+        }
     }
 
     const uint32_t now = (uint32_t)pit::ticks();
@@ -9289,7 +9301,8 @@ static void input3d_panel_ownership_line(
 
 static void input3d_panel_draw_controller_details(
     Input3dPanelWriter* writer,
-    const modern_input_diagnostics::ControllerSnapshot& controller)
+    const modern_input_diagnostics::ControllerSnapshot& controller,
+    const modern_input_diagnostics::KeyboardRoutingDiagnostics& routing)
 {
     using modern_input_diagnostics::Stage;
     using modern_input_diagnostics::Status;
@@ -9522,6 +9535,56 @@ static void input3d_panel_draw_controller_details(
                           controller.hidLastCompletionCode, 2u);
         input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
     }
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "Modern Input - R12 USB reports=");
+    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbReports);
+    position = input3d_panel_append(line, sizeof(line), position, " down=");
+    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbKeyDown);
+    position = input3d_panel_append(line, sizeof(line), position, " up=");
+    input3d_panel_decimal(line, sizeof(line), position, routing.usbKeyUp);
+    input3d_panel_draw_line(writer, line, rgb(170, 225, 186));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "Input queue: published=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.inputQueuePublished);
+    position = input3d_panel_append(line, sizeof(line), position, " consumed=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.inputQueueConsumed);
+    position = input3d_panel_append(line, sizeof(line), position, " desktop=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.desktopKeyEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " focus=0x");
+    input3d_panel_hex(line, sizeof(line), position, routing.focusedWindowId, 8u);
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "Sources: PS/2=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.ps2KeyEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " VirtIO=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.virtioKeyEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " active=");
+    const char* activeKeyboard = routing.activeSource == 1u ? "USB_HID_KEYBOARD" :
+        routing.activeSource == 2u ? "PS2_KEYBOARD" :
+        routing.activeSource == 3u ? "VIRTIO_KEYBOARD" : "NONE";
+    input3d_panel_append(line, sizeof(line), position, activeKeyboard);
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+
+    if (routing.lastUsbEventValid) {
+        line[0] = '\0';
+        position = input3d_panel_append(line, sizeof(line), 0u, "Last USB key: usage=0x");
+        position = input3d_panel_hex(line, sizeof(line), position,
+                                     routing.lastUsbUsage, 2u);
+        position = input3d_panel_append(line, sizeof(line), position, " logical=0x");
+        position = input3d_panel_hex(line, sizeof(line), position,
+                                     routing.lastLogicalKey, 8u);
+        position = input3d_panel_append(line, sizeof(line), position, " action=");
+        input3d_panel_append(line, sizeof(line), position,
+            routing.lastTransition == 1u ? "DOWN" : "UP");
+        input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+    }
     input3d_panel_status_line(writer, "Input routing",
         controller.stages[static_cast<uint32_t>(Stage::InputRouting)]);
 }
@@ -9558,10 +9621,10 @@ static uint64_t draw_input3d_diagnostics_panel()
     if (layout.compact) {
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
         uint32_t compactPosition = input3d_panel_append(line, sizeof(line), 0u,
-            "Build: INPUT3D-R11-AUDIO-BYPASS / ");
+            "Build: INPUT3D-R12-AUDIO-BYPASS / ");
 #else
         uint32_t compactPosition = input3d_panel_append(line, sizeof(line), 0u,
-            "Build: INPUT3D-R11 / ");
+            "Build: INPUT3D-R12 / ");
 #endif
         input3d_panel_append(line, sizeof(line), compactPosition,
                              GXOS_BUILD_SOURCE_REVISION);
@@ -9818,10 +9881,10 @@ static uint64_t draw_input3d_diagnostics_panel()
 
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
     uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
-        "Build: INPUT3D-R11-AUDIO-BYPASS / ");
+        "Build: INPUT3D-R12-AUDIO-BYPASS / ");
 #else
     uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
-        "Build: INPUT3D-R11 / ");
+        "Build: INPUT3D-R12 / ");
 #endif
     input3d_panel_append(line, sizeof(line), position, GXOS_BUILD_SOURCE_REVISION);
     input3d_panel_draw_line(&writer, line, rgb(157, 190, 229));
@@ -10312,7 +10375,8 @@ static uint64_t draw_input3d_diagnostics_panel()
             input3d_panel_status_line(&writer, "HID / input path",
                 selected.stages[static_cast<uint32_t>(modern_input_diagnostics::Stage::HidDiscovery)]);
         } else {
-            input3d_panel_draw_controller_details(&writer, selected);
+            input3d_panel_draw_controller_details(
+                &writer, selected, snapshot.keyboardRouting);
         }
     }
 
@@ -12056,7 +12120,8 @@ static void toggle_show_desktop()
 
 static void reset_alt_f4_shortcut_state()
 {
-    if (!ps2keyboard::is_alt_down() || !ps2keyboard::is_f4_down()) {
+    const uint8_t altMask = input::ModifierLeftAlt | input::ModifierRightAlt;
+    if (!input::is_modifier_down(altMask) || !input::is_key_down(0x3Du)) {
         s_altF4ShortcutConsumed = false;
     }
 }
@@ -12231,8 +12296,19 @@ void handle_key(uint32_t key)
     }
 
     if (key == kAltF4KeyCode) {
-        if (ps2keyboard::was_alt_f4_shortcut_candidate()) {
-            if (handle_alt_f4_shortcut(ps2keyboard::last_key_alt_left_down(), ps2keyboard::last_key_alt_right_down())) {
+        const bool ps2Candidate = input::keyboard_source() == input::InputSource::PS2 &&
+            ps2keyboard::was_alt_f4_shortcut_candidate();
+        const uint8_t altMask = input::ModifierLeftAlt | input::ModifierRightAlt;
+        const bool usbCandidate = input::keyboard_source() == input::InputSource::USB_HID &&
+            input::is_modifier_down(altMask);
+        if (ps2Candidate || usbCandidate) {
+            const bool leftAlt = ps2Candidate
+                ? ps2keyboard::last_key_alt_left_down()
+                : input::is_modifier_down(input::ModifierLeftAlt);
+            const bool rightAlt = ps2Candidate
+                ? ps2keyboard::last_key_alt_right_down()
+                : input::is_modifier_down(input::ModifierRightAlt);
+            if (handle_alt_f4_shortcut(leftAlt, rightAlt)) {
                 draw();
             }
             return;
@@ -12369,6 +12445,135 @@ void handle_key(uint32_t key)
             SelectDesktopIcon(newIcon, false);
             draw();
             return;
+        }
+    }
+}
+
+namespace {
+
+struct KeyboardDeliveryOwner {
+    bool active;
+    input::InputSource source;
+    uint16_t deviceId;
+    uint8_t usage;
+    uint32_t windowId;
+};
+
+static const uint32_t kKeyboardDeliveryOwnerCapacity = 128u;
+static KeyboardDeliveryOwner s_keyboardDeliveryOwners[
+    kKeyboardDeliveryOwnerCapacity] = {};
+
+static uint32_t find_keyboard_delivery_owner(const input::KeyboardEvent& event)
+{
+    for (uint32_t i = 0u; i < kKeyboardDeliveryOwnerCapacity; ++i) {
+        const KeyboardDeliveryOwner& owner = s_keyboardDeliveryOwners[i];
+        if (owner.active && owner.source == event.source &&
+            owner.deviceId == event.deviceId && owner.usage == event.usage) {
+            return i;
+        }
+    }
+    return kKeyboardDeliveryOwnerCapacity;
+}
+
+static void remember_keyboard_delivery(const input::KeyboardEvent& event,
+                                       uint32_t windowId)
+{
+    if (windowId == 0u) return;
+    uint32_t slot = find_keyboard_delivery_owner(event);
+    if (slot == kKeyboardDeliveryOwnerCapacity) {
+        for (uint32_t i = 0u; i < kKeyboardDeliveryOwnerCapacity; ++i) {
+            if (!s_keyboardDeliveryOwners[i].active) {
+                slot = i;
+                break;
+            }
+        }
+    }
+    if (slot < kKeyboardDeliveryOwnerCapacity) {
+        s_keyboardDeliveryOwners[slot] = {true, event.source, event.deviceId,
+                                           event.usage, windowId};
+    }
+}
+
+} // namespace
+
+bool handle_keyboard_event(const input::KeyboardEvent& event,
+                           uint32_t* deliveredWindowId)
+{
+    if (deliveredWindowId != nullptr) *deliveredWindowId = 0u;
+
+    app::KernelWindow* focused = compositor::KernelCompositor::getFocusedWindow();
+    const bool modifierKey = event.usage >= 0xE0u && event.usage <= 0xE7u;
+    if (event.action == input::KeyAction::Up) {
+        const uint32_t ownerSlot = find_keyboard_delivery_owner(event);
+        if (ownerSlot == kKeyboardDeliveryOwnerCapacity) return false;
+        const uint32_t windowId = s_keyboardDeliveryOwners[ownerSlot].windowId;
+        s_keyboardDeliveryOwners[ownerSlot].active = false;
+        compositor::KernelCompositor::handleKeyUpForWindow(windowId,
+                                                           event.keyCode);
+        if (deliveredWindowId != nullptr &&
+            compositor::KernelCompositor::getWindow(windowId) != nullptr) {
+            *deliveredWindowId = windowId;
+        }
+        return true;
+    }
+
+    if (modifierKey) {
+        if (event.usage == 0xE3u || event.usage == 0xE7u) {
+            handle_key(event.keyCode);
+            return true;
+        }
+        if (focused && focused->owner) {
+            compositor::KernelCompositor::handleKeyDown(event.keyCode);
+            remember_keyboard_delivery(event, focused->id);
+            if (deliveredWindowId != nullptr) *deliveredWindowId = focused->id;
+        }
+        return true;
+    }
+
+    const uint8_t altMask = input::ModifierLeftAlt | input::ModifierRightAlt;
+    if (event.keyCode == kAltF4KeyCode &&
+        (event.modifiers & altMask) != 0u) {
+        handle_key(event.keyCode);
+        return true;
+    }
+
+    const uint8_t controlOrAlt = input::ModifierLeftCtrl |
+        input::ModifierRightCtrl | input::ModifierLeftAlt | input::ModifierRightAlt;
+    if (focused && focused->owner && (event.modifiers & controlOrAlt) != 0u) {
+        compositor::KernelCompositor::handleKeyDown(event.keyCode);
+        remember_keyboard_delivery(event, focused->id);
+        if (deliveredWindowId != nullptr) *deliveredWindowId = focused->id;
+        return true;
+    }
+
+    const uint32_t key = event.text != 0
+        ? static_cast<uint8_t>(event.text) : event.keyCode;
+    handle_key(key);
+    if (focused && focused->owner &&
+        compositor::KernelCompositor::getFocusedWindow() == focused) {
+        remember_keyboard_delivery(event, focused->id);
+        if (deliveredWindowId != nullptr) *deliveredWindowId = focused->id;
+    }
+    return true;
+}
+
+uint32_t focused_keyboard_window_id()
+{
+    app::KernelWindow* focused = compositor::KernelCompositor::getFocusedWindow();
+    return focused == nullptr ? 0u : focused->id;
+}
+
+void poll_keyboard_events()
+{
+    static const uint32_t kKeyboardDispatchBudget = 16u;
+    for (uint32_t i = 0u; i < kKeyboardDispatchBudget; ++i) {
+        input::KeyboardEvent event = {};
+        if (!input::get_keyboard_event(&event)) break;
+        uint32_t deliveredWindowId = 0u;
+        if (handle_keyboard_event(event, &deliveredWindowId)) {
+            input::record_keyboard_desktop_delivery(
+                event.source, event.usage, event.keyCode, event.action,
+                deliveredWindowId);
         }
     }
 }

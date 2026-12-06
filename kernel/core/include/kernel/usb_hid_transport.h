@@ -271,6 +271,7 @@ enum class BootKeyboardReportStatus : uint8_t {
     InvalidLength,
     NullBuffer,
     Rollover,
+    ErrorUsage,
     InvalidUsage,
 };
 
@@ -287,7 +288,8 @@ inline BootKeyboardReportStatus decode_boot_keyboard_report(
     for (uint8_t i = 0u; i < 6u; ++i) {
         const uint8_t usage = bytes[2u + i];
         if (usage == 1u) return BootKeyboardReportStatus::Rollover;
-        if (usage > 0xE7u) return BootKeyboardReportStatus::InvalidUsage;
+        if (usage == 2u || usage == 3u) return BootKeyboardReportStatus::ErrorUsage;
+        if (usage > 0xDFu) return BootKeyboardReportStatus::InvalidUsage;
         decoded.keys[i] = usage;
     }
     *out = decoded;

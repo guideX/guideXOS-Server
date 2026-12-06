@@ -11,6 +11,8 @@
 #include "include/kernel/usb_hid_transport.h"
 #include "include/kernel/usb.h"
 #include "include/kernel/arch.h"
+#include "include/kernel/input_manager.h"
+#include "include/kernel/serial_debug.h"
 
 namespace kernel {
 namespace usb_hid {
@@ -31,6 +33,7 @@ static uint8_t          s_gamepadCount = 0;
 static bool s_hasKeyboard    = false;
 static bool s_hasMouse       = false;
 static bool s_hasTouchscreen = false;
+static uint32_t s_invalidKeyboardTraceCount = 0u;
 
 // ================================================================
 // Helpers
@@ -224,16 +227,42 @@ static HIDDeviceType classify_device(const HIDDevice* dev,
 // Process a boot keyboard report (8 bytes)
 // ================================================================
 
-static void process_boot_keyboard(HIDDevice* dev, const uint8_t* report, uint16_t len)
+static KeyboardReportResult process_boot_keyboard(HIDDevice* dev, const uint8_t* report, uint16_t len)
 {
-    if (len < 8) return;
+    if (dev == nullptr) return KeyboardReportResult::Failed;
+    KeyboardState decoded = {};
+    const BootKeyboardReportStatus status =
+        decode_boot_keyboard_report(report, len, &decoded);
+    if (status != BootKeyboardReportStatus::Valid) {
+        if (status == BootKeyboardReportStatus::Rollover ||
+            status == BootKeyboardReportStatus::ErrorUsage ||
+            status == BootKeyboardReportStatus::InvalidUsage) {
+            if (s_invalidKeyboardTraceCount < 32u) {
+                ++s_invalidKeyboardTraceCount;
+                serial::puts("[USB-HID] invalid boot report status=0x");
+                serial::put_hex8(static_cast<uint8_t>(status));
+                serial::puts(" transitions=none\n");
+            }
+            return KeyboardReportResult::Ignored;
+        }
+        return KeyboardReportResult::Failed;
+    }
 
-    dev->keyboard.modifiers = report[0];
-    dev->keyboard.reserved  = report[1];
-    for (int k = 0; k < 6; ++k)
-        dev->keyboard.keys[k] = report[k + 2];
+    uint8_t usages[6];
+    for (uint32_t i = 0u; i < 6u; ++i) usages[i] = decoded.keys[i];
+    const uint16_t deviceId = static_cast<uint16_t>(
+        (static_cast<uint16_t>(dev->usbAddress) << 8) | dev->interfaceNum);
+    const input::KeyboardSubmitResult submitResult =
+        input::submit_keyboard_report(input::InputSource::USB_HID,
+            deviceId, decoded.modifiers, usages);
+    if (submitResult == input::KeyboardSubmitResult::Retry)
+        return KeyboardReportResult::Retry;
+    if (submitResult != input::KeyboardSubmitResult::Accepted)
+        return KeyboardReportResult::Failed;
 
+    memcopy(&dev->keyboard, &decoded, sizeof(KeyboardState));
     memcopy(&s_keyboard, &dev->keyboard, sizeof(KeyboardState));
+    return KeyboardReportResult::Accepted;
 }
 
 // ================================================================
@@ -351,7 +380,7 @@ static void dispatch_report(HIDDevice* dev, const uint8_t* report, uint16_t len)
 {
     switch (dev->type) {
         case HID_TYPE_KEYBOARD:
-            process_boot_keyboard(dev, report, len);
+            (void)process_boot_keyboard(dev, report, len);
             break;
         case HID_TYPE_MOUSE:
             process_boot_mouse(dev, report, len);
@@ -397,6 +426,7 @@ static bool find_interrupt_in(const usb::Device* usbDev,
 void init()
 {
     memzero(s_devices, sizeof(s_devices));
+    s_invalidKeyboardTraceCount = 0u;
     memzero(&s_keyboard, sizeof(s_keyboard));
     memzero(&s_mouse, sizeof(s_mouse));
     memzero(s_gamepad, sizeof(s_gamepad));
@@ -511,7 +541,7 @@ bool register_boot_keyboard_transport(uint8_t usbAddress,
     return false;
 }
 
-bool receive_boot_keyboard_report(uint8_t usbAddress,
+KeyboardReportResult receive_boot_keyboard_report(uint8_t usbAddress,
                                   uint8_t interfaceNumber,
                                   const uint8_t* report,
                                   uint16_t reportLength)
@@ -527,15 +557,9 @@ bool receive_boot_keyboard_report(uint8_t usbAddress,
             break;
         }
     }
-    if (target == nullptr) return false;
+    if (target == nullptr) return KeyboardReportResult::Failed;
 
-    KeyboardState decoded{};
-    if (decode_boot_keyboard_report(report, reportLength, &decoded) !=
-        BootKeyboardReportStatus::Valid) {
-        return false;
-    }
-    dispatch_report(target, report, reportLength);
-    return true;
+    return process_boot_keyboard(target, report, reportLength);
 }
 
 void poll()
@@ -562,6 +586,13 @@ void release(uint8_t usbAddress)
 {
     for (uint8_t i = 0; i < MAX_HID_DEVICES; ++i) {
         if (s_devices[i].active && s_devices[i].usbAddress == usbAddress) {
+            if (s_devices[i].type == HID_TYPE_KEYBOARD) {
+                const uint16_t deviceId = static_cast<uint16_t>(
+                    (static_cast<uint16_t>(s_devices[i].usbAddress) << 8) |
+                    s_devices[i].interfaceNum);
+                input::release_keyboard_device(input::InputSource::USB_HID,
+                                               deviceId);
+            }
             s_devices[i].active = false;
             s_deviceCount--;
         }
@@ -582,6 +613,7 @@ void release(uint8_t usbAddress)
             default: break;
         }
     }
+    input::refresh_keyboard_sources();
 }
 
 // ----------------------------------------------------------------
