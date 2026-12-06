@@ -9466,8 +9466,39 @@ static void input3d_panel_draw_controller_details(
         input3d_panel_hex(line, sizeof(line), position, controller.productDescriptor, 4u);
     }
     input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
-    input3d_panel_status_line(writer, "HID interfaces",
-        controller.stages[static_cast<uint32_t>(Stage::HidDiscovery)]);
+    // Keep the interface status and source attribution in the same row. The
+    // panel has a fixed row budget on the R11 800px guest display; placing a
+    // separate R12 block below the HID report bytes made the new counters
+    // invisible there.
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "HID iface ");
+    position = input3d_panel_append(line, sizeof(line), position,
+        modern_input_diagnostics::status_name(controller.stages[
+            static_cast<uint32_t>(Stage::HidDiscovery)].status));
+    position = input3d_panel_append(line, sizeof(line), position, " R12 USB r=");
+    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbReports);
+    position = input3d_panel_append(line, sizeof(line), position, " d/u=");
+    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbKeyDown);
+    position = input3d_panel_append(line, sizeof(line), position, "/");
+    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbKeyUp);
+    position = input3d_panel_append(line, sizeof(line), position, " q=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.inputQueuePublished);
+    position = input3d_panel_append(line, sizeof(line), position, "/");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.inputQueueConsumed);
+    position = input3d_panel_append(line, sizeof(line), position, " desk=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.desktopKeyEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " P=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.ps2KeyEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " V=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     routing.virtioKeyEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " f=0x");
+    input3d_panel_hex(line, sizeof(line), position, routing.focusedWindowId, 8u);
+    input3d_panel_draw_line(writer, line, rgb(170, 225, 186));
     input3d_panel_status_line(writer, "HID reports",
         controller.stages[static_cast<uint32_t>(Stage::HidReportDelivery)]);
     if (controller.hidKeyboardConfigurationValid) {
@@ -9535,43 +9566,6 @@ static void input3d_panel_draw_controller_details(
                           controller.hidLastCompletionCode, 2u);
         input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
     }
-    line[0] = '\0';
-    position = input3d_panel_append(line, sizeof(line), 0u, "Modern Input - R12 USB reports=");
-    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbReports);
-    position = input3d_panel_append(line, sizeof(line), position, " down=");
-    position = input3d_panel_decimal(line, sizeof(line), position, routing.usbKeyDown);
-    position = input3d_panel_append(line, sizeof(line), position, " up=");
-    input3d_panel_decimal(line, sizeof(line), position, routing.usbKeyUp);
-    input3d_panel_draw_line(writer, line, rgb(170, 225, 186));
-
-    line[0] = '\0';
-    position = input3d_panel_append(line, sizeof(line), 0u, "Input queue: published=");
-    position = input3d_panel_decimal(line, sizeof(line), position,
-                                     routing.inputQueuePublished);
-    position = input3d_panel_append(line, sizeof(line), position, " consumed=");
-    position = input3d_panel_decimal(line, sizeof(line), position,
-                                     routing.inputQueueConsumed);
-    position = input3d_panel_append(line, sizeof(line), position, " desktop=");
-    position = input3d_panel_decimal(line, sizeof(line), position,
-                                     routing.desktopKeyEvents);
-    position = input3d_panel_append(line, sizeof(line), position, " focus=0x");
-    input3d_panel_hex(line, sizeof(line), position, routing.focusedWindowId, 8u);
-    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
-
-    line[0] = '\0';
-    position = input3d_panel_append(line, sizeof(line), 0u, "Sources: PS/2=");
-    position = input3d_panel_decimal(line, sizeof(line), position,
-                                     routing.ps2KeyEvents);
-    position = input3d_panel_append(line, sizeof(line), position, " VirtIO=");
-    position = input3d_panel_decimal(line, sizeof(line), position,
-                                     routing.virtioKeyEvents);
-    position = input3d_panel_append(line, sizeof(line), position, " active=");
-    const char* activeKeyboard = routing.activeSource == 1u ? "USB_HID_KEYBOARD" :
-        routing.activeSource == 2u ? "PS2_KEYBOARD" :
-        routing.activeSource == 3u ? "VIRTIO_KEYBOARD" : "NONE";
-    input3d_panel_append(line, sizeof(line), position, activeKeyboard);
-    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
-
     if (routing.lastUsbEventValid) {
         line[0] = '\0';
         position = input3d_panel_append(line, sizeof(line), 0u, "Last USB key: usage=0x");
