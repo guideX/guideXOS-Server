@@ -1028,10 +1028,11 @@ xHCI Transfer Event and DMA report
 
 ### Existing input architecture and integration boundary
 
-- PS/2 IRQ input continues through its legacy key queue and `desktop::handle_key`.
-  Source-specific counters record it, and the legacy desktop route is suppressed
-  while an enumerated USB keyboard owns keyboard input. This preserves the
-  existing PS/2 path and avoids counting QMP's possible PS/2 copy as USB proof.
+- PS/2 IRQ input continues through its legacy key queue and
+  `desktop::handle_key`, including when USB is present. Source-specific
+  counters and delivery traces distinguish it from USB. The manager's
+  preferred-source snapshot does not suppress a non-selected provider's
+  desktop events; this keeps a connected PS/2 keyboard usable alongside USB.
 - `input_manager` now owns USB per-device report state, the active keyboard
   source, modifier state, transition queue, overflow policy, and consume
   counters. Source identity remains internal (`USB_HID`, `PS2`, `VirtIO`, and
@@ -1075,3 +1076,157 @@ xHCI Transfer Event and DMA report
 
 Hosted regression suites and QAC guest evidence for this revision are recorded
 in the R12 qualification section below.
+
+### Final R12 qualification
+
+**Outcome A — `XHCI_GUEST_DESKTOP_KEYBOARD_ACCEPTED`.** The qualified source is
+`4f2f2c683e828b4964d6179aa9beeaf2a9fc2d55`. The final keyboard acceptance was
+run twice using the same final ISO and independent QAC reservations. Both boots
+show USB-derived down/up transitions entering the existing input manager,
+reaching the focused Notepad window, and producing visible text. The QMP
+keyboard selector is not treated as proof of the USB source: the successful
+xHCI Transfer Events, eight-byte DMA reports, and source-tagged queue and
+desktop traces establish that attribution. The corresponding PS/2 counters
+remain zero during both USB keyboard boots.
+
+#### QAC guest matrix
+
+Every row below used QAC 2.0.0 `acceptance` mode and the final ISO SHA-256
+`2b08983809d7dde0fa3a1183a0331b2d0589788dcac3241e0406f273485c6703`. QAC
+launched QEMU as its direct child, the child exited with code 0, and the
+reservation was released.
+
+| Check | Run ID / reservation | Observed result |
+|---|---|---|
+| A — No USB | `R12-A-NoUsb-Final-20261206` / `6d489c9fe9f84d9789e707de348ee726` | Ordinary boot; no xHCI or USB events; PS/2 input reached the desktop. |
+| B — Empty xHCI | `R12-B-EmptyXhci-Final-20261206` / `06c3fecea7e243399fd714a5161ff82b` | xHCI initialized with no HID device; zero reports and USB events; PS/2 remained usable. |
+| C — USB keyboard boot 1 | `R12-C-USB-Desktop-A-Final-20261206` / `20efa30047794272877f36d0b9206c9e` | USB A/B down/up, repeat de-duplication, Shift+A and release, queue consumption, focused-window delivery, and visible Notepad text passed. |
+| D — USB keyboard boot 2 | `R12-D2-USB-Desktop-B-Final-20261206` / `74633323bb3d4257ab0b5c498f1b3a12` | Independent repeat of the same keyboard scenario on the same ISO; all checks passed. |
+
+Final artifact path: `dist/guideXOS-ModernInput-INPUT3D-R12-QAC.iso`.
+After the last guest, the coordinator census reported zero QEMU processes (zero
+foreign), managed sessions, reservations, queued reservations, and blocked
+reservations.
+
+The No USB QEMU configuration omitted both xHCI and USB devices. The empty-xHCI
+configuration used `-machine pc,usb=off -device qemu-xhci,id=xhci`. Both keyboard
+boots used:
+
+```text
+-machine pc,usb=off
+-device qemu-xhci,id=xhci
+-device usb-kbd,bus=xhci.0,id=hostkbd
+```
+
+The runner retained each exact QEMU command, QMP input sequence, QAC
+pre/postflight snapshots, reservation ID, serial log, QEMU debug log, run
+manifest, screenshots, and clean QMP shutdown under
+`out/input3d-r12/runs/`. Final run manifests record QAC and QEMU exit code 0,
+verified owner exit, clean pre/postflight state, boot readiness, and no guest
+first-failure marker. One earlier same-image attempt encountered a transient
+QAC coordinator timeout while reconciling the reservation; it is excluded from
+the matrix. QAC later reported that reservation `Released`, and the clean D2
+boot supplies the second accepted run.
+
+#### USB-to-desktop trace
+
+Both keyboard boots used QMP `input-send-event` for A down/up, B down/up, Shift
+down, A down/up while Shift was held, and Shift up. With the USB keyboard
+attached, the controller enumerated QEMU VID/PID `0627:0001`, HID interface
+`0` class/subclass/protocol `03/01/01`, interrupt-IN endpoint `0x81`, xHCI
+endpoint context index `3`, and max packet size `8`. Configure Endpoint,
+`SET_CONFIGURATION`, `SET_PROTOCOL`, and `SET_IDLE` completed successfully.
+
+The trace shows the report bytes and each pipeline boundary:
+
+```text
+QMP A down -> xHCI Transfer Event (Success, 8 bytes)
+  DMA 00 00 04 00 00 00 00 00
+  USB_HID_KEYBOARD usage=0x04 logical=0x61 DOWN -> queue PUBLISHED
+  queue CONSUMED -> window 0x000003E8 DELIVERED
+
+QMP A up -> xHCI Transfer Event (Success, 8 bytes)
+  DMA 00 00 00 00 00 00 00 00
+  USB_HID_KEYBOARD usage=0x04 logical=0x61 UP -> queue PUBLISHED
+  queue CONSUMED -> window 0x000003E8 DELIVERED
+
+QMP B down/up -> DMA usage 0x05 / zero report
+  USB_HID_KEYBOARD usage=0x05 logical=0x62 DOWN/UP
+  queue CONSUMED -> window 0x000003E8 DELIVERED
+
+QMP Shift+A -> DMA modifier 0x02 plus usage 0x04
+  Shift usage 0xE1 DOWN; A text becomes 0x41 without changing physical usage
+  A UP is delivered before Shift usage 0xE1 UP
+```
+
+Each keyboard boot received eight successful DMA reports. The run summaries
+recorded two letter key-down and two letter key-up transitions, with two of each
+consumed and delivered to the focused window; Shift transitions were separately
+observed. Repeated identical reports did not create another A key-down. The
+focused window ID was `0x000003E8`. Both final screenshots show the existing
+Notepad containing `abA`; the final desktop screenshot also shows the R12
+diagnostic row with USB report/down/up totals, queue publication/consumption,
+desktop delivery, PS/2 and VirtIO counts, and focus ID. Screenshot A is
+`out/input3d-r12/runs/R12-C-USB-Desktop-A-Final-20261206/desktop-final.png`;
+screenshot D is
+`out/input3d-r12/runs/R12-D2-USB-Desktop-B-Final-20261206/desktop-final.png`.
+
+The no-USB and empty-xHCI runs each recorded PS/2 input, while USB keyboard runs
+recorded no PS/2 event. The manager no longer gates legacy PS/2 desktop
+delivery on the preferred-source field. The current build contains no VirtIO
+keyboard provider; hosted arbitration and source-separation tests cover its
+selection contract without claiming a runtime VirtIO keyboard test.
+
+#### Hosted regressions and safety
+
+| Suite | Result |
+|---|---|
+| Keyboard transitions, mappings, modifiers, overflow, ownership, and focused consumer | Pass, 55 tests |
+| Production input manager, USB/PS2 source separation, releases, queue overflow/retry | Pass, 25 tests |
+| USB HID transport and malformed/rollover report handling | Pass, 27 checks |
+| xHCI bring-up and ring regression | Pass, 321 assertions |
+| Modern Input diagnostics | Pass, 150 assertions |
+| USB controller foundation | Pass |
+| Intel DMAR/VT-d | Pass, 84 assertions |
+
+The direct AMD64 freestanding kernel build passed with exceptions, RTTI, and
+hosted runtime dependencies disabled. The final package used the canonical ISO
+script with `-SkipBuild` after the fresh kernel was copied into the ESP. No
+HDA, PacMan, Intel DMAR/VT-d, or AMD IVRS code was changed; no DMA/IOMMU bypass,
+USB mouse support, physical test, or unmanaged QEMU launch was used.
+
+### Final R12 artifact and phase state
+
+| Artifact | Size | SHA-256 |
+|---|---:|---|
+| `guideXOS-ModernInput-INPUT3D-R12-QAC.iso` | 91,293,696 bytes | `2b08983809d7dde0fa3a1183a0331b2d0589788dcac3241e0406f273485c6703` |
+| Embedded kernel | 2,910,552 bytes | `94aa3f6918cc25c6711d74151fa96261fedb031c1538624c7046703a508e0d0c` |
+| UEFI loader | 61,952 bytes | `192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2` |
+| Ramdisk | 67,108,864 bytes | `9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9` |
+| FAT32 EFI image | 91,226,112 bytes | `eb5d967651e38b0574b6b7599b3f077a78ae12d9bba70c9e5239c547fa3d9e30` |
+
+The release manifest and `.sha256` sidecar match the ISO. The manifest records
+branch `MODERN_INPUT`, source commit
+`4f2f2c683e828b4964d6179aa9beeaf2a9fc2d55`, and compile flags
+`GXOS_INPUT3D_DIAGNOSTICS=1;GXOS_INPUT3D_SKIP_PCI_AUDIO=1`. ISO inspection
+reports bootable UEFI El Torito platform `0xEF`, no-emulation media, and the
+verified FAT32 EFI image. Packaging began with only the generated tracked
+`ESP/build-identity.txt` modified; its embedded kernel hash and source commit
+match the final build. The manifest correctly records that staging state as
+dirty. The R10 and R11 ISOs and all prior evidence remain preserved.
+
+`.phase-modern-input` remains unchanged:
+
+```text
+project=guideXOS-modern-input
+last_completed=INPUT2
+next_expected=INPUT3
+```
+
+No physical hardware was tested. The next phase should start with a read-only
+review of DMA/IOMMU and xHCI ownership prerequisites, then plan one controlled
+physical USB keyboard test on the ASUS VivoBook. The prior SPARE_CAR_PC Intel
+xHCI ownership block makes it a poor next acceptance target until separately
+understood. R13 should focus on that physical provider/provenance qualification
+and document any firmware or ownership prerequisites without changing firmware
+settings as part of R12.
