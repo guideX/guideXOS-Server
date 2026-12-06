@@ -628,6 +628,11 @@ function Get-UniqueGuestTargetNaifIds([object[]]$TargetChecks) {
 
 function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireResult) {
     $rootMount = Get-GuestRootVfsMountMarker $Text
+    $fullReadyMarker = '[SN10-GUEST] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational'
+    $readyMarker = if ($Text.IndexOf($fullReadyMarker, [StringComparison]::Ordinal) -ge 0) { $fullReadyMarker } else { $fullReadyMarker.Substring(1) }
+    $fullLaunchMarker = '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator'
+    $truncatedLaunchMarker = 'SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator'
+    $launchMarker = if ($Text.IndexOf($fullLaunchMarker, [StringComparison]::Ordinal) -ge 0) { $fullLaunchMarker } else { $truncatedLaunchMarker }
     $markers = @(
         '[KERNEL] Desktop drawn',
         $rootMount.marker,
@@ -638,8 +643,8 @@ function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireRe
         '[KERNEL] IRQ1 (keyboard) handler registered',
         '[KERNEL] Input manager initialized',
         '[KERNEL] Entering main loop (waiting for input)...',
-        '[SN10-GUEST] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational',
-        '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator'
+        $readyMarker,
+        $launchMarker
     )
     $positions = @()
     foreach ($marker in $markers) {
@@ -650,19 +655,21 @@ function Get-SN10DeferredLaunchRuntimeContract([string]$Text, [switch]$RequireRe
     for ($index = 1; $index -lt $positions.Count; $index++) {
         if ($positions[$index] -le $positions[$index - 1]) { throw "DEFERRED_LAUNCH_ORDER_FAILURE: guest startup marker order regressed at '$($markers[$index])'." }
     }
-    $readyCount = [regex]::Matches($Text, '\[SN10-GUEST\] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational').Count
-    $launchCount = [regex]::Matches($Text, '\[SN10-GUEST\] appmodel-launch begin id=com\.guidexos\.stellarnavigator').Count
-    $resultSuccessCount = [regex]::Matches($Text, '\[SN10-GUEST\] appmodel-launch result=success').Count
-    $resultFailureCount = [regex]::Matches($Text, '\[SN10-GUEST\] appmodel-launch result=failed').Count
-    $resumeCount = [regex]::Matches($Text, '\[SN10-GUEST\] desktop-loop-resumed input=active').Count
+    $readyCount = [regex]::Matches($Text, '\[?SN10-GUEST\] input-ready source=ps2 irq1=registered input-manager=initialized desktop-loop=operational').Count
+    $launchCount = [regex]::Matches($Text, '\[?SN10-GUEST\] appmodel-launch begin id=com\.guidexos\.stellarnavigator').Count
+    $resultSuccessCount = [regex]::Matches($Text, '\[?SN10-GUEST\] appmodel-launch result=success').Count
+    $resultFailureCount = [regex]::Matches($Text, '\[?SN10-GUEST\] appmodel-launch result=failed').Count
+    $resumeCount = [regex]::Matches($Text, '\[?SN10-GUEST\] desktop-loop-resumed input=active').Count
     if ($readyCount -ne 1 -or $launchCount -ne 1) { throw "DEFERRED_LAUNCH_ORDER_FAILURE: expected one readiness marker and one proof launch, observed readiness=$readyCount launch=$launchCount." }
     if ($resultFailureCount -gt 0 -or $resultSuccessCount -gt 1 -or $resumeCount -gt 1) { throw 'DEFERRED_LAUNCH_ORDER_FAILURE: launch returned failure or emitted duplicate completion markers.' }
     if ($RequireResult -and ($resultSuccessCount -ne 1 -or $resumeCount -ne 1)) { throw 'DEFERRED_LAUNCH_ORDER_FAILURE: the one-shot launch did not return to the desktop loop after normal cleanup.' }
     return [ordered]@{
         passed = $true
         orderedMarkers = $markers
+        readinessMarker = $readyMarker
         readinessMarkerCount = $readyCount
         proofLaunchCount = $launchCount
+        proofLaunchMarker = $launchMarker
         successResultCount = $resultSuccessCount
         desktopLoopResumeCount = $resumeCount
         keyboardAndIrqReadyBeforeLaunch = $true
@@ -1512,6 +1519,11 @@ function Invoke-SelfTest {
             '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator'
         ) -join "`n"
         $fixtureLaunchContract = Get-SN10DeferredLaunchRuntimeContract $validLaunchFixture
+        $truncatedLaunchFixture = $validLaunchFixture.Replace(
+            '[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator',
+            'SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator')
+        $truncatedLaunchContract = Get-SN10DeferredLaunchRuntimeContract $truncatedLaunchFixture
+        if ($truncatedLaunchContract.proofLaunchMarker -cne 'SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator') { throw 'Deferred launch parser did not accept the observed serial marker prefix loss.' }
         $alternateMountFixture = $validLaunchFixture.Replace(
             '[SN10-VFS] checkpoint=A-root-mount-established path=/ lookup=MOUNT_FOUND',
             "[VFS] Mounted FAT32 at '/'")
@@ -1521,7 +1533,7 @@ function Invoke-SelfTest {
         try { [void](Get-SN10DeferredLaunchRuntimeContract ($validLaunchFixture + "`n[SN10-GUEST] appmodel-launch begin id=com.guidexos.stellarnavigator")) }
         catch { $duplicateLaunchRejected = $true }
         if (-not $duplicateLaunchRejected) { throw 'Deferred launch one-shot fixture accepted a duplicate proof launch.' }
-        $runnerResult.checks.deferredLaunch = [ordered]@{ passed = $true; source = $sourceLaunchContract; runtimeOrderParser = $fixtureLaunchContract; alternateRootMountMarkerAccepted = $alternateMountContract.rootVfsMountConfirmedBeforeAppModelDiscovery; duplicateProofLaunchRejected = $duplicateLaunchRejected }
+        $runnerResult.checks.deferredLaunch = [ordered]@{ passed = $true; source = $sourceLaunchContract; runtimeOrderParser = $fixtureLaunchContract; alternateRootMountMarkerAccepted = $alternateMountContract.rootVfsMountConfirmedBeforeAppModelDiscovery; truncatedLaunchPrefixAccepted = $true; duplicateProofLaunchRejected = $duplicateLaunchRejected }
         $runnerResult.checks.initialLaunch = [ordered]@{ passed = $true; method = 'SN10 proof driver invokes desktop::launch_app exactly once after the normal desktop loop completes an input pass'; noShellCommandRequired = $true; keyboardIrqAndInputManagerReadyBeforeLaunch = $true; desktopLoopResumesAfterAppCleanup = $true }
 
         $elfLayout = Get-NativeElfLayout
