@@ -561,6 +561,24 @@ function New-QmpKeyEvent([string]$KeyCode, [bool]$Down) {
     }
 }
 
+function New-QmpMouseRelativeEvent([string]$Axis, [int]$Value) {
+    if ($Axis -notin @('x', 'y') -or $Value -lt -127 -or $Value -gt 127) {
+        throw "Invalid QMP PS/2 relative mouse movement: axis=[$Axis] value=[$Value]"
+    }
+    return [ordered]@{
+        type = 'rel'
+        data = [ordered]@{ axis = $Axis; value = $Value }
+    }
+}
+
+function New-QmpMouseButtonEvent([string]$Button, [bool]$Down) {
+    if ($Button -notin @('left', 'middle', 'right')) { throw "Invalid QMP mouse button: [$Button]" }
+    return [ordered]@{
+        type = 'btn'
+        data = [ordered]@{ button = $Button; down = $Down }
+    }
+}
+
 function Get-GuestInputReadiness([string]$Text) {
     if ($Text -notmatch 'STELLAR_NAVIGATOR_UI status=initial-content-drawn') {
         return [pscustomobject]@{ ready = $false; stage = 'application-not-visible'; downObserved = $false; upObserved = $false }
@@ -789,6 +807,33 @@ function Send-OwnedGuestKey([string]$KeyCode, [int]$HoldMilliseconds = 100) {
         qmpDownAcknowledged = ($downResult.PSObject.Properties.Name -contains 'return')
         qmpUpAcknowledged = ($upResult.PSObject.Properties.Name -contains 'return')
         guestEvidence = 'pending-serial-ps2-native-event-marker'
+    }
+    $entry | ConvertTo-Json -Compress -Depth 8 | Add-Content -LiteralPath (Join-Path $script:RunRoot 'guest-input-events.jsonl') -Encoding utf8
+    return $entry
+}
+
+function Send-OwnedGuestMouseClick([int]$RelativeY = 16, [int]$HoldMilliseconds = 100) {
+    if (-not $script:QmpSession) { throw 'QMP input session has not completed its handshake.' }
+    [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
+    $moveEvent = New-QmpMouseRelativeEvent 'y' $RelativeY
+    $moveResult = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @($moveEvent) }
+    Start-Sleep -Milliseconds 100
+    $downEvent = New-QmpMouseButtonEvent 'left' $true
+    $downResult = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @($downEvent) }
+    Start-Sleep -Milliseconds $HoldMilliseconds
+    $upEvent = New-QmpMouseButtonEvent 'left' $false
+    $upResult = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @($upEvent) }
+    $entry = [ordered]@{
+        timestamp = (Get-Date -Format o)
+        input = 'PS/2 mouse'
+        relativeMove = [ordered]@{ axis = 'y'; value = $RelativeY }
+        button = 'left'
+        pressRelease = $true
+        holdMilliseconds = $HoldMilliseconds
+        qmpMoveAcknowledged = ($moveResult.PSObject.Properties.Name -contains 'return')
+        qmpDownAcknowledged = ($downResult.PSObject.Properties.Name -contains 'return')
+        qmpUpAcknowledged = ($upResult.PSObject.Properties.Name -contains 'return')
+        guestEvidence = 'pending-native-mouse-down-up-and-reset-ephemeris-markers'
     }
     $entry | ConvertTo-Json -Compress -Depth 8 | Add-Content -LiteralPath (Join-Path $script:RunRoot 'guest-input-events.jsonl') -Encoding utf8
     return $entry
@@ -1477,6 +1522,18 @@ function Invoke-SelfTest {
         $keyDown = New-QmpKeyEvent 'a' $true
         $keyUp = New-QmpKeyEvent 'a' $false
         if ($keyDown.type -cne 'key' -or $keyDown.data.down -ne $true -or $keyDown.data.key.type -cne 'qcode' -or $keyDown.data.key.data -cne 'a' -or $keyUp.data.down -ne $false) { throw 'QMP keyboard event fixture did not preserve explicit qcode press/release states.' }
+        $mouseMove = New-QmpMouseRelativeEvent 'y' 16
+        $mouseDown = New-QmpMouseButtonEvent 'left' $true
+        $mouseUp = New-QmpMouseButtonEvent 'left' $false
+        if ($mouseMove.type -cne 'rel' -or $mouseMove.data.axis -cne 'y' -or $mouseMove.data.value -ne 16 -or
+            $mouseDown.type -cne 'btn' -or $mouseDown.data.button -cne 'left' -or $mouseDown.data.down -ne $true -or
+            $mouseUp.data.down -ne $false) { throw 'QMP mouse event fixture did not preserve relative motion and explicit left-button press/release transitions.' }
+        $invalidMouseAxisRejected = $false
+        try { [void](New-QmpMouseRelativeEvent 'z' 1) } catch { $invalidMouseAxisRejected = $true }
+        $invalidMouseButtonRejected = $false
+        try { [void](New-QmpMouseButtonEvent 'sideways' $true) } catch { $invalidMouseButtonRejected = $true }
+        if (-not $invalidMouseAxisRejected -or -not $invalidMouseButtonRejected) { throw 'QMP mouse fixture accepted an unsupported axis or button.' }
+        $runnerResult.checks.mouseInputEventContract = [ordered]@{ passed = $true; relativeMove = $mouseMove; buttonDown = $mouseDown; buttonUp = $mouseUp; invalidAxisRejected = $invalidMouseAxisRejected; invalidButtonRejected = $invalidMouseButtonRejected; qemuLaunched = $false }
         $appVisibleFixture = 'STELLAR_NAVIGATOR_UI status=initial-content-drawn'
         $focusedLoopFixture = $appVisibleFixture + "`n[SN10-GUEST-INPUT] app-event-loop-ready focus=focused"
         $deviceDownFixture = $focusedLoopFixture + "`n[SN10-GUEST-INPUT] ps2 key=0x00000061 action=down"
@@ -1937,6 +1994,7 @@ try {
         $qmpSchema = Invoke-QmpCommand -Session $script:QmpSession -Execute 'query-qmp-schema' -TimeoutSeconds 10
         $qmpSchemaText = $qmpSchema.return | ConvertTo-Json -Compress -Depth 16
         if ($qmpSchemaText -notmatch 'input-send-event') { throw 'QMP schema does not expose input-send-event.' }
+        if ($qmpSchemaText -notmatch '"btn"' -or $qmpSchemaText -notmatch '"rel"') { throw 'QMP schema does not expose relative mouse movement and button events.' }
     } catch {
         throw "INPUT_TRANSPORT_UNAVAILABLE: owned QMP session lacks input-send-event: $($_.Exception.Message)"
     }
@@ -1955,7 +2013,7 @@ try {
         inputDevices = $qmpInputDevices
         qemuDisplayBackend = $DisplayBackend
         guestInputDevices = 'QEMU pc machine with usb=off; QMP events route through the existing PS/2 keyboard and mouse path'
-        interactiveInputTransport = 'QMP input-send-event qcode press/release'
+        interactiveInputTransport = 'QMP input-send-event qcode plus PS/2 relative movement and button press/release'
         screenshots = 'HMP screendump remains on the owned loopback monitor'
     }
 
@@ -2037,6 +2095,28 @@ try {
     $overall.checks.resetToEarth = [ordered]@{ passed = $true; input = $resetInjection; key = 'R'; selectedTarget = $earthAfterReset.body; targetNaifId = $earthAfterReset.targetNaifId; defaultEpochEtTdbSeconds = $earthAfterReset.epochEtTdbSeconds; noStaleMoonRecords = $earthAfterReset.noStaleMoonRecords; result = $earthAfterReset.result.comparison }
     $overall.checks.screenshotResetToEarth = Save-Screenshot 'stellar-navigator-earth-reset-et0.ppm'
     if (-not $overall.checks.screenshotResetToEarth.captured) { throw 'Guest screenshot after Reset did not capture the rendered Earth and ET/TDB zero state.' }
+
+    $mouseResetMoonStartIndex = $capture.Snapshot().Length
+    [void](Send-OwnedGuestKey 'right' 120)
+    [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'prepare Moon for mouse Reset' -StartIndex $mouseResetMoonStartIndex)
+    $mouseResetEpochStartIndex = $capture.Snapshot().Length
+    [void](Send-OwnedGuestKey 'up' 120)
+    [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'prepare non-default epoch for mouse Reset' -StartIndex $mouseResetEpochStartIndex)
+    $mouseResetStartIndex = $capture.Snapshot().Length
+    $mouseResetInjection = Send-OwnedGuestMouseClick 16 120
+    if (-not ($mouseResetInjection.qmpMoveAcknowledged -and $mouseResetInjection.qmpDownAcknowledged -and $mouseResetInjection.qmpUpAcknowledged)) { throw 'QMP did not acknowledge all PS/2 mouse movement and button transitions.' }
+    $mouseTitlePattern = [regex]::Escape($firstWindowTitle)
+    $mouseDownPattern = '\[NATIVE-ELF\] mouse event app=' + $mouseTitlePattern + ' action=down button=0x0*1'
+    $mouseUpPattern = '\[NATIVE-ELF\] mouse event app=' + $mouseTitlePattern + ' action=up button=0x0*1'
+    [void](Wait-SerialPattern -Capture $capture -Pattern $mouseDownPattern -Seconds 8 -Description 'native Stellar Navigator left mouse button down' -StartIndex $mouseResetStartIndex)
+    [void](Wait-SerialPattern -Capture $capture -Pattern $mouseUpPattern -Seconds 8 -Description 'native Stellar Navigator left mouse button up' -StartIndex $mouseResetStartIndex)
+    $mouseResetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'mouse Reset to Earth geocenter and ET/TDB zero' -StartIndex $mouseResetStartIndex
+    $earthAfterMouseReset = Get-VerifiedGuestReset $mouseResetText
+    $mouseResetInjection['guestEvidence'] = 'native-mouse-down-up-and-reset-ephemeris-markers-observed'
+    $overall.checks.mouseResetToEarth = [ordered]@{ passed = $true; input = $mouseResetInjection; selectedTarget = $earthAfterMouseReset.body; targetNaifId = $earthAfterMouseReset.targetNaifId; defaultEpochEtTdbSeconds = $earthAfterMouseReset.epochEtTdbSeconds; noStaleMoonRecords = $earthAfterMouseReset.noStaleMoonRecords; nativeMouseDownAndUpObserved = $true; result = $earthAfterMouseReset.result.comparison }
+    $overall.checks.screenshotMouseResetToEarth = Save-Screenshot 'stellar-navigator-mouse-reset-earth-et0.ppm'
+    if (-not $overall.checks.screenshotMouseResetToEarth.captured) { throw 'Guest screenshot after mouse Reset did not capture the rendered Earth and ET/TDB zero state.' }
+
     $targetCases = @(
         [pscustomobject]@{ body = 'Moon'; target = 301; center = 'emb'; centerId = 3; reference = [double[]]@(-27858348.86743948, 132094664.32014929, 57342550.79915141) },
         [pscustomobject]@{ body = 'Mars system barycenter'; target = 4; center = 'ssb'; centerId = 0; reference = [double[]]@(206980433.8364514, -186417.01143718, -5667227.497526179) },
@@ -2059,7 +2139,7 @@ try {
     $uniqueTargetNaifIds = @(Get-UniqueGuestTargetNaifIds $selectedTargetChecks)
     if ($uniqueTargetNaifIds.Count -ne 6) { throw 'Guest target selection did not cover all six unique supported NAIF identifiers.' }
     $overall.checks.sixTargetSelection = [ordered]@{ passed = $true; selectedTargets = $selectedTargetChecks; uniqueTargetNaifIds = 6; allIndependentReferencesPassed = $true; epochEtTdbSeconds = 0; toleranceKm = 0.0005 }
-    $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; reset = 'PASS: Moon at ET/TDB +86400 seconds reset to Earth geocenter and ET/TDB zero with independent CSPICE position'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path; resetScreenshot = $overall.checks.screenshotResetToEarth.path }
+    $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; keyboardReset = 'PASS: R reset Moon at ET/TDB +86400 seconds to Earth geocenter and ET/TDB zero with independent CSPICE position'; mouseReset = 'PASS: PS/2 left click reset Moon at ET/TDB +86400 seconds to Earth geocenter and ET/TDB zero with independent CSPICE position'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path; keyboardResetScreenshot = $overall.checks.screenshotResetToEarth.path; mouseResetScreenshot = $overall.checks.screenshotMouseResetToEarth.path }
 
     $firstCloseStartIndex = $capture.Snapshot().Length
     $firstCloseInjection = Send-OwnedGuestKey 'esc' 120
