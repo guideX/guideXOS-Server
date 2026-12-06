@@ -162,6 +162,8 @@ struct S22R32TaskSlot {
     ProtectedTaskDescriptor task;
     amd64_multitask_scheduler::SavedTaskContext context;
     memory::FrameAccounting baselineBefore;
+    uint64_t workloadLoopStartRip;
+    uint64_t workloadLoopEndRip;
     uint64_t lastIterations;
     uint64_t progressObservations;
     uint64_t savedInterrupts;
@@ -209,6 +211,9 @@ static const uint32_t kMsrFsBase = 0xC0000100u;
 static const uint32_t kMsrGsBase = 0xC0000101u;
 alignas(64) static uint8_t s_s22r34InitialState[kS22R34StateBufferCapacity]{};
 alignas(64) static uint8_t s_s22r34TaskState[2][kS22R34StateBufferCapacity]{};
+#if defined(GXOS_ENABLE_S22R34_RESUME_TRACE_DIAGNOSTIC)
+alignas(64) static uint8_t s_s22r34ResumeProbe[kS22R34StateBufferCapacity]{};
+#endif
 alignas(16) static uint8_t s_s22r34EntryStacks[2][kS22R34EntryStackBytes]{};
 static amd64_extended_state::StatePlan s_s22r34StatePlan{};
 static amd64_extended_state::CpuFeatures s_s22r34CpuFeatures{};
@@ -1012,8 +1017,12 @@ static uint32_t s22r34_emit_user_processor_state(uint8_t* code, uint32_t cursor)
 }
 #endif
 
-static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
+static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind,
+                                        uint64_t* workloadLoopStartRip = nullptr,
+                                        uint64_t* workloadLoopEndRip = nullptr)
 {
+    if (workloadLoopStartRip) *workloadLoopStartRip = 0u;
+    if (workloadLoopEndRip) *workloadLoopEndRip = 0u;
     if (kind == DiagnosticKind::InvalidOpcode) {
         code[0] = 0x0Fu;
         code[1] = 0x0Bu; // UD2: processor-generated #UD at CPL3.
@@ -1104,6 +1113,8 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 16);
         code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 24);
         const uint32_t loopOffset = cursor;
+        if (workloadLoopStartRip)
+            *workloadLoopStartRip = memory::kTaskUserCodeAddress + loopOffset;
         code[cursor++] = 0x48u; code[cursor++] = 0xFFu; code[cursor++] = 0xC0u; // inc rax
         if (kind == DiagnosticKind::TimerExtendedStateA) {
             code[cursor++] = 0x48u; code[cursor++] = 0x31u; code[cursor++] = 0xC3u;
@@ -1115,6 +1126,8 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         const int32_t loopDisplacement = static_cast<int32_t>(loopOffset) -
                                          static_cast<int32_t>(cursor + 1u);
         code[cursor++] = static_cast<uint8_t>(loopDisplacement);
+        if (workloadLoopEndRip)
+            *workloadLoopEndRip = memory::kTaskUserCodeAddress + cursor;
 
         code[cursor++] = 0x48u; code[cursor++] = 0x89u; code[cursor++] = 0x02u; // [rdx]=rax
         code[cursor++] = 0x48u; code[cursor++] = 0x89u; code[cursor++] = 0x5Au;
@@ -1157,6 +1170,8 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 16);
         code[cursor++] = static_cast<uint8_t>(kS22R32WorkloadIterations >> 24);
         const uint32_t loopOffset = cursor;
+        if (workloadLoopStartRip)
+            *workloadLoopStartRip = memory::kTaskUserCodeAddress + loopOffset;
         code[cursor++] = 0x48u; code[cursor++] = 0xFFu; code[cursor++] = 0xC0u; // inc rax
         if (kind == DiagnosticKind::TimerMultitaskA) {
             code[cursor++] = 0x48u; code[cursor++] = 0x31u; code[cursor++] = 0xC3u; // xor rbx,rax
@@ -1168,6 +1183,8 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         const int32_t loopDisplacement = static_cast<int32_t>(loopOffset) -
             static_cast<int32_t>(cursor + 1u);
         code[cursor++] = static_cast<uint8_t>(loopDisplacement); // jb loop
+        if (workloadLoopEndRip)
+            *workloadLoopEndRip = memory::kTaskUserCodeAddress + cursor;
 
         code[cursor++] = 0x48u; code[cursor++] = 0xBAu; // movabs rdx,data
         write_u64(code + cursor, memory::kTaskUserDataAddress); cursor += 8u;
@@ -1202,8 +1219,11 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind)
         code[cursor++] = 0x48u; code[cursor++] = 0xB8u; // movabs rax,userData
         write_u64(code + cursor, memory::kTaskUserDataAddress); cursor += 8u;
         const uint64_t loopRip = memory::kTaskUserCodeAddress + cursor;
+        if (workloadLoopStartRip) *workloadLoopStartRip = loopRip;
         code[cursor++] = 0x48u; code[cursor++] = 0xFFu; code[cursor++] = 0x00u;
         code[cursor++] = 0xEBu; code[cursor++] = 0xFBu; // jmp loop
+        if (workloadLoopEndRip)
+            *workloadLoopEndRip = memory::kTaskUserCodeAddress + cursor;
         return loopRip;
     }
 #endif
@@ -2236,7 +2256,23 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
         serial::puts("[S22R32-CREATE] failure=owned-frame-map-unavailable\n");
         return failAndRestore();
     }
-    s_task.expectedExitRip = fill_diagnostic_payload(code, kind);
+    s_task.expectedExitRip = fill_diagnostic_payload(
+        code, kind, &slot->workloadLoopStartRip, &slot->workloadLoopEndRip);
+    const bool hasWorkloadLoop = kind == DiagnosticKind::TimerTermination ||
+        kind == DiagnosticKind::TimerMultitaskA ||
+        kind == DiagnosticKind::TimerMultitaskB
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+        || kind == DiagnosticKind::TimerExtendedStateA ||
+           kind == DiagnosticKind::TimerExtendedStateB
+#endif
+        ;
+    if (hasWorkloadLoop &&
+        !amd64_multitask_scheduler::valid_workload_loop_bounds(
+            slot->workloadLoopStartRip, slot->workloadLoopEndRip,
+            memory::kTaskUserCodeAddress, memory::kOwnedFrameBytes)) {
+        serial::puts("[S22R32-CREATE] failure=workload-loop-bounds\n");
+        return failAndRestore();
+    }
     data[0] = 0u;
     data[1] = 0u;
     data[2] = 0u;
@@ -2696,8 +2732,8 @@ static bool s22r33_lifecycle_context_valid()
         amd64_task_termination::cancellation_rejection(eligibility);
     if (rejection != amd64_task_termination::CancellationRejection::None ||
         !currentData || currentData[0] == 0u ||
-        context->rip < current.task.expectedExitRip ||
-        context->rip > current.task.expectedExitRip + 5u ||
+        !amd64_multitask_scheduler::workload_loop_contains_rip(
+            context->rip, current.workloadLoopStartRip, current.workloadLoopEndRip) ||
         currentData[0] < current.lastIterations ||
         current.resumedAfterPreemption == 0u || !s22r31_saved_lifecycle_continuation_valid()) {
         serial::puts("[S22R33-CANCEL] decision=REJECTED predicate=");
@@ -2805,25 +2841,33 @@ static void s22r32_scheduler_step(void* argument)
         uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
             current.task.dataFrame, memory::FrameKind::TaskPrivateData,
             current.task.identity));
-        if (!data || context->rip < current.task.expectedExitRip ||
-            context->rip > current.task.expectedExitRip + 5u || data[0] == 0u ||
-            data[0] < current.lastIterations) {
+        const bool noProgressObserved = current.lastIterations == 0u && data &&
+                                        data[0] == 0u;
+        if (!data || !amd64_multitask_scheduler::workload_or_initialization_contains_rip(
+                context->rip, memory::kTaskUserCodeAddress,
+                current.workloadLoopStartRip, current.workloadLoopEndRip,
+                noProgressObserved) || data[0] < current.lastIterations) {
             s22r32_scheduler_fail("noncooperative-progress-context", context);
         }
         if (data[0] > current.lastIterations) {
             current.lastIterations = data[0];
             ++current.progressObservations;
         }
-        ++current.cancellationInterrupts;
-        if (current.cancellationInterrupts == kS22R33CancellationIrqBudget)
-            s22r33_commit_cancellation(currentIndex, context);
-        if (current.cancellationInterrupts > kS22R33CancellationIrqBudget)
-            s22r32_scheduler_fail("cancellation-budget-overrun", context);
+        if (current.lastIterations != 0u) {
+            ++current.cancellationInterrupts;
+            if (current.cancellationInterrupts == kS22R33CancellationIrqBudget)
+                s22r33_commit_cancellation(currentIndex, context);
+            if (current.cancellationInterrupts > kS22R33CancellationIrqBudget)
+                s22r32_scheduler_fail("cancellation-budget-overrun", context);
+        } else {
+            serial::puts("[S22R33-CANCEL] progress=0 decision=defer-until-first-loop-iteration\n");
+        }
     } else
 #endif
     if (current.task.diagnosticKind != DiagnosticKind::TimerTermination &&
-        context->rip >= memory::kTaskUserCodeAddress + 9u &&
-        context->rip < memory::kTaskUserCodeAddress + 20u) {
+        amd64_multitask_scheduler::workload_loop_contains_rip(
+            context->rip, current.workloadLoopStartRip,
+            current.workloadLoopEndRip)) {
         if (context->rax > kS22R32WorkloadIterations ||
             context->rax < current.lastIterations) {
             s22r32_scheduler_fail("task-progress-range-or-regression", context);
@@ -3435,6 +3479,28 @@ static bool s22r33_one_task_accounting(const memory::FrameAccounting& baseline,
     s_s22r33SurvivorResumeIssued = true;
     interrupts::set_pic_masks(0xFEu, 0xFFu);
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_S22R34_RESUME_TRACE_DIAGNOSTIC)
+    serial::puts("[S22R34-RESUME-TRACE] active=");
+    serial::put_hex8(s_s22r34ExtendedActive ? 1u : 0u);
+    serial::puts(" restores="); serial::put_hex64(survivor.stateRestoreCount);
+    serial::puts(" saves="); serial::put_hex64(survivor.stateSaveCount);
+    serial::puts(" format="); serial::put_hex8(static_cast<uint8_t>(survivor.processorState.format));
+    serial::puts(" mask="); serial::put_hex64(survivor.processorState.enabledMask);
+    if (survivor.processorState.address != 0u &&
+        survivor.processorState.allocatedBytes >= 512u) {
+        const auto* saved = reinterpret_cast<const uint8_t*>(
+            static_cast<uintptr_t>(survivor.processorState.address));
+        serial::puts(" saved-fcw=");
+        serial::put_hex16(*reinterpret_cast<const uint16_t*>(saved));
+        serial::puts(" saved-mxcsr=");
+        serial::put_hex32(*reinterpret_cast<const uint32_t*>(saved + 24u));
+        serial::puts(" saved-xmm0=");
+        serial::put_hex64(*reinterpret_cast<const uint64_t*>(saved + 160u));
+        serial::putc('/');
+        serial::put_hex64(*reinterpret_cast<const uint64_t*>(saved + 168u));
+    }
+    serial::putc('\n');
+#endif
     if (!s22r34_install_task_stack(survivor) ||
         !s22r34_restore_user_bases(survivor))
         s22r32_scheduler_fail("survivor-rsp0-or-fs-gs", nullptr);
@@ -3444,6 +3510,20 @@ static bool s22r33_one_task_accounting(const memory::FrameAccounting& baseline,
         gxos_amd64_s22r34_restore_state(reinterpret_cast<void*>(
             static_cast<uintptr_t>(survivor.processorState.address)));
         ++survivor.stateRestoreCount;
+#if defined(GXOS_ENABLE_S22R34_RESUME_TRACE_DIAGNOSTIC)
+        gxos_amd64_s22r34_save_state(s_s22r34ResumeProbe);
+        serial::puts("[S22R34-RESTORE-TRACE] restores=");
+        serial::put_hex64(survivor.stateRestoreCount);
+        serial::puts(" cpu-fcw=");
+        serial::put_hex16(*reinterpret_cast<const uint16_t*>(s_s22r34ResumeProbe));
+        serial::puts(" cpu-mxcsr=");
+        serial::put_hex32(*reinterpret_cast<const uint32_t*>(s_s22r34ResumeProbe + 24u));
+        serial::puts(" cpu-xmm0=");
+        serial::put_hex64(*reinterpret_cast<const uint64_t*>(s_s22r34ResumeProbe + 160u));
+        serial::putc('/');
+        serial::put_hex64(*reinterpret_cast<const uint64_t*>(s_s22r34ResumeProbe + 168u));
+        serial::putc('\n');
+#endif
     }
 #endif
     gxos_amd64_resume_s22r32_context(&survivor.context.interrupt,
@@ -3673,7 +3753,9 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
     gxos_amd64_enter_user(memory::kTaskUserCodeAddress,
                            initial.task.expectedUserRsp, initial.task.expectedUserRflags);
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
-    s_s22r34ExtendedActive = false;
+    s_s22r34ExtendedActive =
+        amd64_extended_state::extended_state_active_after_isolation_handoff(
+            extendedState, s_s22r33SurvivorResumeIssued);
 #endif
     interrupts::set_pic_masks(0xFFu, 0xFFu);
 

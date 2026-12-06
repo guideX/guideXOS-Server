@@ -180,3 +180,43 @@ R1 disposition is QAC_UNAVAILABLE. The underlying processor-state and kernel-ent
 The exact remaining gates are: rerun Gate A on the corrected ISO; verify both tasks' nonzero generation-bound FS/GS bases before and after real timer switches; verify actual RSP0 entry and kernel FS/GS restoration; rerun x87/SSE and AVX preservation using guest-reported features; exercise live-state fault and cancellation with survivor-state and frame-accounting checks; then record Gate E, guest shutdown, and known-content persistence separately. Do not begin S22R35 processor-state expansion or general Native ELF multitasking until these limitations are resolved or retained as explicit boundaries.
 
 No reservation was acquired, so there was no R1 QAC shutdown or release to perform.
+
+## S22R34R1 managed-guest follow-up — 2026-12-05
+
+This section is the latest closeout state and supersedes the earlier `QAC_UNAVAILABLE` disposition. It preserves all earlier attempt results and distinguishes the accepted processor-state gates from the still-unqualified whole-system work.
+
+### Source and artifact identity
+
+- Local repository: `D:\dev\guideXOSServer`, branch `main`, base HEAD `36b396fcc834a5dd976439c19a4c1f2e9d360776`, parent `079212c87b0809bbab6e1f6cdc89ea8e2371af0f`. GitHub `main` was independently read through the GitHub API and matched `36b396f`; the validated source delta used for the candidate has SHA-256 `7bb7b3d81abb82ef623c088e56254ded88b79293a83ad14f22aa19a26e931339`.
+- Guest candidate: `D:\CodexArtifacts\S22R34\candidate-diagnostic-s22r34-state-handoff-init-window-20261205-qac\artifacts\guideXOS-S22R34-PROCESSOR-STATE-DIAGNOSTIC-INIT-WINDOW-TRACE-QAC-CANDIDATE-NOT-PUBLIC-RELEASE.iso`; SHA-256 `4cea913328ead8388fd616bd7f5673810d7f5d1e87c9d97718ac8398a9d07ef8`. The accepted 2026-12-03 ISO remains `8076911a7b2b12bd0ed548fe44aee2f12e5865aaf16562dbda555a13bbd6e199`.
+- The accepted data source at `E:\CodexArtifacts\S22R22\persistent-data\guidexos-user-data.img` was verified before and after at SHA-256 `3ee67553ab9bece4130e4aa84ec4ed0d341cb29d7fd78798884c5ae3b0b7b148`. The guest used a separate disposable clone.
+- Fresh default-off Public Preview AMD64 ELF/PE hashes are `111ed019e21a9d3e12b55865021a66322b6b9fea5bdd5e7fe0a6fc2d207c82ae` and `c7cd0e15cb12c2f5eb1d0f87e9ff6984aa6a524b37a85ccc6c86555224aba3a9`. The diagnostic-off audit found no S22R34/XSAVE symbols or instructions and no ELF relocations or PE imports. The separate Release UEFI loader build passed; its SHA-256 is `4e7d4a5021048d0bb4050d32168fa64b617445604e4ec0d414176e36adde3f1e`. The candidate ISO was not replaced with that loader build.
+
+### Managed QAC Gates A–D
+
+Attempt 14 (`guest-qualification-attempt-14-20261205`) completed as `GuestAcceptedAndCleanedUp`, QAC exit code 0. QAC reservation `24018ae7c7534bb8ba554e84b36da71c` ran under `LEON2_RDT\guideX` (QAC CLI PID 26696) and was released cleanly. Admission used paused QMP; the verified configuration was UEFI, one vCPU, `qemu64,+xsave,+avx`, read-only diagnostic ISO, networking disabled, and disposable read-write `GXOS-DATA-V1` data image.
+
+| Gate | Result | Guest evidence |
+| --- | --- | --- |
+| A — OS baseline | PASS | UEFI startup, trusted RAMDISK/root, `/Apps`, `GXOS-DATA-V1`, `/Documents`, `/AppData`, desktop initialization, result-42 task, S22R30–S22R33 sequence, and frame baseline all passed. |
+| B — kernel entry and FS/GS | PASS | Tasks `0x00523600`/`0x00523601` had distinct nonzero FS/GS bases, verified across timer switching. Each executed `int 0x81` with a hardware frame on its task-owned TSS RSP0 stack; task identity/generation, CR3, supervisor mapping, bounds, and canary passed. Kernel bases were restored. |
+| C — extended state | PASS for observed XSAVE/AVX guest | CPUID.XSAVE=1, OSXSAVE=1, XCR0 `0x7`, components `0x1f`, XSAVE mask `0x7`, area 832 bytes/64-byte aligned, AVX enabled. Distinct task state patterns and checksums passed with saves/restores 7/7 and 5/5. |
+| D — fault and cancellation with live state | PASS | CPL3 #PF retired only A; B's state survived with 8 saves/restores. Kernel-owned non-cooperative cancellation retired A after progress; B survived with 7 saves/restores. Both reported zero state leaks, frame baseline, and a subsequent result-42 task passed. |
+
+Attempt 13 reached the guest scenarios but ended `FailedOrIncomplete` because the then-stale runner expected two task results while the serial log contained four (the integer baseline and extended-state pair). The candidate runner parser was corrected and revalidated against that log; attempt 14 then passed the full accepted runner. Attempt 15 did not launch a guest: live QAC admission found a different active acceptance reservation. Its current read-only census is reservation `83cf6a659fd744699aecf5c3f295e685`, verified owner `LEON2_RDT\guideX` (PID 18996), managed QEMU PID 16824, queue empty. No foreign session was attached, terminated, released, or force-cleared.
+
+### Stack and hosted verification
+
+The current diagnostic stack build emitted 163 GCC `.su` records. Selected frames: `initialize_s22r32_task` 720 bytes, `s22r32_scheduler_step` 288, `run_s22r33_isolation_diagnostic` 560, `reap_s22r32_task` 832, entry-probe dispatcher 256, IRQ0 handler 64, user-return preparation 128, exception-entry handler 64, user-exit dispatcher 272, and fault recorder 384. Assembly review covered the RSP0 entry frame, GPR saves, 16-byte alignment, 32-byte Microsoft x64 shadow space, IRETQ return, XSAVE helpers, and separate timer/exception IST paths. Each task RSP0 stack is 16 KiB with a canary. This is not a complete nested worst-case call-chain proof. Unrelated high-stack Settings/Display paths remain documented in the preceding audit.
+
+Hosted results passed for extended state and scheduler contracts; memory foundation; protected tasks; timer preemption; task termination; exception recovery; Native ELF security (27 checks); FAT mount diagnostics on/off (15/15 and 7/7); release RAMDISK mount (12/12); RAMDISK integrity (17); VFS mount table (19/19); hosted VFS reads (4/4); FAT persistence on a disposable copy (44); and user-data policy (9). The persistent-profile fixture's eight assertions were synthetic, not guest persistence evidence. These tests do not replace the QAC hardware evidence.
+
+### Gate E, shutdown, data, and remaining scope
+
+The guest desktop remained rendered and a screenshot was saved at `D:\CodexArtifacts\S22R34\candidate-diagnostic-s22r34-state-handoff-init-window-20261205-qac\guest-qualification-attempt-14-20261205\output\screenshots\desktop-after-s22r34.ppm`. No keyboard or mouse command was accepted: the runner's interactive input closed immediately. Settings, interactive PacMan launch/exit, and continued filesystem operations were not exercised. PS/2 keyboard and mouse were detected, which does not prove their input paths worked.
+
+The guest run ended with host QMP `quit`; `guestShutdownObserved=false` and `shutdownSerialObserved=false`. QAC confirmed clean host cleanup and reservation release. The disposable data image's post-run inventory matched the pre-run inventory, but the guest did not create and read back a new known-content document. The accepted source image hash stayed unchanged. No power-loss durability claim is made.
+
+The accepted guest result is `CPL3_EXTENDED_STATE_AND_KERNEL_ENTRY_GUEST_VERIFIED` for the tested single-vCPU `qemu64` XSAVE/AVX diagnostic configuration (Gates A–D). The FXSAVE-only fallback, actual Gate E interaction, guideXOS-originated shutdown, known-content guest persistence, production Native ELF multitasking, SMP, and public release remain unqualified. QAC is online, but a different verified acceptance reservation is active at the latest check, so no further interactive run was started.
+
+Before S22R35 processor-state expansion, retain S22R34 as default-off and require an authorized free QAC lane; qualify the FXSAVE fallback on a CPU profile without XSAVE; then exercise keyboard/mouse, Settings, and supported PacMan behavior, followed by known-content save/readback and guest-originated shutdown on a disposable image. Keep the stack audit's call-chain limits explicit and prove any broader lifecycle/interrupt nesting budget before changing stack ownership or increasing concurrency. This closeout does not authorize signing, publication, production multitasking, or SMP.

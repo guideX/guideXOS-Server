@@ -25,7 +25,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "AMD64 multi-task scheduler contract regression failed with check code $LASTEXITCODE"
 }
 
-Write-Output 'PASS: bounded runnable queue, identity/generation checks, stable context layout, and saved-frame validation'
+Write-Output 'PASS: bounded runnable queue, task identity/generation, workload-loop RIP windows, stable context layout, and saved-frame validation'
 Write-Output 'LIMIT: hosted contract test only; it does not establish hardware task switching or guest isolation'
 Write-Output "TEST_EXE=$testExecutable"
 Write-Output "TEST_EXE_SHA256=$((Get-FileHash -LiteralPath $testExecutable -Algorithm SHA256).Hash.ToLowerInvariant())"
