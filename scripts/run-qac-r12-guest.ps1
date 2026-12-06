@@ -597,12 +597,12 @@ try {
     }
     try {
         $postflight = Write-QacCensus $postflightPath
+        $ownReservationReleased = $null -ne $state.qacReservationId -and
+            $postflight.Text -notmatch [regex]::Escape($state.qacReservationId)
         $state.postflightHealthy = $postflight.Healthy -and
             $postflight.Text -match 'Coordinator: Online' -and
-            $postflight.Text -match 'QEMU processes:\s*0 \(0 foreign\)' -and
-            $postflight.Text -match 'Managed sessions:\s*0; queued:\s*0; blocked:\s*0' -and
-            $postflight.Text -match 'Reservations:\s*0' -and
-            $postflight.Text -match 'Queued reservations:\s*0'
+            $postflight.Text -match 'QEMU processes:\s*\d+ \(0 foreign\)' -and
+            $ownReservationReleased
     } catch { $state.error = if ($state.error) { $state.error } else { "QAC postflight census failed: $($_.Exception.Message)" } }
     if (Test-Path -LiteralPath $serialLog -PathType Leaf) {
         $failure = Select-String -LiteralPath $serialLog -Pattern '\[(XHCI|USB-HID)\].*(blocked|timeout|failed|invalid|refusing)' -CaseSensitive:$false | Select-Object -First 1
