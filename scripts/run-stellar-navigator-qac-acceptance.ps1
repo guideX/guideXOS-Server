@@ -579,6 +579,18 @@ function New-QmpMouseButtonEvent([string]$Button, [bool]$Down) {
     }
 }
 
+function Get-NativeMouseActionPattern($WindowTitle, [string]$Action) {
+    if ($Action -notin @('down', 'up')) { throw "Invalid native mouse action: [$Action]" }
+    $title = $null
+    if ($WindowTitle -is [string]) {
+        $title = $WindowTitle
+    } elseif ($null -ne $WindowTitle -and $WindowTitle.PSObject.Properties.Name -contains 'title') {
+        $title = [string]$WindowTitle.title
+    }
+    if ([string]::IsNullOrWhiteSpace($title)) { throw 'Native mouse marker requires a verified nonempty window title.' }
+    return '\[NATIVE-ELF\] mouse event app=' + [regex]::Escape($title) + ' action=' + $Action + ' button=0x0*1'
+}
+
 function Get-GuestInputReadiness([string]$Text) {
     if ($Text -notmatch 'STELLAR_NAVIGATOR_UI status=initial-content-drawn') {
         return [pscustomobject]@{ ready = $false; stage = 'application-not-visible'; downObserved = $false; upObserved = $false }
@@ -1534,6 +1546,11 @@ function Invoke-SelfTest {
         try { [void](New-QmpMouseButtonEvent 'sideways' $true) } catch { $invalidMouseButtonRejected = $true }
         if (-not $invalidMouseAxisRejected -or -not $invalidMouseButtonRejected) { throw 'QMP mouse fixture accepted an unsupported axis or button.' }
         $runnerResult.checks.mouseInputEventContract = [ordered]@{ passed = $true; relativeMove = $mouseMove; buttonDown = $mouseDown; buttonUp = $mouseUp; invalidAxisRejected = $invalidMouseAxisRejected; invalidButtonRejected = $invalidMouseButtonRejected; qemuLaunched = $false }
+        $verifiedWindowFixture = [pscustomobject]@{ title = 'Stellar Navigator SN11'; width = 640; height = 480 }
+        $mouseMarkerFixture = '[NATIVE-ELF] mouse event app=Stellar Navigator SN11 action=down button=0x00000001'
+        $mouseMarkerPattern = Get-NativeMouseActionPattern $verifiedWindowFixture 'down'
+        if ($mouseMarkerFixture -notmatch $mouseMarkerPattern) { throw 'Native mouse marker parser did not extract the title from the verified window-title record.' }
+        $runnerResult.checks.nativeMouseMarkerContract = [ordered]@{ passed = $true; titleSource = 'verified window-title record .title field'; downMarkerMatched = $true; qemuLaunched = $false }
         $appVisibleFixture = 'STELLAR_NAVIGATOR_UI status=initial-content-drawn'
         $focusedLoopFixture = $appVisibleFixture + "`n[SN10-GUEST-INPUT] app-event-loop-ready focus=focused"
         $deviceDownFixture = $focusedLoopFixture + "`n[SN10-GUEST-INPUT] ps2 key=0x00000061 action=down"
@@ -2105,9 +2122,8 @@ try {
     $mouseResetStartIndex = $capture.Snapshot().Length
     $mouseResetInjection = Send-OwnedGuestMouseClick 16 120
     if (-not ($mouseResetInjection.qmpMoveAcknowledged -and $mouseResetInjection.qmpDownAcknowledged -and $mouseResetInjection.qmpUpAcknowledged)) { throw 'QMP did not acknowledge all PS/2 mouse movement and button transitions.' }
-    $mouseTitlePattern = [regex]::Escape($firstWindowTitle)
-    $mouseDownPattern = '\[NATIVE-ELF\] mouse event app=' + $mouseTitlePattern + ' action=down button=0x0*1'
-    $mouseUpPattern = '\[NATIVE-ELF\] mouse event app=' + $mouseTitlePattern + ' action=up button=0x0*1'
+    $mouseDownPattern = Get-NativeMouseActionPattern $firstWindowTitle 'down'
+    $mouseUpPattern = Get-NativeMouseActionPattern $firstWindowTitle 'up'
     [void](Wait-SerialPattern -Capture $capture -Pattern $mouseDownPattern -Seconds 8 -Description 'native Stellar Navigator left mouse button down' -StartIndex $mouseResetStartIndex)
     [void](Wait-SerialPattern -Capture $capture -Pattern $mouseUpPattern -Seconds 8 -Description 'native Stellar Navigator left mouse button up' -StartIndex $mouseResetStartIndex)
     $mouseResetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'mouse Reset to Earth geocenter and ET/TDB zero' -StartIndex $mouseResetStartIndex
