@@ -17,6 +17,8 @@ static const uint64_t kCr0Ts = 1ull << 3;
 static const uint32_t kFxsaveBytes = 512u;
 static const uint32_t kFxsaveAlignment = 16u;
 static const uint32_t kXsaveAlignment = 64u;
+static const uint32_t kDefaultMxcsrMask = 0x0000FFBFu;
+static const uint32_t kDefaultMxcsr = 0x00001F80u;
 
 enum class StateFormat : uint8_t {
     Unsupported = 0,
@@ -50,6 +52,36 @@ struct StatePlan {
     uint32_t alignment;
     bool avxEnabled;
 };
+
+inline uint32_t effective_mxcsr_mask(uint32_t reportedMask)
+{
+    // FXSAVE specifies zero for processors that do not report MXCSR_MASK.
+    return reportedMask == 0u ? kDefaultMxcsrMask : reportedMask;
+}
+
+inline bool valid_mxcsr_value(uint32_t value, uint32_t reportedMask)
+{
+    return (value & ~effective_mxcsr_mask(reportedMask)) == 0u;
+}
+
+inline bool choose_legacy_mxcsr_patterns(uint32_t reportedMask,
+                                         uint32_t* taskA,
+                                         uint32_t* taskB)
+{
+    if (!taskA || !taskB || !valid_mxcsr_value(kDefaultMxcsr, reportedMask))
+        return false;
+
+    const uint32_t alternatives[] = { 0x00003F80u, 0x00005F80u, 0x00007F80u };
+    for (uint32_t candidate : alternatives) {
+        if (candidate != kDefaultMxcsr &&
+            valid_mxcsr_value(candidate, reportedMask)) {
+            *taskA = kDefaultMxcsr;
+            *taskB = candidate;
+            return true;
+        }
+    }
+    return false;
+}
 
 struct TaskStorage {
     uint64_t address;
