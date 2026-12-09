@@ -36,6 +36,10 @@
 #endif
 #include "include/kernel/nativeaot_application.h"
 #include "built_in_app_metadata.h"
+#if defined(__x86_64__)
+#include "arch/boot_stack.h"
+extern "C" uint8_t boot_stack_bottom[];
+#endif
 
 #if defined(GXOS_NATIVE_THREAD_QEMU_TEST)
 #include "include/kernel/native_thread_qemu_test.h"
@@ -6951,6 +6955,25 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             ? c188r11r2FocusedWindow->owner->getName() : "(none)");
         kernel::serial::puts(" result=");
         kernel::serial::puts(c188r11r2FocusedWindow ? "focused\n" : "none\n");
+#endif
+#if defined(__x86_64__)
+        {
+            // Peak boot-stack depth so far (boot.asm paints the stack).
+            namespace bs = kernel::arch::amd64::boot_stack;
+            const bs::Usage usage = bs::measure(
+                reinterpret_cast<const volatile uint64_t*>(boot_stack_bottom),
+                bs::kBootStackBytes);
+            kernel::serial::puts(bs::headroomSufficient(usage)
+                ? "[BOOT-STACK] result=PASS"
+                : "[BOOT-STACK] result=FAIL");
+            kernel::serial::puts(" size=0x");
+            kernel::serial::put_hex64(usage.sizeBytes);
+            kernel::serial::puts(" peak-used=0x");
+            kernel::serial::put_hex64(usage.peakUsedBytes);
+            kernel::serial::puts(" headroom=0x");
+            kernel::serial::put_hex64(usage.headroomBytes);
+            kernel::serial::puts(usage.exhausted ? " exhausted=yes\n" : " exhausted=no\n");
+        }
 #endif
         kernel::serial::puts("[KERNEL] Entering main loop (waiting for input)...\n");
         

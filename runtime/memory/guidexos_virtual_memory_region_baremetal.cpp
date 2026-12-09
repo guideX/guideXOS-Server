@@ -75,9 +75,19 @@ constexpr std::uint64_t kPteNoExecute = 1ULL << 63;
 
 struct PageRecord {
     bool committed;
+    // Transient per-page marks used only inside one commit()/protect() call
+    // and always cleared before it returns. They replace per-call scratch
+    // arrays of kMaxRegionPages bytes (32 KiB each in the NativeAOT
+    // production profile), which overflowed the 16 KiB kernel boot stack and
+    // overwrote the BSS linked below it. They occupy padding after
+    // `committed`, so PageRecord and g_regions keep their size.
+    bool pendingNew;
+    bool pendingProtection;
     std::uint64_t physicalAddress;
     MemoryProtection protection;
 };
+static_assert(sizeof(PageRecord) == 3 * sizeof(std::uint64_t),
+              "pending marks must stay in PageRecord padding");
 
 struct BareRegionState {
     bool active;
@@ -232,11 +242,21 @@ bool mapCommittedPage(BareRegionState& state, std::size_t pageIndex,
         state.owner, address, physicalAddress, pageFlags(protection));
 }
 
-void rollbackNewPages(BareRegionState& state, const std::uint8_t* newly,
-                      std::size_t firstPage, std::size_t pageCount) {
+void clearPendingMarks(BareRegionState& state, std::size_t firstPage,
+                       std::size_t pageCount) {
     for (std::size_t index = 0; index < pageCount; ++index) {
-        if (newly[index] == 0) continue;
+        state.pages[firstPage + index].pendingNew = false;
+        state.pages[firstPage + index].pendingProtection = false;
+    }
+}
+
+// Undoes the pages this commit() mapped (pendingNew) and clears every
+// transient mark in the range.
+void rollbackNewPages(BareRegionState& state, std::size_t firstPage,
+                      std::size_t pageCount) {
+    for (std::size_t index = 0; index < pageCount; ++index) {
         const std::size_t pageIndex = firstPage + index;
+        if (!state.pages[pageIndex].pendingNew) continue;
         const std::uintptr_t address = state.base + pageIndex * kPageSize;
         (void)kernel::memory::address_space::unmapPage(state.owner, address, nullptr);
         const std::uint64_t physical = state.pages[pageIndex].physicalAddress;
@@ -247,6 +267,7 @@ void rollbackNewPages(BareRegionState& state, const std::uint8_t* newly,
         }
         state.pages[pageIndex] = PageRecord{};
     }
+    clearPendingMarks(state, firstPage, pageCount);
 }
 
 bool releaseState(BareRegionState& state, FrameReleaseReason reason) {
@@ -461,7 +482,7 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
         return result;
     }
 
-    std::uint8_t newly[kMaxRegionPages] = {};
+    clearPendingMarks(*state, firstPage, pageCount);
     std::size_t newCount = 0;
     for (std::size_t index = 0; index < pageCount; ++index) {
         const std::size_t pageIndex = firstPage + index;
@@ -482,7 +503,7 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
                 static_cast<uint64_t>(pageCount),
                 static_cast<uint64_t>(newCount));
 #endif
-            rollbackNewPages(*state, newly, firstPage, pageCount);
+            rollbackNewPages(*state, firstPage, pageCount);
 #if defined(GUIDEXOS_NATIVEAOT_C011EC96_PHYSICAL_FRAME_PROVENANCE)
             guideXosNativeAotC011EC96RollbackObserved(
                 2u, static_cast<uint64_t>(firstPage),
@@ -499,7 +520,7 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
 #endif
             (void)kernel::memory::address_space::releaseFrame(
                 physical, FrameOwner::VmRegion, FrameReleaseReason::Other);
-            rollbackNewPages(*state, newly, firstPage, pageCount);
+            rollbackNewPages(*state, firstPage, pageCount);
             diagnostic("physical frame zeroing failed during commit");
             return VmResult::HostFailure;
         }
@@ -512,15 +533,14 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
             (void)kernel::memory::address_space::releaseFrame(
                 physical, FrameOwner::VmRegion, FrameReleaseReason::Other);
             state->pages[pageIndex] = PageRecord{};
-            rollbackNewPages(*state, newly, firstPage, pageCount);
+            rollbackNewPages(*state, firstPage, pageCount);
             diagnostic("page-table mapping failed during commit");
             return VmResult::HostFailure;
         }
-        newly[index] = 1;
+        state->pages[pageIndex].pendingNew = true;
         ++newCount;
     }
 
-    std::uint8_t changed[kMaxRegionPages] = {};
     std::size_t changedCount = 0;
     for (std::size_t index = 0; index < pageCount; ++index) {
         const std::size_t pageIndex = firstPage + index;
@@ -531,7 +551,7 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
                 pageFlags(protection))) {
             for (std::size_t rollback = 0; rollback < pageCount; ++rollback) {
                 const std::size_t rollbackPage = firstPage + rollback;
-                if (changed[rollback] != 0) {
+                if (state->pages[rollbackPage].pendingProtection) {
                     (void)kernel::memory::address_space::updatePageFlags(
                         state->owner, state->base + rollbackPage * kPageSize,
                         pageFlags(state->pages[rollbackPage].protection));
@@ -541,11 +561,11 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
             nativeAllocBackendBooleanFailure(GX_NATIVE_ALLOC_OP_VM_COMMIT,
                 GX_NATIVE_ALLOC_BRANCH_VM_COMMIT_PROTECTION_UPDATE_FAILED);
 #endif
-            rollbackNewPages(*state, newly, firstPage, pageCount);
+            rollbackNewPages(*state, firstPage, pageCount);
             diagnostic("protection transition failed during commit");
             return VmResult::HostFailure;
         }
-        changed[index] = 1;
+        state->pages[pageIndex].pendingProtection = true;
         ++changedCount;
     }
 
@@ -553,14 +573,15 @@ VmResult commit(VirtualMemoryRegion& region, std::size_t offset,
     (void)changedCount;
     for (std::size_t index = 0; index < pageCount; ++index) {
         const std::size_t pageIndex = firstPage + index;
-        if (newly[index] != 0) {
+        if (state->pages[pageIndex].pendingNew) {
             state->pages[pageIndex].committed = true;
             state->pages[pageIndex].protection = protection;
             ++state->committedPages;
-        } else if (changed[index] != 0) {
+        } else if (state->pages[pageIndex].pendingProtection) {
             state->pages[pageIndex].protection = protection;
         }
     }
+    clearPendingMarks(*state, firstPage, pageCount);
     region.committedSize = state->committedPages * kPageSize;
     diagnostic("commit mapped owned zeroed frames");
     return VmResult::Ok;
@@ -618,7 +639,7 @@ VmResult protect(VirtualMemoryRegion& region, std::size_t offset,
     for (std::size_t index = 0; index < pageCount; ++index) {
         if (!state->pages[firstPage + index].committed) return VmResult::NotCommitted;
     }
-    std::uint8_t changed[kMaxRegionPages] = {};
+    clearPendingMarks(*state, firstPage, pageCount);
     for (std::size_t index = 0; index < pageCount; ++index) {
         const std::size_t pageIndex = firstPage + index;
         if (state->pages[pageIndex].protection == protection) continue;
@@ -627,20 +648,24 @@ VmResult protect(VirtualMemoryRegion& region, std::size_t offset,
                 pageFlags(protection))) {
             for (std::size_t rollback = 0; rollback < pageCount; ++rollback) {
                 const std::size_t rollbackPage = firstPage + rollback;
-                if (changed[rollback] != 0) {
+                if (state->pages[rollbackPage].pendingProtection) {
                     (void)kernel::memory::address_space::updatePageFlags(
                         state->owner, state->base + rollbackPage * kPageSize,
                         pageFlags(state->pages[rollbackPage].protection));
                 }
             }
+            clearPendingMarks(*state, firstPage, pageCount);
             diagnostic("page-table protection transition failed");
             return VmResult::HostFailure;
         }
-        changed[index] = 1;
+        state->pages[pageIndex].pendingProtection = true;
     }
     for (std::size_t index = 0; index < pageCount; ++index) {
-        if (changed[index] != 0) state->pages[firstPage + index].protection = protection;
+        if (state->pages[firstPage + index].pendingProtection) {
+            state->pages[firstPage + index].protection = protection;
+        }
     }
+    clearPendingMarks(*state, firstPage, pageCount);
     diagnostic("page-table protection updated");
     return VmResult::Ok;
 }

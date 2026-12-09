@@ -31,6 +31,7 @@ DEFAULT_FAILURE_MARKERS = (
     "[PageFault]", "[GPF]", "[CPU-FATAL]", "[TLB] Unhandled",
     "[KERNEL] ERROR:", "[TASK-MEMORY] port=disabled", "[TASK-MEMORY] fixture=failed",
     "[EXC] exception-entry-port=FAILED", "[CPL3] foundation=FAILED", "[PRIV] foundation=FAILED",
+    "[BOOT-STACK] result=FAIL",
 )
 MAIN_LOOP = "[KERNEL] Entering main loop (waiting for input)..."
 

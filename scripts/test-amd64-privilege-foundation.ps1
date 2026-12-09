@@ -180,7 +180,6 @@ try {
     $protected = @(
         'kernel/core/nativeaot_application.cpp',
         'kernel/core/include/kernel/nativeaot_application.h',
-        'runtime',
         'tools/dotnet/runtime-pack',
         'samples/managed'
     )
@@ -191,6 +190,12 @@ try {
         & git --no-optional-locks diff --quiet $BaseRevision -- $p
         Check ($LASTEXITCODE -eq 0) "unchanged since base: $p"
     }
+    # runtime/ left this list in RECOVERY3-R3A2: the bare-metal VM backend keeps
+    # commit/protect bookkeeping in PageRecord instead of 32 KiB stack arrays that
+    # overflowed the boot stack (scripts/test-dotnet-vm-commit-stack.ps1 covers it).
+    # Every other runtime/ path stays pinned below.
+    $runtimeChanged = @(& git --no-optional-locks diff --name-only $BaseRevision -- runtime | Where-Object { $_ })
+    Check ($runtimeChanged.Count -eq 0 -or ($runtimeChanged.Count -eq 1 -and $runtimeChanged[0] -eq 'runtime/memory/guidexos_virtual_memory_region_baremetal.cpp')) 'runtime/ unchanged except the R3A2 VM backend'
     $gsWriter = Select-String -LiteralPath (Join-Path $repoRoot 'kernel\core\nativeaot_application.cpp') -Pattern 'kGsBaseMsr = 0xC0000101u'
     Check ($null -ne $gsWriter) 'NativeAOT GS-base TLS bridge still present'
 }

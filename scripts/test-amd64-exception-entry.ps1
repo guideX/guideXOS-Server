@@ -414,11 +414,17 @@ try {
                      'kernel/core/native_virtual_memory_qemu_test.cpp', 'kernel/core/include/kernel/interrupts.h',
                      'kernel/arch/amd64/syscall.cpp', 'kernel/arch/amd64/protected_task.asm',
                      'kernel/core/include/kernel/amd64_protected_task_contract.h',
-                     'runtime', 'tools/dotnet/runtime-pack', 'samples/managed')) {
+                     'tools/dotnet/runtime-pack', 'samples/managed')) {
         if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $p))) { continue }
         & git --no-optional-locks diff --quiet $BaseRevision -- $p
         Check ($LASTEXITCODE -eq 0) "unchanged since R1: $p"
     }
+    # runtime/ left this list in RECOVERY3-R3A2: the bare-metal VM backend keeps
+    # commit/protect bookkeeping in PageRecord instead of 32 KiB stack arrays that
+    # overflowed the boot stack (scripts/test-dotnet-vm-commit-stack.ps1 covers it).
+    # Every other runtime/ path stays pinned below.
+    $runtimeChanged = @(& git --no-optional-locks diff --name-only $BaseRevision -- runtime | Where-Object { $_ })
+    Check ($runtimeChanged.Count -eq 0 -or ($runtimeChanged.Count -eq 1 -and $runtimeChanged[0] -eq 'runtime/memory/guidexos_virtual_memory_region_baremetal.cpp')) 'runtime/ unchanged except the R3A2 VM backend'
 }
 finally { Pop-Location }
 Check ($null -ne (Select-String -LiteralPath (Join-Path $kernelDir 'core\nativeaot_application.cpp') -Pattern 'kGsBaseMsr = 0xC0000101u')) 'NativeAOT GS-base TLS bridge still present'

@@ -210,7 +210,11 @@ $mainDiff = & $git -C $repoRoot diff $BaseRevision -- kernel/core/main.cpp
 $added = @($mainDiff | Where-Object { $_ -match '^\+[^+]' })
 $allowed = @('#if defined(GXOS_ENABLE_TASK_ADDRESS_SPACE_PORT)', '#include "include/kernel/dotnet_task_memory.h"', '#endif',
              '(void)kernel::memory::dotnet_task_memory::initialize_task_memory_port(bootinfo);')
-$unexpected = @($added | Where-Object { $l = $_.Substring(1).Trim(); -not ($allowed -contains $l -or $l.StartsWith('//')) })
+# RECOVERY3-R3A2 adds the AMD64 boot-stack depth report just before the main
+# loop marker; its lines are allowed only in that #if defined(__x86_64__) form.
+$bootStackLine = { param($l) $l -eq '#if defined(__x86_64__)' -or $l -eq '{' -or $l -eq '}' -or
+    $l -match 'boot_stack|bs::|BOOT-STACK|usage\.|put_hex64\(usage|puts\(" (size|peak-used|headroom)=0x"\)' }
+$unexpected = @($added | Where-Object { $l = $_.Substring(1).Trim(); -not ($allowed -contains $l -or $l.StartsWith('//') -or (& $bootStackLine $l)) })
 Check ($added.Count -gt 0 -and $unexpected.Count -eq 0) 'main.cpp changes are confined to the gated hook'
 Check (@($mainDiff | Where-Object { $_ -match '^-[^-]' }).Count -eq 0) 'main.cpp loses no line'
 $cxxFiles = Get-ChildItem -LiteralPath $kernelDir -Recurse -File -Include *.cpp,*.h | Where-Object { $_.FullName -notmatch '\\build\\' }
@@ -227,11 +231,21 @@ $protected = @('kernel/core/nativeaot_application.cpp', 'kernel/core/include/ker
     'kernel/arch/amd64/exception_dispatch.cpp', 'kernel/arch/amd64/interrupt_stacks.cpp',
     'kernel/core/include/kernel/amd64_protected_task_contract.h',
     'kernel/core/include/kernel/amd64_exception_frame.h', 'kernel/arch/amd64/linker.ld',
-    'guideXOSBootLoader', 'runtime', 'tools/dotnet/runtime-pack', 'samples/managed')
+    'guideXOSBootLoader', 'tools/dotnet/runtime-pack', 'samples/managed')
 foreach ($p in $protected) {
     $changed = & $git -C $repoRoot diff --name-only $BaseRevision -- $p
     Check ([string]::IsNullOrWhiteSpace(($changed -join ''))) "protected path unchanged since R2: $p"
 }
+# runtime/ left this list in RECOVERY3-R3A2: the bare-metal VM backend keeps
+# commit/protect bookkeeping in PageRecord instead of 32 KiB stack arrays that
+# overflowed the boot stack (scripts/test-dotnet-vm-commit-stack.ps1 covers it).
+# Every other runtime/ path stays pinned below.
+Push-Location $repoRoot
+try {
+    $runtimeChanged = @(& git --no-optional-locks diff --name-only $BaseRevision -- runtime | Where-Object { $_ })
+    Check ($runtimeChanged.Count -eq 0 -or ($runtimeChanged.Count -eq 1 -and $runtimeChanged[0] -eq 'runtime/memory/guidexos_virtual_memory_region_baremetal.cpp')) 'runtime/ unchanged except the R3A2 VM backend'
+}
+finally { Pop-Location }
 Check ($adapterSource -match 'kNoExecute' -and $adapterSource -match 'kTaskUserPml4Index') 'kernel-half check covers U/S and the private window'
 
 # ---------------------------------------------------------------- 6. built artifacts
