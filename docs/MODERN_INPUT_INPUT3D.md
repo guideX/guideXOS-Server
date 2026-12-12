@@ -1230,3 +1230,243 @@ xHCI ownership block makes it a poor next acceptance target until separately
 understood. R13 should focus on that physical provider/provenance qualification
 and document any firmware or ownership prerequisites without changing firmware
 settings as part of R12.
+
+## INPUT3D-R13: physical input provider identification and interactive diagnostics
+
+### Reconciliation and outcome
+
+R13 started from local `MODERN_INPUT` HEAD
+`ffca09470c8bb87df2d0ed4b0e62bcaaa1fc1ec7`, the reported R12 accepted HEAD.
+The R12 image had been built from
+`4f2f2c683e828b4964d6179aa9beeaf2a9fc2d55`; its two independent QAC native USB
+keyboard runs remain the recorded guest acceptance. At R13 start, the cached
+`origin/MODERN_INPUT` ref also pointed to `ffca0947`. The R13 implementation
+commit is `d2cb6a5f06534a1fb848dda5b32661bf7269d0e9`.
+
+The owner reports that an older R7-AUDIO-BYPASS image booted on physical
+hardware and provided a working desktop, mouse, keyboard, Notepad text entry
+(“both mouse and keyboard are working :)”), and mirrored output on two
+monitors. This is useful evidence of physical input functionality, but the
+reported R7 controller panel showed xHCI DMA blocked and rings, Run/Stop, and
+Address Device not attempted. It did not identify the software input
+providers. The monitor observation establishes mirrored output only.
+
+**Outcome B — `R13_PARTIAL`.** The provider diagnostics, interactive panel,
+hosted regressions, AMD64 kernel build, and ISO media verification completed.
+QAC was unavailable at preflight, so none of the R13 guest matrix ran. The
+read-only DMA review also found that the current no-remapping-table branch can
+authorize direct physical DMA without evidence of a remapping domain. Do not
+use this image for physical qualification until that policy is corrected and
+reviewed. No physical R13 result is claimed, and physical native xHCI
+acceptance remains a separate pending milestone.
+
+### Input provider audit and live attribution
+
+- **PS/2/i8042 keyboard:** the IRQ1 driver reads the i8042 data/status ports
+  and decodes scan set 2. The legacy desktop path calls the key dispatcher
+  directly and does not publish through the common input-manager queue. R13
+  observes bounded diagnostic copies of key transitions, without consuming
+  the legacy path or delivering a second desktop event. On hardware where
+  firmware translates a physically USB-connected keyboard into i8042 input,
+  diagnostics correctly report the software-visible PS/2 path; they cannot
+  infer the cable connector from that event.
+- **PS/2 mouse:** the IRQ12 driver feeds relative movement and button state
+  through the input manager to the desktop. This remains the legacy mouse path
+  available when native xHCI is not initialized.
+- **Native xHCI USB HID keyboard:** a qualified xHCI transfer is decoded by
+  the boot-keyboard transport, published to the common manager queue, consumed
+  by the desktop, and dispatched to the focused window. R12 established this
+  path twice in QAC. R13 did not establish it on physical hardware.
+- **EHCI:** PCI discovery may report EHCI controllers, but this repository has
+  no production EHCI HID input transport. Controller discovery is not input
+  delivery.
+- **VirtIO:** this build has an optional VirtIO mouse provider. It has no
+  demonstrated production VirtIO keyboard provider; the keyboard side remains
+  unimplemented. Provider availability depends on a configured device.
+- **Platform/firmware:** the platform source is a placeholder, not an active
+  runtime input provider. UEFI boot input and the firmware USB compatibility
+  path are not reported as a separate OS desktop provider; firmware-emulated
+  input is attributed to the driver receiving it, such as i8042.
+- **Direct desktop paths:** PS/2 keyboard delivery bypasses the common queue;
+  native USB keyboard delivery uses it. Mouse desktop delivery is counted
+  separately by source. These distinctions prevent a successful desktop
+  interaction or text entry from being misattributed to xHCI.
+
+Keyboard and mouse diagnostics independently show configured, available,
+initialized, preferred, active, and last-event-source providers. They include
+saturating per-provider event, rejection, and desktop-delivery counters; the
+last keyboard physical usage, logical key, modifiers, and down/up state; mouse
+movement and button counts; common queue publication, consumption, and overflow
+counts; and legacy delivery totals. Multiple valid sources remain able to
+deliver; the preferred provider does not suppress another source. The PS/2
+observer ring and event trace are fixed-capacity, and diagnostic counters
+saturate instead of wrapping. These fields identify the OS event path, not the
+physical connector.
+
+### Interactive diagnostic presentation
+
+The diagnostic panel is shown automatically on diagnostic boots for useful
+startup evidence. Its title bar moves it. The custom diagnostic overlay has no
+window-manager resize support. The close control hides the panel while
+diagnostic collection continues; clicking its small desktop reopen handle or
+pressing `Ctrl+Alt+F11` restores the live view. Reopening redraws current
+counter and provider state. The shortcut is handled through the existing
+keyboard paths and does not change an application ABI. No general window
+manager redesign was made.
+
+### DMA, IOMMU, and ownership review
+
+This phase made no DMA policy or controller ownership code change. The physical
+R7 observation of no reported ACPI DMAR/IVRS table is not enough to conclude
+that remapping hardware is absent, disabled, unsupported, or safely configured.
+An absent table can also mean firmware did not expose a usable description;
+it is not proof that an xHCI controller is limited to kernel-owned memory.
+
+The source audit found a concrete fail-open case. In
+`kernel/core/include/kernel/xhci.h`,
+`xhci_device_dma_translation_verified(Evidence::NoAcpiRemappingTable)` returns
+true. In `kernel/core/xhci.cpp::validate_dma_prerequisites()`, after the
+controller is reset and halted and PCI bus mastering is observed disabled, a
+valid ACPI scan with no remapping table can set both the DMA workspace and DMA
+protection qualification flags. The code then reports
+`DMA_VERIFIED_DIRECT_PHYSICAL_NO_REMAP_TABLE`, permits bus mastering, and can
+proceed to rings and controller start. Static-buffer address, alignment,
+boundary, scratchpad, and controller address-width checks help validate those
+buffers, but do not demonstrate that the controller cannot DMA to other
+physical memory. This branch does not establish an IOMMU domain or equivalent
+platform isolation. It fails the requested safety criterion for physical
+qualification.
+
+Evidence needed before a safe native physical test includes: a valid ACPI scan
+and table contents/checksums; platform and firmware evidence of whether the
+remapping unit is present and enabled; PCI requester IDs and actual xHCI
+routing; controller DMA address-width capabilities; the final UEFI memory map
+and kernel/boot allocations; physical addresses and ownership of every ring,
+context, scratchpad, and transfer buffer; and a demonstrated isolation policy
+with PCI bus mastering disabled until the policy and all mappings are active.
+The review must also establish firmware ownership handoff and legacy USB
+routing, including any EHCI/xHCI port-routing implications. R13 did not collect
+these physical-hardware facts. It did not create identity mappings, fabricate
+ACPI tables, enable unrestricted bus mastering, or change firmware settings.
+
+Recommended separate **R14** scope: distinguish absent, invalid/unknown,
+firmware-disabled, and unsupported remapping evidence; define an explicit
+positive safety basis for any direct-DMA mode; otherwise fail closed before
+bus mastering. If an IOMMU-backed policy is justified, implement only the
+bounded domains and buffers supported by measured platform evidence, with
+requester/routing checks and tests that a missing table alone stays blocked.
+Keep that policy review separate from native USB mouse work.
+
+### Hosted qualification and QAC status
+
+Hosted regression results after the R13 changes:
+
+| Suite | Result |
+|---|---|
+| Modern Input diagnostic/provider and panel lifecycle | Pass, 163 assertions |
+| Keyboard transitions and desktop delivery | Pass, 56 tests |
+| Production input manager | Pass, 25 tests |
+| USB HID transport | Pass, 27 checks |
+| xHCI bring-up/rings | Pass, 321 assertions |
+| USB controller foundation | Pass |
+| Intel DMAR/VT-d | Pass, 84 assertions |
+| PowerShell syntax for R13 QAC runner | Pass |
+| `git diff --check` | Pass |
+
+The diagnostic tests cover separate keyboard/mouse attribution, simultaneous
+sources, preferred versus actual event source, the PS/2 legacy path, duplicate
+delivery prevention, counter saturation/bounds, hide/reopen, collection while
+hidden, and no-device operation. Existing xHCI, HID, manager, DMAR/VT-d, and
+controller suites were retained.
+
+The full top-level `build.ps1` attempt stopped before the kernel build in an
+unrelated PacMan package link because `pacman_audio_load_resources` and
+`pacman_audio_submit` were unresolved. PacMan sources were not changed and
+tracked generated objects were restored. The canonical AMD64 kernel Makefile
+build then passed in isolated `kernel/build/amd64-r13` with
+`GXOS_INPUT3D_DIAGNOSTICS=1` and `GXOS_INPUT3D_SKIP_PCI_AUDIO=1`. Canonical ISO
+packaging and media verification passed using `-SkipBuild` and that freshly
+built kernel; the manifest identifies this packaging mode. Therefore the
+freestanding kernel and package are verified, while the complete top-level
+application build remains blocked by the unrelated PacMan link failure.
+
+R13 QAC preflight was attempted through `scripts/run-qac-r13-guest.ps1`. QAC
+`status`, `list`, and `queue` each returned exit code 2 with “Coordinator
+unavailable: Coordinator connection timed out or is unavailable.” The runner
+recorded `preflightHealthy=false`, no QAC reservation or process ID, and no
+QEMU child; it did not launch a guest. Evidence is under
+`out/input3d-r13/runs/R13-A-NoUsb-20261212/`. Consequently no R13 QAC scenario
+passed: no-USB PS/2; empty xHCI; native USB keyboard; legacy mouse; panel
+movement/hide/reopen and Settings access; continued delivery after lifecycle
+operations; or the independent repeat native-keyboard run. R12 QAC evidence is
+still valid for the R12 source/image and is not substituted for R13 results.
+A final `NoUsb` runner retry also failed the same preflight with no guest
+launched; its logs are in `out/input3d-r13/runs/R13-Z-NoUsb-Retry-20261212/`.
+
+### R13 artifact identity
+
+The fresh AMD64 diagnostic ISO is
+`dist/guideXOS-ModernInput-INPUT3D-R13-PhysicalQualification.iso` (91,293,696
+bytes; SHA-256
+`3ac6d950143f5c145b84272e7ca5742b83c2b0a1dd310c9f1fd0ba896373027c`). Its
+sidecar is `dist/guideXOS-ModernInput-INPUT3D-R13-PhysicalQualification.iso.sha256`;
+the artifact manifest is
+`dist/guideXOS-ModernInput-INPUT3D-R13-PhysicalQualification.manifest.json`.
+Manifest source is `d2cb6a5f06534a1fb848dda5b32661bf7269d0e9`, branch
+`MODERN_INPUT`, with build flags
+`GXOS_INPUT3D_DIAGNOSTICS=1;GXOS_INPUT3D_SKIP_PCI_AUDIO=1`.
+
+| Embedded artifact | Size | SHA-256 |
+|---|---:|---|
+| UEFI loader | 61,952 bytes | `192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2` |
+| AMD64 kernel | 2,923,184 bytes | `73ea4ab01391e34735206fe46d441c8a6181fcceb8d175d9362cd11aed1989ef` |
+| Ramdisk | 67,108,864 bytes | `9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9` |
+| FAT32 EFI image | 91,226,112 bytes | `38665091839c1359fa469cb178ef136d1aa02c0bf39202465a4f1d022e8b5d92` |
+
+Media inspection verified a UEFI El Torito `0xEF` no-emulation boot entry and
+the embedded EFI image hash. The R13 ISO has a unique name; R7–R12 artifacts
+and evidence were not overwritten. The pre-existing local modification to
+`ESP/build-identity.txt` was saved byte-for-byte before packaging and restored
+afterward; it is not part of the R13 source commit. The manifest records the
+generated staging identity present during packaging.
+
+### Physical instructions and remaining limits
+
+**Hold physical boot of this R13 ISO** until a separate DMA policy correction
+passes safety review. Once an approved image is available, use the same
+non-destructive checklist on SPARE-CAR-PC, ASUS VivoBook, and HP EliteDesk 600
+G6 MT, preserving current BIOS settings for the first comparison:
+
+1. Photograph the initial diagnostics and record controller discovery,
+   firmware ownership, DMA/IOMMU evidence, and keyboard/mouse provider
+   availability, initialization, preference, and current event source.
+2. Type a short unique string into Notepad, then photograph it with keyboard
+   press/release identity and per-provider counters visible.
+3. Move the mouse and click a desktop control; record movement, button,
+   provider, and legacy desktop-delivery counters.
+4. Hide the diagnostics, open Display Settings, and photograph that it is
+   accessible. Reopen diagnostics with `Ctrl+Alt+F11` or the desktop handle;
+   verify the counters continued changing while hidden.
+5. Record controller ownership and DMA status again. Do not infer native xHCI
+   from a USB connector or text entry: require initialized native xHCI and
+   observed HID transfer/report and desktop delivery evidence.
+
+Do not format or install to internal disks, perform destructive storage
+operations, or change firmware settings. Return the photographs and the
+reported counter/status values for each machine. Physical acceptance stays
+pending until those actual owner results are supplied. R13 does not add native
+USB mouse support or independent multi-monitor operation; the owner-observed
+two-monitor output was mirrored. `.phase-modern-input` remains at
+`last_completed=INPUT2`, `next_expected=INPUT3`.
+
+### Repository synchronization
+
+Final live GitHub API inspection confirmed `MODERN_INPUT` remained at
+`ffca09470c8bb87df2d0ed4b0e62bcaaa1fc1ec7`, matching the cached local remote
+tracking ref. The local branch contains the R13 implementation and report
+commits above that base. Normal SSH push failed with `Permission denied
+(publickey)`; non-interactive HTTPS push failed because no Git credential was
+available. Local commits were retained, and no alternate API-generated commit
+or remote ref update was made, preserving the ISO's recorded source commit and
+local ancestry. The pre-existing `ESP/build-identity.txt` modification is
+still preserved outside those commits.
