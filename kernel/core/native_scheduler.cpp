@@ -200,6 +200,11 @@ Runtime::Runtime()
       m_nextSlot(0u), m_currentSlot(kInvalidSlot), m_initialized(false),
       m_dispatching(false), m_transition(false), m_preemptionPending(false),
       m_preemptionDisableDepth(0u), m_preemptionStats{}
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+      , m_rflagsProbeActive(false), m_rflagsProbePattern(0u),
+      m_rflagsProbeLoopBegin(0u), m_rflagsProbeLoopEnd(0u),
+      m_rflagsProbeCounters{}
+#endif
 #if defined(GXOS_NATIVE_SCHEDULER_SELFTEST_ACTIVE)
       , m_failNextAllocation(false)
 #endif
@@ -251,6 +256,13 @@ Result Runtime::initialize()
     m_preemptionPending = false;
     m_preemptionDisableDepth = 0u;
     m_preemptionStats = {};
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    m_rflagsProbeActive = false;
+    m_rflagsProbePattern = 0u;
+    m_rflagsProbeLoopBegin = 0u;
+    m_rflagsProbeLoopEnd = 0u;
+    m_rflagsProbeCounters = {};
+#endif
     for (uint32_t i = 0u; i < sizeof(m_rootXstate); ++i) m_rootXstate[i] = 0u;
     for (uint32_t i = 0u; i < kMaximumContexts; ++i) {
         Context& context = m_contexts[i];
@@ -822,11 +834,22 @@ Result Runtime::switchCurrentToRoot(bool timerInterrupt)
 #endif
 }
 
-void Runtime::timerInterrupt(bool outermostInterrupt)
+void Runtime::timerInterrupt(bool outermostInterrupt,
+                             uintptr_t interruptedRip)
 {
 #if defined(ARCH_AMD64)
     if (!m_initialized) return;
     increment_saturated(&m_preemptionStats.timerInterrupts);
+
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    const bool inRflagsLoop = outermostInterrupt && m_rflagsProbeActive &&
+        interruptedRip >= m_rflagsProbeLoopBegin &&
+        interruptedRip < m_rflagsProbeLoopEnd;
+    if (inRflagsLoop)
+        increment_saturated(&m_rflagsProbeCounters.timerInterrupts);
+#else
+    (void)interruptedRip;
+#endif
 
     // A tick on the desktop/root stack, during scheduler handoff, or in the
     // trusted service task is a heartbeat only. Those classes are not yet
@@ -857,11 +880,69 @@ void Runtime::timerInterrupt(bool outermostInterrupt)
         return;
     }
 
-    (void)switchCurrentToRoot(true);
+    const Result switchResult = switchCurrentToRoot(true);
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    // switchCurrentToRoot(timer=true) returns only after this saved IRQ call
+    // chain was selected again. Count a switch/resumption only when the CPU's
+    // interrupted RIP was the probe's flag-neutral LOOP instruction.
+    if (inRflagsLoop && switchResult == Result::Ok) {
+        increment_saturated(&m_rflagsProbeCounters.timerSwitches);
+        increment_saturated(&m_rflagsProbeCounters.applicationResumptions);
+    }
+#else
+    (void)switchResult;
+#endif
 #else
     (void)outermostInterrupt;
+    (void)interruptedRip;
 #endif
 }
+
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+Result Runtime::beginRflagsProbe(uint32_t pattern, uintptr_t loopBegin,
+                                 uintptr_t loopEnd)
+{
+#if !defined(ARCH_AMD64)
+    (void)pattern;
+    (void)loopBegin;
+    (void)loopEnd;
+    return Result::Unsupported;
+#else
+    if (!m_initialized) return Result::NotInitialized;
+    if (pattern == 0u || pattern > 2u || loopBegin == 0u ||
+        loopBegin >= loopEnd || m_rflagsProbeActive)
+        return Result::InvalidArgument;
+    if (m_currentSlot >= kMaximumContexts || !m_dispatching || m_transition ||
+        m_contexts[m_currentSlot].ownerKind != OwnerKind::NativeElfApplication ||
+        m_contexts[m_currentSlot].state != State::Running ||
+        !m_contexts[m_currentSlot].preemptionEligible)
+        return Result::UnsafeContext;
+
+    m_rflagsProbePattern = pattern;
+    m_rflagsProbeLoopBegin = loopBegin;
+    m_rflagsProbeLoopEnd = loopEnd;
+    m_rflagsProbeCounters = {};
+    m_rflagsProbeCounters.pattern = pattern;
+    m_rflagsProbeCounters.loopBegin = loopBegin;
+    m_rflagsProbeCounters.loopEnd = loopEnd;
+    asm volatile("" : : : "memory");
+    m_rflagsProbeActive = true;
+    return Result::Ok;
+#endif
+}
+
+bool Runtime::finishRflagsProbe(RflagsProbeCounters* output)
+{
+    if (!output || !m_rflagsProbeActive) return false;
+    m_rflagsProbeActive = false;
+    asm volatile("" : : : "memory");
+    *output = m_rflagsProbeCounters;
+    m_rflagsProbePattern = 0u;
+    m_rflagsProbeLoopBegin = 0u;
+    m_rflagsProbeLoopEnd = 0u;
+    return true;
+}
+#endif
 
 Result Runtime::enterNonPreemptible()
 {

@@ -9,6 +9,15 @@ static const uint64_t kMarker = 0x5345435552495459ull;
 static const uint64_t kIterationsPerPass = 8000000ull;
 static const uint64_t kMaximumPasses = 64ull;
 static const uint32_t kMaximumEventPolls = 50u;
+static const uint64_t kRflagsTestMask = 0xAD5ull;
+static const uint64_t kRflagsArithmeticMask = 0x8D5ull;
+
+#ifndef SECURITY3G_RFLAGS_PROBE_ITERATIONS
+#define SECURITY3G_RFLAGS_PROBE_ITERATIONS 50000000ull
+#endif
+
+static const uint64_t kRflagsProbeIterations =
+    SECURITY3G_RFLAGS_PROBE_ITERATIONS;
 
 #ifndef SECURITY3G_PILOT_PASSES
 #define SECURITY3G_PILOT_PASSES 32
@@ -39,8 +48,31 @@ static_assert(offsetof(WorkloadResult, iterationsRun) == 24u &&
               offsetof(WorkloadResult, gprProofMask) == 72u,
     "The SECURITY3G workload result offsets must match workload.S");
 
+struct RflagsProbeResult {
+    uint64_t originalFlags;
+    uint64_t initialFlags;
+    uint64_t finalFlags;
+    uint64_t restoredFlags;
+    uint64_t iterationsRun;
+    uint64_t requestedArithmeticFlags;
+    uint32_t pattern;
+    uint32_t status;
+};
+static_assert(sizeof(RflagsProbeResult) == 56u &&
+              offsetof(RflagsProbeResult, initialFlags) == 8u &&
+              offsetof(RflagsProbeResult, finalFlags) == 16u &&
+              offsetof(RflagsProbeResult, restoredFlags) == 24u &&
+              offsetof(RflagsProbeResult, iterationsRun) == 32u &&
+              offsetof(RflagsProbeResult, requestedArithmeticFlags) == 40u &&
+              offsetof(RflagsProbeResult, status) == 52u,
+    "The SECURITY3G RFLAGS probe result layout must match workload.S");
+
 extern "C" void GX_CALL security3g_run_workload(WorkloadResult* result,
                                                  uint64_t passes);
+extern "C" int GX_CALL security3g_run_rflags_probe(
+    RflagsProbeResult* result, uint64_t iterations, uint32_t pattern);
+extern "C" char security3g_rflags_loop_begin[];
+extern "C" char security3g_rflags_loop_end[];
 
 static void clear_event(gx_event* event)
 {
@@ -108,6 +140,76 @@ static uint32_t append_hex(char* output, uint32_t offset, uint32_t capacity,
     return append_text(output, offset, capacity, text);
 }
 
+static bool run_rflags_probe(gx_app_context* context,
+                             const gx_host_calls* host,
+                             uint32_t pattern,
+                             uint64_t expectedArithmeticFlags)
+{
+    RflagsProbeResult result;
+    result.originalFlags = 0u;
+    result.initialFlags = 0u;
+    result.finalFlags = 0u;
+    result.restoredFlags = 0u;
+    result.iterationsRun = 0u;
+    result.requestedArithmeticFlags = 0u;
+    result.pattern = 0u;
+    result.status = 0u;
+    char beginLine[160];
+    uint32_t offset = append_text(beginLine, 0u, sizeof(beginLine),
+        "SECURITY3G-R10-PROBE-BEGIN pattern=");
+    offset = append_hex(beginLine, offset, sizeof(beginLine), pattern);
+    offset = append_text(beginLine, offset, sizeof(beginLine), " loopBegin=");
+    offset = append_hex(beginLine, offset, sizeof(beginLine),
+        reinterpret_cast<uintptr_t>(security3g_rflags_loop_begin));
+    offset = append_text(beginLine, offset, sizeof(beginLine), " loopEnd=");
+    append_hex(beginLine, offset, sizeof(beginLine),
+        reinterpret_cast<uintptr_t>(security3g_rflags_loop_end));
+
+    const bool armed = host->log(context, beginLine) == GX_OK;
+    const int assemblyStatus = armed
+        ? security3g_run_rflags_probe(&result, kRflagsProbeIterations, pattern)
+        : 0;
+    const gx_result boundaryResult = armed
+        ? host->log(context, "SECURITY3G-R10-PROBE-END")
+        : GX_ERROR_INTERNAL;
+    const uint64_t expectedFlags = expectedArithmeticFlags | 0x200ull;
+    const uint64_t restoreMask = kRflagsTestMask | 0x400ull | 0x100ull |
+        0x3000ull | 0x2ull;
+    const bool passed = armed && assemblyStatus == 1 &&
+        boundaryResult == GX_OK && result.pattern == pattern &&
+        result.status == 1u && result.iterationsRun == kRflagsProbeIterations &&
+        result.requestedArithmeticFlags ==
+            (expectedArithmeticFlags & kRflagsArithmeticMask) &&
+        (result.originalFlags & 0x200ull) != 0u &&
+        (result.originalFlags & (0x400ull | 0x100ull)) == 0u &&
+        (result.initialFlags & kRflagsTestMask) == expectedFlags &&
+        (result.finalFlags & kRflagsTestMask) == expectedFlags &&
+        ((result.restoredFlags ^ result.originalFlags) & restoreMask) == 0u &&
+        (result.restoredFlags & (0x400ull | 0x100ull)) == 0u;
+
+    char resultLine[384];
+    offset = append_text(resultLine, 0u, sizeof(resultLine),
+        "SECURITY3G-R10-RFLAGS pattern=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine), pattern);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " requested=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine), expectedFlags);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " original=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine), result.originalFlags);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " initial=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine), result.initialFlags);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " final=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine), result.finalFlags);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " restored=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine), result.restoredFlags);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " mask=0x0000000000000AD5 DF=");
+    offset = append_hex(resultLine, offset, sizeof(resultLine),
+        result.restoredFlags & 0x400ull);
+    offset = append_text(resultLine, offset, sizeof(resultLine), " status=");
+    append_text(resultLine, offset, sizeof(resultLine), passed ? "PASS" : "FAIL");
+    (void)host->log(context, resultLine);
+    return passed;
+}
+
 } // namespace
 
 extern "C" gx_result GX_CALL gx_main(gx_app_context* context)
@@ -139,6 +241,11 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* context)
     if (passes > kMaximumPasses) passes = kMaximumPasses;
     if (host->log(context, "SECURITY3G-NONYIELD-BEGIN") != GX_OK)
         return GX_ERROR_INTERNAL;
+
+    const bool rflagsPatternOnePassed = run_rflags_probe(
+        context, host, 1u, 0x55ull);
+    const bool rflagsPatternTwoPassed = run_rflags_probe(
+        context, host, 2u, 0x890ull);
     security3g_run_workload(&workload, passes);
     if (host->log(context, "SECURITY3G-NONYIELD-END") != GX_OK)
         return GX_ERROR_INTERNAL;
@@ -151,6 +258,7 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* context)
            ((tscDelta % tscFrequencyHz) * 1000000u) / tscFrequencyHz)
         : 0u;
     const bool workloadPassed = workload.checksum == expectedChecksum &&
+        rflagsPatternOnePassed && rflagsPatternTwoPassed &&
         workload.observedXmm6 == kMarker &&
         (workload.xstateProofMask & 1u) != 0u &&
         workload.gprProofMask == 0xFFu &&

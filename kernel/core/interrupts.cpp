@@ -366,7 +366,11 @@ static void set_idt_entry(int index, uint32_t addr, uint8_t type_attr)
 // Common IRQ dispatch (called from assembly stubs)
 // ----------------------------------------------------------------
 
+#if defined(__x86_64__) && defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+extern "C" void irq_dispatch(uint32_t irq_number, uintptr_t interruptedRip)
+#else
 extern "C" void irq_dispatch(uint32_t irq_number)
+#endif
 {
     ++s_irqDepth;
 #if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
@@ -392,7 +396,11 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         // eventually selected and resumes here.
         const bool outermost = s_irqDepth == 1u;
         if (s_irqDepth != 0u) --s_irqDepth;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+        native_scheduler::runtime().timerInterrupt(outermost, interruptedRip);
+#else
         native_scheduler::runtime().timerInterrupt(outermost);
+#endif
         ++s_irqDepth;
     }
 #endif
@@ -415,6 +423,11 @@ extern "C" void irq_dispatch(uint32_t irq_number)
 // Linux/ELF uses System V ABI (first arg in RDI)
 #if defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64)
 // Microsoft x64 ABI: first argument in RCX
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+#define GXOS_IRQ_CAPTURE_RIP_WIN "    mov 80(%r12), %rdx\n"
+#else
+#define GXOS_IRQ_CAPTURE_RIP_WIN ""
+#endif
 #define MAKE_IRQ_STUB(n)                                   \
     extern "C" void irq_stub_##n();                        \
     asm(                                                   \
@@ -431,6 +444,7 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         "    push %r11\n"                                  \
         "    push %r12\n"                                  \
         "    mov %rsp, %r12\n"                             \
+        GXOS_IRQ_CAPTURE_RIP_WIN                            \
         "    and $-16, %rsp\n"                             \
         "    sub $32, %rsp\n"                              \
         "    mov $" #n ", %ecx\n"                          \
@@ -450,6 +464,11 @@ extern "C" void irq_dispatch(uint32_t irq_number)
     );
 #else
 // System V ABI: first argument in RDI
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+#define GXOS_IRQ_CAPTURE_RIP_SYSV "    mov 80(%r12), %rsi\n"
+#else
+#define GXOS_IRQ_CAPTURE_RIP_SYSV ""
+#endif
 #define MAKE_IRQ_STUB(n)                                   \
     extern "C" void irq_stub_##n();                        \
     asm(                                                   \
@@ -466,6 +485,7 @@ extern "C" void irq_dispatch(uint32_t irq_number)
         "    push %r11\n"                                  \
         "    push %r12\n"                                  \
         "    mov %rsp, %r12\n"                             \
+        GXOS_IRQ_CAPTURE_RIP_SYSV                           \
         "    and $-16, %rsp\n"                             \
         "    mov $" #n ", %edi\n"                          \
         "    call irq_dispatch\n"                          \

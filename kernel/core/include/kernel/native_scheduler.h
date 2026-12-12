@@ -56,6 +56,15 @@ struct PreemptionDiagnosticSnapshot {
     bool preemptionPending;
     uint32_t preemptionDisableDepth;
 };
+
+struct RflagsProbeCounters {
+    uint32_t pattern;
+    uintptr_t loopBegin;
+    uintptr_t loopEnd;
+    uint64_t timerInterrupts;
+    uint64_t timerSwitches;
+    uint64_t applicationResumptions;
+};
 #endif
 
 enum class FaultKind : uint8_t {
@@ -112,7 +121,8 @@ public:
 
     // Timer preemption is restricted to an eligible Native ELF slot. The IRQ
     // dispatcher calls this only after acknowledging the PIC timer.
-    void timerInterrupt(bool outermostInterrupt);
+    void timerInterrupt(bool outermostInterrupt,
+                        uintptr_t interruptedRip = 0u);
 
     // Host ABI services use these balanced single-CPU guards around shared
     // kernel state. Leaving the outermost guard may service a deferred tick.
@@ -133,6 +143,9 @@ public:
     uint32_t preemptionDisableDepth() const;
 #if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
     PreemptionDiagnosticSnapshot preemptionDiagnosticSnapshot() const;
+    Result beginRflagsProbe(uint32_t pattern, uintptr_t loopBegin,
+                            uintptr_t loopEnd);
+    bool finishRflagsProbe(RflagsProbeCounters* output);
 #endif
 
     // Termination is deliberately unsupported. A cooperative context can
@@ -197,6 +210,13 @@ private:
     bool m_preemptionPending;
     uint32_t m_preemptionDisableDepth;
     PreemptionStats m_preemptionStats;
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    volatile bool m_rflagsProbeActive;
+    uint32_t m_rflagsProbePattern;
+    uintptr_t m_rflagsProbeLoopBegin;
+    uintptr_t m_rflagsProbeLoopEnd;
+    RflagsProbeCounters m_rflagsProbeCounters;
+#endif
 #if defined(GXOS_NATIVE_SCHEDULER_SELFTEST_ACTIVE)
     bool m_failNextAllocation;
 #endif

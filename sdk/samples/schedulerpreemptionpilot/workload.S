@@ -267,6 +267,114 @@ security3g_run_workload:
     ret
     .size security3g_run_workload, .-security3g_run_workload
 
+    # int security3g_run_rflags_probe(RflagsProbeResult* result,
+    #                                 uint64_t iterations, uint32_t pattern)
+    # Microsoft x64 ABI: RCX=result, RDX=iterations, R8D=pattern.
+    # Patterns are produced by real 8-bit ADD operations:
+    #   0xFF + 1 -> CF|PF|AF|ZF (0x55)
+    #   0x7F + 1 -> AF|SF|OF (0x890)
+    # The only instruction in the measured interval is LOOP, which does not
+    # modify RFLAGS. No call, yield, arithmetic, comparison, or test occurs
+    # between the final POPFQ and the immediate flag capture after LOOP.
+    .equ RFLAGS_PROBE_ORIGINAL_OFFSET, 0
+    .equ RFLAGS_PROBE_INITIAL_OFFSET, 8
+    .equ RFLAGS_PROBE_FINAL_OFFSET, 16
+    .equ RFLAGS_PROBE_RESTORED_OFFSET, 24
+    .equ RFLAGS_PROBE_ITERATIONS_OFFSET, 32
+    .equ RFLAGS_PROBE_REQUESTED_OFFSET, 40
+    .equ RFLAGS_PROBE_PATTERN_OFFSET, 48
+    .equ RFLAGS_PROBE_STATUS_OFFSET, 52
+
+    .globl security3g_run_rflags_probe
+    .type security3g_run_rflags_probe, @function
+security3g_run_rflags_probe:
+    movq %rcx, %r11
+    movq %rdx, RFLAGS_PROBE_ITERATIONS_OFFSET(%r11)
+    movl %r8d, RFLAGS_PROBE_PATTERN_OFFSET(%r11)
+    movl $0, RFLAGS_PROBE_STATUS_OFFSET(%r11)
+    pushfq
+    popq %r9
+    movq %r9, RFLAGS_PROBE_ORIGINAL_OFFSET(%r11)
+
+    testq %rdx, %rdx
+    jz .Lsecurity3g_rflags_invalid
+    cmpq $1000000000, %rdx
+    ja .Lsecurity3g_rflags_invalid
+    movq %r9, %r10
+    andq $0x200, %r10
+    cmpq $0x200, %r10
+    jne .Lsecurity3g_rflags_invalid
+    movq %r9, %r10
+    andq $0x500, %r10
+    jne .Lsecurity3g_rflags_invalid
+
+    cmpl $1, %r8d
+    je .Lsecurity3g_rflags_pattern_one
+    cmpl $2, %r8d
+    je .Lsecurity3g_rflags_pattern_two
+    jmp .Lsecurity3g_rflags_invalid
+
+.Lsecurity3g_rflags_pattern_one:
+    movq $0xFF, %rax
+    addb $1, %al
+    jmp .Lsecurity3g_rflags_capture_initial
+.Lsecurity3g_rflags_pattern_two:
+    movq $0x7F, %rax
+    addb $1, %al
+
+.Lsecurity3g_rflags_capture_initial:
+    pushfq
+    popq %r10
+    movq %r10, RFLAGS_PROBE_INITIAL_OFFSET(%r11)
+    cmpl $1, %r8d
+    jne .Lsecurity3g_rflags_expected_two
+    movq $0x55, %rax
+    jmp .Lsecurity3g_rflags_check_initial
+.Lsecurity3g_rflags_expected_two:
+    movq $0x890, %rax
+.Lsecurity3g_rflags_check_initial:
+    movq %r10, %r9
+    andq $0x8D5, %r9
+    cmpq %rax, %r9
+    jne .Lsecurity3g_rflags_invalid
+    movq %rax, RFLAGS_PROBE_REQUESTED_OFFSET(%r11)
+
+    # Comparisons above validated the actual pattern. Reapply the captured
+    # complete flags value after setting RCX; POPFQ retains the saved IF, DF,
+    # TF, IOPL, and all other read-only/privileged bits from entry.
+    movq %rdx, %rcx
+    pushq %r10
+    popfq
+    .globl security3g_rflags_loop_begin
+security3g_rflags_loop_begin:
+    loop security3g_rflags_loop_begin
+    .globl security3g_rflags_loop_end
+security3g_rflags_loop_end:
+    pushfq
+    popq %r10
+    movq %r10, RFLAGS_PROBE_FINAL_OFFSET(%r11)
+    movl $1, RFLAGS_PROBE_STATUS_OFFSET(%r11)
+
+    # Restore the original complete readable flags value before returning to
+    # ordinary C++. PUSH/POPFQ plus MOV/RET preserve the ABI's clear DF state.
+    pushq RFLAGS_PROBE_ORIGINAL_OFFSET(%r11)
+    popfq
+    pushfq
+    popq %r10
+    movq %r10, RFLAGS_PROBE_RESTORED_OFFSET(%r11)
+    movl $1, %eax
+    ret
+
+.Lsecurity3g_rflags_invalid:
+    pushq RFLAGS_PROBE_ORIGINAL_OFFSET(%r11)
+    popfq
+    pushfq
+    popq %r10
+    movq %r10, RFLAGS_PROBE_RESTORED_OFFSET(%r11)
+    movl $0, %eax
+    ret
+    .size security3g_run_rflags_probe, .-security3g_run_rflags_probe
+
     .section .rodata
     .p2align 5
 .Lsecurity3g_xstate_marker:

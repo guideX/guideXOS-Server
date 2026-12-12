@@ -2224,9 +2224,122 @@ static Runtime* runtime_from(gx_app_context* context) {
     return context ? static_cast<Runtime*>(context->userData) : nullptr;
 }
 
+static bool text_starts_with(const char* text, const char* prefix)
+{
+    if (!text || !prefix) return false;
+    while (*prefix) {
+        if (*text++ != *prefix++) return false;
+    }
+    return true;
+}
+
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+static bool parse_hex_field(const char** cursor, const char* field,
+                           uint64_t* output)
+{
+    if (!cursor || !*cursor || !field || !output) return false;
+    while (**cursor == ' ') ++*cursor;
+    while (*field) {
+        if (**cursor != *field) return false;
+        ++*cursor;
+        ++field;
+    }
+    if ((*cursor)[0] != '0' || ((*cursor)[1] != 'x' && (*cursor)[1] != 'X'))
+        return false;
+    *cursor += 2;
+    uint64_t value = 0u;
+    uint32_t digits = 0u;
+    for (;;) {
+        const char current = **cursor;
+        uint32_t digit = 0u;
+        if (current >= '0' && current <= '9') digit = current - '0';
+        else if (current >= 'a' && current <= 'f') digit = current - 'a' + 10u;
+        else if (current >= 'A' && current <= 'F') digit = current - 'A' + 10u;
+        else break;
+        if (value > (~static_cast<uint64_t>(0) - digit) / 16u)
+            return false;
+        value = value * 16u + digit;
+        ++digits;
+        ++*cursor;
+    }
+    if (digits == 0u || (**cursor != ' ' && **cursor != '\0')) return false;
+    *output = value;
+    return true;
+}
+
+static bool parse_rflags_probe_begin(const char* message, uint32_t* pattern,
+                                     uintptr_t* loopBegin,
+                                     uintptr_t* loopEnd)
+{
+    static const char prefix[] = "SECURITY3G-R10-PROBE-BEGIN ";
+    if (!text_starts_with(message, prefix) || !pattern || !loopBegin || !loopEnd)
+        return false;
+    const char* cursor = message + sizeof(prefix) - 1u;
+    uint64_t parsedPattern = 0u;
+    uint64_t parsedBegin = 0u;
+    uint64_t parsedEnd = 0u;
+    if (!parse_hex_field(&cursor, "pattern=", &parsedPattern) ||
+        !parse_hex_field(&cursor, "loopBegin=", &parsedBegin) ||
+        !parse_hex_field(&cursor, "loopEnd=", &parsedEnd) || *cursor != '\0' ||
+        parsedPattern == 0u || parsedPattern > 2u ||
+        parsedBegin > static_cast<uint64_t>(~static_cast<uintptr_t>(0)) ||
+        parsedEnd > static_cast<uint64_t>(~static_cast<uintptr_t>(0)))
+        return false;
+    *pattern = static_cast<uint32_t>(parsedPattern);
+    *loopBegin = static_cast<uintptr_t>(parsedBegin);
+    *loopEnd = static_cast<uintptr_t>(parsedEnd);
+    return true;
+}
+#endif
+
 static gx_result GX_CALL host_log(gx_app_context* context, const char* message) {
     Runtime* runtime = runtime_from(context);
     ScopedNativePreemptionDisable preemptionGuard(runtime);
+#if defined(GXOS_SECURITY3G_TIMER_PREEMPTION_GUEST_PROOF)
+    if (runtime && runtime->preemptionPilot &&
+        text_starts_with(message, "SECURITY3G-R10-PROBE-BEGIN ")) {
+        uint32_t pattern = 0u;
+        uintptr_t loopBegin = 0u;
+        uintptr_t loopEnd = 0u;
+        if (!parse_rflags_probe_begin(message, &pattern, &loopBegin, &loopEnd))
+            return GX_ERROR_INVALID_ARGUMENT;
+        native_scheduler::Runtime& scheduler = native_scheduler::runtime();
+        if (scheduler.beginRflagsProbe(pattern, loopBegin, loopEnd) !=
+            native_scheduler::Result::Ok)
+            return GX_ERROR_INTERNAL;
+        serial::puts("[SECURITY3G-R10-PROBE-ARMED] pattern=0x");
+        serial::put_hex32(pattern);
+        serial::puts(" loopBegin=0x"); serial::put_hex64(loopBegin);
+        serial::puts(" loopEnd=0x"); serial::put_hex64(loopEnd);
+        serial::putc('\n');
+        return GX_OK;
+    }
+    if (runtime && runtime->preemptionPilot &&
+        text_equal(message, "SECURITY3G-R10-PROBE-END")) {
+        native_scheduler::RflagsProbeCounters counters{};
+        if (!native_scheduler::runtime().finishRflagsProbe(&counters))
+            return GX_ERROR_INVALID_ARGUMENT;
+        serial::puts("[SECURITY3G-R10-PROBE-COUNTS] pattern=0x");
+        serial::put_hex32(counters.pattern);
+        serial::puts(" loopBegin=0x"); serial::put_hex64(counters.loopBegin);
+        serial::puts(" loopEnd=0x"); serial::put_hex64(counters.loopEnd);
+        serial::puts(" irq0InsideLoop=0x");
+        serial::put_hex64(counters.timerInterrupts);
+        serial::puts(" timerSwitches=0x");
+        serial::put_hex64(counters.timerSwitches);
+        serial::puts(" resumptions=0x");
+        serial::put_hex64(counters.applicationResumptions);
+        serial::putc('\n');
+        return counters.timerInterrupts >= 3u && counters.timerSwitches >= 3u &&
+            counters.timerSwitches == counters.applicationResumptions
+            ? GX_OK : GX_ERROR_INTERNAL;
+    }
+#else
+    if (runtime && runtime->preemptionPilot &&
+        (text_starts_with(message, "SECURITY3G-R10-PROBE-BEGIN ") ||
+         text_equal(message, "SECURITY3G-R10-PROBE-END")))
+        return GX_ERROR_UNSUPPORTED;
+#endif
     if (runtime && runtime->preemptionPilot &&
         text_equal(message, "SECURITY3G-NONYIELD-BEGIN")) {
         if (runtime->preemptionPilotStarted || runtime->preemptionPilotEnded)

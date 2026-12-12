@@ -31,6 +31,15 @@ if(NOT SECURITY3G_PILOT_PASSES MATCHES "^[0-9]+$" OR
     message(FATAL_ERROR "SECURITY3G_PILOT_PASSES must be an integer from 1 through 64.")
 endif()
 
+set(SECURITY3G_RFLAGS_PROBE_ITERATIONS "50000000" CACHE STRING
+    "Bounded LOOP iterations for each SECURITY3G RFLAGS probe (1-1000000000)")
+if(NOT SECURITY3G_RFLAGS_PROBE_ITERATIONS MATCHES "^[0-9]+$" OR
+   SECURITY3G_RFLAGS_PROBE_ITERATIONS LESS 1 OR
+   SECURITY3G_RFLAGS_PROBE_ITERATIONS GREATER 1000000000)
+    message(FATAL_ERROR
+        "SECURITY3G_RFLAGS_PROBE_ITERATIONS must be an integer from 1 through 1000000000.")
+endif()
+
 if(CMAKE_HOST_WIN32 AND CMAKE_CXX_COMPILER_TARGET MATCHES "elf$")
     # A Windows-hosted Clang build can emit ELF objects, but its normal CMake
     # executable link rule selects the host MinGW linker. Use LLD explicitly
@@ -44,9 +53,10 @@ if(CMAKE_HOST_WIN32 AND CMAKE_CXX_COMPILER_TARGET MATCHES "elf$")
     set(PILOT_OBJECT_TARGET schedulerpreemptionpilot.objects)
     target_include_directories(${PILOT_OBJECT_TARGET} PRIVATE "${GUIDEXOS_SDK_ROOT}/include")
     target_compile_definitions(${PILOT_OBJECT_TARGET} PRIVATE
-        SECURITY3G_PILOT_PASSES=${SECURITY3G_PILOT_PASSES})
+        SECURITY3G_PILOT_PASSES=${SECURITY3G_PILOT_PASSES}
+        SECURITY3G_RFLAGS_PROBE_ITERATIONS=${SECURITY3G_RFLAGS_PROBE_ITERATIONS})
     target_compile_options(${PILOT_OBJECT_TARGET} PRIVATE
-        -O2 -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector
+        -O2 -ffreestanding -fno-builtin -fno-exceptions -fno-rtti -fno-stack-protector
         -fno-pic -fno-pie -mno-red-zone)
 
     set(PILOT_ELF "${GUIDEXOS_APP_BIN_DIR}/schedulerpreemptionpilot.elf")
@@ -66,10 +76,11 @@ else()
     set(PILOT_OBJECT_TARGET schedulerpreemptionpilot.elf)
     target_include_directories(${PILOT_OBJECT_TARGET} PRIVATE "${GUIDEXOS_SDK_ROOT}/include")
     target_compile_definitions(${PILOT_OBJECT_TARGET} PRIVATE
-        SECURITY3G_PILOT_PASSES=${SECURITY3G_PILOT_PASSES})
+        SECURITY3G_PILOT_PASSES=${SECURITY3G_PILOT_PASSES}
+        SECURITY3G_RFLAGS_PROBE_ITERATIONS=${SECURITY3G_RFLAGS_PROBE_ITERATIONS})
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${PILOT_OBJECT_TARGET} PRIVATE
-            -O2 -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector
+            -O2 -ffreestanding -fno-builtin -fno-exceptions -fno-rtti -fno-stack-protector
             -fno-pic -fno-pie -mno-red-zone)
         target_link_options(${PILOT_OBJECT_TARGET} PRIVATE
             -nostdlib -static -no-pie -Wl,-e,gx_main -Wl,--build-id=none)
