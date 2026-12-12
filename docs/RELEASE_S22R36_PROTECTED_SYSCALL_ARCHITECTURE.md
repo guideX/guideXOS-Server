@@ -7,7 +7,7 @@
 
 Work is isolated in `D:\dev\guideXOSServer_S22R36`, branch `codex/s22r36`. The verified starting commit is `00a39a396ea83a13c8df6626c54c5ab8f556aa29`, descended from S22R35 commits `59c257ed`, `d5d51322`, and `00a39a39`. The S22R35 recovery bundle SHA-256 is `10ACEE04B26065CB0FD6AF37424EC37821EDF7DFC8927297D34D223F8A176F2F`.
 
-At preflight, live GitHub `main` remained `0ad340eb6e003c589d4de3efc93d2a9bb1f0de88`; S22R35 was not integrated there. No push was made. The primary checkout at `D:\dev\guideXOSServer`, including its pre-existing edits and `docs/PHYSICAL1.md`, was left untouched.
+At preflight and final closeout, live GitHub `main` remained `0ad340eb6e003c589d4de3efc93d2a9bb1f0de88`; S22R35 was not integrated there. No push was made. Candidate ISO source commit is `cd9edfb8c30f0e76aee209faa91082d5ba3a30ed`, tree `b5275f7b5432a056e83def3ce3b67c8f5c571e0d`, on `codex/s22r36`. A second commit adds the exact candidate identities and final QAC disposition to these reports. The primary checkout at `D:\dev\guideXOSServer`, including its pre-existing edits to kernel files and untracked `docs/PHYSICAL1.md`, was left untouched.
 
 The accepted S22R35 RAMDISK manifest for `/Apps/PacMan/app.json` is 956 bytes, SHA-256 `3f3592e6c76053e323f16d48073e98c67d7f5702b8e47f0b507d6bfb3d126449`. The isolated fixture `tests/fixtures/s22r36-pacman-resource-app.json` pins those exact bytes. `Apps/PacMan/app.json` is a different 935-byte source copy and is not the resource fixture. The canonical PacMan package builder exports pinned source revision `8fc2aedd603ddc57e492bdc02c99442bb165109b`; its source manifest is the accepted 956-byte file.
 
@@ -61,7 +61,7 @@ The service remains diagnostic-only behind `S22R36_PROTECTED_SYSCALL_DIAGNOSTIC=
 
 The default-off and diagnostic-on AMD64 freestanding builds passed with GCC 15.2.0 MinGW-W64, GNU ld 2.46.0, and NASM 2.16.03. Compiler stack-usage output was regenerated for the completed lifecycle path. Focused hosted contracts and regressions passed; test output and binary hashes are in `D:\CodexArtifacts\S22R36\hosted-tests-final`.
 
-The release-script-created candidate is tracked outside this source report in `D:\CodexArtifacts\S22R36\candidate-manifest.json`. Its exact source commit, build flags, kernel/loader/RAMDISK/ESP/ISO identities, and ISO SHA-256 are recorded there. The candidate is diagnostic-only and not a public release. No guest result is claimed while QAC's exclusive acceptance slot belongs to another managed session.
+The release-script-created diagnostic ISO is 90,245,120 bytes with SHA-256 `44f8869bf0361981834cabb4d322c58a1c70a5d0bdc2c34c0e42edda62ae8343`. It was built from source commit `cd9edfb8c30f0e76aee209faa91082d5ba3a30ed`, tree `b5275f7b5432a056e83def3ce3b67c8f5c571e0d`, using Public Preview and the CPL3/S22R30–S22R34/S22R36 diagnostics. The exact kernel, bootloader, RAMDISK, ESP image, accepted resource, command flags, and QAC preflight are recorded in `D:\CodexArtifacts\S22R36\candidate-manifest.json`; the ISO and build inputs are copied to `D:\CodexArtifacts\S22R36\candidate`. The candidate remains diagnostic-only and is not a public release. Final read-only QAC status/list/queue showed one other verified managed `guideXOSServer` development owner and no free exclusive acceptance lane. The result is `QAC_UNAVAILABLE`; no S22R36 guest result is claimed.
 
 ## Recommended S22R37 scope
 
