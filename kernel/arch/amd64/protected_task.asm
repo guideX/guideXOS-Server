@@ -16,6 +16,14 @@ global gxos_amd64_abandon_irq0_to_kernel_continuation
 global gxos_amd64_enter_user
 global gxos_amd64_user_exit_stub
 global gxos_amd64_user_exit_stub_end
+%ifdef GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC
+global gxos_s22r36_resource_payload_begin
+global gxos_s22r36_resource_payload_end
+global gxos_s22r36_resource_payload_spin
+global gxos_s22r36_resource_payload_workload_begin
+global gxos_s22r36_resource_payload_workload_end
+global gxos_s22r36_resource_expected_bytes
+%endif
 %ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
 global gxos_amd64_entry_probe_stub
 extern gxos_amd64_entry_probe_dispatch
@@ -371,8 +379,14 @@ gxos_amd64_user_exit_stub:
     mov rcx, rsp
     sub rsp, 32
 
-    ; Install kernel data selectors first, then restore the saved FS/GS bases
-    ; before entering C++ dispatch.
+%ifdef GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC
+    ; Legacy EXIT requests keep the original kernel-base behavior. Service
+    ; calls must let C++ capture the task's real FS/GS bases before switching
+    ; to the kernel bases.
+    cmp qword [rsp + 144], 1
+    jne .s22r36_service_entry
+%endif
+    ; Install kernel data selectors first, then use the kernel FS/GS bases.
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -388,14 +402,208 @@ gxos_amd64_user_exit_stub:
     mov rdx, rax
     shr rdx, 32
     wrmsr
+%ifdef GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC
+    jmp .s22r36_dispatch
+.s22r36_service_entry:
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+.s22r36_dispatch:
+%endif
     lea rcx, [rsp + 32]
     call gxos_amd64_user_exit_dispatch
+
+%ifdef GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC
+    cmp rax, 1
+    jne .s22r36_kernel_continuation
+    ; The dispatcher restored the caller's FS/GS bases. Restore the user data
+    ; selectors, pop the saved GPRs, then return through the hardware IRETQ
+    ; frame left by the CPL3 interrupt gate.
+    mov ax, 0x1B
+    mov ds, ax
+    mov es, ax
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
+    iretq
+.s22r36_kernel_continuation:
+%endif
 
     mov rsp, [rel gxos_protected_task_kernel_resume_rsp]
     push qword [rel gxos_protected_task_kernel_resume_rflags]
     popfq
     jmp qword [rel gxos_protected_task_kernel_resume_rip]
 gxos_amd64_user_exit_stub_end:
+
+%ifdef GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC
+; This is copied byte-for-byte into each diagnostic's private CPL3 code frame.
+; The only resource is the accepted, read-only PacMan manifest. Task B first
+; tries A's predicted opaque token and requires -EPERM. It also exercises bad
+; resource IDs, ABI versions, unsupported calls, and invalid read buffers.
+; Both then read and byte-compare 956 bytes in four bounded calls, request EOF,
+; run a bounded preemption workload, close, and
+; publish task-private result markers for the timer scheduler.
+gxos_s22r36_resource_payload_begin:
+    mov r14, 0x00007F8000001000
+    cmp qword [r14 + 40], 1
+    jne s22r36_res_negative_open
+    mov eax, 0x1002
+    mov edi, 1
+    mov rsi, [r14 + 32]
+    lea rdx, [rsp - 1024]
+    mov ecx, 16
+    int 0x80
+    cmp rax, -1
+    jne s22r36_res_failure
+    mov qword [r14 + 48], 1
+s22r36_res_negative_open:
+    mov eax, 0x1001
+    mov edi, 1
+    mov esi, 2
+    xor edx, edx
+    xor ecx, ecx
+    int 0x80
+    cmp rax, -2
+    jne s22r36_res_failure
+    mov eax, 0x1001
+    mov edi, 2
+    mov esi, 1
+    xor edx, edx
+    xor ecx, ecx
+    int 0x80
+    cmp rax, -22
+    jne s22r36_res_failure
+    mov eax, 0xFFFF
+    int 0x80
+    cmp rax, -38
+    jne s22r36_res_failure
+    mov eax, 0x1001
+    mov edi, 1
+    mov esi, 1
+    xor edx, edx
+    xor ecx, ecx
+    int 0x80
+    test rax, rax
+    js s22r36_res_failure
+    mov r12, rax
+    mov [r14 + 8], rax
+    mov eax, 0x1002
+    mov edi, 1
+    mov rsi, r12
+    mov rdx, 0x00007F8000002000
+    mov ecx, 16
+    int 0x80
+    cmp rax, -14
+    jne s22r36_res_failure
+    mov eax, 0x1002
+    mov edi, 1
+    mov rsi, r12
+    mov rdx, 0x0000800000000000
+    mov ecx, 16
+    int 0x80
+    cmp rax, -14
+    jne s22r36_res_failure
+    mov eax, 0x1002
+    mov edi, 1
+    mov rsi, r12
+    lea rdx, [rsp - 1024]
+    mov ecx, 513
+    int 0x80
+    cmp rax, -22
+    jne s22r36_res_failure
+    mov qword [r14 + 88], 1
+    lea r13, [rel gxos_s22r36_resource_expected_bytes]
+    xor r15d, r15d
+    xor r11d, r11d
+s22r36_res_read_chunk:
+    mov eax, 0x1002
+    mov edi, 1
+    mov rsi, r12
+    lea rdx, [rsp - 1024]
+    mov ecx, 256
+    int 0x80
+    test rax, rax
+    jle s22r36_res_failure
+    mov r8, rax
+    lea r9, [r13 + r15]
+    xor ebx, ebx
+s22r36_res_compare_byte:
+    cmp rbx, r8
+    jae s22r36_res_chunk_verified
+    mov dl, [r9 + rbx]
+    cmp byte [rsp + rbx - 1024], dl
+    jne s22r36_res_failure
+    inc rbx
+    jmp s22r36_res_compare_byte
+s22r36_res_chunk_verified:
+    add r15, r8
+    inc r11
+    cmp r15, 956
+    jb s22r36_res_read_chunk
+    mov eax, 0x1002
+    mov edi, 1
+    mov rsi, r12
+    lea rdx, [rsp - 1024]
+    mov ecx, 1
+    int 0x80
+    test rax, rax
+    jne s22r36_res_failure
+    mov qword [r14 + 16], 956
+    mov [r14 + 24], r11
+    mov qword [r14 + 64], 1
+    mov qword [r14 + 72], 0
+    xor eax, eax
+    mov ecx, 100000000
+gxos_s22r36_resource_payload_workload_begin:
+    inc rax
+    cmp rax, rcx
+    jb gxos_s22r36_resource_payload_workload_begin
+gxos_s22r36_resource_payload_workload_end:
+    mov eax, 0x1003
+    mov edi, 1
+    mov rsi, r12
+    xor edx, edx
+    xor ecx, ecx
+    int 0x80
+    test rax, rax
+    jne s22r36_res_failure
+    mov qword [r14 + 56], 1
+    mov qword [r14], 42
+    mov qword [r14 + 72], 1
+    cmp qword [r14 + 40], 1
+    jne s22r36_res_marker_b
+    mov rax, 0xB236000000000002
+    jmp s22r36_res_publish_marker
+s22r36_res_marker_b:
+    mov rax, 0xA236000000000001
+s22r36_res_publish_marker:
+    mov [r14 + 16], rax
+    mov qword [r14 + 80], 956
+gxos_s22r36_resource_payload_spin:
+    jmp gxos_s22r36_resource_payload_spin
+s22r36_res_failure:
+    mov rax, 0xE236000000000001
+    mov [r14 + 56], rax
+s22r36_res_failure_spin:
+    jmp s22r36_res_failure_spin
+
+align 16
+gxos_s22r36_resource_expected_bytes:
+    incbin "../tests/fixtures/s22r36-pacman-resource-app.json"
+gxos_s22r36_resource_payload_end:
+%endif
 
 %ifdef GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC
 ; RCX points at a validated, kernel-owned, correctly aligned task state area.

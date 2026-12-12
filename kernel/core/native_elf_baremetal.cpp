@@ -1644,6 +1644,58 @@ static bool verify_pacman_resources(const Package* package) {
     return true;
 }
 
+#if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+bool authorize_s22r36_resource(
+    uint32_t resourceId, S22R36ResourceAuthorization* outAuthorization)
+{
+    if (!outAuthorization ||
+        resourceId != kS22R36PacManManifestResourceId) return false;
+    *outAuthorization = S22R36ResourceAuthorization{};
+
+    if (!s_discovered) discover();
+    Package* package = find_package("PacMan");
+    if (!package || !package->valid) return false;
+
+    const security::PackageIdentity identity = package_identity(package, nullptr);
+    const security::SourceState source = current_source_state();
+    if (!security::manifest_allowed(identity) ||
+        !security::source_allowed(source) ||
+        !security::same_source(package->sourceState, source) ||
+        !verify_current_manifest(package)) {
+        log_security_reject("s22r36-resource-grant-rejected");
+        return false;
+    }
+
+    outAuthorization->resourceId = resourceId;
+    outAuthorization->expectedBytes = security::kPacManManifestBytes;
+    outAuthorization->mountIndex = source.mountIndex;
+    outAuthorization->blockDeviceIndex = source.blockDeviceIndex;
+    outAuthorization->volumeIndex = source.volumeIndex;
+    outAuthorization->sourceGeneration = source.deviceGeneration;
+    return s22r36_resource_source_current(*outAuthorization);
+}
+
+bool s22r36_resource_source_current(
+    const S22R36ResourceAuthorization& authorization)
+{
+    if (authorization.resourceId != kS22R36PacManManifestResourceId ||
+        authorization.expectedBytes != security::kPacManManifestBytes ||
+        authorization.sourceGeneration == 0u || !s_discovered) return false;
+    const Package* package = find_package("PacMan");
+    if (!package || !package->valid) return false;
+    const security::SourceState source = current_source_state();
+    const security::PackageIdentity identity = package_identity(package, nullptr);
+    return security::manifest_allowed(identity) &&
+        security::source_allowed(source) &&
+        security::same_source(package->sourceState, source) &&
+        source.mountIndex == authorization.mountIndex &&
+        source.blockDeviceIndex == authorization.blockDeviceIndex &&
+        source.volumeIndex == authorization.volumeIndex &&
+        source.deviceGeneration == authorization.sourceGeneration &&
+        verify_current_manifest(package);
+}
+#endif
+
 static bool read_approved_executable_snapshot(Runtime* runtime) {
     if (!runtime || !runtime->package || !package_source_unchanged(runtime->package) ||
         !verify_current_manifest(runtime->package) ||
