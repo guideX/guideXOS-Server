@@ -10,7 +10,7 @@ The candidate implements a real CPL3 `int 0x80` service boundary and builds in t
 
 ## QAC preflight and owner state
 
-Final read-only QAC 2.0.0 status/list/queue checks completed on 2026-12-11 at 22:11 PST. The coordinator is online as PID `6916`. Another managed `guideXOSServer` acceptance session is running: reservation `226cda60b02f4babafe5fe5ffd6a1e1b`, child QEMU PID `17968`, verified owner process PID `13360`. QAC reports no foreign QEMU, no queued reservations, and no blocked reservations.
+Final read-only QAC 2.0.0 status/list/queue checks completed on 2026-12-11 at 22:14 PST. The coordinator is online as PID `6916`. Another managed `guideXOSServer` acceptance session is running: reservation `f57e3bc25b8b4f4aad87e9cd37d82428`, child QEMU PID `8856`, verified owner process PID `19468`. QAC reports no foreign QEMU, no queued reservations, and no blocked reservations.
 
 The active acceptance owner holds the exclusive lane. No QAC request or QEMU was started for S22R36. Do not launch the diagnostic ISO until the active owner releases its reservation and a fresh QAC preflight reports an available lane. The user-data source image remains untouched. Any future run must use QAC's direct-child admission, one vCPU, paused QMP, no network, and a fresh disposable copy of the accepted data image.
 
