@@ -132,6 +132,11 @@ const MouseState* get_mouse_state();
 const display_input::DisplayPointerEvent* get_last_pointer_event();
 const display_input::DisplayInputMapperCounters* get_mapping_counters();
 const display_input::DisplayInputMapper* get_display_input_mapper();
+// Record delivery by the legacy desktop mouse dispatcher without publishing a
+// second input event. The active mapper's last source is used for attribution.
+void record_mouse_desktop_delivery();
+uint8_t get_configured_sources();
+uint8_t get_configured_keyboard_sources();
 
 // ----------------------------------------------------------------
 // Keyboard accessors and source publication

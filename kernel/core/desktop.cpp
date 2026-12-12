@@ -2558,6 +2558,9 @@ static void activate_start_menu_control_panel(int rightIndex = 5)
     }
 #endif
     s_controlPanelOpen = true;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    serial::puts("[INPUT3D-DESKTOP] control-panel visible=1\n");
+#endif
 }
 
 static const char* bare_metal_start_menu_folder_path_for_label(const char* label)
@@ -9010,6 +9013,12 @@ CpuTelemetrySnapshot cpu_telemetry_snapshot()
     return snapshot;
 }
 
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+namespace {
+static void input3d_panel_toggle();
+}
+#endif
+
 void cooperative_yield()
 {
     static bool pumping = false;
@@ -9027,6 +9036,24 @@ void cooperative_yield()
     if (file_clipboard::operation_active()) update_clock_during_file_operation();
     input::poll();
     poll_keyboard_events();
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    static uint32_t lastPs2DiagnosticDrops = 0u;
+    ps2keyboard::KeyEvent ps2DiagnosticEvent = {};
+    for (uint32_t i = 0u; i < 64u &&
+         ps2keyboard::get_diagnostic_event(&ps2DiagnosticEvent); ++i) {
+        input::note_legacy_keyboard_event(
+            input::InputSource::PS2, ps2DiagnosticEvent.key,
+            static_cast<input::KeyAction>(ps2DiagnosticEvent.action));
+    }
+    const uint32_t ps2DiagnosticDrops =
+        ps2keyboard::diagnostic_dropped_transitions();
+    if (ps2DiagnosticDrops > lastPs2DiagnosticDrops) {
+        modern_input_diagnostics::record_keyboard_rejected(
+            static_cast<uint8_t>(input::InputSource::PS2),
+            ps2DiagnosticDrops - lastPs2DiagnosticDrops);
+        lastPs2DiagnosticDrops = ps2DiagnosticDrops;
+    }
+#endif
     if (input::mouse_dirty()) {
         input::mouse_clear_dirty();
         handle_mouse(input::mouse_x(), input::mouse_y(), input::mouse_buttons());
@@ -9035,12 +9062,37 @@ void cooperative_yield()
     if (ps2keyboard::has_key()) {
         uint32_t key = ps2keyboard::get_key();
         if (key != 0) {
+#if !defined(GXOS_INPUT3D_DIAGNOSTICS) || !defined(GXOS_BARE_METAL)
             input::note_legacy_keyboard_event(
                 input::InputSource::PS2, key, input::KeyAction::Down);
-            handle_key(key);
+#endif
+            bool input3dShortcut = false;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+            input3dShortcut = key == 0x11Au &&
+                ps2keyboard::is_ctrl_down() && ps2keyboard::is_alt_down();
+#endif
+            if (input3dShortcut) {
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+                input3d_panel_toggle();
+                draw();
+#endif
+            } else {
+                handle_key(key);
+            }
             input::record_keyboard_desktop_delivery(
                 input::InputSource::PS2, 0u, key, input::KeyAction::Down,
-                focused_keyboard_window_id());
+                input3dShortcut ? 0u : focused_keyboard_window_id());
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+            static uint32_t legacyKeyboardTraceCount = 0u;
+            if (legacyKeyboardTraceCount < 64u) {
+                ++legacyKeyboardTraceCount;
+                serial::puts("[INPUT3D-LEGACY] keyboard source=PS2 action=DOWN key=0x");
+                serial::put_hex32(key);
+                serial::puts(" window=0x");
+                serial::put_hex32(input3dShortcut ? 0u : focused_keyboard_window_id());
+                serial::putc('\n');
+            }
+#endif
         }
     }
 
@@ -9155,6 +9207,332 @@ struct Input3dPanelWriter {
     modern_input_diagnostics::PanelLayout layout;
     uint32_t row;
 };
+
+static modern_input_diagnostics::PanelWindowState s_input3dPanelWindow = {};
+static uint8_t s_input3dPanelCapturedButtons = 0u;
+static uint32_t s_input3dPanelDragStartX = 0u;
+static uint32_t s_input3dPanelDragStartY = 0u;
+
+static bool input3d_panel_get_layout(
+    modern_input_diagnostics::PanelLayout* layout)
+{
+    if (layout == nullptr ||
+        !modern_input_diagnostics::calculate_panel_layout(
+            framebuffer::get_width(), framebuffer::get_height(), layout)) {
+        return false;
+    }
+    if (!s_input3dPanelWindow.initialized) {
+        modern_input_diagnostics::initialize_panel_window(
+            &s_input3dPanelWindow, *layout);
+    } else {
+        s_input3dPanelWindow.width = layout->width;
+        s_input3dPanelWindow.height = layout->height;
+        const uint32_t maxX = framebuffer::get_width() > layout->width
+            ? framebuffer::get_width() - layout->width : 0u;
+        const uint32_t maxY = framebuffer::get_height() > layout->height
+            ? framebuffer::get_height() - layout->height : 0u;
+        if (s_input3dPanelWindow.x > maxX) s_input3dPanelWindow.x = maxX;
+        if (s_input3dPanelWindow.y > maxY) s_input3dPanelWindow.y = maxY;
+    }
+    layout->x = s_input3dPanelWindow.x;
+    layout->y = s_input3dPanelWindow.y;
+    return layout->width != 0u && layout->height != 0u;
+}
+
+static void input3d_panel_set_visible(bool visible)
+{
+    if (!s_input3dPanelWindow.initialized) {
+        modern_input_diagnostics::PanelLayout layout = {};
+        if (!input3d_panel_get_layout(&layout)) return;
+    }
+    const bool changed = s_input3dPanelWindow.visible != visible;
+    modern_input_diagnostics::set_panel_window_visible(
+        &s_input3dPanelWindow, visible);
+    if (changed) {
+        serial::puts("[INPUT3D-PANEL] visible=");
+        serial::puts(visible ? "1\n" : "0\n");
+    }
+}
+
+static void input3d_panel_toggle()
+{
+    input3d_panel_set_visible(!s_input3dPanelWindow.visible);
+}
+
+static bool input3d_panel_mouse_intercept(int32_t mouseX, int32_t mouseY,
+                                          uint8_t buttons, uint8_t pressed,
+                                          uint8_t released)
+{
+    modern_input_diagnostics::PanelLayout layout = {};
+    if (!input3d_panel_get_layout(&layout)) return false;
+
+    if (s_input3dPanelCapturedButtons != 0u) {
+        if (s_input3dPanelWindow.dragging && (buttons & 0x01u) != 0u) {
+            modern_input_diagnostics::move_panel_window(
+                &s_input3dPanelWindow, mouseX, mouseY,
+                framebuffer::get_width(), framebuffer::get_height());
+        }
+        if ((released & s_input3dPanelCapturedButtons) != 0u ||
+            (buttons & s_input3dPanelCapturedButtons) == 0u) {
+            const bool moved = s_input3dPanelWindow.x != s_input3dPanelDragStartX ||
+                s_input3dPanelWindow.y != s_input3dPanelDragStartY;
+            modern_input_diagnostics::end_panel_window_drag(
+                &s_input3dPanelWindow);
+            s_input3dPanelCapturedButtons = 0u;
+            if (moved) {
+                serial::puts("[INPUT3D-PANEL] moved x=0x");
+                serial::put_hex32(s_input3dPanelWindow.x);
+                serial::puts(" y=0x");
+                serial::put_hex32(s_input3dPanelWindow.y);
+                serial::putc('\n');
+            }
+        }
+        return true;
+    }
+
+    if (!s_input3dPanelWindow.visible) {
+        const uint32_t handleWidth = 148u;
+        const uint32_t handleHeight = 20u;
+        const uint32_t margin = 8u;
+        const uint32_t handleX = framebuffer::get_width() > handleWidth + margin
+            ? framebuffer::get_width() - handleWidth - margin : 0u;
+        const bool insideHandle = mouseX >= 0 && mouseY >= 0 &&
+            static_cast<uint32_t>(mouseX) >= handleX &&
+            static_cast<uint32_t>(mouseX) < handleX + handleWidth &&
+            static_cast<uint32_t>(mouseY) >= margin &&
+            static_cast<uint32_t>(mouseY) < margin + handleHeight;
+        if (insideHandle && (pressed & 0x01u) != 0u) {
+            input3d_panel_set_visible(true);
+            s_input3dPanelCapturedButtons = static_cast<uint8_t>(buttons & 0x03u);
+            return true;
+        }
+        return false;
+    }
+
+    if (!modern_input_diagnostics::panel_window_contains(
+            s_input3dPanelWindow, mouseX, mouseY)) return false;
+
+    if ((pressed & 0x01u) != 0u) {
+        const uint32_t closeLeft = layout.x + layout.width - 23u;
+        const uint32_t closeTop = layout.y + 2u;
+        const bool closePressed = mouseX >= 0 && mouseY >= 0 &&
+            static_cast<uint32_t>(mouseX) >= closeLeft &&
+            static_cast<uint32_t>(mouseX) < closeLeft + 19u &&
+            static_cast<uint32_t>(mouseY) >= closeTop &&
+            static_cast<uint32_t>(mouseY) < closeTop + 18u;
+        if (closePressed) {
+            input3d_panel_set_visible(false);
+        } else if (static_cast<uint32_t>(mouseY) < layout.y + 22u) {
+            modern_input_diagnostics::begin_panel_window_drag(
+                &s_input3dPanelWindow, mouseX, mouseY);
+            s_input3dPanelDragStartX = s_input3dPanelWindow.x;
+            s_input3dPanelDragStartY = s_input3dPanelWindow.y;
+        }
+    }
+    if ((pressed & 0x03u) != 0u) {
+        s_input3dPanelCapturedButtons = static_cast<uint8_t>(buttons & 0x03u);
+        if (s_input3dPanelCapturedButtons == 0u) {
+            s_input3dPanelCapturedButtons = static_cast<uint8_t>(pressed & 0x03u);
+        }
+    }
+    (void)released;
+    return true;
+}
+
+static void input3d_panel_draw_hidden_handle()
+{
+    const uint32_t handleWidth = 148u;
+    const uint32_t handleHeight = 20u;
+    const uint32_t margin = 8u;
+    const uint32_t screenWidth = framebuffer::get_width();
+    const uint32_t x = screenWidth > handleWidth + margin
+        ? screenWidth - handleWidth - margin : 0u;
+    framebuffer::fill_rect(x, margin, handleWidth, handleHeight,
+                           rgb(20, 31, 47));
+    draw_rect(x, margin, handleWidth, handleHeight, rgb(82, 126, 184));
+    draw_text(x + 7u, margin + 5u, "Input diagnostics", rgb(220, 232, 248), 1);
+}
+
+static void input3d_panel_draw_window_controls(
+    const modern_input_diagnostics::PanelLayout& layout)
+{
+    if (layout.width < 32u || layout.height < 22u) return;
+    const uint32_t x = layout.x + layout.width - 22u;
+    framebuffer::fill_rect(x, layout.y + 2u, 18u, 18u, rgb(130, 48, 50));
+    draw_rect(x, layout.y + 2u, 18u, 18u, rgb(205, 122, 126));
+    draw_text(x + 6u, layout.y + 7u, "x", rgb(255, 245, 245), 1);
+}
+
+static const char* input3d_provider_short_name(uint8_t source)
+{
+    switch (source) {
+        case 1u: return "USB";
+        case 2u: return "PS2";
+        case 3u: return "VIO";
+        case 4u: return "PLAT";
+        default: return "NONE";
+    }
+}
+
+static uint32_t input3d_panel_append(char* out, uint32_t capacity,
+                                    uint32_t position, const char* text);
+static uint32_t input3d_panel_decimal(char* out, uint32_t capacity,
+                                      uint32_t position, uint32_t value);
+static uint32_t input3d_panel_hex(char* out, uint32_t capacity,
+                                 uint32_t position, uint32_t value,
+                                 uint32_t digits);
+static void input3d_panel_draw_line(Input3dPanelWriter* writer,
+                                    const char* text, uint32_t color);
+
+static const char* input3d_provider_preference_name(uint8_t source)
+{
+    return source == 0u ? "AUTO" : input3d_provider_short_name(source);
+}
+
+static void input3d_panel_append_provider_mask(char* line, uint32_t capacity,
+                                               uint32_t* position,
+                                               uint8_t mask)
+{
+    bool first = true;
+    for (uint8_t source = 1u;
+         source < modern_input_diagnostics::INPUT_PROVIDER_COUNT; ++source) {
+        if ((mask & static_cast<uint8_t>(1u << source)) == 0u) continue;
+        if (!first) *position = input3d_panel_append(line, capacity, *position, "/");
+        *position = input3d_panel_append(line, capacity, *position,
+            input3d_provider_short_name(source));
+        first = false;
+    }
+    if (first) *position = input3d_panel_append(line, capacity, *position, "NONE");
+}
+
+static void input3d_panel_append_provider_counts(char* line, uint32_t capacity,
+                                                 uint32_t* position,
+                                                 const uint32_t* counts)
+{
+    for (uint8_t source = 1u;
+         source < modern_input_diagnostics::INPUT_PROVIDER_COUNT; ++source) {
+        if (source != 1u) *position = input3d_panel_append(line, capacity, *position, "/");
+        *position = input3d_panel_decimal(line, capacity, *position,
+            counts != nullptr ? counts[source] : 0u);
+    }
+}
+
+static void input3d_panel_draw_provider_summary(
+    Input3dPanelWriter* writer,
+    const modern_input_diagnostics::InputProviderDiagnostics& providers,
+    const modern_input_diagnostics::KeyboardRoutingDiagnostics& keyboard)
+{
+    char line[128];
+    line[0] = '\0';
+    uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
+                                               "Keyboard cfg=");
+    input3d_panel_append_provider_mask(line, sizeof(line), &position,
+                                       providers.keyboardConfiguredMask);
+    position = input3d_panel_append(line, sizeof(line), position, " av=");
+    input3d_panel_append_provider_mask(line, sizeof(line), &position,
+                                       providers.keyboardAvailableMask);
+    position = input3d_panel_append(line, sizeof(line), position, " init=");
+    input3d_panel_append_provider_mask(line, sizeof(line), &position,
+                                       providers.keyboardInitializedMask);
+    position = input3d_panel_append(line, sizeof(line), position, " pref=");
+    position = input3d_panel_append(line, sizeof(line), position,
+        input3d_provider_preference_name(providers.keyboardPreferredSource));
+    position = input3d_panel_append(line, sizeof(line), position, " active=");
+    position = input3d_panel_append(line, sizeof(line), position,
+        input3d_provider_short_name(providers.keyboardActiveSource));
+    position = input3d_panel_append(line, sizeof(line), position, " event=");
+    input3d_panel_append(line, sizeof(line), position,
+        input3d_provider_short_name(providers.keyboardLastEventSource));
+    input3d_panel_draw_line(writer, line, rgb(177, 212, 244));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "K events U/P/V/T=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.keyboardEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " last=");
+    if (providers.lastKeyboardEventValid) {
+        position = input3d_panel_append(line, sizeof(line), position,
+            providers.lastKeyboardUsage != 0u ? "u" : "k");
+        if (providers.lastKeyboardUsage != 0u) {
+            position = input3d_panel_hex(line, sizeof(line), position,
+                providers.lastKeyboardUsage, 2u);
+            position = input3d_panel_append(line, sizeof(line), position, "/");
+        }
+        position = input3d_panel_hex(line, sizeof(line), position,
+            providers.lastKeyboardKeyCode, 8u);
+        position = input3d_panel_append(line, sizeof(line), position,
+            providers.lastKeyboardAction == 1u ? " DOWN" : " UP");
+    } else {
+        position = input3d_panel_append(line, sizeof(line), position, "NONE");
+    }
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "K q P/C=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     keyboard.inputQueuePublished);
+    position = input3d_panel_append(line, sizeof(line), position, "/");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     keyboard.inputQueueConsumed);
+    position = input3d_panel_append(line, sizeof(line), position, " ov=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+                                     keyboard.queueOverflows);
+    position = input3d_panel_append(line, sizeof(line), position, " rej=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.keyboardRejectedEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " desk=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.keyboardDesktopEvents);
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "Mouse cfg=");
+    input3d_panel_append_provider_mask(line, sizeof(line), &position,
+                                       providers.mouseConfiguredMask);
+    position = input3d_panel_append(line, sizeof(line), position, " av=");
+    input3d_panel_append_provider_mask(line, sizeof(line), &position,
+                                       providers.mouseAvailableMask);
+    position = input3d_panel_append(line, sizeof(line), position, " init=");
+    input3d_panel_append_provider_mask(line, sizeof(line), &position,
+                                       providers.mouseInitializedMask);
+    position = input3d_panel_append(line, sizeof(line), position, " pref=");
+    position = input3d_panel_append(line, sizeof(line), position,
+        input3d_provider_preference_name(providers.mousePreferredSource));
+    position = input3d_panel_append(line, sizeof(line), position, " active=");
+    position = input3d_panel_append(line, sizeof(line), position,
+        input3d_provider_short_name(providers.mouseActiveSource));
+    position = input3d_panel_append(line, sizeof(line), position, " event=");
+    input3d_panel_append(line, sizeof(line), position,
+        input3d_provider_short_name(providers.mouseLastEventSource));
+    input3d_panel_draw_line(writer, line, rgb(177, 212, 244));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "M move U/P/V/T=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.mouseMovementEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " btn=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.mouseButtonEvents);
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "M desk U/P/V/T=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.mouseDesktopEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " reject=");
+    input3d_panel_append_provider_counts(line, sizeof(line), &position,
+                                         providers.mouseRejectedEvents);
+    position = input3d_panel_append(line, sizeof(line), position, " xy=");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+        static_cast<uint32_t>(providers.lastMouseX));
+    position = input3d_panel_append(line, sizeof(line), position, ",");
+    position = input3d_panel_decimal(line, sizeof(line), position,
+        static_cast<uint32_t>(providers.lastMouseY));
+    position = input3d_panel_append(line, sizeof(line), position, " b=");
+    input3d_panel_hex(line, sizeof(line), position,
+        providers.lastMouseButtons, 2u);
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+}
 
 static uint32_t input3d_panel_append(char* out, uint32_t capacity,
                                     uint32_t position, const char* text)
@@ -9587,8 +9965,8 @@ static uint64_t draw_input3d_diagnostics_panel()
     modern_input_diagnostics::Snapshot snapshot;
     modern_input_diagnostics::PanelLayout layout;
     modern_input_diagnostics::copy_snapshot(&snapshot);
-    if (!modern_input_diagnostics::calculate_panel_layout(
-            framebuffer::get_width(), framebuffer::get_height(), &layout) ||
+    if (!input3d_panel_get_layout(&layout) ||
+        !s_input3dPanelWindow.visible ||
         layout.width < 1u || layout.height < 1u) {
         return 0u;
     }
@@ -9603,20 +9981,23 @@ static uint64_t draw_input3d_diagnostics_panel()
                                layout.width - 2u, 21u,
                                rgb(26, 44, 68));
     }
+    input3d_panel_draw_window_controls(layout);
 
     Input3dPanelWriter writer = {layout, 0u};
     input3d_panel_draw_line(&writer, "guideXOS - Modern Input Diagnostics",
                             rgb(238, 244, 255));
+    input3d_panel_draw_provider_summary(
+        &writer, snapshot.inputProviders, snapshot.keyboardRouting);
 
     char line[128];
     line[0] = '\0';
     if (layout.compact) {
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
         uint32_t compactPosition = input3d_panel_append(line, sizeof(line), 0u,
-            "Build: INPUT3D-R12-AUDIO-BYPASS / ");
+            "Build: INPUT3D-R13-AUDIO-BYPASS / ");
 #else
         uint32_t compactPosition = input3d_panel_append(line, sizeof(line), 0u,
-            "Build: INPUT3D-R12 / ");
+            "Build: INPUT3D-R13 / ");
 #endif
         input3d_panel_append(line, sizeof(line), compactPosition,
                              GXOS_BUILD_SOURCE_REVISION);
@@ -9873,10 +10254,10 @@ static uint64_t draw_input3d_diagnostics_panel()
 
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
     uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
-        "Build: INPUT3D-R12-AUDIO-BYPASS / ");
+        "Build: INPUT3D-R13-AUDIO-BYPASS / ");
 #else
     uint32_t position = input3d_panel_append(line, sizeof(line), 0u,
-        "Build: INPUT3D-R12 / ");
+        "Build: INPUT3D-R13 / ");
 #endif
     input3d_panel_append(line, sizeof(line), position, GXOS_BUILD_SOURCE_REVISION);
     input3d_panel_draw_line(&writer, line, rgb(157, 190, 229));
@@ -10438,9 +10819,13 @@ void draw()
     draw_right_click_menu();
 
 #if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
-    // This read-only panel is rendered by the existing desktop framebuffer
-    // pass, so it remains visible after later redraws without owning hardware.
-    input3dSnapshotSequence = draw_input3d_diagnostics_panel();
+    // Hiding the movable panel only removes its presentation; input collection
+    // continues and a small desktop handle remains for mouse-only reopening.
+    if (s_input3dPanelWindow.visible) {
+        input3dSnapshotSequence = draw_input3d_diagnostics_panel();
+    } else {
+        input3d_panel_draw_hidden_handle();
+    }
 #endif
     
     // Present the back buffer to the screen (swap buffers)
@@ -10448,7 +10833,8 @@ void draw()
     // to the back buffer, then copied to the screen in one operation
     framebuffer::present();
 #if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
-    if (modern_input_diagnostics::record_panel_presented(input3dSnapshotSequence)) {
+    if (input3dSnapshotSequence != 0u &&
+        modern_input_diagnostics::record_panel_presented(input3dSnapshotSequence)) {
         serial::puts("INPUT3D: panel presented snapshot sequence=");
         serial::put_hex64(input3dSnapshotSequence);
         serial::putc('\n');
@@ -12492,6 +12878,16 @@ bool handle_keyboard_event(const input::KeyboardEvent& event,
 {
     if (deliveredWindowId != nullptr) *deliveredWindowId = 0u;
 
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    if (event.action == input::KeyAction::Down && event.usage == 0x44u &&
+        (event.modifiers & (input::ModifierLeftCtrl | input::ModifierRightCtrl)) != 0u &&
+        (event.modifiers & (input::ModifierLeftAlt | input::ModifierRightAlt)) != 0u) {
+        input3d_panel_toggle();
+        draw();
+        return true;
+    }
+#endif
+
     app::KernelWindow* focused = compositor::KernelCompositor::getFocusedWindow();
     const bool modifierKey = event.usage >= 0xE0u && event.usage <= 0xE7u;
     if (event.action == input::KeyAction::Up) {
@@ -13459,6 +13855,28 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
     uint8_t pressed  = buttons & ~s_prevButtons;   // newly pressed
     uint8_t released = s_prevButtons & ~buttons;    // newly released
     s_prevButtons = buttons;
+
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    static uint32_t legacyMouseTraceCount = 0u;
+    input::record_mouse_desktop_delivery();
+    if (legacyMouseTraceCount < 64u) {
+        ++legacyMouseTraceCount;
+        serial::puts("[INPUT3D-LEGACY] mouse source=");
+        serial::puts(input::source_name(input::mouse_source()));
+        serial::puts(" x=0x");
+        serial::put_hex32(static_cast<uint32_t>(mx));
+        serial::puts(" y=0x");
+        serial::put_hex32(static_cast<uint32_t>(my));
+        serial::puts(" buttons=0x");
+        serial::put_hex8(buttons);
+        serial::putc('\n');
+    }
+    if (input3d_panel_mouse_intercept(mx, my, buttons, pressed, released)) {
+        draw();
+        draw_cursor(mx, my);
+        return;
+    }
+#endif
 
     apply_taskbar_layout();
     DesktopRect workArea = get_current_work_area();

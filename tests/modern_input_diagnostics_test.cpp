@@ -926,6 +926,115 @@ void test_intel_diagnostic_publication_and_formatting()
             "a present DMAR table enables read-only xHCI route diagnostics across vendor IDs");
 }
 
+void test_input_provider_attribution_and_panel_lifecycle()
+{
+    initialize();
+    const uint8_t usb = 1u;
+    const uint8_t ps2 = 2u;
+    const uint8_t usbAndPs2 = static_cast<uint8_t>((1u << usb) | (1u << ps2));
+    const uint8_t configured = static_cast<uint8_t>(usbAndPs2 | (1u << 3u));
+    record_input_provider_state(configured, usbAndPs2, usbAndPs2, usb, ps2,
+                                configured, usbAndPs2, usbAndPs2, usb, ps2);
+
+    record_keyboard_transition(usb, 0x04u, 'a', 0u, 1u);
+    record_keyboard_transition(usb, 0x04u, 'a', 0u, 0u);
+    record_keyboard_event_consumed(usb, 0x04u, 'a', 1u);
+    record_keyboard_legacy_event(ps2, 'x', 1u, 1u);
+    record_keyboard_desktop_delivery(ps2, 0u, 'x', 1u, 0u);
+    record_keyboard_rejected(usb, 0xFFFFFFFFu);
+    record_keyboard_rejected(usb, 1u);
+
+    record_mouse_event(ps2, 120, 90, 0u, true, false, true);
+    record_mouse_event(ps2, 120, 90, 1u, false, true, true);
+    record_mouse_event(ps2, 120, 90, 1u, false, false, true);
+    record_mouse_event(usb, 121, 90, 1u, true, false, true);
+    record_mouse_event(ps2, 121, 90, 1u, false, false, false);
+    record_mouse_desktop_delivery(ps2);
+    record_mouse_desktop_delivery(usb);
+
+    Snapshot snapshot = {};
+    copy_snapshot(&snapshot);
+    const InputProviderDiagnostics& providers = snapshot.inputProviders;
+    require(providers.keyboardConfiguredMask == configured &&
+            providers.keyboardAvailableMask == usbAndPs2 &&
+            providers.keyboardInitializedMask == usbAndPs2 &&
+            providers.keyboardPreferredSource == usb &&
+            providers.keyboardActiveSource == ps2,
+            "keyboard availability, initialization, preference, and active source stay distinct");
+    require(providers.keyboardLastEventSource == ps2 &&
+            providers.keyboardEvents[usb] == 2u &&
+            providers.keyboardEvents[ps2] == 1u &&
+            providers.lastKeyboardKeyCode == 'x' &&
+            providers.lastKeyboardAction == 1u &&
+            providers.keyboardDesktopEvents[ps2] == 1u,
+            "simultaneous keyboard providers retain event source and legacy delivery attribution");
+    require(providers.keyboardEvents[usb] == 2u &&
+            snapshot.keyboardRouting.inputQueuePublished == 2u &&
+            snapshot.keyboardRouting.inputQueueConsumed == 1u &&
+            providers.keyboardRejectedEvents[usb] == 0xFFFFFFFFu,
+            "queue consumption does not republish events and rejection counters saturate");
+    require(providers.mouseConfiguredMask == configured &&
+            providers.mouseAvailableMask == usbAndPs2 &&
+            providers.mousePreferredSource == usb &&
+            providers.mouseActiveSource == ps2 &&
+            providers.mouseLastEventSource == usb &&
+            providers.mouseMovementEvents[ps2] == 1u &&
+            providers.mouseButtonEvents[ps2] == 1u &&
+            providers.mouseMovementEvents[usb] == 1u &&
+            providers.mouseRejectedEvents[ps2] == 1u &&
+            providers.mouseDesktopEvents[ps2] == 1u &&
+            providers.mouseDesktopEvents[usb] == 1u,
+            "mouse movement, button, last-source, and desktop counters are independent");
+
+    PanelLayout layout = {};
+    require(calculate_panel_layout(1024u, 768u, &layout),
+            "diagnostic panel window receives a valid desktop layout");
+    PanelWindowState window = {};
+    initialize_panel_window(&window, layout);
+    require(window.visible && panel_window_contains(window,
+                static_cast<int32_t>(window.x + 20u),
+                static_cast<int32_t>(window.y + 10u)),
+            "diagnostic presentation starts visible and accepts titlebar hit testing");
+    require(begin_panel_window_drag(&window,
+                static_cast<int32_t>(window.x + 20u),
+                static_cast<int32_t>(window.y + 10u)),
+            "diagnostic window can begin a titlebar drag");
+    move_panel_window(&window, 65, 65, 1024u, 768u);
+    require(window.x == 45u && window.y == 55u,
+            "diagnostic window follows pointer movement while retaining drag offset");
+    move_panel_window(&window, 2000, 2000, 1024u, 768u);
+    require(window.x + window.width == 1024u &&
+            window.y + window.height == 768u,
+            "diagnostic window remains within the framebuffer while dragging");
+    end_panel_window_drag(&window);
+    set_panel_window_visible(&window, false);
+    require(!window.visible && !panel_window_contains(window,
+                static_cast<int32_t>(window.x + 1u),
+                static_cast<int32_t>(window.y + 1u)),
+            "closing the presentation hides hit testing without disabling diagnostics");
+
+    const uint32_t keyboardBefore = providers.keyboardEvents[ps2];
+    record_keyboard_legacy_event(ps2, 'z', 1u, 1u);
+    record_mouse_event(ps2, 122, 90, 1u, true, false, true);
+    copy_snapshot(&snapshot);
+    require(snapshot.inputProviders.keyboardEvents[ps2] == keyboardBefore + 1u &&
+            snapshot.inputProviders.mouseMovementEvents[ps2] == 2u,
+            "input diagnostic counters continue updating while the panel is hidden");
+
+    set_panel_window_visible(&window, true);
+    require(window.visible && panel_window_contains(window,
+                static_cast<int32_t>(window.x + 1u),
+                static_cast<int32_t>(window.y + 1u)),
+            "reopening the presentation restores access to current diagnostic state");
+    initialize();
+    copy_snapshot(&snapshot);
+    require(snapshot.inputProviders.keyboardAvailableMask == 0u &&
+            snapshot.inputProviders.mouseAvailableMask == 0u &&
+            snapshot.inputProviders.keyboardLastEventSource == 0u &&
+            snapshot.inputProviders.mouseLastEventSource == 0u,
+            "diagnostic snapshots remain valid when no input devices are available");
+}
+
 } // namespace
 
 int main()
@@ -1179,6 +1288,7 @@ int main()
     test_failure_before_desktop_initialization();
     test_unsupported_dma_failure_is_sticky();
     test_snapshot_reset();
+    test_input_provider_attribution_and_panel_lifecycle();
     test_concurrent_publication();
     test_ivrs_parser_and_routing();
     test_iommu_diagnostic_publication_and_formatting();

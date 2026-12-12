@@ -11,6 +11,7 @@ namespace modern_input_diagnostics {
 static const uint32_t MAX_CONTROLLERS = 8u;
 static const uint32_t STAGE_COUNT = 19u;
 static const uint32_t MAX_STARTUP_OPERATION_TRACE = 16u;
+static const uint32_t INPUT_PROVIDER_COUNT = 5u;
 
 enum class Status : uint8_t {
     Unknown = 0,
@@ -346,6 +347,41 @@ struct KeyboardRoutingDiagnostics {
     bool lastUsbEventValid;
 };
 
+// Provider state and event attribution are independent for keyboard and
+// pointer input. Masks use InputSource numeric IDs; the fixed arrays are
+// bounded by INPUT_PROVIDER_COUNT and saturate rather than wrapping.
+struct InputProviderDiagnostics {
+    uint8_t keyboardConfiguredMask;
+    uint8_t keyboardAvailableMask;
+    uint8_t keyboardInitializedMask;
+    uint8_t keyboardPreferredSource;
+    uint8_t keyboardActiveSource;
+    uint8_t keyboardLastEventSource;
+    uint32_t keyboardEvents[INPUT_PROVIDER_COUNT];
+    uint32_t keyboardRejectedEvents[INPUT_PROVIDER_COUNT];
+    uint32_t keyboardDesktopEvents[INPUT_PROVIDER_COUNT];
+    uint8_t lastKeyboardUsage;
+    uint8_t lastKeyboardModifiers;
+    uint8_t lastKeyboardAction;
+    uint32_t lastKeyboardKeyCode;
+    bool lastKeyboardEventValid;
+
+    uint8_t mouseConfiguredMask;
+    uint8_t mouseAvailableMask;
+    uint8_t mouseInitializedMask;
+    uint8_t mousePreferredSource;
+    uint8_t mouseActiveSource;
+    uint8_t mouseLastEventSource;
+    uint32_t mouseMovementEvents[INPUT_PROVIDER_COUNT];
+    uint32_t mouseButtonEvents[INPUT_PROVIDER_COUNT];
+    uint32_t mouseRejectedEvents[INPUT_PROVIDER_COUNT];
+    uint32_t mouseDesktopEvents[INPUT_PROVIDER_COUNT];
+    int32_t lastMouseX;
+    int32_t lastMouseY;
+    uint8_t lastMouseButtons;
+    bool lastMouseEventValid;
+};
+
 struct Snapshot {
     BootStage bootStage;
     uint64_t bootSequence;
@@ -398,6 +434,7 @@ struct Snapshot {
     bool dmaMappingEstablished;
     const char* dmaDecisionReason;
     KeyboardRoutingDiagnostics keyboardRouting;
+    InputProviderDiagnostics inputProviders;
 };
 
 struct PanelLayout {
@@ -526,6 +563,46 @@ void record_keyboard_legacy_event(uint8_t source, uint32_t logicalKey,
 void record_keyboard_desktop_delivery(uint8_t source, uint8_t usage,
                                       uint32_t logicalKey, uint8_t action,
                                       uint32_t focusedWindowId);
+void record_input_provider_state(uint8_t keyboardConfiguredMask,
+                                 uint8_t keyboardAvailableMask,
+                                 uint8_t keyboardInitializedMask,
+                                 uint8_t keyboardPreferredSource,
+                                 uint8_t keyboardActiveSource,
+                                 uint8_t mouseConfiguredMask,
+                                 uint8_t mouseAvailableMask,
+                                 uint8_t mouseInitializedMask,
+                                 uint8_t mousePreferredSource,
+                                 uint8_t mouseActiveSource);
+void record_keyboard_rejected(uint8_t source, uint32_t count = 1u);
+void record_mouse_event(uint8_t source, int32_t x, int32_t y,
+                        uint8_t buttons, bool moved, bool buttonsChanged,
+                        bool accepted);
+void record_mouse_desktop_delivery(uint8_t source);
+const char* input_provider_name(uint8_t source);
+
+struct PanelWindowState {
+    uint32_t x;
+    uint32_t y;
+    uint32_t width;
+    uint32_t height;
+    uint32_t dragOffsetX;
+    uint32_t dragOffsetY;
+    bool initialized;
+    bool visible;
+    bool dragging;
+};
+
+void initialize_panel_window(PanelWindowState* state,
+                             const PanelLayout& layout);
+void set_panel_window_visible(PanelWindowState* state, bool visible);
+bool panel_window_contains(const PanelWindowState& state,
+                          int32_t x, int32_t y);
+bool begin_panel_window_drag(PanelWindowState* state,
+                             int32_t pointerX, int32_t pointerY);
+void move_panel_window(PanelWindowState* state, int32_t pointerX,
+                       int32_t pointerY, uint32_t framebufferWidth,
+                       uint32_t framebufferHeight);
+void end_panel_window_drag(PanelWindowState* state);
 void copy_snapshot(Snapshot* outSnapshot);
 
 const char* status_name(Status status);

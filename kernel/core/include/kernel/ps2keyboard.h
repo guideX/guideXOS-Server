@@ -48,6 +48,11 @@ struct KeyEvent {
 bool has_event();
 bool get_event(KeyEvent* outEvent);
 
+// Diagnostic observer queue preserves make/break attribution without consuming
+// the legacy desktop queue or the Native ELF input queue.
+bool get_diagnostic_event(KeyEvent* outEvent);
+uint32_t diagnostic_dropped_transitions();
+
 // Modifier state accessors
 bool is_ctrl_down();
 bool is_shift_down();

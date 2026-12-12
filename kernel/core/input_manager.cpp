@@ -47,6 +47,10 @@ static int32_t s_screenHeight = 768;
 // Available sources bitmask
 static uint8_t s_availableSources = 0;
 static uint8_t s_availableKeyboardSources = 0;
+static uint8_t s_configuredSources = 0;
+static uint8_t s_configuredKeyboardSources = 0;
+static uint8_t s_initializedSources = 0;
+static uint8_t s_initializedKeyboardSources = 0;
 
 // Active sources
 static InputSource s_activeMouseSource    = InputSource::None;
@@ -78,6 +82,18 @@ static int32_t s_lastPs2Y = 0;
 
 static void select_keyboard_source(bool verbose = true);
 static void flush_pending_keyboard_releases();
+
+static void publish_provider_state()
+{
+    modern_input_diagnostics::record_input_provider_state(
+        s_configuredKeyboardSources, s_availableKeyboardSources,
+        s_initializedKeyboardSources,
+        static_cast<uint8_t>(s_preferredSource),
+        static_cast<uint8_t>(s_activeKeyboardSource),
+        s_configuredSources, s_availableSources, s_initializedSources,
+        static_cast<uint8_t>(s_preferredSource),
+        static_cast<uint8_t>(s_activeMouseSource));
+}
 
 // ================================================================
 // Helpers
@@ -154,6 +170,14 @@ static void log_mapping_event(const display_input::DisplayPointerEvent& event)
 static void apply_mapping_event(const display_input::DisplayPointerEvent& event,
                                 InputSource source)
 {
+    const bool moved = event.virtualX != s_mouse.x || event.virtualY != s_mouse.y;
+    const bool buttonsChanged = event.buttonMask != s_mouse.buttons;
+    const bool rejectedActivity = event.relativeDx != 0 || event.relativeDy != 0 ||
+        buttonsChanged || event.wheelDelta != 0;
+    modern_input_diagnostics::record_mouse_event(
+        static_cast<uint8_t>(source), event.virtualX, event.virtualY,
+        event.buttonMask, moved, buttonsChanged,
+        event.valid || !rejectedActivity);
     s_mouse.mapping = event;
     s_mouse.x = event.virtualX;
     s_mouse.y = event.virtualY;
@@ -358,6 +382,7 @@ static void select_best_source(bool verbose = true)
     }
 
     select_keyboard_source(verbose);
+    publish_provider_state();
 
     if (verbose) {
         if (s_activeMouseSource != InputSource::None) {
@@ -504,6 +529,14 @@ void init(uint32_t screen_width, uint32_t screen_height)
     memzero(&s_mouse, sizeof(s_mouse));
     memzero(&s_keyboard, sizeof(s_keyboard));
     memzero(s_keyboardDevices, sizeof(s_keyboardDevices));
+    s_availableSources = 0u;
+    s_availableKeyboardSources = 0u;
+    s_configuredSources = 0u;
+    s_configuredKeyboardSources = 0u;
+    s_initializedSources = 0u;
+    s_initializedKeyboardSources = 0u;
+    s_activeMouseSource = InputSource::None;
+    s_activeKeyboardSource = InputSource::None;
     s_keyboardEvents.reset();
     s_keyboardTraceCount = 0u;
     s_keyboardOverflowLogged = false;
@@ -520,17 +553,29 @@ void init(uint32_t screen_width, uint32_t screen_height)
     s_mappingDiagnosticCount = 0;
     
 #if ARCH_HAS_USB
+    s_configuredSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::USB_HID));
+    s_configuredKeyboardSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::USB_HID));
     // Initialize USB HID subsystem
     usb_hid::init();
+    s_initializedSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::USB_HID));
+    s_initializedKeyboardSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::USB_HID));
 #endif
     
 #if ARCH_HAS_PS2
+    s_configuredSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::PS2));
+    s_configuredKeyboardSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::PS2));
     // PS/2 is initialized separately in main.cpp for now
     // (needs IRQ handler registration)
+    s_initializedSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::PS2));
+    s_initializedKeyboardSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::PS2));
 #endif
 
 #if defined(KERNEL_HAS_VIRTIO_INPUT)
+    s_configuredSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::VirtIO));
+    s_configuredKeyboardSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::VirtIO));
     virtio_input::init(screen_width, screen_height);
+    s_initializedSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::VirtIO));
+    s_initializedKeyboardSources |= static_cast<uint8_t>(1u << static_cast<uint8_t>(InputSource::VirtIO));
 #endif
     
     // Detect available sources
@@ -671,6 +716,15 @@ const display_input::DisplayPointerEvent* get_last_pointer_event() { return &s_m
 const display_input::DisplayInputMapperCounters* get_mapping_counters() { return &s_displayMapper.counters(); }
 const display_input::DisplayInputMapper* get_display_input_mapper() { return &s_displayMapper; }
 
+void record_mouse_desktop_delivery()
+{
+    modern_input_diagnostics::record_mouse_desktop_delivery(
+        static_cast<uint8_t>(s_mouse.source));
+}
+
+uint8_t get_configured_sources() { return s_configuredSources; }
+uint8_t get_configured_keyboard_sources() { return s_configuredKeyboardSources; }
+
 // ----------------------------------------------------------------
 // Keyboard accessors
 // ----------------------------------------------------------------
@@ -742,6 +796,8 @@ bool is_key_down(uint8_t hidUsage)
 
 void refresh_keyboard_sources()
 {
+    const uint8_t oldAvailable = s_availableKeyboardSources;
+    const InputSource oldActive = s_activeKeyboardSource;
     uint8_t available = 0u;
 #if ARCH_HAS_USB
     if (usb_hid::has_keyboard()) {
@@ -758,6 +814,10 @@ void refresh_keyboard_sources()
 #endif
     s_availableKeyboardSources = available;
     select_keyboard_source(false);
+    if (oldAvailable != s_availableKeyboardSources ||
+        oldActive != s_activeKeyboardSource) {
+        publish_provider_state();
+    }
 }
 
 KeyboardSubmitResult submit_keyboard_report(InputSource source,
@@ -765,19 +825,36 @@ KeyboardSubmitResult submit_keyboard_report(InputSource source,
                                             uint8_t modifiers,
                                             const uint8_t usages[6])
 {
-    if (source == InputSource::None || usages == nullptr)
+    if (source == InputSource::None || usages == nullptr) {
+        if (source != InputSource::None) {
+            modern_input_diagnostics::record_keyboard_rejected(
+                static_cast<uint8_t>(source));
+        }
         return KeyboardSubmitResult::Failed;
+    }
     KeyboardReportState next = {};
     next.modifiers = modifiers;
     for (uint32_t i = 0u; i < 6u; ++i) next.usages[i] = usages[i];
-    if (!validate_keyboard_report_state(next)) return KeyboardSubmitResult::Failed;
+    if (!validate_keyboard_report_state(next)) {
+        modern_input_diagnostics::record_keyboard_rejected(
+            static_cast<uint8_t>(source));
+        return KeyboardSubmitResult::Failed;
+    }
 
     refresh_keyboard_sources();
-    if (!is_keyboard_source_available(source)) return KeyboardSubmitResult::Failed;
+    if (!is_keyboard_source_available(source)) {
+        modern_input_diagnostics::record_keyboard_rejected(
+            static_cast<uint8_t>(source));
+        return KeyboardSubmitResult::Failed;
+    }
     int32_t deviceIndex = find_keyboard_device(source, deviceId);
     bool newDevice = deviceIndex < 0;
     if (newDevice) deviceIndex = allocate_keyboard_device();
-    if (deviceIndex < 0) return KeyboardSubmitResult::Failed;
+    if (deviceIndex < 0) {
+        modern_input_diagnostics::record_keyboard_rejected(
+            static_cast<uint8_t>(source));
+        return KeyboardSubmitResult::Failed;
+    }
 
     KeyboardDeviceState* device = &s_keyboardDevices[static_cast<uint8_t>(deviceIndex)];
     const KeyboardReportState previous = newDevice ? KeyboardReportState{} : device->state;
@@ -788,8 +865,11 @@ KeyboardSubmitResult submit_keyboard_report(InputSource source,
     KeyboardEvent events[kKeyboardMaxReportTransitions] = {};
     uint32_t eventCount = 0u;
     if (!build_keyboard_transitions(source, deviceId, previous, next, events,
-            kKeyboardMaxReportTransitions, &eventCount))
+            kKeyboardMaxReportTransitions, &eventCount)) {
+        modern_input_diagnostics::record_keyboard_rejected(
+            static_cast<uint8_t>(source));
         return KeyboardSubmitResult::Failed;
+    }
     if (eventCount != 0u && !s_keyboardEvents.push_batch(events, eventCount)) {
         if (!s_keyboardOverflowLogged) {
             serial::puts("[INPUT-R12] keyboard queue full; report state retained for retry\n");
@@ -907,6 +987,7 @@ bool set_preferred_source(InputSource source)
         is_keyboard_source_available(source)) {
         s_preferredSource = source;
         select_best_source();
+        publish_provider_state();
         return true;
     }
     return false;

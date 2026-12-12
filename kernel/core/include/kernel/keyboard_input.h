@@ -134,8 +134,9 @@ inline bool map_hid_keyboard_usage(uint8_t usage, uint32_t* keyCode,
         case 0x37u: *keyCode = '.'; return true;
         case 0x38u: *keyCode = '/'; return true;
         case 0x3Au: *keyCode = 0x110u; return true; // F1
+        case 0x44u: *keyCode = 0x11Au; return true; // F11
         case 0x3Du: *keyCode = 0x113u; return true; // F4
-        case 0x44u: *keyCode = 0x119u; return true; // F10
+        case 0x43u: *keyCode = 0x119u; return true; // F10
         case 0x45u: *keyCode = 0x11Bu; return true; // F12
         case 0x4Fu: *keyCode = 0x103u; return true; // Right
         case 0x50u: *keyCode = 0x102u; return true; // Left

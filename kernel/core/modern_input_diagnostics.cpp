@@ -1051,7 +1051,17 @@ void record_keyboard_transition(uint8_t source, uint8_t usage,
 {
     lock_snapshot();
     KeyboardRoutingDiagnostics* routing = &s_snapshot.keyboardRouting;
+    InputProviderDiagnostics* providers = &s_snapshot.inputProviders;
     increment_saturating(&routing->inputQueuePublished);
+    if (source < INPUT_PROVIDER_COUNT) {
+        increment_saturating(&providers->keyboardEvents[source]);
+        providers->keyboardLastEventSource = source;
+        providers->lastKeyboardUsage = usage;
+        providers->lastKeyboardModifiers = modifiers;
+        providers->lastKeyboardAction = action;
+        providers->lastKeyboardKeyCode = logicalKey;
+        providers->lastKeyboardEventValid = true;
+    }
     if (source == 1u) {
         if (action == 1u) increment_saturating(&routing->usbKeyDown);
         else increment_saturating(&routing->usbKeyUp);
@@ -1093,8 +1103,18 @@ void record_keyboard_legacy_event(uint8_t source, uint32_t logicalKey,
                                   uint8_t action, uint8_t routed)
 {
     lock_snapshot();
+    InputProviderDiagnostics* providers = &s_snapshot.inputProviders;
     if (source == 2u) increment_saturating(&s_snapshot.keyboardRouting.ps2KeyEvents);
     else if (source == 3u) increment_saturating(&s_snapshot.keyboardRouting.virtioKeyEvents);
+    if (source < INPUT_PROVIDER_COUNT) {
+        increment_saturating(&providers->keyboardEvents[source]);
+        providers->keyboardLastEventSource = source;
+        providers->lastKeyboardUsage = 0u;
+        providers->lastKeyboardModifiers = 0u;
+        providers->lastKeyboardAction = action;
+        providers->lastKeyboardKeyCode = logicalKey;
+        providers->lastKeyboardEventValid = true;
+    }
     if (routed != 0u) {
         s_snapshot.keyboardRouting.lastLogicalKey = logicalKey;
         s_snapshot.keyboardRouting.lastTransition = action;
@@ -1109,7 +1129,11 @@ void record_keyboard_desktop_delivery(uint8_t source, uint8_t usage,
 {
     lock_snapshot();
     KeyboardRoutingDiagnostics* routing = &s_snapshot.keyboardRouting;
+    InputProviderDiagnostics* providers = &s_snapshot.inputProviders;
     increment_saturating(&routing->desktopKeyEvents);
+    if (source < INPUT_PROVIDER_COUNT) {
+        increment_saturating(&providers->keyboardDesktopEvents[source]);
+    }
     routing->focusedWindowId = focusedWindowId;
     routing->lastLogicalKey = logicalKey;
     routing->lastTransition = action;
@@ -1132,6 +1156,172 @@ void record_keyboard_desktop_delivery(uint8_t source, uint8_t usage,
     }
     publish_snapshot_change_locked();
     unlock_snapshot();
+}
+
+static void increment_saturating_by(uint32_t* value, uint32_t count)
+{
+    if (value == nullptr || count == 0u) return;
+    const uint32_t remaining = 0xFFFFFFFFu - *value;
+    *value = count >= remaining ? 0xFFFFFFFFu : *value + count;
+}
+
+void record_input_provider_state(uint8_t keyboardConfiguredMask,
+                                 uint8_t keyboardAvailableMask,
+                                 uint8_t keyboardInitializedMask,
+                                 uint8_t keyboardPreferredSource,
+                                 uint8_t keyboardActiveSource,
+                                 uint8_t mouseConfiguredMask,
+                                 uint8_t mouseAvailableMask,
+                                 uint8_t mouseInitializedMask,
+                                 uint8_t mousePreferredSource,
+                                 uint8_t mouseActiveSource)
+{
+    lock_snapshot();
+    InputProviderDiagnostics* providers = &s_snapshot.inputProviders;
+    const bool changed =
+        providers->keyboardConfiguredMask != keyboardConfiguredMask ||
+        providers->keyboardAvailableMask != keyboardAvailableMask ||
+        providers->keyboardInitializedMask != keyboardInitializedMask ||
+        providers->keyboardPreferredSource != keyboardPreferredSource ||
+        providers->keyboardActiveSource != keyboardActiveSource ||
+        providers->mouseConfiguredMask != mouseConfiguredMask ||
+        providers->mouseAvailableMask != mouseAvailableMask ||
+        providers->mouseInitializedMask != mouseInitializedMask ||
+        providers->mousePreferredSource != mousePreferredSource ||
+        providers->mouseActiveSource != mouseActiveSource;
+    providers->keyboardConfiguredMask = keyboardConfiguredMask;
+    providers->keyboardAvailableMask = keyboardAvailableMask;
+    providers->keyboardInitializedMask = keyboardInitializedMask;
+    providers->keyboardPreferredSource = keyboardPreferredSource;
+    providers->keyboardActiveSource = keyboardActiveSource;
+    providers->mouseConfiguredMask = mouseConfiguredMask;
+    providers->mouseAvailableMask = mouseAvailableMask;
+    providers->mouseInitializedMask = mouseInitializedMask;
+    providers->mousePreferredSource = mousePreferredSource;
+    providers->mouseActiveSource = mouseActiveSource;
+    if (changed) publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+void record_keyboard_rejected(uint8_t source, uint32_t count)
+{
+    if (source >= INPUT_PROVIDER_COUNT || count == 0u) return;
+    lock_snapshot();
+    increment_saturating_by(
+        &s_snapshot.inputProviders.keyboardRejectedEvents[source], count);
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+void record_mouse_event(uint8_t source, int32_t x, int32_t y,
+                        uint8_t buttons, bool moved, bool buttonsChanged,
+                        bool accepted)
+{
+    if (source >= INPUT_PROVIDER_COUNT || source == 0u) return;
+    lock_snapshot();
+    InputProviderDiagnostics* providers = &s_snapshot.inputProviders;
+    if (!accepted) {
+        increment_saturating(&providers->mouseRejectedEvents[source]);
+        publish_snapshot_change_locked();
+    } else if (moved || buttonsChanged) {
+        if (moved) increment_saturating(&providers->mouseMovementEvents[source]);
+        if (buttonsChanged) increment_saturating(&providers->mouseButtonEvents[source]);
+        providers->mouseLastEventSource = source;
+        providers->lastMouseX = x;
+        providers->lastMouseY = y;
+        providers->lastMouseButtons = buttons;
+        providers->lastMouseEventValid = true;
+        publish_snapshot_change_locked();
+    }
+    unlock_snapshot();
+}
+
+void record_mouse_desktop_delivery(uint8_t source)
+{
+    if (source >= INPUT_PROVIDER_COUNT || source == 0u) return;
+    lock_snapshot();
+    increment_saturating(
+        &s_snapshot.inputProviders.mouseDesktopEvents[source]);
+    publish_snapshot_change_locked();
+    unlock_snapshot();
+}
+
+const char* input_provider_name(uint8_t source)
+{
+    switch (source) {
+        case 1u: return "USB_HID";
+        case 2u: return "PS2_COMPAT";
+        case 3u: return "VIRTIO";
+        case 4u: return "PLATFORM";
+        default: return "NONE";
+    }
+}
+
+void initialize_panel_window(PanelWindowState* state,
+                             const PanelLayout& layout)
+{
+    if (state == nullptr) return;
+    state->x = layout.x;
+    state->y = layout.y;
+    state->width = layout.width;
+    state->height = layout.height;
+    state->dragOffsetX = 0u;
+    state->dragOffsetY = 0u;
+    state->initialized = true;
+    state->visible = true;
+    state->dragging = false;
+}
+
+void set_panel_window_visible(PanelWindowState* state, bool visible)
+{
+    if (state == nullptr) return;
+    state->visible = visible;
+    if (!visible) state->dragging = false;
+}
+
+bool panel_window_contains(const PanelWindowState& state,
+                          int32_t x, int32_t y)
+{
+    if (!state.initialized || !state.visible || x < 0 || y < 0) return false;
+    return static_cast<uint32_t>(x) >= state.x &&
+           static_cast<uint32_t>(y) >= state.y &&
+           static_cast<uint32_t>(x) - state.x < state.width &&
+           static_cast<uint32_t>(y) - state.y < state.height;
+}
+
+bool begin_panel_window_drag(PanelWindowState* state,
+                             int32_t pointerX, int32_t pointerY)
+{
+    if (state == nullptr || !panel_window_contains(*state, pointerX, pointerY))
+        return false;
+    state->dragging = true;
+    state->dragOffsetX = static_cast<uint32_t>(pointerX) - state->x;
+    state->dragOffsetY = static_cast<uint32_t>(pointerY) - state->y;
+    return true;
+}
+
+void move_panel_window(PanelWindowState* state, int32_t pointerX,
+                       int32_t pointerY, uint32_t framebufferWidth,
+                       uint32_t framebufferHeight)
+{
+    if (state == nullptr || !state->initialized || !state->dragging) return;
+    int64_t newX = static_cast<int64_t>(pointerX) - state->dragOffsetX;
+    int64_t newY = static_cast<int64_t>(pointerY) - state->dragOffsetY;
+    const uint32_t maxX = framebufferWidth > state->width
+        ? framebufferWidth - state->width : 0u;
+    const uint32_t maxY = framebufferHeight > state->height
+        ? framebufferHeight - state->height : 0u;
+    if (newX < 0) newX = 0;
+    if (newY < 0) newY = 0;
+    if (newX > maxX) newX = maxX;
+    if (newY > maxY) newY = maxY;
+    state->x = static_cast<uint32_t>(newX);
+    state->y = static_cast<uint32_t>(newY);
+}
+
+void end_panel_window_drag(PanelWindowState* state)
+{
+    if (state != nullptr) state->dragging = false;
 }
 
 void copy_snapshot(Snapshot* outSnapshot)

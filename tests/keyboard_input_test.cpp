@@ -147,6 +147,8 @@ static void test_modifiers_and_mapping()
            "Tab usage maps to the existing desktop key code");
     expect(map_hid_keyboard_usage(0x2Cu, &keyCode, &text) && keyCode == ' ',
            "Space usage maps to the existing desktop key code");
+    expect(map_hid_keyboard_usage(0x44u, &keyCode, &text) && keyCode == 0x11Au,
+           "F11 maps to the nonconflicting Modern Input diagnostics shortcut identity");
     expect(map_hid_keyboard_usage(0xE0u, &keyCode, &text) && keyCode == 17u,
            "left Ctrl keeps a physical usage and common logical identity");
     expect(map_hid_keyboard_usage(0xE4u, &keyCode, &text) && keyCode == 17u,

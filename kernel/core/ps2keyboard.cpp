@@ -38,6 +38,29 @@ static volatile uint8_t s_eventTail = 0;
 static KeyEvent s_nativeEventQueue[kEventQueueCapacity];
 static volatile uint8_t s_nativeEventHead = 0;
 static volatile uint8_t s_nativeEventTail = 0;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+static const uint8_t kDiagnosticEventCapacity = 64u;
+static KeyEvent s_diagnosticEventQueue[kDiagnosticEventCapacity];
+static volatile uint8_t s_diagnosticEventHead = 0u;
+static volatile uint8_t s_diagnosticEventTail = 0u;
+static volatile uint32_t s_diagnosticDroppedTransitions = 0u;
+
+static void enqueue_diagnostic_event(uint32_t key, bool keyUp)
+{
+    if (key == 0u) return;
+    const uint8_t next = static_cast<uint8_t>(
+        (s_diagnosticEventHead + 1u) % kDiagnosticEventCapacity);
+    if (next == s_diagnosticEventTail) {
+        if (s_diagnosticDroppedTransitions != 0xFFFFFFFFu)
+            ++s_diagnosticDroppedTransitions;
+        return;
+    }
+    s_diagnosticEventQueue[s_diagnosticEventHead].key = key;
+    s_diagnosticEventQueue[s_diagnosticEventHead].action = keyUp
+        ? KeyAction::Up : KeyAction::Down;
+    s_diagnosticEventHead = next;
+}
+#endif
 
 static void enqueue_event(uint32_t key, bool keyUp)
 {
@@ -185,6 +208,11 @@ void init()
     s_eventTail = 0;
     s_nativeEventHead = 0;
     s_nativeEventTail = 0;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    s_diagnosticEventHead = 0u;
+    s_diagnosticEventTail = 0u;
+    s_diagnosticDroppedTransitions = 0u;
+#endif
     
     serial::puts("[PS2KB] Keyboard initialized (scancode set 2)\n");
 #if defined(GXOS_DESKTOP_CLEANUP_RUNTIME_PASS)
@@ -223,6 +251,9 @@ void irq_handler()
     // Handle modifier keys (scancode set 2 values)
     if (scancode == SC2_LSHIFT || scancode == SC2_RSHIFT) {
         s_shiftDown = !keyUp;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+        enqueue_diagnostic_event(16u, keyUp);
+#endif
 #if defined(GXOS_DESKTOP_CLEANUP_RUNTIME_PASS)
         log_key_transition(scancode == SC2_LSHIFT ? "shift-left" : "shift-right", scancode, keyUp, s_extendedKey);
 #endif
@@ -231,6 +262,9 @@ void irq_handler()
     }
     if (scancode == SC2_LCTRL) {
         s_ctrlDown = !keyUp;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+        enqueue_diagnostic_event(17u, keyUp);
+#endif
 #if defined(GXOS_DESKTOP_CLEANUP_RUNTIME_PASS)
         log_key_transition("ctrl-left", scancode, keyUp, s_extendedKey);
 #endif
@@ -240,11 +274,17 @@ void irq_handler()
     if (scancode == SC2_LALT) {
         if (s_extendedKey) {
             s_rightAltDown = !keyUp;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+            enqueue_diagnostic_event(18u, keyUp);
+#endif
 #if defined(GXOS_DESKTOP_CLEANUP_RUNTIME_PASS)
             log_key_transition("alt-right", scancode, keyUp, true);
 #endif
         } else {
             s_altDown = !keyUp;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+            enqueue_diagnostic_event(18u, keyUp);
+#endif
 #if defined(GXOS_DESKTOP_CLEANUP_RUNTIME_PASS)
             log_key_transition("alt-left", scancode, keyUp, false);
 #endif
@@ -332,6 +372,9 @@ void irq_handler()
     
     if (key != 0) {
         enqueue_event(key, keyUp);
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+        enqueue_diagnostic_event(key, keyUp);
+#endif
         if (keyUp) return;
         s_lastKey = key;
         s_hasKey = true;
@@ -372,6 +415,30 @@ bool get_event(KeyEvent* outEvent)
     *outEvent = s_nativeEventQueue[s_nativeEventTail];
     s_nativeEventTail = static_cast<uint8_t>((s_nativeEventTail + 1u) % kEventQueueCapacity);
     return true;
+}
+
+bool get_diagnostic_event(KeyEvent* outEvent)
+{
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    if (outEvent == nullptr || s_diagnosticEventTail == s_diagnosticEventHead)
+        return false;
+    *outEvent = s_diagnosticEventQueue[s_diagnosticEventTail];
+    s_diagnosticEventTail = static_cast<uint8_t>(
+        (s_diagnosticEventTail + 1u) % kDiagnosticEventCapacity);
+    return true;
+#else
+    (void)outEvent;
+    return false;
+#endif
+}
+
+uint32_t diagnostic_dropped_transitions()
+{
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && defined(GXOS_BARE_METAL)
+    return s_diagnosticDroppedTransitions;
+#else
+    return 0u;
+#endif
 }
 
 void clear()
@@ -440,6 +507,8 @@ bool has_key() { return false; }
 uint32_t get_key() { return 0; }
 bool has_event() { return false; }
 bool get_event(KeyEvent*) { return false; }
+bool get_diagnostic_event(KeyEvent*) { return false; }
+uint32_t diagnostic_dropped_transitions() { return 0u; }
 void clear() {}
 bool is_ctrl_down() { return false; }
 bool is_shift_down() { return false; }
