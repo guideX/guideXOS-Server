@@ -297,15 +297,18 @@ gxos_amd64_emergency_halt:
 gxos_amd64_exception_entry_end:
 
 ; ---------------------------------------------------------------------------
-; Interrupt and exception stacks, and nesting state. One separator page
-; between stacks (mapped, not a guard page). Sizes and IST slots must match
+; Interrupt and exception stacks, and nesting state. One 16 KiB separator
+; below every stack and one above the last; CPU7D2 makes each separator a
+; non-present guard before the first STI. Sizes and IST slots must match
 ; arch/interrupt_stacks.h, which validates the linked layout at boot.
 ; ---------------------------------------------------------------------------
+%define GXOS_STACK_GUARD_BYTES 16384  ; guard_pages::kGuardBytes
+
 section .bss bss align=4096
 
 %macro INTERRUPT_STACK 3            ; name, bytes, end name
     alignb 4096
-    resb 4096                       ; separator
+    resb GXOS_STACK_GUARD_BYTES     ; separator (guard)
 global %1
 global %3
 %1:
@@ -323,7 +326,7 @@ INTERRUPT_STACK gxos_amd64_irq_stack, 16384, gxos_amd64_irq_stack_end
 INTERRUPT_STACK gxos_amd64_nmi_stack, 8192, gxos_amd64_nmi_stack_end
 INTERRUPT_STACK gxos_amd64_double_fault_stack, 8192, gxos_amd64_double_fault_stack_end
 INTERRUPT_STACK gxos_amd64_machine_check_stack, 8192, gxos_amd64_machine_check_stack_end
-    resb 4096                       ; trailing separator
+    resb GXOS_STACK_GUARD_BYTES     ; trailing separator (guard)
 gxos_amd64_interrupt_stacks_end:
 
 alignb 64

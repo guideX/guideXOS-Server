@@ -146,6 +146,12 @@ PAGE_EDITOR_DIAGNOSTIC ?= 0
 ifeq ($(PAGE_EDITOR_DIAGNOSTIC),1)
 CFLAGS += -DGXOS_ENABLE_PAGE_EDITOR_DIAGNOSTIC
 endif
+# CPU7D2: opt-in controlled guard-page hit (1: lifecycle overflow -> #DF on IST3,
+# 2: boot-guard read -> classified #PF). Both halt the kernel. Default off.
+GUARD_PAGE_DIAGNOSTIC ?= 0
+ifneq ($(filter 1 2,$(GUARD_PAGE_DIAGNOSTIC)),)
+CFLAGS += -DGXOS_ENABLE_GUARD_PAGE_DIAGNOSTIC=$(GUARD_PAGE_DIAGNOSTIC)
+endif
 endif
 CFLAGS += -I. -I.. -Icore/include -Iarch/$(ARCH)/include
 CFLAGS += $(EXTRA_CFLAGS)
@@ -180,6 +186,13 @@ ifneq ($(ARCH)$(PAGE_EDITOR_DIAGNOSTIC),amd641)
 CORE_SOURCES := $(filter-out core/amd64_kernel_page_editor_diagnostic.cpp,$(CORE_SOURCES))
 endif
 ASM_SOURCES := $(wildcard arch/$(ARCH)/*.asm) $(wildcard arch/$(ARCH)/*.s)
+ifeq ($(ARCH)$(filter 1 2,$(GUARD_PAGE_DIAGNOSTIC)),amd64)
+CORE_SOURCES := $(filter-out core/amd64_guard_page_diagnostic.cpp,$(CORE_SOURCES))
+ASM_SOURCES := $(filter-out arch/amd64/guard_page_diagnostic.asm,$(ASM_SOURCES))
+endif
+ifneq ($(ARCH),amd64)
+CORE_SOURCES := $(filter-out core/amd64_guard_page_diagnostic.cpp,$(CORE_SOURCES))
+endif
 ifneq ($(BSP_APIC_BASE_PROBE_DIAGNOSTIC),1)
 ARCH_SOURCES := $(filter-out arch/amd64/bsp_apic_base_probe.cpp,$(ARCH_SOURCES))
 ASM_SOURCES := $(filter-out arch/amd64/bsp_apic_base_fixup.asm,$(ASM_SOURCES))
@@ -287,7 +300,7 @@ $(OBJ_DIR)/arch/%.o: arch/$(ARCH)/%.cpp
 
 ifeq ($(ARCH),amd64)
 # Recompile the affected entry points and relink when switching APIC profiles.
-BSP_APIC_STAMP := $(OBJ_DIR)/arch/.bsp-apic-config-$(if $(filter 1,$(BSP_APIC_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_XAPIC_ADMISSION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_PROBE_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(EXCEPTION_ENTRY_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(STACK_ISOLATION_DIAGNOSTIC)),$(STACK_ISOLATION_DIAGNOSTIC),0)$(if $(filter 1,$(PIC_ACK_DIAGNOSTIC)),1,0)$(if $(filter 1,$(PAGE_EDITOR_DIAGNOSTIC)),1,0)
+BSP_APIC_STAMP := $(OBJ_DIR)/arch/.bsp-apic-config-$(if $(filter 1,$(BSP_APIC_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_XAPIC_ADMISSION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_PROBE_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(EXCEPTION_ENTRY_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(STACK_ISOLATION_DIAGNOSTIC)),$(STACK_ISOLATION_DIAGNOSTIC),0)$(if $(filter 1,$(PIC_ACK_DIAGNOSTIC)),1,0)$(if $(filter 1,$(PAGE_EDITOR_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(GUARD_PAGE_DIAGNOSTIC)),$(GUARD_PAGE_DIAGNOSTIC),0)
 $(OBJ_DIR)/core/native_elf_baremetal.o: $(BSP_APIC_STAMP)
 $(OBJ_DIR)/arch/per_cpu.o $(OBJ_DIR)/arch/bsp_apic.o $(OBJ_DIR)/arch/interrupt_stacks.o: $(BSP_APIC_STAMP)
 $(OBJ_DIR)/core/main.o $(OBJ_DIR)/core/interrupts.o: $(BSP_APIC_STAMP)
@@ -298,7 +311,7 @@ ifeq ($(OS),Windows_NT)
 else
 	@rm -f "$(OBJ_DIR)/arch"/.bsp-apic-config-*
 endif
-	@echo BSP_APIC_DIAGNOSTIC=$(BSP_APIC_DIAGNOSTIC) BSP_XAPIC_ADMISSION_DIAGNOSTIC=$(BSP_XAPIC_ADMISSION_DIAGNOSTIC) BSP_APIC_BASE_PROBE_DIAGNOSTIC=$(BSP_APIC_BASE_PROBE_DIAGNOSTIC) BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC=$(BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC) EXCEPTION_ENTRY_DIAGNOSTIC=$(EXCEPTION_ENTRY_DIAGNOSTIC) STACK_ISOLATION_DIAGNOSTIC=$(STACK_ISOLATION_DIAGNOSTIC) PIC_ACK_DIAGNOSTIC=$(PIC_ACK_DIAGNOSTIC) PAGE_EDITOR_DIAGNOSTIC=$(PAGE_EDITOR_DIAGNOSTIC) > "$@"
+	@echo BSP_APIC_DIAGNOSTIC=$(BSP_APIC_DIAGNOSTIC) BSP_XAPIC_ADMISSION_DIAGNOSTIC=$(BSP_XAPIC_ADMISSION_DIAGNOSTIC) BSP_APIC_BASE_PROBE_DIAGNOSTIC=$(BSP_APIC_BASE_PROBE_DIAGNOSTIC) BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC=$(BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC) EXCEPTION_ENTRY_DIAGNOSTIC=$(EXCEPTION_ENTRY_DIAGNOSTIC) STACK_ISOLATION_DIAGNOSTIC=$(STACK_ISOLATION_DIAGNOSTIC) PIC_ACK_DIAGNOSTIC=$(PIC_ACK_DIAGNOSTIC) PAGE_EDITOR_DIAGNOSTIC=$(PAGE_EDITOR_DIAGNOSTIC) GUARD_PAGE_DIAGNOSTIC=$(GUARD_PAGE_DIAGNOSTIC) > "$@"
 endif
 
 $(OBJ_DIR)/arch/%.d: arch/$(ARCH)/%.cpp

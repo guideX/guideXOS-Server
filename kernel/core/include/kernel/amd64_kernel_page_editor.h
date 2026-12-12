@@ -95,7 +95,8 @@ enum AllowedOperation : uint32_t {
 enum class MappingClass : uint8_t {
     None = 0,
     DiagnosticTestPage = 1,       // a page owned by the opt-in CPU7D1 diagnostic
-    InterruptStackSeparator = 2,  // reserved for CPU7D2; authorized by no CPU7D1 build
+    InterruptStackSeparator = 2,  // CPU7D2 guard below/above a CPU7C2 interrupt stack
+    KernelStackGuard = 3,         // CPU7D2 guard below the boot, TSS.RSP0 or lifecycle stack
 };
 
 // Pages [virtualBase, virtualBase + pageCount * 4 KiB) of the kernel virtual

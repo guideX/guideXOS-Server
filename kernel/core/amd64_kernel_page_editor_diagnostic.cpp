@@ -13,6 +13,8 @@
 #include "include/kernel/amd64_page_editor_diagnostic.h"
 #include "include/kernel/amd64_kernel_page_editor.h"
 #include "include/kernel/amd64_boot_page_tables.h"
+#include "include/kernel/amd64_guard_pages.h"
+#include "include/kernel/amd64_kernel_guard_pages.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/arch.h"
 #include "../arch/amd64/include/arch/cpu_capabilities.h"
@@ -157,6 +159,9 @@ struct Diagnostic {
     Policy policy;
     AuthorizedRegion region;
     ProtectedRange protectedRanges[8];
+    // CPU7D2: the production guard holes, plus one slot for the test page.
+    uint64_t guardHoles[guard_pages::kHoleCount + 1u];
+    uint32_t guardHoleCount;
     uint64_t imageBase;
     uint64_t imageEnd;
     uint64_t kernelPhysical;
@@ -351,6 +356,11 @@ bool Diagnostic::setup()
     policy = Policy{cr3 & kFrameMask, imageBase, imageEnd, 1ull << physicalBits,
                     &region, 1u, protectedRanges, 8u};
     platform = make_platform();
+    guardHoleCount = guard_pages::hole_count();
+    for (uint32_t i = 0; i < guardHoleCount && i < guard_pages::kHoleCount; ++i) {
+        guardHoles[i] = guard_pages::holes()[i];
+    }
+    guardHoles[guardHoleCount] = target;
 
     kernel::serial::puts("[CPU7D1] layout");
     put_kv("image", imageBase);
@@ -373,7 +383,7 @@ void Diagnostic::inventory()
 {
     bootTables = count_boot_tables();
     const uint64_t pages = (imageEnd - imageBase) >> 12;
-    const LeafRangeResult v = audit(imageBase, pages, kernelPhysical, nullptr, 0);
+    const LeafRangeResult v = audit(imageBase, pages, kernelPhysical, guardHoles, guardHoleCount);
     const LeafRangeResult id = audit(kernelPhysical, pages, kernelPhysical, nullptr, 0);
     kernel::serial::puts("[CPU7D1] boot-tables");
     put_kv("pages", bootTables);
@@ -383,7 +393,9 @@ void Diagnostic::inventory()
     kernel::serial::puts(" identity-alias=");
     kernel::serial::puts(leaf_range_status_name(id.status));
     put_kv("checked", id.pagesChecked);
+    put_kv("guard-holes", v.authorizedHoles);
     kernel::serial::puts("\n");
+    if (v.authorizedHoles != guardHoleCount) fail("alias-audit-guard-holes");
     if (bootTables == 0u || v.status != LeafRangeStatus::Ok || id.status != LeafRangeStatus::Ok ||
         v.pagesChecked != pages || id.pagesChecked != pages) {
         fail("alias-audit");
@@ -571,7 +583,7 @@ void Diagnostic::hole_transaction()
     const uint64_t threePages[1] = {target};
     const LeafRangeResult permitted = audit(neighbourLow, 3u, kernelPhysical + (neighbourLow - imageBase), threePages, 1u);
     const LeafRangeResult unlisted = audit(neighbourLow, 3u, kernelPhysical + (neighbourLow - imageBase), nullptr, 0u);
-    const LeafRangeResult whole = audit(imageBase, (imageEnd - imageBase) >> 12, kernelPhysical, threePages, 1u);
+    const LeafRangeResult whole = audit(imageBase, (imageEnd - imageBase) >> 12, kernelPhysical, guardHoles, guardHoleCount + 1u);
     const LeafRangeResult identity = audit(kernelPhysical, (imageEnd - imageBase) >> 12, kernelPhysical, nullptr, 0u);
     const uint32_t tablesDuring = count_boot_tables();
     Transaction second{};
@@ -594,7 +606,7 @@ void Diagnostic::hole_transaction()
         (hole & kFrameMask) != targetFrame || permitted.status != LeafRangeStatus::Ok ||
         permitted.authorizedHoles != 1u || unlisted.status != LeafRangeStatus::UnexpectedHole ||
         unlisted.firstBadVirtual != target || whole.status != LeafRangeStatus::Ok ||
-        whole.authorizedHoles != 1u || identity.status != LeafRangeStatus::Ok ||
+        whole.authorizedHoles != guardHoleCount + 1u || identity.status != LeafRangeStatus::Ok ||
         again != Status::AlreadyEdited || second.state != TxState::Idle ||
         tablesDuring != tablesBefore || !neighbours_unchanged()) {
         fail("tx-hole-apply");
@@ -671,7 +683,7 @@ void Diagnostic::final_checks()
 {
     const uint32_t tables = count_boot_tables();
     const uint64_t pages = (imageEnd - imageBase) >> 12;
-    const LeafRangeResult v = audit(imageBase, pages, kernelPhysical, nullptr, 0);
+    const LeafRangeResult v = audit(imageBase, pages, kernelPhysical, guardHoles, guardHoleCount);
     const LeafRangeResult id = audit(kernelPhysical, pages, kernelPhysical, nullptr, 0);
     const bool leaves = leaf(target) == originalLeaf && neighbours_unchanged();
     kernel::serial::puts("[CPU7D1] final");
@@ -692,7 +704,7 @@ void Diagnostic::final_checks()
 
 bool run_page_editor_diagnostic(const guideXOS::BootInfo* bootInfo)
 {
-    kernel::serial::puts("[CPU7D1] page-editor-diagnostic start cpus=bsp-only smp=0 guard-pages=none lapic-mmio=none\n");
+    kernel::serial::puts("[CPU7D1] page-editor-diagnostic start cpus=bsp-only smp=0 production-guard-pages=see-CPU7D2 lapic-mmio=none\n");
     Diagnostic d{};
     d.boot = bootInfo;
     d.ok = true;

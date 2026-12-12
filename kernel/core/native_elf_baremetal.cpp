@@ -23,6 +23,9 @@
 #include "sdk/include/guidexos/abi.h"
 #include "sdk/include/guidexos/app.h"
 #include "include/kernel/native_elf_security_policy.h"
+#if defined(__x86_64__)
+#include "include/kernel/amd64_guard_pages.h"
+#endif
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include <psa/crypto.h>
 #endif
@@ -2547,6 +2550,17 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
         serial::puts(" policy=halt-no-recovery\n");
         for (;;) arch::halt();
     }
+
+#if defined(__x86_64__)
+    // CPU7D2: a kernel access to a live stack guard is never recoverable,
+    // whichever runtime or recovery point is armed. Report and halt here,
+    // on the exception stack, before any recovery decision.
+    if (frame->vector == 14u &&
+        memory::guard_pages::report_if_guard_hit("page-fault", arch::read_cr2(), frame->rip,
+                                                 frame->rsp, frame->errorCode)) {
+        for (;;) arch::halt();
+    }
+#endif
 
     // The CPU-saved RSP and SS, not an estimate from the frame address.
     const uint64_t interruptedRsp = frame->rsp;

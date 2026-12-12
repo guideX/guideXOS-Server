@@ -16,10 +16,11 @@
 //   machine-check     8192   IST4 (vector 18)             #MC fatal report
 //
 // Every stack is page aligned and separated from its neighbours by one
-// 4 KiB separator page. The separators are NOT guard pages: the boot loader
-// maps the whole kernel image (and its physical identity alias) present and
-// writable with 4 KiB pages, so an overflow lands in the separator and is
-// detected afterwards by the canary at the bottom of the overflowed stack.
+// 16 KiB separator, with one more above the last stack. CPU7D2 makes every
+// separator a non-present guard in the kernel virtual alias before the first
+// STI (kernel/core/include/kernel/amd64_kernel_guard_pages.h), so an overflow
+// faults into the guard. The physical identity alias of the same frames stays
+// mapped; the canary at the bottom of each stack remains the second check.
 //
 
 #ifndef ARCH_AMD64_INTERRUPT_STACKS_H
@@ -43,7 +44,7 @@ enum StackId : uint32_t {
 };
 
 constexpr uint64_t kPageBytes = 4096;
-constexpr uint64_t kSeparatorBytes = kPageBytes;
+constexpr uint64_t kSeparatorBytes = 4u * kPageBytes;  // == guard_pages::kGuardBytes
 constexpr uint64_t kCanaryWords = 8;
 constexpr uint64_t kCanaryBytes = kCanaryWords * 8u;
 constexpr uint64_t kCanaryBase = 0x7C2C57AC4CA9A400ull;

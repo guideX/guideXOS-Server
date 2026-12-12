@@ -20,6 +20,7 @@
 
 #if defined(__x86_64__) || defined(_M_X64)
 #include "../arch/amd64/include/arch/interrupt_stacks.h"
+#include "include/kernel/amd64_guard_pages.h"
 #endif
 
 #if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC) && !defined(GXOS_ENABLE_EXCEPTION_ENTRY_DIAGNOSTIC)
@@ -1576,6 +1577,11 @@ void init()
         arch::amd64::report_bsp_xapic_admission(roster,
             guideXOS::bootinfo_acpi_interrupt_topology(probe_boot), sample.observation());
     }
+#endif
+#if defined(__x86_64__)
+    // CPU7D2: GDT, TSS and IDT are live and verified, interrupts are still
+    // disabled. Make every stack guard non-present before the first STI.
+    memory::guard_pages::install_at_boot();
 #endif
 #if defined(GXOS_ENABLE_STACK_ISOLATION_DIAGNOSTIC)
     // Runs from the first IRQ0 dispatch once the PIT handler is registered.

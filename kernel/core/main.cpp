@@ -13,6 +13,12 @@
 #if defined(GXOS_ENABLE_PAGE_EDITOR_DIAGNOSTIC)
 #include "include/kernel/amd64_page_editor_diagnostic.h"
 #endif
+#if defined(__x86_64__)
+#include "include/kernel/amd64_guard_pages.h"
+#endif
+#if defined(GXOS_ENABLE_GUARD_PAGE_DIAGNOSTIC)
+#include "include/kernel/amd64_guard_page_diagnostic.h"
+#endif
 #include "include/kernel/arch.h"
 #include "include/kernel/vga.h"
 #include "include/kernel/framebuffer.h"
@@ -767,6 +773,11 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::nic::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
             kernel::virtio::rng::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
             kernel::virtio::gpu::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
+#if defined(__x86_64__)
+            // CPU7D2: the guard pages are installed by interrupts::init.
+            kernel::memory::guard_pages::set_boot_image(bootinfo->KernelPhysicalBase,
+                                                       bootinfo->KernelPhysicalSize);
+#endif
         }
     }
     
@@ -916,6 +927,12 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // CPU7D1 development-only page-editor proof on a diagnostic-owned
         // page. It restores every leaf it edits before the boot continues.
         (void)kernel::memory::run_page_editor_diagnostic(is_bootinfo ? bootinfo : nullptr);
+#endif
+
+#if defined(GXOS_ENABLE_GUARD_PAGE_DIAGNOSTIC)
+        // CPU7D2 development-only controlled guard hit (TCG lane). It never
+        // returns: the fault report halts the kernel.
+        kernel::memory::run_guard_page_diagnostic();
 #endif
 
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)

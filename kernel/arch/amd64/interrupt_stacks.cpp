@@ -11,6 +11,7 @@
 #include "include/arch/interrupt_stacks.h"
 #include "kernel/native_elf_fault.h"
 #include "kernel/serial_debug.h"
+#include "kernel/amd64_guard_pages.h"
 
 using kernel::native_elf::NativeExceptionFrame;
 
@@ -122,7 +123,7 @@ void report_layout(const uint64_t (&ist)[7], bool idtMatches)
         serial::puts("..0x"); serial::put_hex64(s_layout[i].top);
         if (kStackIst[i]) { serial::puts("/ist"); serial::putc(static_cast<char>('0' + kStackIst[i])); }
     }
-    serial::puts(" separators=4KiB-mapped guard-pages=none\n");
+    serial::puts(" separators=16KiB guard-pages=pending-cpu7d2-install\n");
 }
 
 const StackRange& range(uint32_t id) { return s_layout[id]; }
@@ -223,6 +224,18 @@ extern "C" void gxos_amd64_emergency_fatal(const NativeExceptionFrame* frame)
     serial::puts(" report-stack="); serial::puts(is::stack_of(rsp));
     serial::puts(" interrupted-stack="); serial::puts(is::stack_of(frame->rsp));
     serial::putc('\n');
+    if (frame->vector == is::kDoubleFaultVector) {
+        // CPU7D2: a #PF that could not be delivered because its frame push hit
+        // a guard leaves the guard address in CR2. Classification only reads
+        // static data; this report runs on the IST3 stack.
+        uint64_t cr2 = 0;
+        asm volatile("mov %%cr2, %0" : "=r"(cr2));
+        if (!kernel::memory::guard_pages::report_if_guard_hit("double-fault", cr2, frame->rip, frame->rsp,
+                                                              frame->errorCode)) {
+            serial::puts("[CPU7D2] double-fault cr2=0x"); serial::put_hex64(cr2);
+            serial::puts(" guard=none\n");
+        }
+    }
     is::put_frame("[CPU-FATAL] emergency", frame);
     is::put_state();
     serial::puts("[CPU-FATAL] halted=1\n");

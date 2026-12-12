@@ -187,16 +187,29 @@ gxos_amd64_user_exit_stub:
     jmp qword [rel gxos_protected_task_kernel_resume_rip]
 gxos_amd64_user_exit_stub_end:
 
-section .bss align=16
+; CPU7D2: each stack is page aligned and sits directly above a 16 KiB guard
+; that the kernel makes non-present before the first STI
+; (amd64_kernel_guard_pages.h). The size must equal guard_pages::kGuardBytes.
+%define GXOS_STACK_GUARD_BYTES 16384
+
+section .bss bss align=4096
+global gxos_amd64_user_entry_stack_guard
 global gxos_amd64_user_entry_stack_bottom
 global gxos_amd64_user_entry_stack_top
+global gxos_task_lifecycle_stack_guard
+global gxos_task_lifecycle_stack_bottom
 global gxos_task_lifecycle_stack_top
 
+alignb 4096
+gxos_amd64_user_entry_stack_guard:
+    resb GXOS_STACK_GUARD_BYTES
 gxos_amd64_user_entry_stack_bottom:
     resb 16384
 gxos_amd64_user_entry_stack_top:
 
-align 16
+alignb 4096
+gxos_task_lifecycle_stack_guard:
+    resb GXOS_STACK_GUARD_BYTES
 gxos_task_lifecycle_stack_bottom:
     resb 16384
 gxos_task_lifecycle_stack_top:

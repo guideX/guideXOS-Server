@@ -415,8 +415,8 @@ static void group_layout() {
         CHECK((s_layout[i].base & 0xFFFu) == 0 && (s_layout[i].top & 0xFFFu) == 0, "%s page aligned",
               is::stack_name(i));
         CHECK(s_layout[i].top - s_layout[i].base == is::kStackBytes[i], "%s size", is::stack_name(i));
-        CHECK(s_layout[i].base >= reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_begin) + 4096u &&
-              s_layout[i].top + 4096u <= reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_end),
+        CHECK(s_layout[i].base >= reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_begin) + is::kSeparatorBytes &&
+              s_layout[i].top + is::kSeparatorBytes <= reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_end),
               "%s inside the separated block", is::stack_name(i));
         for (uint32_t j = 0; j < is::kStackCount; ++j) {
             if (i == j) continue;
@@ -425,8 +425,10 @@ static void group_layout() {
         }
     }
     CHECK(reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_end) -
-          reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_begin) == (64u + 28u) * 1024u,
-          "block is 64 KiB of stacks plus seven separator pages");
+          reinterpret_cast<uint64_t>(gxos_amd64_interrupt_stacks_begin) == 64u * 1024u + 7u * is::kSeparatorBytes,
+          "block is 64 KiB of stacks plus seven separators");
+    // CPU7D2: each separator is a 16 KiB guard (guard_pages::kGuardBytes).
+    CHECK(is::kSeparatorBytes == 16384u, "separator is 16 KiB");
     // The nesting state words are outside every stack.
     const uint64_t state = reinterpret_cast<uint64_t>(&gxos_amd64_exception_depth);
     CHECK(is::owning_stack(s_layout, state) == is::kStackCount, "state words not on a stack");
@@ -446,6 +448,10 @@ static void group_layout() {
     bad[is::kNestedFatalStack].base = s_layout[is::kExceptionStack].top;
     bad[is::kNestedFatalStack].top = bad[is::kNestedFatalStack].base + is::kStackBytes[is::kNestedFatalStack];
     CHECK(is::validate_layout(bad, nullptr, 0) == is::LayoutStatus::NoSeparator, "adjacent stacks rejected");
+    memcpy(bad, s_layout, sizeof(bad));
+    bad[is::kNestedFatalStack].base = s_layout[is::kExceptionStack].top + 4096u;  // the pre-CPU7D2 gap
+    bad[is::kNestedFatalStack].top = bad[is::kNestedFatalStack].base + is::kStackBytes[is::kNestedFatalStack];
+    CHECK(is::validate_layout(bad, nullptr, 0) == is::LayoutStatus::NoSeparator, "a 4 KiB separator rejected");
     const is::StackRange foreign = { s_layout[is::kMachineCheckStack].base + 4096u,
                                      s_layout[is::kMachineCheckStack].top + 4096u };
     CHECK(is::validate_layout(s_layout, &foreign, 1) == is::LayoutStatus::OverlapsForeign, "foreign overlap rejected");
