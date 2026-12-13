@@ -1,0 +1,214 @@
+{
+  "schema": "guidexos.rexx.recovery7.indirect-call-sites.v1",
+  "graph_files": 16,
+  "raw_graph_records": 60,
+  "unique_sites": 41,
+  "unresolved_sites": [
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29reserve_rexx_supervisor_stackEjRKNS0_20AddressSpacePlatformEPNS0_22GuardedSupervisorStackE",
+      "site": "core/guarded_supervisor_stack.cpp:162:34"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29reserve_rexx_supervisor_stackEjRKNS0_20AddressSpacePlatformEPNS0_22GuardedSupervisorStackE",
+      "site": "core/guarded_supervisor_stack.cpp:163:46"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29reserve_rexx_supervisor_stackEjRKNS0_20AddressSpacePlatformEPNS0_22GuardedSupervisorStackE",
+      "site": "core/guarded_supervisor_stack.cpp:174:36"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:309:46"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:323:37"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:38:65"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29reserve_rexx_supervisor_stackEjRKNS0_20AddressSpacePlatformEPNS0_22GuardedSupervisorStackE",
+      "site": "core/guarded_supervisor_stack.cpp:38:65"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "core/guarded_supervisor_stack.cpp:_ZN6kernel6memory12_GLOBAL__N_1L15leave_retryableERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:38:65"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:39:53"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "_ZN6kernel6memory29reserve_rexx_supervisor_stackEjRKNS0_20AddressSpacePlatformEPNS0_22GuardedSupervisorStackE",
+      "site": "core/guarded_supervisor_stack.cpp:39:53"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "core/guarded_supervisor_stack.cpp:_ZN6kernel6memory12_GLOBAL__N_1L15leave_retryableERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:39:53"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "core/guarded_supervisor_stack.cpp:_ZN6kernel6memory12_GLOBAL__N_1L15map_kernel_pdptEyRKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:59:36"
+    },
+    {
+      "graph": "guarded_supervisor_stack.ci",
+      "source": "core/guarded_supervisor_stack.cpp:_ZN6kernel6memory12_GLOBAL__N_1L22invalidate_reservationERKNS0_20AddressSpacePlatformE",
+      "site": "core/guarded_supervisor_stack.cpp:81:37"
+    },
+    {
+      "graph": "rexx_builtin.ci",
+      "source": "rexx_builtin_dispatch_with_vm",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:4685:18"
+    },
+    {
+      "graph": "rexx_builtin.ci",
+      "source": "rexx_builtin_dispatch_with_vm",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:4688:18"
+    },
+    {
+      "graph": "rexx_cli.ci",
+      "source": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:rexx_cli_vm_output_capability",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:54:12"
+    },
+    {
+      "graph": "rexx_data_stack.ci",
+      "source": "rexx_data_stack_item_clear",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:150:9"
+    },
+    {
+      "graph": "rexx_data_stack.ci",
+      "source": "rexx_data_stack_destroy",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:48:33"
+    },
+    {
+      "graph": "rexx_data_stack.ci",
+      "source": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:insert.part.0",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_data_stack.c:76:33"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_read_file_ex",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:277:14"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_read_file_ex",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:280:19"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_read_file_ex",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:288:14"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_read_file_ex",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:310:18"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_read_file_ex",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:324:20"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_dispatch_address",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:399:12"
+    },
+    {
+      "graph": "rexx_os_io.ci",
+      "source": "rexx_os_vm_address_dispatcher",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_os_io.c:399:12"
+    },
+    {
+      "graph": "rexx_output.ci",
+      "source": "rexx_output_write",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:172:18"
+    },
+    {
+      "graph": "rexx_output.ci",
+      "source": "rexx_output_flush",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_output.c:190:16"
+    },
+    {
+      "graph": "rexx_private_stack.ci",
+      "source": "../kernel/shell/rexx_private_stack.cpp:_ZN6kernel5shell12_GLOBAL__N_1L12invoke_entryEPv",
+      "site": "../kernel/shell/rexx_private_stack.cpp:70:29"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_get_output_capability",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:1670:19"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_resolve_byte_stream_status",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2051:22"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_charin",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2152:22"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_charin",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2204:23"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_charin",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2230:23"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:trace_command_outcome",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2391:16"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:dispatch_command",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2493:18"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:dispatch_command",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:2498:18"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:execute_parse",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:3519:27"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_clock_read_for_clause",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:415:27"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_execute",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:6139:26"
+    },
+    {
+      "graph": "rexx_vm.ci",
+      "source": "rexx_vm_execute",
+      "site": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:6141:25"
+    }
+  ],
+  "note": "These are compiler callgraph markers for calls through function pointers or callback fields. Their exact target set and downstream service stack must be closed before a cumulative execution bound can be accepted."
+}

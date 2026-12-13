@@ -1,0 +1,21 @@
+graph: { title: "../kernel/shell/rexx_alloc.cpp"
+node: { title: "guidexos_rexx_malloc" label: "void* guidexos_rexx_malloc(size_t)\n../kernel/shell/rexx_alloc.cpp:53:18\n48 bytes (static)" }
+node: { title: "_Znwy" label: "void* operator new(size_t)\n../kernel/shell/rexx_alloc.cpp:10:7" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_malloc" targetname: "_Znwy" label: "../kernel/shell/rexx_alloc.cpp:62:23" }
+node: { title: "guidexos_rexx_calloc" label: "void* guidexos_rexx_calloc(size_t, size_t)\n../kernel/shell/rexx_alloc.cpp:71:18\n64 bytes (static)" }
+edge: { sourcename: "guidexos_rexx_calloc" targetname: "guidexos_rexx_malloc" label: "../kernel/shell/rexx_alloc.cpp:75:44" }
+node: { title: "memset" label: "void* memset(void*, int, size_t)\ncore/include/string.h:14:7" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_calloc" targetname: "memset" label: "../kernel/shell/rexx_alloc.cpp:76:35" }
+node: { title: "guidexos_rexx_free" label: "void guidexos_rexx_free(void*)\n../kernel/shell/rexx_alloc.cpp:99:17\n8 bytes (static)" }
+node: { title: "_ZdlPv" label: "void operator delete(void*)\n../kernel/shell/rexx_alloc.cpp:11:6" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_free" targetname: "_ZdlPv" label: "../kernel/shell/rexx_alloc.cpp:109:22" }
+node: { title: "guidexos_rexx_realloc" label: "void* guidexos_rexx_realloc(void*, size_t)\n../kernel/shell/rexx_alloc.cpp:80:18\n64 bytes (static)" }
+edge: { sourcename: "guidexos_rexx_realloc" targetname: "guidexos_rexx_malloc" label: "../kernel/shell/rexx_alloc.cpp:82:53" }
+edge: { sourcename: "guidexos_rexx_realloc" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_alloc.cpp:84:27" }
+edge: { sourcename: "guidexos_rexx_realloc" targetname: "guidexos_rexx_malloc" label: "../kernel/shell/rexx_alloc.cpp:90:45" }
+node: { title: "memcpy" label: "void* memcpy(void*, const void*, size_t)\ncore/include/string.h:13:7" shape : ellipse }
+edge: { sourcename: "guidexos_rexx_realloc" targetname: "memcpy" label: "../kernel/shell/rexx_alloc.cpp:94:11" }
+edge: { sourcename: "guidexos_rexx_realloc" targetname: "guidexos_rexx_free" label: "../kernel/shell/rexx_alloc.cpp:95:23" }
+node: { title: "guidexos_rexx_live_allocations" label: "size_t guidexos_rexx_live_allocations()\n../kernel/shell/rexx_alloc.cpp:112:19\n8 bytes (static)" }
+node: { title: "guidexos_rexx_live_bytes" label: "size_t guidexos_rexx_live_bytes()\n../kernel/shell/rexx_alloc.cpp:117:19\n8 bytes (static)" }
+}

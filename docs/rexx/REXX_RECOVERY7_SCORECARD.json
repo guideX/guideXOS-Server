@@ -1,0 +1,74 @@
+{
+  "schema": "guidexos.rexx.recovery7.scorecard.v1",
+  "outcome": "B_PARTIAL",
+  "branch": "integration/rexx-recovery7",
+  "source_base_commit": "7874b4a025cca2bcb144ba7608243fb382045444",
+  "source_base_tree": "d6f990e2773ba15d93c7488d64746bd77bb4579e",
+  "implementation_commits": [
+    "03a62b16832c297d719b08a335c3c2142ed8fc6b",
+    "d00c2131720d9b4d1a37194db513191e7f85dc32",
+    "9d77eaa76b015fa2a9baacf307674f1881999f80",
+    "e0891c98ee7b5eef056398d1d72571d2b3358dd7"
+  ],
+  "mainline_commit_at_audit": "36b396fcc834a5dd976439c19a4c1f2e9d360776",
+  "implemented": {
+    "kernel_owned_guarded_supervisor_stack": true,
+    "lower_guard_bytes": 4096,
+    "usable_stack_bytes": 1048576,
+    "stack_pages": 256,
+    "page_table_frames": 2,
+    "frame_kind": "KernelSupervisorStack",
+    "opt_in_only": true,
+    "exception_ist_vectors": {
+      "general": 3,
+      "page_fault": 4,
+      "double_fault": 5,
+      "nmi": 6,
+      "machine_check": 7
+    },
+    "emergency_stack_bytes_each": 16384,
+    "production_shell_rc127_preserved": true
+  },
+  "offline_evidence": {
+    "guarded_memory_foundation": "PASS_HOSTED",
+    "stack_probes_fixed_and_dynamic": "PASS_HOSTED_SELECTED_SCOPE",
+    "stack_switch_abi": "PASS_HOSTED",
+    "exception_contract": "PASS_HOSTED",
+    "protected_task_contract": "PASS_HOSTED",
+    "cpl3_fault_gate": "PASS_HOSTED",
+    "timer_contract": "PASS_HOSTED",
+    "native_elf_security_policy": "PASS_HOSTED",
+    "bridge_regression": "PASS_HOSTED",
+    "opt_in_amd64_pe_elf_build": "PASS",
+    "default_off_isolation": "PASS"
+  },
+  "not_qualified": {
+    "complete_cumulative_stack_bound": true,
+    "explicit_safety_margin": true,
+    "all_callback_and_service_stack_paths": true,
+    "native_idt_ist_fault_delivery": true,
+    "recovery7_asan_ubsan": true,
+    "native_guest_qualification": true
+  },
+  "stack_audit": {
+    "rexx_support_translation_units": 16,
+    "function_records": 327,
+    "indirect_call_graph_records": 60,
+    "unique_unresolved_indirect_sites": 41,
+    "largest_reported_frame_bytes": 6368,
+    "exception_translation_units_audited": 2,
+    "exception_dispatcher_frame_bytes": 208
+  },
+  "limitations": [
+    "Compiler stack probing is scoped to REXX/runtime, shell/VFS bridge, and guarded-stack translation units.",
+    "Emergency IST implementation was not exercised through a native CPU exception.",
+    "Per-function stack reports do not compose recursive SCCs or indirect downstream service calls.",
+    "MinGW toolchain lacks libasan and libubsan for Recovery7 sanitizer builds.",
+    "The full RX37 suite is Recovery6 baseline evidence, not a Recovery7 rerun."
+  ],
+  "next_required_work": [
+    "Resolve every indirect call target and close direct CLI, callback, allocator, VFS, output, serial, and error-unwind paths.",
+    "Calculate a compiler-current cumulative stack maximum and explicit safety margin, including exception service reserve.",
+    "Obtain separate authorization before controlled native guest qualification of the exact integration image."
+  ]
+}

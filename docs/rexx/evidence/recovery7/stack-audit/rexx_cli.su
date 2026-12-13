@@ -1,0 +1,11 @@
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:164:13:rexx_cli_report_parse_error	80	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:38:12:rexx_cli_vm_output	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:58:12:rexx_cli_print_usage	80	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:46:41:rexx_cli_vm_output_capability	8	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:248:12:rexx_cli_execute_source	5344	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:402:12:guide_rexx_main_internal	272	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:503:5:guide_rexx_main_with_stream_provider	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:515:5:guide_rexx_main_with_services	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:526:5:guide_rexx_main_with_address_dispatcher	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:538:5:guide_rexx_main_with_output	96	static
+D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:547:5:guide_rexx_main	96	static

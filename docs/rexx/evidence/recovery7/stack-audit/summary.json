@@ -1,0 +1,125 @@
+{
+  "schema": "guidexos.rexx.recovery7.stack-audit.v1",
+  "compiler": "GCC MinGW-W64 15.2.0",
+  "profile": "-O2 -ffreestanding -fno-builtin -fstack-clash-protection -mno-stack-arg-probe -fno-stack-check",
+  "translation_units": 16,
+  "callgraph_files": 16,
+  "stack_usage_function_records": 327,
+  "selected_frames_bytes": {
+    "shell_rexx_address_dispatch": 48,
+    "guidexos_rexx_vfs_open": 320,
+    "kernel::memory::release_rexx_supervisor_stack": 96,
+    "rexx_run_on_private_stack": 192,
+    "kernel::memory::reserve_rexx_supervisor_stack": 128,
+    "guidexos_rexx_vfs_size": 8,
+    "rexx_compiler_compile": 6368,
+    "rexx_os_read_file_ex": 160,
+    "guidexos_rexx_vfs_close": 48,
+    "rexx_decimal_multiply": 6368,
+    "rexx_cli_execute_source": 5344,
+    "shell_cmd_rexx": 128,
+    "rexx_vm_execute": 992,
+    "rexx_decimal_add": 5392,
+    "shell_cmd_rexx_line": 128,
+    "guidexos_rexx_vfs_read": 48
+  },
+  "largest_frames": [
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:635:19:rexx_decimal_multiply",
+      "bytes": 6368,
+      "kind": "static",
+      "file": "rexx_numeric.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_compiler.c:1593:20:rexx_compiler_compile",
+      "bytes": 6368,
+      "kind": "static",
+      "file": "rexx_compiler.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:546:19:rexx_decimal_add",
+      "bytes": 5392,
+      "kind": "static",
+      "file": "rexx_numeric.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_cli.c:248:12:rexx_cli_execute_source",
+      "bytes": 5344,
+      "kind": "static",
+      "file": "rexx_cli.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:917:26:decimal_integer_operation",
+      "bytes": 3424,
+      "kind": "static",
+      "file": "rexx_numeric.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:3784:21:binary_decimal",
+      "bytes": 2400,
+      "kind": "static",
+      "file": "rexx_vm.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:1087:19:rexx_decimal_power",
+      "bytes": 2288,
+      "kind": "static",
+      "file": "rexx_numeric.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:2223:21:rexx_builtin_random.part.0",
+      "bytes": 2272,
+      "kind": "static",
+      "file": "rexx_builtin.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:869:19:rexx_decimal_divide",
+      "bytes": 1760,
+      "kind": "static",
+      "file": "rexx_numeric.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:3955:21:compare_values.constprop",
+      "bytes": 1744,
+      "kind": "static",
+      "file": "rexx_vm.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:2565:21:rexx_builtin_format",
+      "bytes": 1264,
+      "kind": "static",
+      "file": "rexx_builtin.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_numeric.c:765:26:decimal_ratio_digits",
+      "bytes": 1216,
+      "kind": "static",
+      "file": "rexx_numeric.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:3447:21:rexx_builtin_decimal_to_radix_string",
+      "bytes": 1216,
+      "kind": "static",
+      "file": "rexx_builtin.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:2358:21:rexx_builtin_extreme.part.0",
+      "bytes": 1200,
+      "kind": "static",
+      "file": "rexx_builtin.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_builtin.c:2506:21:rexx_builtin_trunc",
+      "bytes": 1200,
+      "kind": "static",
+      "file": "rexx_builtin.su"
+    },
+    {
+      "function": "D:/dev/guideXOSServer_REXX_INTEGRATION/rexx_vm.c:4030:21:value_logical.part.0",
+      "bytes": 1152,
+      "kind": "static",
+      "file": "rexx_vm.su"
+    }
+  ],
+  "unresolved": "Reports are per-function; recursive SCCs, phase composition, indirect downstream callback/service paths, error cleanup, and direct exported CLI paths are not proven as a complete cumulative maximum."
+}

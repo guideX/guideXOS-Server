@@ -2,3 +2,8 @@
 *.o
 *.obj
 private-stack-*/
+/recovery7_stack_probe.s
+/stack-probe-disassembly.txt
+/stack-probe-undefined-symbols.txt
+/stack-probe-compile.stderr.log
+/stack-probe-object.stderr.log

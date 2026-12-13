@@ -1,0 +1,4 @@
+graph: { title: "../kernel/shell/rexx_invocation_gate.cpp"
+node: { title: "guidexos_rexx_invocation_try_acquire" label: "int guidexos_rexx_invocation_try_acquire()\n../kernel/shell/rexx_invocation_gate.cpp:16:16\n8 bytes (static)" }
+node: { title: "guidexos_rexx_invocation_release" label: "void guidexos_rexx_invocation_release()\n../kernel/shell/rexx_invocation_gate.cpp:28:17\n8 bytes (static)" }
+}

@@ -1,0 +1,2 @@
+../kernel/shell/rexx_invocation_gate.cpp:16:16:int guidexos_rexx_invocation_try_acquire()	8	static
+../kernel/shell/rexx_invocation_gate.cpp:28:17:void guidexos_rexx_invocation_release()	8	static
