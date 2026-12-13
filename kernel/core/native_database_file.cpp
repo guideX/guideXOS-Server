@@ -118,6 +118,131 @@ static GxDbFileStatus mapPathStatus(int32_t status) {
     return mapVfsStatus(status);
 }
 
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+static const char* dbFileStatusName(GxDbFileStatus status) {
+    switch (status) {
+        case GX_DB_FILE_OK: return "GX_DB_FILE_OK";
+        case GX_DB_FILE_NOT_FOUND: return "GX_DB_FILE_NOT_FOUND";
+        case GX_DB_FILE_ALREADY_EXISTS: return "GX_DB_FILE_ALREADY_EXISTS";
+        case GX_DB_FILE_INVALID_ARGUMENT: return "GX_DB_FILE_INVALID_ARGUMENT";
+        case GX_DB_FILE_INVALID_NAME: return "GX_DB_FILE_INVALID_NAME";
+        case GX_DB_FILE_STALE_HANDLE: return "GX_DB_FILE_STALE_HANDLE";
+        case GX_DB_FILE_IS_DIRECTORY: return "GX_DB_FILE_IS_DIRECTORY";
+        case GX_DB_FILE_READ_ONLY: return "GX_DB_FILE_READ_ONLY";
+        case GX_DB_FILE_NO_SPACE: return "GX_DB_FILE_NO_SPACE";
+        case GX_DB_FILE_NOT_SUPPORTED: return "GX_DB_FILE_NOT_SUPPORTED";
+        case GX_DB_FILE_RESOURCE_LIMIT: return "GX_DB_FILE_RESOURCE_LIMIT";
+        case GX_DB_FILE_BUSY: return "GX_DB_FILE_BUSY";
+        case GX_DB_FILE_CORRUPT: return "GX_DB_FILE_CORRUPT";
+        case GX_DB_FILE_SHORT_READ: return "GX_DB_FILE_SHORT_READ";
+        case GX_DB_FILE_SHORT_WRITE: return "GX_DB_FILE_SHORT_WRITE";
+        case GX_DB_FILE_IO_TIMEOUT: return "GX_DB_FILE_IO_TIMEOUT";
+        case GX_DB_FILE_IO: return "GX_DB_FILE_IO";
+        default: return "GX_DB_FILE_UNKNOWN";
+    }
+}
+
+static const char* vfsStatusName(int32_t status) {
+    switch (status) {
+        case kernel::vfs::VFS_OK: return "VFS_OK";
+        case kernel::vfs::VFS_ERR_NOT_FOUND: return "VFS_ERR_NOT_FOUND";
+        case kernel::vfs::VFS_ERR_EXISTS: return "VFS_ERR_EXISTS";
+        case kernel::vfs::VFS_ERR_NOT_DIR: return "VFS_ERR_NOT_DIR";
+        case kernel::vfs::VFS_ERR_IS_DIR: return "VFS_ERR_IS_DIR";
+        case kernel::vfs::VFS_ERR_NOT_EMPTY: return "VFS_ERR_NOT_EMPTY";
+        case kernel::vfs::VFS_ERR_NO_SPACE: return "VFS_ERR_NO_SPACE";
+        case kernel::vfs::VFS_ERR_READ_ONLY: return "VFS_ERR_READ_ONLY";
+        case kernel::vfs::VFS_ERR_INVALID: return "VFS_ERR_INVALID";
+        case kernel::vfs::VFS_ERR_IO: return "VFS_ERR_IO";
+        case kernel::vfs::VFS_ERR_NOT_MOUNT: return "VFS_ERR_NOT_MOUNT";
+        case kernel::vfs::VFS_ERR_BUSY: return "VFS_ERR_BUSY";
+        case kernel::vfs::VFS_ERR_TOO_MANY: return "VFS_ERR_TOO_MANY";
+        case kernel::vfs::VFS_ERR_NOT_SUPPORTED: return "VFS_ERR_NOT_SUPPORTED";
+        case kernel::vfs::VFS_ERR_IO_TIMEOUT: return "VFS_ERR_IO_TIMEOUT";
+        case kernel::vfs::VFS_ERR_CORRUPT_CHAIN: return "VFS_ERR_CORRUPT_CHAIN";
+        case kernel::vfs::VFS_ERR_NO_PROGRESS: return "VFS_ERR_NO_PROGRESS";
+        case kernel::vfs::VFS_ERR_ALLOCATION_FAILED: return "VFS_ERR_ALLOCATION_FAILED";
+        case kernel::vfs::VFS_ERR_DIRECTORY_NOT_EMPTY: return "VFS_ERR_DIRECTORY_NOT_EMPTY";
+        case kernel::vfs::VFS_ERR_RECURSION_LIMIT: return "VFS_ERR_RECURSION_LIMIT";
+        case kernel::vfs::VFS_ERR_ENTRY_LIMIT: return "VFS_ERR_ENTRY_LIMIT";
+        case kernel::vfs::VFS_ERR_CORRUPT_DIRECTORY: return "VFS_ERR_CORRUPT_DIRECTORY";
+        case kernel::vfs::VFS_ERR_INVALID_DESTINATION: return "VFS_ERR_INVALID_DESTINATION";
+        case kernel::vfs::VFS_ERR_ROLLBACK_FAILED: return "VFS_ERR_ROLLBACK_FAILED";
+        case kernel::vfs::VFS_ERR_RESOURCE_LIMIT: return "VFS_ERR_RESOURCE_LIMIT";
+        default: return "VFS_STATUS_UNKNOWN";
+    }
+}
+
+static const char* fileModeName(GxDbFileOpenMode mode) {
+    switch (mode) {
+        case GX_DB_OPEN_READ_ONLY: return "READ_ONLY";
+        case GX_DB_OPEN_READ_WRITE: return "READ_WRITE";
+        case GX_DB_OPEN_CREATE: return "CREATE";
+        default: return "INVALID";
+    }
+}
+
+static const char* fsTypeName(kernel::vfs::FSType type) {
+    switch (type) {
+        case kernel::vfs::FS_TYPE_FAT32: return "FAT32";
+        case kernel::vfs::FS_TYPE_EXFAT: return "EXFAT";
+        case kernel::vfs::FS_TYPE_EXT2: return "EXT2";
+        case kernel::vfs::FS_TYPE_EXT4: return "EXT4";
+        case kernel::vfs::FS_TYPE_UFS: return "UFS";
+        case kernel::vfs::FS_TYPE_ISO9660: return "ISO9660";
+        case kernel::vfs::FS_TYPE_RAMDISK: return "RAMDISK";
+        default: return "NONE_OR_UNKNOWN";
+    }
+}
+
+static const char* nativeFileTypeName(uint32_t type) {
+    switch (type) {
+        case GX_DB_NATIVE_FILE_REGULAR: return "GX_DB_NATIVE_FILE_REGULAR";
+        case GX_DB_NATIVE_FILE_DIRECTORY: return "GX_DB_NATIVE_FILE_DIRECTORY";
+        default: return "GX_DB_NATIVE_FILE_UNKNOWN";
+    }
+}
+
+static void printOpenFailure(const char* stage, const char* mappedPath,
+    GxDbFileOpenMode mode, GxDbFileStatus fileStatus,
+    uint8_t hasVfsStatus, int32_t rawVfsStatus, int32_t nativeHandle,
+    uint32_t bridgeSlotsUsed, uint8_t cleanupAttempted,
+    int32_t cleanupVfsStatus) {
+    serial::puts("[NATIVE-SQL-FILE-DIAG] open=FAIL stage=");
+    serial::puts(stage);
+    serial::puts(" mapped=");
+    serial::puts(mappedPath ? mappedPath : "(unmapped)");
+    serial::puts(" mode=");
+    serial::puts(fileModeName(mode));
+    serial::puts(" file_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(fileStatus));
+    serial::puts(":");
+    serial::puts(dbFileStatusName(fileStatus));
+    if (hasVfsStatus) {
+        serial::puts(" vfs_status=0x");
+        serial::put_hex32(static_cast<uint32_t>(rawVfsStatus));
+        serial::puts(":");
+        serial::puts(vfsStatusName(rawVfsStatus));
+    }
+    serial::puts(" native_handle=0x");
+    serial::put_hex32(static_cast<uint32_t>(nativeHandle));
+    serial::puts(" bridge_slots_used=0x");
+    serial::put_hex8(static_cast<uint8_t>(bridgeSlotsUsed));
+    if (cleanupAttempted) {
+        serial::puts(" cleanup_vfs_status=0x");
+        serial::put_hex32(static_cast<uint32_t>(cleanupVfsStatus));
+        serial::puts(":");
+        serial::puts(vfsStatusName(cleanupVfsStatus));
+        const GxDbFileStatus cleanupFileStatus = mapVfsStatus(cleanupVfsStatus);
+        serial::puts(" cleanup_file_status=0x");
+        serial::put_hex8(static_cast<uint8_t>(cleanupFileStatus));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(cleanupFileStatus));
+    }
+    serial::putc('\n');
+}
+#endif
+
 static GxDbFileStatus validateHandle(GxDbFileHandle handle, BridgeFile*& out) {
     if (handle == GX_DB_FILE_INVALID_HANDLE) return GX_DB_FILE_STALE_HANDLE;
     const uint32_t index = handle & 31u;
@@ -246,22 +371,88 @@ extern "C" GxDbFileStatus gx_db_file_open(const char* logicalPath,
                                             GxDbFileOpenMode mode,
                                             uint8_t truncateExisting,
                                             GxDbFileHandle* outHandle) {
-    if (!outHandle) return GX_DB_FILE_INVALID_ARGUMENT;
+    if (!outHandle) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        if (mode == GX_DB_OPEN_READ_ONLY) {
+            printOpenFailure("OUTPUT_HANDLE", nullptr, mode,
+                GX_DB_FILE_INVALID_ARGUMENT, 0, 0, -1, 0, 0, 0);
+        }
+#endif
+        return GX_DB_FILE_INVALID_ARGUMENT;
+    }
     *outHandle = GX_DB_FILE_INVALID_HANDLE;
     if (mode != GX_DB_OPEN_READ_ONLY && mode != GX_DB_OPEN_READ_WRITE &&
         mode != GX_DB_OPEN_CREATE) return GX_DB_FILE_INVALID_ARGUMENT;
 
     char path[kernel::vfs::VFS_MAX_PATH];
     GxDbFileStatus result = gx_db_file_map_path(logicalPath, path, sizeof(path));
-    if (result != GX_DB_FILE_OK) return result;
+    if (result != GX_DB_FILE_OK) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        if (mode == GX_DB_OPEN_READ_ONLY) {
+            printOpenFailure("PATH_MAP", path, mode, result,
+                0, 0, -1, 0, 0, 0);
+        }
+#endif
+        return result;
+    }
 
     uint32_t type = 0;
     uint64_t existingSize = 0;
-    result = statPath(path, &type, &existingSize);
+    const int32_t statStatus = s_ops.stat(path, &type, &existingSize);
+    result = mapPathStatus(statStatus);
     const bool exists = result == GX_DB_FILE_OK;
-    if (!exists && result != GX_DB_FILE_NOT_FOUND) return result;
-    if (exists && type == GX_DB_NATIVE_FILE_DIRECTORY) return GX_DB_FILE_IS_DIRECTORY;
-    if (!exists && mode != GX_DB_OPEN_CREATE) return GX_DB_FILE_NOT_FOUND;
+    if (mode == GX_DB_OPEN_READ_ONLY) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        serial::puts("[NATIVE-SQL-FILE-DIAG] stat=");
+        serial::puts(exists ? "OK" : "FAIL");
+        serial::puts(" stage=VFS_STAT path=");
+        serial::puts(path);
+        serial::puts(" vfs_status=0x");
+        serial::put_hex32(static_cast<uint32_t>(statStatus));
+        serial::puts(":");
+        serial::puts(vfsStatusName(statStatus));
+        serial::puts(" file_status=0x");
+        serial::put_hex8(static_cast<uint8_t>(result));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(result));
+        if (exists) {
+            serial::puts(" type=0x");
+            serial::put_hex32(type);
+            serial::puts(":");
+            serial::puts(nativeFileTypeName(type));
+            serial::puts(" bytes=0x");
+            serial::put_hex64(existingSize);
+        }
+        serial::putc('\n');
+#endif
+    }
+    if (!exists && result != GX_DB_FILE_NOT_FOUND) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        if (mode == GX_DB_OPEN_READ_ONLY) {
+            printOpenFailure("VFS_STAT", path, mode, result,
+                1, statStatus, -1, 0, 0, 0);
+        }
+#endif
+        return result;
+    }
+    if (exists && type == GX_DB_NATIVE_FILE_DIRECTORY) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        if (mode == GX_DB_OPEN_READ_ONLY) {
+            printOpenFailure("METADATA_TYPE", path, mode,
+                GX_DB_FILE_IS_DIRECTORY, 1, statStatus, -1, 0, 0, 0);
+        }
+#endif
+        return GX_DB_FILE_IS_DIRECTORY;
+    }
+    if (!exists && mode != GX_DB_OPEN_CREATE) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        if (mode == GX_DB_OPEN_READ_ONLY) {
+            printOpenFailure("VFS_STAT_NOT_FOUND", path, mode,
+                GX_DB_FILE_NOT_FOUND, 1, statStatus, -1, 0, 0, 0);
+        }
+#endif
+        return GX_DB_FILE_NOT_FOUND;
+    }
     if (exists && mode == GX_DB_OPEN_CREATE && !truncateExisting && existingSize != 0) {
         return GX_DB_FILE_ALREADY_EXISTS;
     }
@@ -278,13 +469,9 @@ extern "C" GxDbFileStatus gx_db_file_open(const char* logicalPath,
             ? GX_DB_FILE_READ_ONLY : GX_DB_FILE_IO;
 #if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
         if (mode == GX_DB_OPEN_READ_ONLY) {
-            serial::puts("[NATIVE-SQL-FILE-DIAG] open=FAIL path=");
-            serial::puts(path);
-            serial::puts(" mode=READ_ONLY native_handle=0x");
-            serial::put_hex32(static_cast<uint32_t>(nativeHandle));
-            serial::puts(" status=0x");
-            serial::put_hex8(static_cast<uint8_t>(openStatus));
-            serial::putc('\n');
+            printOpenFailure("VFS_OPEN", path, mode,
+                openStatus, nativeHandle < 0, nativeHandle, nativeHandle,
+                0, 0, 0);
         }
 #endif
         return openStatus;
@@ -300,14 +487,24 @@ extern "C" GxDbFileStatus gx_db_file_open(const char* logicalPath,
     }
 
     uint32_t index = 32;
+    uint32_t bridgeSlotsUsed = 0;
     for (uint32_t i = 0; i < 32; ++i) {
-        if (!s_files[i].active) {
+        if (s_files[i].active) {
+            ++bridgeSlotsUsed;
+        } else if (index == 32) {
             index = i;
-            break;
         }
     }
     if (index == 32) {
-        (void)s_ops.close(static_cast<uint8_t>(nativeHandle));
+        const int32_t cleanupVfsStatus = s_ops.close(
+            static_cast<uint8_t>(nativeHandle));
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        if (mode == GX_DB_OPEN_READ_ONLY) {
+            printOpenFailure("BRIDGE_HANDLE_ALLOCATION", path,
+                mode, GX_DB_FILE_BUSY, 1, kernel::vfs::VFS_OK, nativeHandle,
+                bridgeSlotsUsed, 1, cleanupVfsStatus);
+        }
+#endif
         return GX_DB_FILE_BUSY;
     }
     BridgeFile& slot = s_files[index];
@@ -318,12 +515,18 @@ extern "C" GxDbFileStatus gx_db_file_open(const char* logicalPath,
     *outHandle = makeHandle(index, slot.generation);
 #if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
     if (mode == GX_DB_OPEN_READ_ONLY) {
-        serial::puts("[NATIVE-SQL-FILE-DIAG] open=OK path=");
+        serial::puts("[NATIVE-SQL-FILE-DIAG] open=OK stage=BRIDGE_ALLOCATED path=");
         serial::puts(path);
         serial::puts(" mode=READ_ONLY native_handle=0x");
         serial::put_hex8(static_cast<uint8_t>(nativeHandle));
         serial::puts(" bridge_handle=0x");
         serial::put_hex32(*outHandle);
+        serial::puts(" bridge_slots_used=");
+        serial::put_hex8(static_cast<uint8_t>(bridgeSlotsUsed + 1u));
+        serial::puts(" file_status=0x");
+        serial::put_hex8(static_cast<uint8_t>(GX_DB_FILE_OK));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(GX_DB_FILE_OK));
         serial::putc('\n');
     }
 #endif
@@ -341,6 +544,8 @@ extern "C" GxDbFileStatus gx_db_file_get_size(GxDbFileHandle handle,
         serial::put_hex32(handle);
         serial::puts(" status=0x");
         serial::put_hex8(static_cast<uint8_t>(result));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(result));
         serial::putc('\n');
 #endif
         return result;
@@ -360,6 +565,8 @@ extern "C" GxDbFileStatus gx_db_file_get_size(GxDbFileHandle handle,
         serial::put_hex64(static_cast<uint64_t>(size));
         serial::puts(" status=0x");
         serial::put_hex8(static_cast<uint8_t>(result));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(result));
         serial::putc('\n');
 #endif
         return result;
@@ -370,6 +577,10 @@ extern "C" GxDbFileStatus gx_db_file_get_size(GxDbFileHandle handle,
     serial::put_hex32(handle);
     serial::puts(" bytes=0x");
     serial::put_hex64(*outSize);
+    serial::puts(" file_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(GX_DB_FILE_OK));
+    serial::puts(":");
+    serial::puts(dbFileStatusName(GX_DB_FILE_OK));
     serial::putc('\n');
 #endif
     return GX_DB_FILE_OK;
@@ -389,19 +600,12 @@ extern "C" GxDbFileStatus gx_db_file_is_read_only(
         serial::put_hex32(handle);
         serial::puts(" file_status=0x");
         serial::put_hex8(static_cast<uint8_t>(valid));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(valid));
+        serial::puts(" bridge_state=INVALID_OR_STALE");
         serial::putc('\n');
 #endif
         return valid;
-    }
-    if (!slot->readOnly) {
-#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
-        serial::puts("[NATIVE-SQL-RO-DIAG] bridge_handle=0x");
-        serial::put_hex32(handle);
-        serial::puts(" bridge_read_only=0 file_status=0x");
-        serial::put_hex8(static_cast<uint8_t>(GX_DB_FILE_OK));
-        serial::puts(" result=0\n");
-#endif
-        return GX_DB_FILE_OK;
     }
     const kernel::vfs::FileHandle* file = kernel::vfs::get_handle(slot->nativeHandle);
     if (!file || !file->open) {
@@ -414,6 +618,9 @@ extern "C" GxDbFileStatus gx_db_file_is_read_only(
         serial::put_hex8(slot->nativeHandle);
         serial::puts(" file_status=0x");
         serial::put_hex8(static_cast<uint8_t>(GX_DB_FILE_STALE_HANDLE));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(GX_DB_FILE_STALE_HANDLE));
+        serial::puts(" bridge_state=VFS_HANDLE_MISSING");
         serial::putc('\n');
 #endif
         return GX_DB_FILE_STALE_HANDLE;
@@ -425,10 +632,20 @@ extern "C" GxDbFileStatus gx_db_file_is_read_only(
     const bool readOnly = slot->readOnly && mount && mount->active &&
         mount->readOnly && mount->fsType == kernel::vfs::FS_TYPE_FAT32 &&
         device && device->readFn && !device->writeFn;
+    const char* reason = !slot->readOnly ? "BRIDGE_MODE_WRITABLE" :
+        !mount ? "VFS_MOUNT_MISSING" :
+        !mount->active ? "VFS_MOUNT_INACTIVE" :
+        !mount->readOnly ? "VFS_MOUNT_WRITABLE" :
+        mount->fsType != kernel::vfs::FS_TYPE_FAT32 ? "VFS_FILESYSTEM_NOT_FAT32" :
+        !device ? "BLOCK_DEVICE_MISSING" :
+        !device->readFn ? "BLOCK_READ_CALLBACK_MISSING" :
+        device->writeFn ? "BLOCK_WRITE_CALLBACK_PRESENT" :
+        "IMMUTABLE_CONTRACT_CONFIRMED";
     *outReadOnly = readOnly ? 1 : 0;
 #if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
     serial::puts("[NATIVE-SQL-RO-DIAG] bridge_handle=0x");
     serial::put_hex32(handle);
+    serial::puts(" bridge_state=ACTIVE");
     serial::puts(" bridge_read_only=");
     serial::putc(slot->readOnly ? '1' : '0');
     serial::puts(" native_handle=0x");
@@ -441,14 +658,24 @@ extern "C" GxDbFileStatus gx_db_file_is_read_only(
     serial::putc(mount && mount->readOnly ? '1' : '0');
     serial::puts(" fs_type=0x");
     serial::put_hex8(mount ? static_cast<uint8_t>(mount->fsType) : 0xFF);
+    serial::puts(":");
+    serial::puts(mount ? fsTypeName(mount->fsType) : "NO_MOUNT");
     serial::puts(" device=0x");
     serial::put_hex8(mount ? mount->blockDevIndex : 0xFF);
+    serial::puts(" device_available=");
+    serial::putc(device ? '1' : '0');
     serial::puts(" device_read=");
     serial::putc(device && device->readFn ? '1' : '0');
     serial::puts(" device_write=");
     serial::putc(device && device->writeFn ? '1' : '0');
     serial::puts(" result=");
     serial::putc(readOnly ? '1' : '0');
+    serial::puts(" reason=");
+    serial::puts(reason);
+    serial::puts(" file_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(GX_DB_FILE_OK));
+    serial::puts(":");
+    serial::puts(dbFileStatusName(GX_DB_FILE_OK));
     serial::putc('\n');
 #endif
     return GX_DB_FILE_OK;
@@ -532,14 +759,47 @@ extern "C" GxDbFileStatus gx_db_file_flush(GxDbFileHandle handle) {
 extern "C" GxDbFileStatus gx_db_file_close(GxDbFileHandle handle) {
     BridgeFile* slot = nullptr;
     GxDbFileStatus result = validateHandle(handle, slot);
-    if (result != GX_DB_FILE_OK) return result;
-    const int32_t nativeStatus = s_ops.close(slot->nativeHandle);
+    if (result != GX_DB_FILE_OK) {
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+        serial::puts("[NATIVE-SQL-FILE-DIAG] close=FAIL stage=BRIDGE_HANDLE_VALIDATE bridge_handle=0x");
+        serial::put_hex32(handle);
+        serial::puts(" file_status=0x");
+        serial::put_hex8(static_cast<uint8_t>(result));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(result));
+        serial::putc('\n');
+#endif
+        return result;
+    }
+    const uint8_t wasReadOnly = slot->readOnly;
+    const uint8_t nativeHandle = slot->nativeHandle;
+    const int32_t nativeStatus = s_ops.close(nativeHandle);
+    result = mapVfsStatus(nativeStatus);
     slot->active = 0;
     slot->readOnly = 0;
     slot->nativeHandle = 0xFF;
     slot->generation = (slot->generation + 1u) & 0x07FFFFFFu;
     if (slot->generation == 0) slot->generation = 1;
-    return mapVfsStatus(nativeStatus);
+#if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
+    if (wasReadOnly) {
+        serial::puts("[NATIVE-SQL-FILE-DIAG] close=");
+        serial::puts(result == GX_DB_FILE_OK ? "OK" : "FAIL");
+        serial::puts(" stage=VFS_CLOSE bridge_state=RELEASED bridge_handle=0x");
+        serial::put_hex32(handle);
+        serial::puts(" native_handle=0x");
+        serial::put_hex8(nativeHandle);
+        serial::puts(" vfs_status=0x");
+        serial::put_hex32(static_cast<uint32_t>(nativeStatus));
+        serial::puts(":");
+        serial::puts(vfsStatusName(nativeStatus));
+        serial::puts(" file_status=0x");
+        serial::put_hex8(static_cast<uint8_t>(result));
+        serial::puts(":");
+        serial::puts(dbFileStatusName(result));
+        serial::putc('\n');
+    }
+#endif
+    return result;
 }
 
 extern "C" GxDbFileStatus gx_db_file_exists(const char* logicalPath,

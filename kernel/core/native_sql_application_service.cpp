@@ -116,11 +116,21 @@ void appendUnsigned(char* output, size_t capacity, size_t* length,
     output[*length] = '\0';
 }
 
+void appendHex8(char* output, size_t capacity, size_t* length, uint8_t value) {
+    static const char hex[] = "0123456789ABCDEF";
+    appendText(output, capacity, length, "0x");
+    if (*length + 2u < capacity) {
+        output[(*length)++] = hex[(value >> 4) & 0x0Fu];
+        output[(*length)++] = hex[value & 0x0Fu];
+    }
+    output[*length] = '\0';
+}
+
 void emitTrace(gx_app_context* context, uint32_t sequence, uint64_t ownerId,
                const char* family, const char* event, const char* operation,
                const char* details) {
     if (!context || !context->host || !context->host->log) return;
-    char line[192] = {};
+    char line[384] = {};
     size_t length = 0;
     appendText(line, sizeof(line), &length, family);
     appendText(line, sizeof(line), &length, " seq=");
@@ -182,6 +192,110 @@ const char* statusName(gx_sql_status status) {
         case GX_SQL_STATUS_DATABASE_CORRUPT: return "DATABASE_CORRUPT";
         default: return "UNKNOWN";
     }
+}
+
+const char* nativeSqlReadStatusName(GxNativeSqlReadStatus status) {
+    switch (status) {
+        case GX_NATIVE_SQL_READ_OK: return "GX_NATIVE_SQL_READ_OK";
+        case GX_NATIVE_SQL_READ_NO_MATCH: return "GX_NATIVE_SQL_READ_NO_MATCH";
+        case GX_NATIVE_SQL_READ_INVALID_REQUEST: return "GX_NATIVE_SQL_READ_INVALID_REQUEST";
+        case GX_NATIVE_SQL_READ_UNSUPPORTED_OPERATION: return "GX_NATIVE_SQL_READ_UNSUPPORTED_OPERATION";
+        case GX_NATIVE_SQL_READ_STORAGE_FAILURE: return "GX_NATIVE_SQL_READ_STORAGE_FAILURE";
+        case GX_NATIVE_SQL_READ_CORRUPT_INDEX: return "GX_NATIVE_SQL_READ_CORRUPT_INDEX";
+        case GX_NATIVE_SQL_READ_RESOURCE_EXHAUSTED: return "GX_NATIVE_SQL_READ_RESOURCE_EXHAUSTED";
+        default: return "GX_NATIVE_SQL_READ_UNKNOWN";
+    }
+}
+
+const char* nativeSqlImageErrorName(GxNativeSqlImageError error) {
+    switch (error) {
+        case GX_NATIVE_SQL_IMAGE_OK: return "GX_NATIVE_SQL_IMAGE_OK";
+        case GX_NATIVE_SQL_IMAGE_INVALID_ARGUMENT: return "GX_NATIVE_SQL_IMAGE_INVALID_ARGUMENT";
+        case GX_NATIVE_SQL_IMAGE_UNSUPPORTED_MODE: return "GX_NATIVE_SQL_IMAGE_UNSUPPORTED_MODE";
+        case GX_NATIVE_SQL_IMAGE_BAD_STATE: return "GX_NATIVE_SQL_IMAGE_BAD_STATE";
+        case GX_NATIVE_SQL_IMAGE_FILE_OPEN: return "GX_NATIVE_SQL_IMAGE_FILE_OPEN";
+        case GX_NATIVE_SQL_IMAGE_FILE_SIZE: return "GX_NATIVE_SQL_IMAGE_FILE_SIZE";
+        case GX_NATIVE_SQL_IMAGE_TRUNCATED: return "GX_NATIVE_SQL_IMAGE_TRUNCATED";
+        case GX_NATIVE_SQL_IMAGE_HEADER_CORRUPT: return "GX_NATIVE_SQL_IMAGE_HEADER_CORRUPT";
+        case GX_NATIVE_SQL_IMAGE_METADATA_MISMATCH: return "GX_NATIVE_SQL_IMAGE_METADATA_MISMATCH";
+        case GX_NATIVE_SQL_IMAGE_INVALID_ROOT: return "GX_NATIVE_SQL_IMAGE_INVALID_ROOT";
+        case GX_NATIVE_SQL_IMAGE_OFFSET_OVERFLOW: return "GX_NATIVE_SQL_IMAGE_OFFSET_OVERFLOW";
+        case GX_NATIVE_SQL_IMAGE_INVALID_PAGE: return "GX_NATIVE_SQL_IMAGE_INVALID_PAGE";
+        case GX_NATIVE_SQL_IMAGE_READ_FAILURE: return "GX_NATIVE_SQL_IMAGE_READ_FAILURE";
+        case GX_NATIVE_SQL_IMAGE_CORRUPT_PAGE: return "GX_NATIVE_SQL_IMAGE_CORRUPT_PAGE";
+        case GX_NATIVE_SQL_IMAGE_ACTIVE_BORROW: return "GX_NATIVE_SQL_IMAGE_ACTIVE_BORROW";
+        case GX_NATIVE_SQL_IMAGE_INVALID_RELEASE: return "GX_NATIVE_SQL_IMAGE_INVALID_RELEASE";
+        case GX_NATIVE_SQL_IMAGE_CLOSE_FAILURE: return "GX_NATIVE_SQL_IMAGE_CLOSE_FAILURE";
+        default: return "GX_NATIVE_SQL_IMAGE_UNKNOWN";
+    }
+}
+
+const char* publicSqlStatusName(gx_sql_status status) {
+    switch (status) {
+        case GX_SQL_STATUS_OK: return "GX_SQL_STATUS_OK";
+        case GX_SQL_STATUS_NO_MATCH: return "GX_SQL_STATUS_NO_MATCH";
+        case GX_SQL_STATUS_INVALID_ARGUMENT: return "GX_SQL_STATUS_INVALID_ARGUMENT";
+        case GX_SQL_STATUS_INVALID_DATABASE: return "GX_SQL_STATUS_INVALID_DATABASE";
+        case GX_SQL_STATUS_INVALID_INDEX: return "GX_SQL_STATUS_INVALID_INDEX";
+        case GX_SQL_STATUS_INVALID_HANDLE: return "GX_SQL_STATUS_INVALID_HANDLE";
+        case GX_SQL_STATUS_PERMISSION_DENIED: return "GX_SQL_STATUS_PERMISSION_DENIED";
+        case GX_SQL_STATUS_CAPACITY_EXCEEDED: return "GX_SQL_STATUS_CAPACITY_EXCEEDED";
+        case GX_SQL_STATUS_STORAGE_FAILURE: return "GX_SQL_STATUS_STORAGE_FAILURE";
+        case GX_SQL_STATUS_CORRUPT_INDEX: return "GX_SQL_STATUS_CORRUPT_INDEX";
+        case GX_SQL_STATUS_UNSUPPORTED: return "GX_SQL_STATUS_UNSUPPORTED";
+        case GX_SQL_STATUS_RESOURCE_EXHAUSTED: return "GX_SQL_STATUS_RESOURCE_EXHAUSTED";
+        case GX_SQL_STATUS_PACKAGE_INVALID: return "GX_SQL_STATUS_PACKAGE_INVALID";
+        case GX_SQL_STATUS_DATABASE_UNAVAILABLE: return "GX_SQL_STATUS_DATABASE_UNAVAILABLE";
+        case GX_SQL_STATUS_DATABASE_CORRUPT: return "GX_SQL_STATUS_DATABASE_CORRUPT";
+        default: return "GX_SQL_STATUS_UNKNOWN";
+    }
+}
+
+void emitCatalogValidationDiagnostic(const DispatchTrace& trace,
+    GxNativeSqlReadStatus readStatus, GxNativeSqlImageError imageError,
+    GxNativeSqlImageError cleanupError, gx_sql_status publicStatus) {
+    char details[256] = {};
+    size_t length = 0;
+    appendText(details, sizeof(details), &length, "read_status=");
+    appendHex8(details, sizeof(details), &length,
+        static_cast<uint8_t>(readStatus));
+    appendText(details, sizeof(details), &length, ":");
+    appendText(details, sizeof(details), &length, nativeSqlReadStatusName(readStatus));
+    appendText(details, sizeof(details), &length, " image_error=");
+    appendHex8(details, sizeof(details), &length,
+        static_cast<uint8_t>(imageError));
+    appendText(details, sizeof(details), &length, ":");
+    appendText(details, sizeof(details), &length, nativeSqlImageErrorName(imageError));
+    appendText(details, sizeof(details), &length, " cleanup_error=");
+    appendHex8(details, sizeof(details), &length,
+        static_cast<uint8_t>(cleanupError));
+    appendText(details, sizeof(details), &length, ":");
+    appendText(details, sizeof(details), &length, nativeSqlImageErrorName(cleanupError));
+    appendText(details, sizeof(details), &length, " public_status=");
+    appendHex8(details, sizeof(details), &length,
+        static_cast<uint8_t>(publicStatus));
+    appendText(details, sizeof(details), &length, ":");
+    appendText(details, sizeof(details), &length, publicSqlStatusName(publicStatus));
+    emitTrace(trace.context, trace.sequence, trace.ownerId,
+        "SQL_CATALOG_VALIDATION", "RESULT", trace.operation, details);
+
+    serial::puts("[NATIVE-SQL-CATALOG-DIAG] read_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(readStatus));
+    serial::puts(":");
+    serial::puts(nativeSqlReadStatusName(readStatus));
+    serial::puts(" image_error=0x");
+    serial::put_hex8(static_cast<uint8_t>(imageError));
+    serial::puts(":");
+    serial::puts(nativeSqlImageErrorName(imageError));
+    serial::puts(" cleanup_error=0x");
+    serial::put_hex8(static_cast<uint8_t>(cleanupError));
+    serial::puts(":");
+    serial::puts(nativeSqlImageErrorName(cleanupError));
+    serial::puts(" public_status=0x");
+    serial::put_hex8(static_cast<uint8_t>(publicStatus));
+    serial::puts(":");
+    serial::puts(publicSqlStatusName(publicStatus));
+    serial::putc('\n');
 }
 
 gx_sql_status finishDispatch(const DispatchTrace& trace, gx_sql_status status,
@@ -695,7 +809,7 @@ gx_sql_status GX_CALL hostScanIndexRange(
 gx_sql_status catalogQuery(Principal* principal,
     const gx_sql_catalog_request* request, gx_sql_catalog_entry* entries,
     uint32_t entryCapacity, gx_sql_catalog_result* outResult,
-    uint32_t* traceResultCount) {
+    uint32_t* traceResultCount, const DispatchTrace& trace) {
     if (traceResultCount) *traceResultCount = 0;
     if (!principal || !bufferValid(principal, request, sizeof(uint32_t), 0) ||
         !bufferValid(principal, outResult, sizeof(uint32_t), 1)) {
@@ -804,15 +918,8 @@ gx_sql_status catalogQuery(Principal* principal,
     const gx_sql_status validationStatus = mapCatalogValidation(
         validation, imageError, cleanupError);
 #if defined(GX_NATIVE_SQL_READ_DIAGNOSTIC) && GX_NATIVE_SQL_READ_DIAGNOSTIC
-    serial::puts("[NATIVE-SQL-CATALOG-DIAG] read_status=0x");
-    serial::put_hex8(static_cast<uint8_t>(validation));
-    serial::puts(" image_error=0x");
-    serial::put_hex8(static_cast<uint8_t>(imageError));
-    serial::puts(" cleanup_error=0x");
-    serial::put_hex8(static_cast<uint8_t>(cleanupError));
-    serial::puts(" public_status=0x");
-    serial::put_hex8(static_cast<uint8_t>(validationStatus));
-    serial::putc('\n');
+    emitCatalogValidationDiagnostic(trace, validation, imageError,
+        cleanupError, validationStatus);
 #endif
     if (validationStatus != GX_SQL_STATUS_OK) {
         *outResult = stagedResult;
@@ -851,7 +958,7 @@ gx_sql_status GX_CALL hostCatalogQuery(
         "CatalogQuery", "request=BOUNDED_CATALOG");
     uint32_t resultCount = 0;
     const gx_sql_status status = catalogQuery(principal, request, entries,
-        entryCapacity, outResult, &resultCount);
+        entryCapacity, outResult, &resultCount, trace);
     return finishDispatch(trace, status, resultCount);
 }
 

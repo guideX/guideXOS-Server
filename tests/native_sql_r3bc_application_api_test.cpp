@@ -223,7 +223,8 @@ int runApplicationApiTests(const char* sourceFixturePath,
     check(logsContainFragment("SQL_APP_API seq=") &&
           logsContainFragment("runtime=0x101 event=SERVICE op=OpenReadOnlyDatabase target=SQL_VALIDATE_DATABASE") &&
           logsContainFragment("runtime=0x101 event=SERVICE op=LookupIndex target=SQL_EXECUTE_READ key=INT64 index=ROWS_K64") &&
-          logsContainFragment("runtime=0x101 event=SERVICE op=ScanIndexRange target=SQL_EXECUTE_READ range=INT32 index=ROWS_K32"),
+          logsContainFragment("runtime=0x101 event=SERVICE op=ScanIndexRange target=SQL_EXECUTE_READ range=INT32 index=ROWS_K32") &&
+          logsContainFragment("event=RESULT op=CatalogQuery read_status=0x00:GX_NATIVE_SQL_READ_OK image_error=0x00:GX_NATIVE_SQL_IMAGE_OK cleanup_error=0x00:GX_NATIVE_SQL_IMAGE_OK public_status=0x00:GX_SQL_STATUS_OK"),
           "R3BE callback trace correlates the Native ELF runtime with production SQL service calls");
 
     gx_sql_locator lifecycleRows[GX_SQL_MAX_RESULTS] = {};
@@ -963,6 +964,8 @@ int runApplicationApiTests(const char* sourceFixturePath,
     check(missingMounted && missingCatalogStatus == GX_SQL_STATUS_PACKAGE_INVALID &&
           providerResult.entryCount == 0 && allVfsHandlesClosed(),
           "R3BI missing approved package is distinguished from an unknown database identity");
+    check(logsContainFragment("event=RESULT op=CatalogQuery read_status=0x04:GX_NATIVE_SQL_READ_STORAGE_FAILURE image_error=0x04:GX_NATIVE_SQL_IMAGE_FILE_OPEN cleanup_error=0x00:GX_NATIVE_SQL_IMAGE_OK public_status=0x0C:GX_SQL_STATUS_PACKAGE_INVALID"),
+          "R2 catalog diagnostics preserve numeric and symbolic provider-open rejection statuses");
     if (missingMounted) (void)kernel::vfs::unmount("/system");
     if (missingDevice != 0xFF) kernel::ramdisk::destroy(missingDevice);
     const bool restoredAfterMissing = candidateDevice != 0xFF &&
