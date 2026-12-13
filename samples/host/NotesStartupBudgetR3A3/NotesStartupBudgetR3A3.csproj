@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RECOVERY3-R3A3: hosted allocation budget for the Notes proof suites that
+       the C166 ordinary build removes from first launch. Same managed feature
+       set as scripts/dotnet/build-c188-production-nativeaot.ps1. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>NotesStartupBudgetR3A3Host</AssemblyName>
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\managed\HostLogProof\HostLogProof.csproj"
+      AdditionalProperties="HostLogProofMode=C160Composite;HostLogProofHostTest=true;HostLogProofProductionApplication=true;HostLogProofC155ManagedNotesSession=true;HostLogProofC156ControlModifierShortcuts=true;HostLogProofC157ManagedNotesNewDocument=true;HostLogProofC158ManagedCalculator=true;HostLogProofC161ManagedTaskManager=true;HostLogProofC162ManagedTaskManagerClose=true;HostLogProofC163ManagedFileExplorer=true" />
+  </ItemGroup>
+</Project>

@@ -86,6 +86,12 @@ $arguments = @{
     # The production composite remains resident and receives later managed
     # input callbacks, so its image-backed managed heap must remain resident.
     PersistentCompositeLifecycle = $true
+    # RECOVERY3-R3A3: production is the C166 ordinary build, as in the C188
+    # guest candidate profile. Without it Notes runs its in-image C154/C155/
+    # C156 proof suites on first launch; on the never-collected Primary64KiB
+    # arena those allocations are permanent and exhausted it (R3A1 reason-6
+    # RhpNewArray fail-fast). Hosted suites keep that regression coverage.
+    C166OrdinaryBuild = $true
     UseGuideXosRuntimePack = $true
     C155ManagedNotesSession = $true
     C156ControlModifierShortcuts = $true
@@ -163,6 +169,11 @@ if ($mapText.Contains('C188R12R3_LIFETIME') -or $elfText.Contains('C188R12R3_LIF
 if ([bool]$runtimePackManifest.c188r12r4FactoryAttribution) {
     throw 'Proof-disabled production runtime pack enabled C188R12R4 factory attribution.'
 }
+. (Join-Path $PSScriptRoot 'c188-production-profile-gate.ps1')
+$launchProfileViolations = @(Test-C188ProductionLaunchProfile -ElfPath $elfPath -RuntimePackManifestPath $runtimePackManifestPath)
+if ($launchProfileViolations.Length -ne 0) {
+    throw "Production NativeAOT launch profile rejected: $($launchProfileViolations -join ', ')"
+}
 $manifest = [ordered]@{
     result='PASS'
     buildRoot=$root
@@ -175,6 +186,12 @@ $manifest = [ordered]@{
     mapSha256=(Get-FileHash -LiteralPath $mapPath -Algorithm SHA256).Hash
     buildLogSha256=(Get-FileHash -LiteralPath $logPath -Algorithm SHA256).Hash
     persistentCompositeLifecycle=[bool]$runtimePackManifest.persistentCompositeLifecycle
+    c166OrdinaryBuild=$true
+    c155ManagedNotesSession=$true
+    managedHeapConfiguration=[string]$runtimePackManifest.managedHeapConfiguration
+    managedHeapBytes=[long]$runtimePackManifest.managedHeapBytes
+    allocationStrategy=[string]$runtimePackManifest.allocationStrategy
+    launchProfileGate='PASS'
     runtimePackManifest=$runtimePackManifestPath
     runtimePackManifestSha256=(Get-FileHash -LiteralPath $runtimePackManifestPath -Algorithm SHA256).Hash
     freestandingElfHeader=$header.Trim()
