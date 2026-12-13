@@ -9,9 +9,10 @@ namespace kernel {
 namespace amd64_exception {
 
 // The amd64 exception stubs save all GPRs, then a normalized vector/error
-// pair, followed by the processor return frame. userRsp/userSs are present
-// only when the saved CS has CPL3; callers must classify CS before reading
-// those two words. CR2 and CR3 are captured separately by C++ at entry.
+// pair, followed by the processor return frame. The processor supplies the
+// saved SS:RSP words for a privilege transition or an IST stack switch;
+// callers must classify the entry contract before relying on those words.
+// CR2 and CR3 are captured separately by C++ at entry.
 struct NormalizedFrame {
     uint64_t rax;
     uint64_t rcx;

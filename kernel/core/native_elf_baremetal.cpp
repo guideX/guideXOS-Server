@@ -18,6 +18,9 @@
 #include "include/kernel/pci_audio.h"
 #include "include/kernel/app_audio_stream.h"
 #include "include/kernel/native_present_validation.h"
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+#include "../shell/rexx_private_stack.h"
+#endif
 
 #include "bitmap_font.h"
 #include "sdk/include/guidexos/abi.h"
@@ -2492,11 +2495,32 @@ static const char* exception_code_region(Runtime* runtime, uint64_t rip) {
 }
 
 extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* frame) {
-    Runtime* runtime = s_activeRuntime;
     if (!frame) {
         serial::puts("[NATIVE-ELF-FAULT] missing exception frame; kernel halted\n");
         for (;;) arch::halt();
     }
+
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    // These terminal paths execute on the dedicated exception-dispatch stack.
+    // They never invoke interpreter cleanup or Native ELF recovery.
+    if (frame->vector == 8u) {
+        serial::puts("[DOUBLE-FAULT] emergency IST active; kernel halted\n");
+        arch::disable_interrupts();
+        for (;;) arch::halt();
+    }
+    if (frame->vector == 14u && (frame->cs & 3u) == 0u &&
+        ::kernel::shell::rexx_guard_page_address_active(arch::read_cr2())) {
+        serial::puts("[REXX-STACK-GUARD] fatal=1 policy=kernel-halt CR2=0x");
+        serial::put_hex64(arch::read_cr2());
+        serial::puts(" RIP=0x");
+        serial::put_hex64(frame->rip);
+        serial::puts("\n");
+        arch::disable_interrupts();
+        for (;;) arch::halt();
+    }
+#endif
+
+    Runtime* runtime = s_activeRuntime;
 
     // Only the bounded protected diagnostic may leave this exception entry by
     // a kernel continuation. A failed eligibility check remains fatal, and

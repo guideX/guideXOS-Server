@@ -16,6 +16,9 @@
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/amd64_protected_task_contract.h"
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+#include "include/kernel/amd64_recovery7_exception_entry.h"
+#endif
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 #include "include/kernel/amd64_timer_preemption_contract.h"
 #include "include/kernel/protected_task.h"
@@ -178,6 +181,15 @@ static volatile uint64_t s_irq0DispatchCount = 0u;
 // Exception diagnostics must not use the interrupted Native ELF stack.  The
 // app stack is intentionally isolated from this bounded kernel-owned stack.
 extern "C" uint8_t gxos_exception_stack[16u * 1024u] = {};
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+extern "C" {
+alignas(16) uint8_t gxos_rexx_general_exception_entry_stack[16u * 1024u] = {};
+alignas(16) uint8_t gxos_rexx_page_fault_emergency_stack[16u * 1024u] = {};
+alignas(16) uint8_t gxos_rexx_double_fault_emergency_stack[16u * 1024u] = {};
+alignas(16) uint8_t gxos_rexx_nmi_emergency_stack[16u * 1024u] = {};
+alignas(16) uint8_t gxos_rexx_machine_check_emergency_stack[16u * 1024u] = {};
+}
+#endif
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 extern "C" alignas(16) uint8_t gxos_s22r30_irq_stack[16u * 1024u] = {};
 static const uint64_t kIrqStackCanary = 0x5332325233304951ull;
@@ -291,6 +303,20 @@ static void gdt_init()
     s_tss = {};
     s_tss.iomapBase = sizeof(TSS64);
     s_tss.ist1 = (reinterpret_cast<uint64_t>(gxos_exception_stack) + sizeof(gxos_exception_stack)) & ~0x0Full;
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    amd64_exception_entry::configure_rexx_exception_ists(
+        s_tss,
+        reinterpret_cast<uint64_t>(gxos_rexx_general_exception_entry_stack) +
+            sizeof(gxos_rexx_general_exception_entry_stack),
+        reinterpret_cast<uint64_t>(gxos_rexx_page_fault_emergency_stack) +
+            sizeof(gxos_rexx_page_fault_emergency_stack),
+        reinterpret_cast<uint64_t>(gxos_rexx_double_fault_emergency_stack) +
+            sizeof(gxos_rexx_double_fault_emergency_stack),
+        reinterpret_cast<uint64_t>(gxos_rexx_nmi_emergency_stack) +
+            sizeof(gxos_rexx_nmi_emergency_stack),
+        reinterpret_cast<uint64_t>(gxos_rexx_machine_check_emergency_stack) +
+            sizeof(gxos_rexx_machine_check_emergency_stack));
+#endif
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
     initialize_s22r30_irq_stack();
     s_tss.ist2 = (reinterpret_cast<uint64_t>(gxos_s22r30_irq_stack) + sizeof(gxos_s22r30_irq_stack)) & ~0x0Full;
@@ -1058,7 +1084,14 @@ void init()
 
 #if defined(__x86_64__)
     for (int i = 0; i < 32; ++i) {
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+        const uint8_t exceptionIst =
+            amd64_exception_entry::ist_for_exception_vector(static_cast<uint32_t>(i));
+        set_idt_entry(i, reinterpret_cast<uint64_t>(s_exception_stubs[i]),
+                      0x8E, exceptionIst);
+#else
         set_idt_entry(i, reinterpret_cast<uint64_t>(s_exception_stubs[i]), 0x8E);
+#endif
     }
 #endif
 
