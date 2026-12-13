@@ -26,3 +26,7 @@
 The production REXX shell still exits with RC 127 before interpreter entry. No QAC, guest/native fault injection, release ISO, default enablement, or Mainline merge was performed. The opt-in integration build is evidence for compilation only.
 
 The outcome is partial because source-level IST changes and hosted contract checks do not demonstrate actual CPU exception delivery, and because the cumulative stack budget and safety margin are not established. The next qualification step is to close the 41 indirect sites and full call-path/recursion composition, then seek separate authorization for controlled native testing of the exact published image, including guard #PF/#DF delivery and the preserved CPL3/Native ELF paths.
+
+## Publication status
+
+The local Recovery7 work is committed through `de755ba1b27efbaf3c1e80075e7e957bf5b5fbd1`. The non-force HTTPS push was denied with HTTP 403 for lack of repository write access; the configured SSH key was also rejected. The GitHub API could not find the local commit object. The remote `integration/rexx-recovery7` ref remains absent. No alternate API-generated commits were created because that would change the local commit identities.

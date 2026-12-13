@@ -10,6 +10,8 @@
     "9d77eaa76b015fa2a9baacf307674f1881999f80",
     "e0891c98ee7b5eef056398d1d72571d2b3358dd7"
   ],
+  "local_assessment_commit": "de755ba1b27efbaf3c1e80075e7e957bf5b5fbd1",
+  "publication_status": "BLOCKED_GITHUB_WRITE_PERMISSION",
   "mainline_commit_at_audit": "36b396fcc834a5dd976439c19a4c1f2e9d360776",
   "implemented": {
     "kernel_owned_guarded_supervisor_stack": true,
