@@ -1572,6 +1572,29 @@ class PortableRoughtimeTests(unittest.TestCase):
         self.assertEqual(result.independent_source_count, 3)
         self.assertEqual(result.evidence_key_count, 3)
 
+    def test_unapproved_production_candidate_profile_never_authorizes_time(self):
+        keys, tokens = self.three_agreeing_measurements()
+        policy = self.agreement_policy(
+            keys, profile=3,
+        )
+        status, result = self.evaluate_agreement(policy, tokens)
+        self.assertEqual(status, 0)
+        self.assertEqual(result.profile, 3)
+        self.assertEqual(result.independent_source_count, 3)
+        self.assertEqual(result.production_policy_accepted, 0)
+
+        fixture_configuration, fixture_round = self.valid_navhttps15_fixture_round()
+        fixture_configuration.policy_identity = 10241  # NAVHTTPS28 candidate ID.
+        self.assertEqual(
+            self.accept_fixture_round(0, fixture_configuration, fixture_round), 2,
+        )  # NotFixturePolicy.
+        info = self.query_fixture_estimate(
+            0, fixture_round.agreement.evaluated_monotonic_ns,
+        )
+        self.assertEqual(info.available, 0)
+        self.assertEqual(info.production_policy_accepted, 0)
+        self.assertEqual(info.public_https_enabled, 0)
+
     def test_one_valid_source_is_insufficient(self):
         keys, tokens = self.three_agreeing_measurements()
         status, _ = self.evaluate_agreement(self.agreement_policy(keys), tokens[:1])

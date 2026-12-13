@@ -164,7 +164,8 @@ static bool valid_policy(const gxos_roughtime_agreement_policy& policy,
 {
     if (policy.policy_identity == 0 ||
         (policy.profile != GXOS_ROUGHTIME_AGREEMENT_PROFILE_FIXTURE_ONLY &&
-         policy.profile != GXOS_ROUGHTIME_AGREEMENT_PROFILE_UNREVIEWED_CONFIG) ||
+         policy.profile != GXOS_ROUGHTIME_AGREEMENT_PROFILE_UNREVIEWED_CONFIG &&
+         policy.profile != GXOS_ROUGHTIME_AGREEMENT_PROFILE_UNAPPROVED_PRODUCTION_CANDIDATE) ||
         policy.source_count < 2 ||
         policy.source_count > GXOS_ROUGHTIME_AGREEMENT_MAX_SOURCES ||
         policy.maximum_age_seconds == 0 ||

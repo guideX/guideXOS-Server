@@ -1,0 +1,125 @@
+{
+  "format": "guidexos.roughtime-source-policy-candidate.v1",
+  "candidate_id": "NAVHTTPS28-RT-POLICY-1",
+  "policy_identity": 10241,
+  "version": 1,
+  "status": "incomplete",
+  "approval_state": "not-approved",
+  "production_trust_enabled": false,
+  "source_state_definitions": {
+    "discovered": "First-party or credible public information identifies a candidate; protocol, key, and current endpoint binding are not all established.",
+    "verified": "The published key provenance and protocol response have been independently checked for the documented endpoint.",
+    "eligible": "A verified source meets the per-source technical criteria for this incomplete candidate roster; this does not establish an operational quorum.",
+    "approved": "A separate authorized release decision binds the exact policy version and keys to production trust."
+  },
+  "source_policy": {
+    "protocol": "RFC 10049 Roughtime v1",
+    "signature": "Ed25519",
+    "server_key_identity": "first32(SHA-512(0xff || public_key))",
+    "required_independent_operator_count": 3,
+    "agreement_threshold": "2-of-3 independent operators, with all accepted signed intervals intersecting",
+    "maximum_uncertainty_seconds": 30,
+    "maximum_request_duration_ms": 2000,
+    "maximum_measurement_duration_ms": 20000,
+    "maximum_response_age_seconds": 300,
+    "maximum_retries": 0,
+    "transport": "UDP over IPv4; RFC v1 only; port 5319; no draft or protocol fallback",
+    "measurement_sequence": "RFC 10049 section 8.2: choose at least three sources, randomize one order, query sequentially twice in that same order, chain every nonce from the preceding complete response and fresh 32-byte randomness, reject any causal interval conflict",
+    "activation_rules": [
+      "No source activates from parsing, DNS, or a successful signature alone.",
+      "A verified key or endpoint change creates a new policy version and requires review before activation.",
+      "Retired, unavailable, unknown, or unverifiable sources do not count toward quorum.",
+      "Only a separately authorized policy-update root may approve or replace trusted source keys.",
+      "No source key is fetched or imported automatically at runtime."
+    ]
+  },
+  "rfc10049_server_list": {
+    "media_type": "application/roughtime-server+json",
+    "servers": [
+      {
+        "name": "TimeNL-Roughtime",
+        "version": 1,
+        "publicKeyType": "ed25519",
+        "publicKey": "v2CievhgKsxzlWPwIkYFUXeA51Akhkv5uhJCj1/kbiY=",
+        "addresses": [
+          { "protocol": "udp", "address": "rough.time.nl:5319" }
+        ]
+      },
+      {
+        "name": "time.txryan.com",
+        "version": 1,
+        "publicKeyType": "ed25519",
+        "publicKey": "iBVjxg/1j7y1+kQUTBYdTabxCppesU/07D4PMDJk2WA=",
+        "addresses": [
+          { "protocol": "udp", "address": "time.txryan.com:5319" }
+        ]
+      }
+    ]
+  },
+  "source_assessments": [
+    {
+      "name": "TimeNL-Roughtime",
+      "operator_identity": 262401,
+      "operator_group": "sidn-labs",
+      "operating_organization": "SIDN Labs",
+      "public_key_sha256": "e788678817a0511672406516e5db81be9c8d853de4c9609fa0c1aefda8988a15",
+      "roughtime_key_identity": "0d5d3eb09ef67e397239d4be4e82d9cf9cc3fcdd0f02129b30c31bba45edf7b5",
+      "verification_state": "verified",
+      "source_state": "eligible",
+      "production_approved": false,
+      "long_term_key_validity": "not published; review and reverify before any expiry or replacement decision",
+      "key_rotation_or_retirement": "no production lifecycle mechanism documented; candidate must be disabled on unknown key change",
+      "availability": "experimental, use at own risk; provider recommends two other servers",
+      "rate_limit": "not published",
+      "host_interoperability": "verified RFC 10049 v1 over UDP at 2026-12-13; one response; not a full RFC section 8.2 measurement",
+      "provenance": "https://nts.time.nl/"
+    },
+    {
+      "name": "time.txryan.com",
+      "operator_identity": 262402,
+      "operator_group": "tanner-ryan",
+      "operating_organization": "Tanner Ryan (independent operator)",
+      "public_key_sha256": "c89ea429c940fa4ed8fa67707985197687ef645d16ffbaa1843c19358a39aef0",
+      "roughtime_key_identity": "a8f7e4051782a37194a6cb51d94ac8f13d2c3c9e32d0c049ec3de42b40bc6c66",
+      "verification_state": "verified",
+      "source_state": "eligible",
+      "production_approved": false,
+      "long_term_key_validity": "not published; review and reverify before any expiry or replacement decision",
+      "key_rotation_or_retirement": "no formal production lifecycle mechanism documented; candidate must be disabled on unknown key change",
+      "availability": "monitored; no uptime or accuracy guarantees",
+      "rate_limit": "contact operator before high-volume use",
+      "host_interoperability": "verified RFC 10049 v1 over UDP at 2026-12-13; one response; not a full RFC section 8.2 measurement",
+      "provenance": "https://time.txryan.com/"
+    }
+  ],
+  "required_additional_source": {
+    "source_state": "discovered",
+    "production_approved": false,
+    "reason": "Only two sources currently satisfy documented key provenance, RFC v1 endpoint/version evidence, distinct operator, and host interoperability. A third source must satisfy the same checks before this candidate is complete."
+  },
+  "research_only_candidates": [
+    {
+      "name": "Cloudflare Roughtime",
+      "source_state": "discovered",
+      "production_approved": false,
+      "reason": "First-party documentation publishes a key and UDP endpoint on port 2003, but the current upstream repository describes only draft-11/draft-08 support; no current RFC 10049 v1 endpoint/key proof was established.",
+      "provenance": "https://developers.cloudflare.com/time-services/roughtime/usage/",
+      "implementation_provenance": "https://github.com/cloudflare/roughtime"
+    },
+    {
+      "name": "roughtime.se",
+      "source_state": "discovered",
+      "production_approved": false,
+      "reason": "First-party service page identifies draft-19 at port 2002; final RFC 10049 v1 compatibility is not claimed.",
+      "provenance": "https://roughtime.se/"
+    },
+    {
+      "name": "roughtime.int08h.com",
+      "source_state": "discovered",
+      "production_approved": false,
+      "reason": "The current Roughenough project supports RFC 10049 v1 and documents a 5319 client example, but the operator's published long-term key is tied to the historical 2002 endpoint; the current 5319 host query timed out, so the key-to-endpoint binding is unverified.",
+      "provenance": "https://int08h.com/post/public-roughtime-server/",
+      "implementation_provenance": "https://github.com/int08h/roughenough"
+    }
+  ]
+}

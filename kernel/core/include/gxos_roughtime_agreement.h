@@ -20,7 +20,10 @@ extern "C" {
 
 typedef enum gxos_roughtime_agreement_profile {
     GXOS_ROUGHTIME_AGREEMENT_PROFILE_FIXTURE_ONLY = 1,
-    GXOS_ROUGHTIME_AGREEMENT_PROFILE_UNREVIEWED_CONFIG = 2
+    GXOS_ROUGHTIME_AGREEMENT_PROFILE_UNREVIEWED_CONFIG = 2,
+    // Diagnostic evaluation only. This profile is deliberately not a trust
+    // approval and cannot issue a production TLS time lease.
+    GXOS_ROUGHTIME_AGREEMENT_PROFILE_UNAPPROVED_PRODUCTION_CANDIDATE = 3
 } gxos_roughtime_agreement_profile;
 
 typedef enum gxos_roughtime_agreement_status {
