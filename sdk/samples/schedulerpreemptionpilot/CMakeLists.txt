@@ -57,7 +57,7 @@ if(CMAKE_HOST_WIN32 AND CMAKE_CXX_COMPILER_TARGET MATCHES "elf$")
         SECURITY3G_RFLAGS_PROBE_ITERATIONS=${SECURITY3G_RFLAGS_PROBE_ITERATIONS})
     target_compile_options(${PILOT_OBJECT_TARGET} PRIVATE
         -O2 -ffreestanding -fno-builtin -fno-exceptions -fno-rtti -fno-stack-protector
-        -fno-pic -fno-pie -mno-red-zone)
+        -fPIC -mno-red-zone)
 
     set(PILOT_ELF "${GUIDEXOS_APP_BIN_DIR}/schedulerpreemptionpilot.elf")
     add_custom_command(OUTPUT "${PILOT_ELF}"
@@ -81,7 +81,7 @@ else()
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${PILOT_OBJECT_TARGET} PRIVATE
             -O2 -ffreestanding -fno-builtin -fno-exceptions -fno-rtti -fno-stack-protector
-            -fno-pic -fno-pie -mno-red-zone)
+            -fPIC -mno-red-zone)
         target_link_options(${PILOT_OBJECT_TARGET} PRIVATE
             -nostdlib -static -no-pie -Wl,-e,gx_main -Wl,--build-id=none)
     endif()
