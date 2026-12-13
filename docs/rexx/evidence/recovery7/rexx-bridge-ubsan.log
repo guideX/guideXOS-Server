@@ -1,0 +1,8 @@
+C:/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/15.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: cannot find -lubsan: No error
+collect2.exe: error: ld returned 1 exit status
+Exception: D:\dev\guideXOSServer_REXX_INTEGRATION\scripts\test-rexx-recovery3-bridge.ps1:48
+Line |
+  48 |          throw "Tool failed with exit code ${Code}: $Executable"
+     |          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Tool failed with exit code 1: C:\mingw64\bin\g++.exe
+BRIDGE_EXIT=1

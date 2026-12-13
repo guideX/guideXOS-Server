@@ -1,0 +1,5 @@
+PASS: IRQ0 frame layout, CPL3 eligibility, task-state transitions, and IF restoration policy
+LIMIT: hosted contract test only; it does not establish hardware interrupt delivery or guest preemption
+TEST_EXE=D:\dev\guideXOSServer_REXX_INTEGRATION\docs\rexx\evidence\recovery7\contracts\timer-contract\amd64_timer_preemption_contract_test.exe
+TEST_EXE_SHA256=fd59c3a3206ebec41312501b90998639982f46498b8f45249445038119e8d741
+EXIT=0

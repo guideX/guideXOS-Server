@@ -4,8 +4,10 @@
 #include <cstdlib>
 
 #include "../kernel/core/include/kernel/amd64_exception_contract.h"
+#include "../kernel/core/include/kernel/amd64_recovery7_exception_entry.h"
 #include "../kernel/core/include/kernel/boot_page_table_validation.h"
 #include "../kernel/core/include/kernel/physical_frame_owner.h"
+#include "../kernel/core/include/kernel/guarded_supervisor_stack.h"
 #include "../kernel/core/include/kernel/protected_task.h"
 #include "../kernel/core/include/kernel/task_address_space.h"
 
@@ -37,13 +39,14 @@ asm(".bss\n.balign 16\n"
 namespace {
 
 static const uint64_t kArenaBase = 0x20000000ull;
-static const uint32_t kArenaPages = 64u;
+static const uint32_t kArenaPages = 320u;
 static const uint64_t kKernelBase = 0x10000000ull;
 static const uint64_t kMapBufferPhysical = 0x30000000ull;
 static const uint64_t kPresent = 1ull;
 static const uint64_t kWritable = 2ull;
 static const uint64_t kUser = 4ull;
 static const uint64_t kPageSize = 1ull << 7;
+static const uint32_t kPdptIndex = 508u;
 static const uint64_t kNoExecute = 1ull << 63;
 static const uint64_t kSyntheticPageTableBase = 0x40000000ull;
 static const uint32_t kSyntheticPageTableCount = 525u;
@@ -71,6 +74,47 @@ static void expect(bool condition, const char* label, uint32_t* failures)
         std::printf("FAIL: %s\n", label);
         ++*failures;
     }
+}
+
+static bool test_recovery7_exception_entry(uint32_t* failures)
+{
+    using namespace kernel::amd64_exception_entry;
+    expect(ist_for_exception_vector(14u) == kPageFaultEmergencyIst,
+           "#PF selects its independent emergency IST", failures);
+    expect(ist_for_exception_vector(8u) == kDoubleFaultEmergencyIst,
+           "#DF selects its independent emergency IST", failures);
+    expect(ist_for_exception_vector(2u) == kNmiEmergencyIst &&
+           ist_for_exception_vector(18u) == kMachineCheckEmergencyIst,
+           "NMI and machine check select independent emergency ISTs", failures);
+    expect(ist_for_exception_vector(0u) == kGeneralExceptionEntryIst &&
+           ist_for_exception_vector(13u) == kGeneralExceptionEntryIst &&
+           ist_for_exception_vector(31u) == kGeneralExceptionEntryIst,
+           "remaining CPU exceptions select the bounded general entry IST", failures);
+
+    struct TssIstFixture {
+        uint64_t rsp0;
+        uint64_t ist1;
+        uint64_t ist2;
+        uint64_t ist3;
+        uint64_t ist4;
+        uint64_t ist5;
+        uint64_t ist6;
+        uint64_t ist7;
+    } tss = {0x1008u, 0x2008u, 0x3008u, 0u, 0u, 0u, 0u, 0u};
+    configure_rexx_exception_ists(tss, 0x400Fu, 0x500Fu, 0x600Fu,
+                                  0x700Fu, 0x800Fu);
+    expect(tss.rsp0 == 0x1008u && tss.ist1 == 0x2008u && tss.ist2 == 0x3008u &&
+           tss.ist3 == 0x4000u && tss.ist4 == 0x5000u && tss.ist5 == 0x6000u &&
+           tss.ist6 == 0x7000u && tss.ist7 == 0x8000u,
+           "emergency IST tops are aligned while RSP0, IST1, and IST2 stay intact",
+           failures);
+
+    expect(rexx_guard_fault_matches(0x9000u, 0x9000u, true) &&
+           rexx_guard_fault_matches(0x9FFFu, 0x9000u, true) &&
+           !rexx_guard_fault_matches(0xA000u, 0x9000u, true) &&
+           !rexx_guard_fault_matches(0x9000u, 0x9000u, false),
+           "guard-fault classifier accepts only an active lower guard page", failures);
+    return *failures == 0u;
 }
 
 static void* map_physical(void*, uint64_t physicalAddress)
@@ -210,6 +254,7 @@ static bool accounting_equal(const FrameAccounting& a, const FrameAccounting& b)
     return a.capacityFrames == b.capacityFrames && a.freeFrames == b.freeFrames &&
            a.reservedFrames == b.reservedFrames && a.kernelOwnedFrames == b.kernelOwnedFrames &&
            a.sharedKernelFrames == b.sharedKernelFrames && a.taskDataFrames == b.taskDataFrames &&
+           a.supervisorStackFrames == b.supervisorStackFrames &&
            a.taskCodeFrames == b.taskCodeFrames && a.taskStackFrames == b.taskStackFrames &&
            a.pageTableFrames == b.pageTableFrames && a.mappedTaskFrames == b.mappedTaskFrames;
 }
@@ -590,6 +635,196 @@ static bool test_address_spaces(uint32_t* failures)
     return *failures == 0u;
 }
 
+static bool test_guarded_supervisor_stacks(uint32_t* failures)
+{
+    const AddressSpacePlatform platform = make_platform();
+    FrameAccounting baseline{};
+    get_frame_accounting(&baseline);
+
+    TaskAddressSpace space{};
+    expect(create_task_address_space(&space, 880u, kKernelBase, platform) ==
+           AddressSpaceStatus::Ok,
+           "create a task root that shares the kernel mapping branch", failures);
+    uint64_t* taskRoot = table_at(space.rootPhysicalAddress);
+    uint64_t* kernelRoot = table_at(kKernelBase);
+    expect(taskRoot && kernelRoot && taskRoot[0] == kernelRoot[0],
+           "task root shares the supervisor-only PML4[0] branch", failures);
+    FrameAccounting taskRootBaseline{};
+    get_frame_accounting(&taskRootBaseline);
+
+    for (uint32_t repetition = 0u; repetition < 3u; ++repetition) {
+        GuardedSupervisorStack stack{};
+        expect(reserve_rexx_supervisor_stack(0x52580001u, platform, &stack) ==
+               GuardedStackStatus::Ok,
+               "reserve a 1 MiB guarded supervisor stack", failures);
+        expect(stack.active && stack.ownerId == 0x52580001u &&
+               stack.guardBase == kRexxGuardedStackWindowBase &&
+               stack.usableBase == stack.guardBase + kSupervisorStackPageBytes &&
+               stack.usableBytes == kRexxGuardedStackUsableBytes &&
+               stack.usableTop == stack.usableBase + stack.usableBytes &&
+               stack.mappedPages == kRexxGuardedStackPages,
+               "reservation reports exact guard and usable boundaries", failures);
+
+        MappingPermissions guard{};
+        MappingPermissions first{};
+        MappingPermissions last{};
+        expect(query_task_mapping(&space, stack.guardBase, &guard, platform) ==
+               AddressSpaceStatus::MappingNotFound,
+               "lower guard remains non-present in a cloned task root", failures);
+        expect(query_task_mapping(&space, stack.usableBase, &first, platform) ==
+               AddressSpaceStatus::Ok && first.present && !first.userAccessible &&
+               first.writable && !first.executable,
+               "usable stack mapping is supervisor writable and non-executable", failures);
+        expect(query_task_mapping(&space, stack.usableTop - 1u, &last, platform) ==
+               AddressSpaceStatus::Ok && last.present && !last.userAccessible &&
+               last.writable && !last.executable,
+               "top usable page is mapped supervisor-only", failures);
+        FrameInfo firstFrame{};
+        expect(query_frame(first.pagePhysicalAddress, &firstFrame) == FrameStatus::Ok &&
+               firstFrame.kind == FrameKind::KernelSupervisorStack &&
+               firstFrame.taskId == stack.ownerId && firstFrame.mapped,
+               "mapped stack frame has explicit kernel-stack ownership", failures);
+
+        GuardedSupervisorStack duplicate{};
+        expect(reserve_rexx_supervisor_stack(0x52580002u, platform, &duplicate) ==
+               GuardedStackStatus::AlreadyActive && !duplicate.active,
+               "a second guarded reservation is rejected while the owner is active", failures);
+
+        s_currentCr3 = space.rootPhysicalAddress;
+        expect(release_rexx_supervisor_stack(&stack, platform) ==
+               GuardedStackStatus::ActiveAddressSpaceMismatch,
+               "teardown is rejected under a different active CR3", failures);
+        s_currentCr3 = kKernelBase;
+
+        const uint32_t invalidationsBefore = s_invalidations;
+        expect(release_rexx_supervisor_stack(&stack, platform) == GuardedStackStatus::Ok,
+               "unmap and release after the caller has left the private stack", failures);
+        expect(s_invalidations - invalidationsBefore ==
+               2u * (kRexxGuardedStackPages + 1u),
+               "mapping and teardown invalidate the guard plus every usable page", failures);
+        expect(query_task_mapping(&space, kRexxGuardedStackWindowBase, &guard, platform) ==
+               AddressSpaceStatus::MappingNotFound &&
+               query_task_mapping(&space, kRexxGuardedStackWindowBase +
+                   kSupervisorStackPageBytes, &first, platform) ==
+                   AddressSpaceStatus::MappingNotFound,
+               "guard and stack mappings are absent after teardown", failures);
+        expect(!stack.active,
+               "successful teardown invalidates the caller's reservation handle", failures);
+        FrameAccounting after{};
+        get_frame_accounting(&after);
+        expect(accounting_equal(taskRootBaseline, after),
+               "repeated stack allocation returns every frame to baseline", failures);
+    }
+
+    FrameAccounting beforeMappingFailure{};
+    get_frame_accounting(&beforeMappingFailure);
+    uint64_t firstFreePhysical = 0u;
+    for (uint32_t page = 0u; page < kArenaPages; ++page) {
+        const uint64_t physical = kArenaBase +
+            static_cast<uint64_t>(page) * kOwnedFrameBytes;
+        FrameInfo info{};
+        if (query_frame(physical, &info) == FrameStatus::Ok &&
+            info.kind == FrameKind::Free) {
+            firstFreePhysical = physical;
+            break;
+        }
+    }
+    expect(firstFreePhysical != 0u,
+           "mapping-failure fixture finds a free owned frame", failures);
+    s_unmappablePhysical = firstFreePhysical;
+    GuardedSupervisorStack mappingFailure{};
+    expect(reserve_rexx_supervisor_stack(0x52580005u, platform, &mappingFailure) ==
+           GuardedStackStatus::PhysicalMappingUnavailable && !mappingFailure.active,
+           "unavailable physical mapping fails before entering the stack", failures);
+    s_unmappablePhysical = UINT64_MAX;
+    FrameAccounting afterMappingFailure{};
+    get_frame_accounting(&afterMappingFailure);
+    expect(accounting_equal(beforeMappingFailure, afterMappingFailure),
+           "physical mapping failure releases every acquired frame", failures);
+
+    GuardedSupervisorStack invalidationFailure{};
+    s_invalidationFails = true;
+    const GuardedStackStatus reserveInvalidationStatus =
+        reserve_rexx_supervisor_stack(0x52580006u, platform, &invalidationFailure);
+    s_invalidationFails = false;
+    expect(reserveInvalidationStatus == GuardedStackStatus::TlbInvalidationFailure &&
+           invalidationFailure.active,
+           "failed map invalidation returns a retryable quarantined handle", failures);
+    expect(release_rexx_supervisor_stack(&invalidationFailure, platform) ==
+           GuardedStackStatus::Ok,
+           "retry after failed map invalidation safely tears down the reservation", failures);
+    FrameAccounting afterReserveInvalidationFailure{};
+    get_frame_accounting(&afterReserveInvalidationFailure);
+    expect(accounting_equal(beforeMappingFailure, afterReserveInvalidationFailure),
+           "retryable map invalidation cleanup returns frame accounting to baseline", failures);
+
+    GuardedSupervisorStack releaseInvalidationFailure{};
+    expect(reserve_rexx_supervisor_stack(0x52580007u, platform,
+                                         &releaseInvalidationFailure) ==
+           GuardedStackStatus::Ok,
+           "reserve stack for teardown-invalidation retry", failures);
+    s_invalidationFails = true;
+    expect(release_rexx_supervisor_stack(&releaseInvalidationFailure, platform) ==
+           GuardedStackStatus::TlbInvalidationFailure,
+           "failed teardown invalidation keeps stack frames quarantined", failures);
+    s_invalidationFails = false;
+    expect(release_rexx_supervisor_stack(&releaseInvalidationFailure, platform) ==
+           GuardedStackStatus::Ok,
+           "teardown invalidation failure can be retried without double release", failures);
+    FrameAccounting afterReleaseInvalidationFailure{};
+    get_frame_accounting(&afterReleaseInvalidationFailure);
+    expect(accounting_equal(beforeMappingFailure, afterReleaseInvalidationFailure),
+           "teardown retry releases frames exactly once", failures);
+
+    // Exhaust all but fewer than 258 frames. A partial 1 MiB reservation must
+    // roll back every acquired stack frame and preserve the existing owner.
+    uint64_t held[kArenaPages] = {};
+    uint32_t heldCount = 0u;
+    while (heldCount < 70u &&
+           allocate_task_frame(FrameKind::TaskPrivateData, 881u,
+                               &held[heldCount]) == FrameStatus::Ok) {
+        ++heldCount;
+    }
+    FrameAccounting beforePartial{};
+    get_frame_accounting(&beforePartial);
+    GuardedSupervisorStack partial{};
+    expect(reserve_rexx_supervisor_stack(0x52580003u, platform, &partial) ==
+           GuardedStackStatus::OutOfFrames && !partial.active,
+           "partial frame allocation fails closed when the arena is short", failures);
+    FrameAccounting afterPartial{};
+    get_frame_accounting(&afterPartial);
+    expect(accounting_equal(beforePartial, afterPartial),
+           "partial allocation rollback restores frame accounting", failures);
+    for (uint32_t i = 0u; i < heldCount; ++i) {
+        expect(release_task_frame(held[i], FrameKind::TaskPrivateData, 881u) ==
+               FrameStatus::Ok,
+               "rollback leaves unrelated frame owners releasable", failures);
+    }
+
+    FrameAccounting beforeCollision{};
+    get_frame_accounting(&beforeCollision);
+    uint64_t* pdpt = table_at(kKernelBase + 0x1000u);
+    const uint64_t savedWindowEntry = pdpt[kPdptIndex];
+    pdpt[kPdptIndex] = (kKernelBase + 0x5000u) | kPresent | kWritable;
+    GuardedSupervisorStack collision{};
+    expect(reserve_rexx_supervisor_stack(0x52580004u, platform, &collision) ==
+           GuardedStackStatus::VirtualRangeCollision && !collision.active,
+           "existing page-table mappings reject the reserved stack window", failures);
+    pdpt[kPdptIndex] = savedWindowEntry;
+    FrameAccounting afterCollision{};
+    get_frame_accounting(&afterCollision);
+    expect(accounting_equal(beforeCollision, afterCollision),
+           "mapping collision rolls back all stack and table frames", failures);
+
+    expect(destroy_task_address_space(&space, platform) == AddressSpaceStatus::Ok,
+           "destroy the task root after guarded-stack tests", failures);
+    FrameAccounting final{};
+    get_frame_accounting(&final);
+    expect(accounting_equal(baseline, final),
+           "guarded-stack and task-root fixtures leave no owned frames", failures);
+    return *failures == 0u;
+}
+
 static void test_protected_task_lifecycle()
 {
     using kernel::cpl3_fault_recovery_diagnostic::FaultStage;
@@ -721,6 +956,7 @@ extern "C" void gxos_amd64_enter_user(uint64_t entry, uint64_t rsp)
 int main()
 {
     uint32_t failures = 0u;
+    test_recovery7_exception_entry(&failures);
     set_descriptor(&s_memoryMap[0], 0u, 0u, 256u); // Reserved low memory.
     set_descriptor(&s_memoryMap[1], 1u, kKernelBase, 8u); // Kernel and page tables.
     set_descriptor(&s_memoryMap[2], kEfiLoaderDataMemoryType, kArenaBase, kArenaPages);
@@ -731,8 +967,10 @@ int main()
     test_invalid_boot_maps(&failures);
     if (failures == 0u) test_frames(&failures);
     if (failures == 0u) test_address_spaces(&failures);
+    if (failures == 0u) test_guarded_supervisor_stacks(&failures);
     if (failures == 0u) {
         test_protected_task_lifecycle();
+        std::printf("PASS: kernel-owned guarded supervisor stacks, shared supervisor mappings, rollback, and repeated teardown\n");
         std::printf("PASS: bounded frame ownership, rollback, effective AMD64 permissions, shared kernel mappings, and repeated teardown\n");
         std::printf("PASS: protected task publication, exception-time ownership, kernel restore, off-dispatch reaping, and result 42 after each fault\n");
         std::printf("LIMIT: hosted lifecycle and memory code with simulated CPU entry\n");

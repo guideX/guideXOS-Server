@@ -1,0 +1,7 @@
+RECOVERY7 exception stack audit
+Compiler: x86_64-w64-mingw32-g++ (MinGW-W64 GCC 15.2.0)
+Translation units: kernel/core/interrupts.cpp; kernel/core/native_elf_baremetal.cpp
+Flags: -O2 -ffreestanding -fno-exceptions -fno-rtti -fno-builtin -fstack-clash-protection -fstack-usage -fcallgraph-info=su -mno-stack-arg-probe -fno-stack-check, plus AMD64 kernel flags and REXX_RECOVERY7 guarded-stack defines.
+Result: both translation units compiled successfully.
+Evidence: .su and .ci files are retained next to this log.
+LIMIT: Frames are individual compiler reports, not a complete call-chain bound; no native exception delivery was run.

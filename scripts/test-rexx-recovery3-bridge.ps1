@@ -83,6 +83,16 @@ $Arguments = @('-std=c++14', '-O1', '-g', '-Wall', '-Wextra',
 Invoke-LoggedTool $Gxx.Source $Arguments $CompileLog
 $Objects += $AllocatorObject
 
+$InvocationGateObject = Join-Path $SourceObjectRoot 'rexx_invocation_gate.o'
+$Arguments = @('-std=c++14', '-O1', '-g', '-Wall', '-Wextra',
+    '-fno-exceptions', '-fno-rtti') + $SanitizerFlags + @(
+    "-I$RepositoryRoot", "-I$(Join-Path $RepositoryRoot 'kernel\core\include')",
+    "-I$(Join-Path $RepositoryRoot 'kernel\shell')",
+    '-c', (Join-Path $RepositoryRoot 'kernel\shell\rexx_invocation_gate.cpp'),
+    '-o', $InvocationGateObject)
+Invoke-LoggedTool $Gxx.Source $Arguments $CompileLog
+$Objects += $InvocationGateObject
+
 $PrivateStackObject = Join-Path $SourceObjectRoot 'rexx_private_stack.o'
 $Arguments = @('-std=c++14', '-O1', '-g', '-Wall', '-Wextra',
     '-fno-exceptions', '-fno-rtti') + $SanitizerFlags + @(

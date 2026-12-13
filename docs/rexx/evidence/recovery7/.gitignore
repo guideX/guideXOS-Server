@@ -1,0 +1,4 @@
+*.exe
+*.o
+*.obj
+private-stack-*/

@@ -1,0 +1,20 @@
+{
+  "schema": "guidexos.rexx.recovery7.exception-stack-audit.v1",
+  "compiler": "GCC MinGW-W64 15.2.0",
+  "profile": "-std=c++14 -O2 -ffreestanding -fno-exceptions -fno-rtti -fno-builtin -fstack-clash-protection -fstack-usage -fcallgraph-info=su -mno-stack-arg-probe -fno-stack-check",
+  "guarded_translation_units": 2,
+  "selected_static_frames_bytes": {
+    "kernel::interrupts::init": 112,
+    "kernel::interrupts::irq_dispatch": 128,
+    "kernel::native_elf::gxos_native_exception_dispatch": 208
+  },
+  "emergency_stack_bytes_each": 16384,
+  "dedicated_ist_stacks": [
+    "general exception IST3",
+    "#PF IST4",
+    "#DF IST5",
+    "NMI IST6",
+    "machine check IST7"
+  ],
+  "result": "Both translation units compiled. Reports are per-function; the full dispatcher and serial/recovery downstream call chains are not bounded. No CPU exception was injected."
+}

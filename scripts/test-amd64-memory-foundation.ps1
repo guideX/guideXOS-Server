@@ -20,6 +20,7 @@ $arguments = @(
     '-I', (Join-Path $repoRoot 'kernel\arch\amd64\include'),
     (Join-Path $repoRoot 'tests\amd64_memory_foundation_test.cpp'),
     (Join-Path $repoRoot 'kernel\core\physical_frame_owner.cpp'),
+    (Join-Path $repoRoot 'kernel\core\guarded_supervisor_stack.cpp'),
     (Join-Path $repoRoot 'kernel\core\task_address_space.cpp'),
     (Join-Path $repoRoot 'kernel\core\protected_task.cpp'),
     # Keep the hosted executable outside the modeled guest's private PML4 slot.

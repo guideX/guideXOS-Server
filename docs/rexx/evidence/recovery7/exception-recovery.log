@@ -1,0 +1,4 @@
+PASS: normalized exception frames, error-code classes, CPL origin, task identity, CR3, continuation, fault preservation, and unsafe-recovery rejection
+TEST_EXE=D:\dev\guideXOSServer_REXX_INTEGRATION\docs\rexx\evidence\recovery7\contracts\exception-recovery\amd64_exception_recovery_contract_test.exe
+TEST_EXE_SHA256=c99fdf251aef547a396d8938a8e2ebde53c9012cf0144b1f9dd20936d45d2465
+EXIT=0
