@@ -407,6 +407,24 @@ static int guide_rexx_main_internal(
     RexxVMAddressDispatcher address_dispatcher,
     void *address_user_data)
 {
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /*
+     * This internal boundary is shared by every link-visible CLI entry. The
+     * opt-in kernel profile remains disabled until the cumulative stack
+     * budget and concrete callback continuations are qualified. Reject before
+     * touching argv, host callbacks, VFS services, or interpreter state.
+     */
+    (void)argc;
+    (void)argv;
+    (void)host;
+    (void)clock_reader;
+    (void)clock_user_data;
+    (void)stream_provider;
+    (void)stream_user_data;
+    (void)address_dispatcher;
+    (void)address_user_data;
+    return 127;
+#endif
     const char *program_name = "rexx";
     const char *script_path = NULL;
     char *source = NULL;
@@ -528,11 +546,17 @@ int guide_rexx_main_with_address_dispatcher(
     RexxVMClockReader clock_reader, void *clock_user_data,
     RexxVMAddressDispatcher address_dispatcher, void *address_user_data)
 {
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    return guide_rexx_main_internal(argc, argv, host, clock_reader,
+                                    clock_user_data, NULL, NULL,
+                                    address_dispatcher, address_user_data);
+#else
     if (address_dispatcher == NULL) return REXX_CLI_EXIT_USAGE;
     return guide_rexx_main_internal(argc, argv, host,
                                     clock_reader, clock_user_data,
                                     NULL, NULL,
                                     address_dispatcher, address_user_data);
+#endif
 }
 
 int guide_rexx_main_with_output(int argc,

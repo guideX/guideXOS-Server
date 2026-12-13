@@ -35,6 +35,12 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t cr2, uint64_t taskCr3);
 extern "C" uint32_t gxos_amd64_protected_task_context_active();
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+extern "C" uint8_t gxos_rexx_page_fault_emergency_stack[16u * 1024u];
+extern "C" volatile uint64_t gxos_recovery8_expected_interrupted_rsp;
+#endif
+
 namespace kernel {
 namespace native_elf {
 
@@ -2510,6 +2516,36 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
     }
     if (frame->vector == 14u && (frame->cs & 3u) == 0u &&
         ::kernel::shell::rexx_guard_page_address_active(arch::read_cr2())) {
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+        const uintptr_t frameAddress = reinterpret_cast<uintptr_t>(frame);
+        const uintptr_t ist4Low = reinterpret_cast<uintptr_t>(gxos_rexx_page_fault_emergency_stack);
+        const uintptr_t ist4Top = ist4Low + 16u * 1024u;
+        const bool ist4Frame = frameAddress >= ist4Low &&
+            frameAddress <= ist4Top - sizeof(NativeExceptionFrame);
+        const uint64_t cr2 = arch::read_cr2();
+        const uint64_t expectedRsp = gxos_recovery8_expected_interrupted_rsp;
+        const bool interruptedRspMatches = expectedRsp != 0u && frame->userRsp == expectedRsp;
+        const bool kernelSelectors = frame->cs == amd64_protected_task::kKernelCodeSelector &&
+            frame->userSs == amd64_protected_task::kKernelDataSelector;
+        const bool expectedFaultCode = frame->errorCode == 0u;
+        const bool pilotPass = ist4Frame && interruptedRspMatches &&
+            kernelSelectors && expectedFaultCode;
+        serial::puts("[RECOVERY8-PF-RESULT] pass=");
+        serial::putc(pilotPass ? '1' : '0');
+        serial::puts(" vector=14 ist4_frame=");
+        serial::putc(ist4Frame ? '1' : '0');
+        serial::puts(" cr2=0x"); serial::put_hex64(cr2);
+        serial::puts(" rip=0x"); serial::put_hex64(frame->rip);
+        serial::puts(" error=0x"); serial::put_hex64(frame->errorCode);
+        serial::puts(" cs=0x"); serial::put_hex64(frame->cs);
+        serial::puts(" interrupted_rsp=0x"); serial::put_hex64(frame->userRsp);
+        serial::puts(" interrupted_ss=0x"); serial::put_hex64(frame->userSs);
+        serial::puts(" expected_rsp=0x"); serial::put_hex64(expectedRsp);
+        serial::puts(" rsp_match="); serial::putc(interruptedRspMatches ? '1' : '0');
+        serial::puts(" selectors_match="); serial::putc(kernelSelectors ? '1' : '0');
+        serial::puts(" terminal=1 cleanup=none\n");
+#endif
         serial::puts("[REXX-STACK-GUARD] fatal=1 policy=kernel-halt CR2=0x");
         serial::put_hex64(arch::read_cr2());
         serial::puts(" RIP=0x");

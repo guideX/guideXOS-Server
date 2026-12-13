@@ -10,6 +10,10 @@
 #include "../core/include/kernel/amd64_recovery7_exception_entry.h"
 #include "../core/include/kernel/guarded_supervisor_stack.h"
 #endif
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+#include "../core/include/kernel/serial_debug.h"
+#endif
 
 #include <stdint.h>
 
@@ -106,12 +110,74 @@ bool rexx_guard_page_address_active(uint64_t faultAddress)
 }
 #endif
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+extern "C" {
+volatile uint64_t gxos_recovery8_expected_interrupted_rsp = 0u;
+}
+
+bool rexx_recovery8_trigger_guard_page_fault()
+{
+    static bool started = false;
+    if (started || s_rexxGuardedStack.active || s_rexxGuardActive != 0u)
+        return false;
+
+    InvocationAdmission admission;
+    if (!admission.acquired()) return false;
+
+    const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
+    const memory::GuardedStackStatus reserveStatus =
+        memory::reserve_rexx_supervisor_stack(kRexxStackOwnerId, platform,
+                                              &s_rexxGuardedStack);
+    if (reserveStatus != memory::GuardedStackStatus::Ok) {
+        if (s_rexxGuardedStack.active)
+            (void)memory::release_rexx_supervisor_stack(&s_rexxGuardedStack, platform);
+        return false;
+    }
+
+    started = true;
+    s_rexxGuardPageBase = s_rexxGuardedStack.guardBase;
+    s_rexxGuardActive = 1u;
+    gxos_recovery8_expected_interrupted_rsp = 0u;
+
+    serial::puts("[RECOVERY8-PF-ARMED] guard=0x");
+    serial::put_hex64(s_rexxGuardedStack.guardBase);
+    serial::puts(" usable=0x");
+    serial::put_hex64(s_rexxGuardedStack.usableBase);
+    serial::puts("..0x");
+    serial::put_hex64(s_rexxGuardedStack.usableTop);
+    serial::puts(" trigger=supervisor-read policy=terminal-only rexx=disabled\n");
+
+    const uintptr_t guard = static_cast<uintptr_t>(s_rexxGuardedStack.guardBase);
+    asm volatile (
+        "movq %%rsp, %0\n\t"
+        "movb (%1), %%al\n\t"
+        : "=m"(gxos_recovery8_expected_interrupted_rsp)
+        : "r"(guard)
+        : "rax", "memory");
+
+    serial::puts("[RECOVERY8-PF-ERROR] guarded read unexpectedly returned; kernel halted\n");
+    for (;;) asm volatile ("cli; hlt" ::: "memory");
+}
+#endif
+
 RexxPrivateStackStatus rexx_run_on_private_stack(
     RexxPrivateStackEntry entry, void* context, int32_t* return_code,
     size_t* high_water_bytes)
 {
     if (return_code != NULL) *return_code = 0;
     if (high_water_bytes != NULL) *high_water_bytes = 0u;
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /*
+     * The RECOVERY7 stack is implemented, but its cumulative execution budget
+     * is not yet certified. Keep the kernel entry closed so no caller can use
+     * the generic callback parameter to bypass the shell/CLI rejection gate.
+     * Hosted ABI tests continue to exercise the stack-switch implementation.
+     */
+    (void)entry;
+    (void)context;
+    return RexxPrivateStackStatus::ExecutionDisabled;
+#endif
     if (entry == NULL || return_code == NULL || high_water_bytes == NULL ||
 #if !defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
         kRexxPrivateStackBytes > static_cast<size_t>(-1) -

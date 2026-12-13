@@ -24,7 +24,8 @@ enum class RexxPrivateStackStatus : uint32_t {
     CanaryDamaged,
     InvocationBusy,
     StackReservationFailure,
-    StackReleaseFailure
+    StackReleaseFailure,
+    ExecutionDisabled
 };
 
 // Admit at most one invocation system-wide. Admission is acquired before any
@@ -40,6 +41,13 @@ size_t rexx_private_stack_capacity_bytes();
 #if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
 // Called only from the emergency exception path on a non-REXX stack.
 bool rexx_guard_page_address_active(uint64_t faultAddress);
+#endif
+
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+// Diagnostic-image-only, one-shot CPL0 read of the active guarded-stack page.
+// The expected exception is terminal; the function must not return on success.
+bool rexx_recovery8_trigger_guard_page_fault();
 #endif
 
 } // namespace shell

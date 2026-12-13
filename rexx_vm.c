@@ -5,6 +5,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+#define REXX_KERNEL_EXECUTION_DISABLED 1
+#else
+#define REXX_KERNEL_EXECUTION_DISABLED 0
+#endif
+
 #if !defined(GXOS_BARE_METAL)
 #include <stdio.h>
 #endif
@@ -403,6 +409,11 @@ static void clock_invalidate_clause(RexxVM *vm)
 RexxVMStatus rexx_vm_clock_read_for_clause(
     RexxVM *vm, RexxVMClockReading *reading)
 {
+#if REXX_KERNEL_EXECUTION_DISABLED
+    if (vm == NULL || reading == NULL) return REXX_VM_STATUS_INVALID_ARGUMENT;
+    memset(reading, 0, sizeof(*reading));
+    return REXX_VM_STATUS_CLOCK_UNAVAILABLE;
+#endif
     RexxVMClockContext *context;
     RexxVMClockReadStatus read_status;
     if (vm == NULL || reading == NULL) return REXX_VM_STATUS_INVALID_ARGUMENT;
@@ -1517,6 +1528,13 @@ void rexx_vm_set_command_dispatcher(RexxVM *vm,
                                     void *user_data)
 {
     if (vm == NULL || !vm->initialized) return;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    (void)dispatcher;
+    (void)user_data;
+    vm->command_dispatcher = NULL;
+    vm->command_dispatcher_user_data = NULL;
+    return;
+#endif
     vm->command_dispatcher = dispatcher;
     vm->command_dispatcher_user_data = user_data;
 }
@@ -1526,6 +1544,13 @@ void rexx_vm_set_address_dispatcher(RexxVM *vm,
                                     void *user_data)
 {
     if (vm == NULL || !vm->initialized) return;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    (void)dispatcher;
+    (void)user_data;
+    vm->address_dispatcher = NULL;
+    vm->address_dispatcher_user_data = NULL;
+    return;
+#endif
     vm->address_dispatcher = dispatcher;
     vm->address_dispatcher_user_data = dispatcher != NULL ? user_data : NULL;
 }
@@ -1535,6 +1560,14 @@ void rexx_vm_set_output_writer(RexxVM *vm,
                                void *user_data)
 {
     if (vm == NULL || !vm->initialized) return;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    (void)writer;
+    (void)user_data;
+    vm->output_writer = NULL;
+    vm->output_writer_user_data = NULL;
+    vm->output_capability_reader = NULL;
+    return;
+#endif
     /* A reader is bound to the same context as its writer. Requiring it to be
      * reinstalled prevents a replacement writer from inheriting stale width
      * metadata from an earlier destination. */
@@ -1550,8 +1583,12 @@ RexxVMStatus rexx_vm_set_output_capability_reader(
 {
     if (vm == NULL || !vm->initialized || vm->execution_active ||
         vm->output_capability_callback_active ||
-        (reader != NULL && vm->output_writer == NULL) ||
         vm->output_provider_generation == UINT64_MAX)
+        return REXX_VM_STATUS_INVALID_ARGUMENT;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    if (reader != NULL) return REXX_VM_STATUS_RESOURCE_LIMIT;
+#endif
+    if (reader != NULL && vm->output_writer == NULL)
         return REXX_VM_STATUS_INVALID_ARGUMENT;
     vm->output_capability_reader = reader;
     ++vm->output_provider_generation;
@@ -1657,6 +1694,9 @@ RexxVMOutputCapabilityQueryStatus rexx_vm_get_output_capability(
         capability, REXX_VM_OUTPUT_CAPABILITY_DESTINATION_NOT_INSTALLED);
     if (vm == NULL || !vm->initialized || vm->output_capability_callback_active)
         return REXX_VM_OUTPUT_CAPABILITY_QUERY_INVALID_ARGUMENT;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    return REXX_VM_OUTPUT_CAPABILITY_QUERY_UNSUPPORTED;
+#endif
     reader = vm->output_capability_reader;
     writer = vm->output_writer;
     writer_user_data = vm->output_writer_user_data;
@@ -1693,6 +1733,14 @@ void rexx_vm_set_clock_reader(RexxVM *vm,
                               void *user_data)
 {
     if (vm == NULL || !vm->initialized) return;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    (void)reader;
+    (void)user_data;
+    vm->clock_reader = NULL;
+    vm->clock_reader_user_data = NULL;
+    memset(&vm->clock_context, 0, sizeof(vm->clock_context));
+    return;
+#endif
     vm->clock_reader = reader;
     vm->clock_reader_user_data = reader != NULL ? user_data : NULL;
     memset(&vm->clock_context, 0, sizeof(vm->clock_context));
@@ -1704,6 +1752,9 @@ RexxVMStatus rexx_vm_set_input_reader(RexxVM *vm,
 {
     if (vm == NULL || !vm->initialized || vm->execution_active)
         return REXX_VM_STATUS_INVALID_ARGUMENT;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    if (reader != NULL) return REXX_VM_STATUS_RESOURCE_LIMIT;
+#endif
     vm->input_reader = reader;
     vm->input_reader_user_data = reader != NULL ? user_data : NULL;
     return REXX_VM_STATUS_OK;
@@ -1715,6 +1766,9 @@ RexxVMStatus rexx_vm_set_byte_stream_provider(
     if (vm == NULL || !vm->initialized || vm->execution_active ||
         vm->byte_stream_callback_active)
         return REXX_VM_STATUS_INVALID_ARGUMENT;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    if (provider != NULL) return REXX_VM_STATUS_RESOURCE_LIMIT;
+#endif
     if (provider != NULL &&
         (provider->resolve == NULL || provider->read == NULL))
         return REXX_VM_STATUS_INVALID_ARGUMENT;
@@ -2025,6 +2079,15 @@ RexxVMStatus rexx_vm_resolve_byte_stream_status(
         return REXX_VM_STATUS_INVALID_ARGUMENT;
     if (name_length > REXX_VM_BYTE_STREAM_IDENTITY_MAX_BYTES)
         return REXX_VM_STATUS_RESOURCE_LIMIT;
+#if REXX_KERNEL_EXECUTION_DISABLED
+    status->valid = 1u;
+    status->state = REXX_VM_BYTE_STREAM_CONDITION_ERROR;
+    status->last_operation = REXX_VM_BYTE_STREAM_OPERATION_RESOLVE;
+    status->error_class = REXX_VM_BYTE_STREAM_ERROR_UNAVAILABLE;
+    status->last_status = REXX_VM_STATUS_BYTE_STREAM_UNAVAILABLE;
+    status->diagnostic_code = (uint32_t)status->last_status;
+    return REXX_VM_STATUS_OK;
+#endif
     provider = vm->byte_stream_provider;
     status->provider_generation = vm->byte_stream_provider_generation;
     if (provider.resolve == NULL || provider.read == NULL) {
@@ -2131,6 +2194,9 @@ RexxVMStatus rexx_vm_charin(RexxVM *vm, int use_default,
         (has_start && one_based_start == 0u))
         return REXX_VM_STATUS_INVALID_ARGUMENT;
     rexx_value_clear(result);
+#if REXX_KERNEL_EXECUTION_DISABLED
+    return REXX_VM_STATUS_BYTE_STREAM_UNAVAILABLE;
+#endif
     if (requested_length > REXX_VM_MAX_PARSE_SOURCE_LENGTH)
         return REXX_VM_STATUS_RESOURCE_LIMIT;
     if (vm->byte_stream_callback_active)
@@ -5866,6 +5932,21 @@ static void unwind_routines(RexxVM *vm)
 
 RexxVMStatus rexx_vm_execute(RexxVM *vm, const RexxBytecodeChunk *chunk)
 {
+#if REXX_KERNEL_EXECUTION_DISABLED
+    /*
+     * rexx_vm_execute is link-visible independently of the CLI wrappers.
+     * Keep it closed as well so a kernel caller cannot bypass the production
+     * RC 127 boundary with a directly constructed VM and arbitrary callbacks.
+     */
+    (void)chunk;
+    if (vm != NULL) {
+        vm->status = REXX_VM_STATUS_RESOURCE_LIMIT;
+        vm->error.status = REXX_VM_STATUS_RESOURCE_LIMIT;
+        vm->error.pc = 0u;
+        vm->error.message = "REXX execution is disabled in this kernel profile";
+    }
+    return REXX_VM_STATUS_RESOURCE_LIMIT;
+#endif
     size_t dispatched = 0u;
 
     if (vm == NULL || !vm->initialized || chunk == NULL)

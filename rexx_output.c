@@ -153,6 +153,10 @@ int rexx_output_write(RexxOutputContext *output,
     if (output == NULL || (bytes == NULL && length != 0u) ||
         (stream != REXX_OUTPUT_STDOUT && stream != REXX_OUTPUT_STDERR)) return 0;
     if (length == 0u) return 1;
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /* The kernel integration profile has no qualified host output callback. */
+    return 0;
+#endif
 
     written = stream == REXX_OUTPUT_STDOUT
                   ? &output->stdout_bytes : &output->stderr_bytes;
@@ -186,6 +190,9 @@ int rexx_output_write(RexxOutputContext *output,
 int rexx_output_flush(RexxOutputContext *output, RexxOutputStream stream)
 {
     if (output == NULL) return 0;
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    return 0;
+#endif
     if (output->host != NULL && output->host->flush != NULL) {
         return output->host->flush(output->host->context, stream) != 0;
     }

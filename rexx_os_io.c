@@ -221,6 +221,12 @@ RexxOSIOStatus rexx_os_set_vfs_operations(
     const RexxOSVFSOperations *operations,
     void *context)
 {
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /* Production REXX is gated off until its cumulative stack bound closes.
+     * Do not let kernel clients install an unbounded VFS callback table while
+     * that execution profile is disabled. */
+    if (operations != NULL) return REXX_OS_IO_BACKEND_UNAVAILABLE;
+#endif
     if (operations != NULL &&
         (operations->open == NULL || operations->size == NULL ||
          operations->read == NULL || operations->close == NULL)) {
@@ -377,6 +383,12 @@ const char *rexx_os_io_status_name(RexxOSIOStatus status)
 RexxOSIOStatus rexx_os_set_address_dispatcher(
     RexxOSAddressDispatcher dispatcher, void *user_data)
 {
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /* ADDRESS callbacks supplied by kernel embedders have no qualified stack
+     * continuation. The integration profile therefore has no registration
+     * route; the default dispatcher remains the fail-closed RC 127 stub. */
+    if (dispatcher != NULL) return REXX_OS_IO_BACKEND_UNAVAILABLE;
+#endif
     if (!guidexos_rexx_invocation_try_acquire()) return REXX_OS_IO_BUSY;
     s_address_dispatcher = dispatcher;
     s_address_dispatcher_user_data = dispatcher != NULL ? user_data : NULL;

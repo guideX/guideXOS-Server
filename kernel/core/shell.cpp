@@ -24,6 +24,10 @@
 #if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
 #include "../shell/rexx_shell_cmd.h"
 #endif
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+#include "../shell/rexx_private_stack.h"
+#endif
 
 // Forward declarations for power functions (defined in desktop.cpp, outside any namespace)
 extern void perform_shutdown();
@@ -2933,6 +2937,16 @@ static void execute_command(const char* cmd) {
     
     const char* command = args[0];
     const char* arg1 = (argCount > 1) ? args[1] : "";
+
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
+    defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
+    if (str_eq(command, "rexx-recovery8-pf")) {
+        output_string("RECOVERY8 disposable page-fault diagnostic: terminal guard access follows.\n");
+        if (!rexx_recovery8_trigger_guard_page_fault())
+            output_string("RECOVERY8 page-fault diagnostic could not reserve its guard stack.\n");
+        return;
+    }
+#endif
 
 #if defined(GXOS_REXX_INTEGRATION) && defined(__x86_64__)
     if (str_eq(command, "rexx")) {
