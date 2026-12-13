@@ -1,8 +1,20 @@
 # DOTNET_RECOVERY3-R3A3: D: Migration Qualification and NativeAOT Launch Recovery
 
-December 13, 2026. Build and hosted directories carry the stamps `20261213T010000Z` (hosted regressions), `20261213T020000Z` (corrected managed build) and `20261213T030000Z` (control build).
+December 13, 2026. Build and hosted directories carry the stamps `20261213T010000Z` (hosted regressions), `20261213T020000Z` (corrected managed build), `20261213T030000Z` (control build), `20261213T040000Z` (MSVC 14.44 attempt), `20261213T050000Z` (MSVC 14.51 candidate) and `20261213T060000Z` (guest).
 
-## Outcome
+## Final outcome (after the owner reinstalled MSVC 14.51.36231)
+
+**`DOTNET_RECOVERY3_R3A3_NATIVEAOT_LAUNCH_ACCEPTED` (Outcome A).**
+
+- The owner reinstalled the MSVC 14.51.36231 toolset side by side.
+- The corrected production candidate was built from `5fbd6e31` with `VCToolsVersion=14.51.36231`. No script was changed.
+  - It passed the builder's launch-profile gate.
+  - It passed the hosted suite with `-CandidateRoot`: **78 checks**, 0 failures. That adds candidate acceptance, six appended-marker ELF mutants and the qualification-manifest check to the 70 checks below.
+- The one authorized QAC guest boot, on the unchanged R3A2 production kernel, **passed** (§H2).
+
+The section below records the state before the toolset was reinstalled. It is kept as written, together with the 14.44 attempt.
+
+## Outcome before the toolset reinstall
 
 **`DOTNET_RECOVERY3_R3A3_BUILD_BLOCKED` (Outcome D).**
 
@@ -216,6 +228,68 @@ These questions remain open:
 
 The planned run is ready: R3A2 production kernel `1252F46B`, `BOOTX64.EFI` `D72A35DA`, and the R33 ramdisk with only `/APPS/GXOSAPP.ELF` replaced, without the firmware-written `NvVars`. It requires `[PRIV] foundation=valid`, `[NATIVEAOT-HEAP] action=initialize`, the Notes `[C150-SURFACE]`, `C166-ORDINARY-READY app=ManagedNotes render=PASS`, `[BOOT-STACK] result=PASS` and the main loop, with 45 s of stability. An allocator failure would show as a deadline timeout whose captured RIP lies in `guideXosFailFast`; a kernel fault would show as a `[CPU-FATAL]`, `[PageFault]` or `[GPF]` marker.
 
+## G2. Fresh managed build (MSVC 14.51.36231)
+
+| Item | Value |
+| --- | --- |
+| Build root | `out/dotnet/c188-external-app-identity/recovery3-r3a3-nativeaot-msvc1451-20261213T050000Z` (not committed) |
+| Revision | `5fbd6e31` (fix `a157047f` plus report commits), clean tree |
+| Command | `VCToolsVersion=14.51.36231 pwsh -NoProfile -File scripts/dotnet/build-c188-production-nativeaot.ps1 -BuildRoot <root>` |
+| Toolchain | MSVC 14.51.36231 for `cl.exe` and `link.exe` (confirmed in the log); SDK 11.0.101; ILCompiler and runtime pack 9.0.0 |
+| Builder result | `C188_PRODUCTION_NATIVEAOT=PASS`, with the launch-profile gate enforced |
+| NativeAOT ELF SHA-256 | `81003AA41362AC3A51330E785E1CB7BC8C5AC1BB33C113601A9FB3CD21528E79` |
+| ELF | ELF64 x86-64, entry `0x1000FC2B0`, 7 LOAD segments; RW segment at `0x1001E6000`, memsz `0x4B768` |
+| Runtime pack | `persistent-composite-lifecycle-v1`, `Primary64KiB` / 65,536, `bounded-static-image-backed-no-collection`, persistent lifecycle, no GC-ownership proof |
+| Selectors | production 4-8; no CounterApp descriptor; no C188 selector route |
+| ELF markers | `C166-ORDINARY-READY` 1, `C155-SESSION-ARMED` 2, all six proof-suite markers 0, `C188R7`/`C188R11`/`CounterApp` 0 |
+| Versus R3A (`8E857254`) | Same runtime pack profile. Differs only by the ordinary build (proof suites gone, readiness marker present) and the toolchain/revision |
+| Versus R33 (`14C61298`) | No real-GC diagnostic runtime, no R2x/R30 instrumentation, C155 arming present |
+
+**Ramdisk staging** (`recovery3-r3a3-guest-production-20261213T060000Z`):
+
+- Fresh copies were made of the R33 `BOOTX64.EFI` (`D72A35DA…`), the R3A2 production kernel (`1252F46B…`) and the R33 ramdisk (`055B9FDC…`), all hash-verified. No `NvVars` was copied.
+- `stage-c188-ramdisk.ps1` replaced only `/APPS/GXOSAPP.ELF`: `C188_RAMDISK_STAGE=PASS`, 185 other files preserved, `changedOtherFiles=0`.
+- The staged ramdisk is `423B6D96A2EE6CF0D1530C81556C49DBCB4AB8B08368181DBD70CF0313CF744D`.
+- The retained R33 ramdisk still hashes `055B9FDC…`.
+
+## H2. Guest result
+
+| Item | Value |
+| --- | --- |
+| Directory | `out/dotnet/c188-external-app-identity/recovery3-r3a3-guest-production-20261213T060000Z` (not committed) |
+| Pre-launch QAC | Coordinator online (2.0.0, PID 24008); QEMU 0 (0 foreign); reservations 0; managed sessions 0; queued 0 |
+| Runner | `run-recovery3-qac-guest.py`, label `R3A3-PRODUCTION-ORDINARY-NATIVEAOT`; TCG `pc`, 1 vCPU, 1 GiB; edk2 `33090CC0…`; paused start with QMP/QAC admission; 420 s deadline; 45 s stability |
+| Result | **`RECOVERY3_QAC_GUEST=PASS … released=True`**, `failure=null`, 23:42:07–23:43:14 UTC |
+| Serial SHA-256 prefix | `CA36BFD6` |
+
+Serial evidence:
+
+- `[PRIV] foundation=valid cpu=0 gdt=7 tr=0x0028 …`
+- `[NATIVEAOT-HEAP] action=initialize count=…01 base=00000001001E9580 bytes=…10000`. The arena is used once; the pre-Notes preserve shows `allocation=00000001001ECB88`, which is 13,832 bytes.
+- `C150-APP-INSTANCE id=4 generation=1`
+- `[C150-SURFACE] action=create appId=com.guidexos.apps.managed.notes … window=000003E8 result=PASS`
+- `C166-ORDINARY-READY app=ManagedNotes render=PASS`
+- `[C102-LAUNCH-RETURN] status=00000000`, `[APPMODEL-MANAGED-RESULT] … status=success result=PASS`
+- `[C151-NOTES-LAUNCH]` and `[C152-NOTES-LAUNCH] … result=PASS`
+- `[BOOT-STACK] result=PASS size=0x100000 peak-used=0x32F0 headroom=0xFCD10 exhausted=no`
+- `[KERNEL] Entering main loop (waiting for input)...`, then 45 s stable
+
+What did not appear:
+
+- no `[CPU-FATAL]`, `[PageFault]`, `[GPF]` or `[PRIV]` failure;
+- no fail-fast (the runner would have timed out);
+- no CPU reset after `[KERNEL]`;
+- no proof-suite output (`C155-SESSION-CORE`, `C155-REGRESSIONS`, `C156-REGRESSIONS` were forbidden markers);
+- no `[TASK-MEMORY]` or `[EXC]`.
+
+Final QAC state: QEMU 0, reservations 0, managed sessions 0. No other project's guest was involved. No R33 control boot was needed, and there was no retry.
+
+What this does and does not show:
+
+- **Shown.** The corrected production image completes Notes startup and render on the R3A2 kernel, and the kernel reaches its main loop.
+- **Not shown.** Notes' C155 return-session path ran only as far as startup; no Settings round trip was driven. Nothing here qualifies input handling, other applications or the Settings factory.
+- **Arena usage.** The arena cursor after Notes is not printed, because no later `preserve` marker occurred in this boot, so the remaining headroom is not measured.
+
 ## I. Residual risks
 
 1. **The 64 KiB arena is tight.**
@@ -240,6 +314,8 @@ The planned run is ready: R3A2 production kernel `1252F46B`, `BOOTX64.EFI` `D72A
 - Push: see the task closeout. SSH from Claude's terminal has hung in R3A, R3A1, R3A2 and again here.
 
 ## K. R3B readiness
+
+Items 2 and 3 below were met after the toolset reinstall (§G2, §H2). Item 1 is met once the closeout commit is pushed. The builders still do not pin the MSVC toolset (§I.3); pinning it is recommended before R3B builds.
 
 R3B (protected-task lifecycle) should not start until:
 
