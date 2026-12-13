@@ -143,13 +143,14 @@ DEPFLAGS := -MMD -MP
 # Append architecture-specific flags
 CFLAGS += $(ARCH_CFLAGS)
 
-# RECOVERY3's interpreter is an opt-in AMD64 diagnostic integration. Release
-# profiles keep the default off, so frozen v0.3 PacMan-only images do not gain
-# REXX objects or command registration.
+# The REXX integration remains opt-in. Its RECOVERY7 stack uses compiler page
+# probes and the kernel-owned guarded supervisor mapping; the default profile
+# keeps both the code and the compiler flag out of the build.
 REXX_INTEGRATION ?= 0
 ifeq ($(ARCH),amd64)
 ifeq ($(REXX_INTEGRATION),1)
-CFLAGS += -DGXOS_REXX_INTEGRATION
+CFLAGS += -DGXOS_REXX_INTEGRATION -DGXOS_REXX_RECOVERY7_GUARDED_STACK
+REXX_STACK_PROBE_FLAGS := -fstack-clash-protection
 REXX_C_SOURCES := $(addprefix $(GUIDEXOS_REPO_ROOT)/, \
 	rexx_lexer.c \
 	rexx_parser.c \
@@ -165,7 +166,8 @@ REXX_CPP_SOURCES := ../kernel/shell/rexx_shell_cmd.cpp \
 	../kernel/shell/rexx_vfs_bridge.cpp \
 	../kernel/shell/rexx_alloc.cpp \
 	../kernel/shell/rexx_invocation_gate.cpp \
-	../kernel/shell/rexx_private_stack.cpp
+	../kernel/shell/rexx_private_stack.cpp \
+	core/guarded_supervisor_stack.cpp
 REXX_ASM_SOURCE := arch/amd64/rexx_private_stack.asm
 endif
 endif
@@ -173,6 +175,7 @@ endif
 # C11 flags inherit the current kernel security, architecture, include, and
 # dependency-profile flags while removing only C++-language switches.
 REXX_CFLAGS := $(filter-out -std=c++14 -fno-exceptions -fno-rtti -nostdinc++,$(CFLAGS))
+REXX_CFLAGS += $(REXX_STACK_PROBE_FLAGS)
 REXX_CFLAGS += -std=c11 -ffreestanding -fno-builtin \
 	-Dmalloc=guidexos_rexx_malloc \
 	-Dcalloc=guidexos_rexx_calloc \
@@ -187,7 +190,7 @@ LDFLAGS := $(LINKER_SCRIPT_FLAG)arch/$(ARCH)/linker.ld $(ARCH_LDFLAGS)
 # LIBS is set per-arch in Makefile.arch
 
 # Source files
-CORE_SOURCES := $(wildcard core/*.cpp)
+CORE_SOURCES := $(filter-out core/guarded_supervisor_stack.cpp,$(wildcard core/*.cpp))
 SETTINGS_PRESENTATION_SOURCE := $(GUIDEXOS_REPO_ROOT)/settings_presentation_core.cpp
 ARCH_SOURCES := $(wildcard arch/$(ARCH)/*.cpp)
 ASM_SOURCES := $(filter-out arch/$(ARCH)/rexx_private_stack.asm,$(wildcard arch/$(ARCH)/*.asm)) $(wildcard arch/$(ARCH)/*.s)
@@ -204,7 +207,10 @@ ASM_OBJS += $(patsubst arch/$(ARCH)/%.s,$(OBJ_DIR)/arch/%.o,$(filter %.s,$(ASM_S
 MBEDTLS_C_OBJS := $(patsubst $(GUIDEXOS_REPO_ROOT)/third_party/%.c,$(OBJ_DIR)/third_party/%.o,$(MBEDTLS_C_SOURCES))
 MBEDTLS_COMPILE_PROBE_C_OBJS := $(patsubst $(GUIDEXOS_REPO_ROOT)/third_party/%.c,$(OBJ_DIR)/third_party/%.o,$(MBEDTLS_COMPILE_PROBE_C_SOURCES))
 REXX_C_OBJS := $(patsubst $(GUIDEXOS_REPO_ROOT)/%.c,$(OBJ_DIR)/rexx/%.o,$(REXX_C_SOURCES))
-REXX_CPP_OBJS := $(patsubst ../kernel/shell/%.cpp,$(OBJ_DIR)/rexx/%.o,$(REXX_CPP_SOURCES))
+REXX_CPP_OBJS := $(patsubst ../kernel/shell/%.cpp,$(OBJ_DIR)/rexx/%.o,\
+	$(filter ../kernel/shell/%.cpp,$(REXX_CPP_SOURCES)))
+REXX_CPP_OBJS += $(patsubst core/%.cpp,$(OBJ_DIR)/rexx/core/%.o,\
+	$(filter core/%.cpp,$(REXX_CPP_SOURCES)))
 
 ALL_OBJS := $(CORE_OBJS) $(ARCH_OBJS) $(ASM_OBJS) $(MBEDTLS_C_OBJS) $(REXX_C_OBJS) $(REXX_CPP_OBJS)
 DEPFILES := $(CORE_OBJS:.o=.d) $(ARCH_OBJS:.o=.d) $(MBEDTLS_COMPILE_PROBE_C_OBJS:.o=.d) $(REXX_C_OBJS:.o=.d) $(REXX_CPP_OBJS:.o=.d)
@@ -320,7 +326,12 @@ $(OBJ_DIR)/rexx/%.o: $(GUIDEXOS_REPO_ROOT)/%.c
 $(OBJ_DIR)/rexx/%.o: ../kernel/shell/%.cpp
 	@$(call MKDIR,$(OBJ_DIR)/rexx)
 	@echo "Compiling REXX shell bridge $<..."
-	$(CXX) $(CFLAGS) $(DEPFLAGS) -c $< -o $@
+	$(CXX) $(CFLAGS) $(REXX_STACK_PROBE_FLAGS) $(DEPFLAGS) -c $< -o $@
+
+$(OBJ_DIR)/rexx/core/%.o: core/%.cpp
+	@$(call MKDIR,$(dir $@))
+	@echo "Compiling REXX memory support $<..."
+	$(CXX) $(CFLAGS) $(REXX_STACK_PROBE_FLAGS) $(DEPFLAGS) -c $< -o $@
 
 clean:
 	@$(call RM,build/$(ARCH))

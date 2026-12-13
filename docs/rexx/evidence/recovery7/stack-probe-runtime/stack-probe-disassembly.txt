@@ -1,0 +1,140 @@
+
+D:\dev\guideXOSServer_REXX_INTEGRATION\docs\rexx\evidence\recovery7\stack-probe-runtime\recovery7_stack_probe.o:     file format pe-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <recovery7_large_fixed>:
+   0:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+   7:	48 83 0c 24 00       	or     QWORD PTR [rsp],0x0
+   c:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+  13:	48 83 0c 24 00       	or     QWORD PTR [rsp],0x0
+  18:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+  1f:	48 83 0c 24 00       	or     QWORD PTR [rsp],0x0
+  24:	48 83 ec 08          	sub    rsp,0x8
+  28:	31 c0                	xor    eax,eax
+  2a:	66 66 2e 0f 1f 84 00 	data16 cs nop WORD PTR [rax+rax*1+0x0]
+  31:	00 00 00 00
+  35:	66 66 2e 0f 1f 84 00 	data16 cs nop WORD PTR [rax+rax*1+0x0]
+  3c:	00 00 00 00
+  40:	8d 14 01             	lea    edx,[rcx+rax*1]
+  43:	88 14 04             	mov    BYTE PTR [rsp+rax*1],dl
+  46:	48 05 01 01 00 00    	add    rax,0x101
+  4c:	48 3d 30 30 00 00    	cmp    rax,0x3030
+  52:	75 ec                	jne    40 <recovery7_large_fixed+0x40>
+  54:	0f b6 04 24          	movzx  eax,BYTE PTR [rsp]
+  58:	44 0f b6 84 24 00 10 	movzx  r8d,BYTE PTR [rsp+0x1000]
+  5f:	00 00
+  61:	0f b6 8c 24 00 20 00 	movzx  ecx,BYTE PTR [rsp+0x2000]
+  68:	00
+  69:	0f b6 94 24 ff 2f 00 	movzx  edx,BYTE PTR [rsp+0x2fff]
+  70:	00
+  71:	44 01 c0             	add    eax,r8d
+  74:	01 c8                	add    eax,ecx
+  76:	01 d0                	add    eax,edx
+  78:	48 98                	cdqe
+  7a:	48 81 c4 08 30 00 00 	add    rsp,0x3008
+  81:	c3                   	ret
+  82:	0f 1f 00             	nop    DWORD PTR [rax]
+  85:	66 66 2e 0f 1f 84 00 	data16 cs nop WORD PTR [rax+rax*1+0x0]
+  8c:	00 00 00 00
+
+0000000000000090 <recovery7_dynamic>:
+  90:	55                   	push   rbp
+  91:	48 89 e5             	mov    rbp,rsp
+  94:	48 8d 41 0f          	lea    rax,[rcx+0xf]
+  98:	49 89 e0             	mov    r8,rsp
+  9b:	49 89 c1             	mov    r9,rax
+  9e:	49 81 e1 00 f0 ff ff 	and    r9,0xfffffffffffff000
+  a5:	4d 29 c8             	sub    r8,r9
+  a8:	4c 39 c4             	cmp    rsp,r8
+  ab:	74 15                	je     c2 <recovery7_dynamic+0x32>
+  ad:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+  b4:	48 83 8c 24 f8 0f 00 	or     QWORD PTR [rsp+0xff8],0x0
+  bb:	00 00
+  bd:	4c 39 c4             	cmp    rsp,r8
+  c0:	75 eb                	jne    ad <recovery7_dynamic+0x1d>
+  c2:	25 f0 0f 00 00       	and    eax,0xff0
+  c7:	48 29 c4             	sub    rsp,rax
+  ca:	48 85 c0             	test   rax,rax
+  cd:	75 39                	jne    108 <recovery7_dynamic+0x78>
+  cf:	49 89 e1             	mov    r9,rsp
+  d2:	31 c0                	xor    eax,eax
+  d4:	48 85 c9             	test   rcx,rcx
+  d7:	74 24                	je     fd <recovery7_dynamic+0x6d>
+  d9:	0f 1f 80 00 00 00 00 	nop    DWORD PTR [rax+0x0]
+  e0:	4d 8d 04 01          	lea    r8,[r9+rax*1]
+  e4:	48 05 00 10 00 00    	add    rax,0x1000
+  ea:	41 88 10             	mov    BYTE PTR [r8],dl
+  ed:	48 39 c8             	cmp    rax,rcx
+  f0:	72 ee                	jb     e0 <recovery7_dynamic+0x50>
+  f2:	49 8d 44 09 ff       	lea    rax,[r9+rcx*1-0x1]
+  f7:	c6 00 07             	mov    BYTE PTR [rax],0x7
+  fa:	0f b6 00             	movzx  eax,BYTE PTR [rax]
+  fd:	48 89 ec             	mov    rsp,rbp
+ 100:	5d                   	pop    rbp
+ 101:	c3                   	ret
+ 102:	66 0f 1f 44 00 00    	nop    WORD PTR [rax+rax*1+0x0]
+ 108:	48 83 4c 04 f8 00    	or     QWORD PTR [rsp+rax*1-0x8],0x0
+ 10e:	eb bf                	jmp    cf <recovery7_dynamic+0x3f>
+
+0000000000000110 <recovery7_callee>:
+ 110:	4c 03 4c 24 28       	add    r9,QWORD PTR [rsp+0x28]
+ 115:	4d 01 c1             	add    r9,r8
+ 118:	49 01 d1             	add    r9,rdx
+ 11b:	49 8d 04 09          	lea    rax,[r9+rcx*1]
+ 11f:	c3                   	ret
+
+0000000000000120 <recovery7_abi_call>:
+ 120:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+ 127:	48 83 0c 24 00       	or     QWORD PTR [rsp],0x0
+ 12c:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+ 133:	48 83 0c 24 00       	or     QWORD PTR [rsp],0x0
+ 138:	48 83 ec 38          	sub    rsp,0x38
+ 13c:	8d 41 01             	lea    eax,[rcx+0x1]
+ 13f:	88 4c 24 30          	mov    BYTE PTR [rsp+0x30],cl
+ 143:	48 8d 51 01          	lea    rdx,[rcx+0x1]
+ 147:	88 84 24 30 10 00 00 	mov    BYTE PTR [rsp+0x1030],al
+ 14e:	48 8d 41 04          	lea    rax,[rcx+0x4]
+ 152:	4c 8d 49 03          	lea    r9,[rcx+0x3]
+ 156:	48 89 44 24 20       	mov    QWORD PTR [rsp+0x20],rax
+ 15b:	4c 8d 41 02          	lea    r8,[rcx+0x2]
+ 15f:	e8 ac ff ff ff       	call   110 <recovery7_callee>
+ 164:	48 89 c1             	mov    rcx,rax
+ 167:	0f b6 44 24 30       	movzx  eax,BYTE PTR [rsp+0x30]
+ 16c:	0f b6 94 24 30 10 00 	movzx  edx,BYTE PTR [rsp+0x1030]
+ 173:	00
+ 174:	48 01 d0             	add    rax,rdx
+ 177:	48 01 c8             	add    rax,rcx
+ 17a:	48 81 c4 38 20 00 00 	add    rsp,0x2038
+ 181:	c3                   	ret
+ 182:	90                   	nop
+ 183:	90                   	nop
+ 184:	90                   	nop
+ 185:	90                   	nop
+ 186:	90                   	nop
+ 187:	90                   	nop
+ 188:	90                   	nop
+ 189:	90                   	nop
+ 18a:	90                   	nop
+ 18b:	90                   	nop
+ 18c:	90                   	nop
+ 18d:	90                   	nop
+ 18e:	90                   	nop
+ 18f:	90                   	nop
+ 190:	90                   	nop
+ 191:	90                   	nop
+ 192:	90                   	nop
+ 193:	90                   	nop
+ 194:	90                   	nop
+ 195:	90                   	nop
+ 196:	90                   	nop
+ 197:	90                   	nop
+ 198:	90                   	nop
+ 199:	90                   	nop
+ 19a:	90                   	nop
+ 19b:	90                   	nop
+ 19c:	90                   	nop
+ 19d:	90                   	nop
+ 19e:	90                   	nop
+ 19f:	90                   	nop

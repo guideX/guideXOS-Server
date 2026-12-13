@@ -1,0 +1,6 @@
+RECOVERY7 opt-in image import inspection
+PE image: kernel/build/amd64/recovery7-optin2/bin/kernel.pe
+objdump -p reports Import Directory RVA=0,size=0 and Import Address Table RVA=0,size=0. This image has no PE DLL import table.
+The image has a non-empty base relocation directory; this is distinct from an external runtime import.
+The earlier nm -u output for the PE lists COFF symbol-table entries and is not evidence of unresolved runtime imports. Do not use it as an undefined-import check.
+The independent freestanding stack-probe object check is empty (0 undefined symbols), recorded in stack-probe-runtime/stack-probe-undefined-symbols.txt.

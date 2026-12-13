@@ -1,0 +1,6 @@
+RECOVERY7 opt-in PE image import inspection
+
+The PE image has Import Directory RVA=0,size=0 and Import Address Table RVA=0,size=0. It has no PE DLL import table. Its base relocation directory is non-empty; base relocations are not external runtime imports.
+
+The previous nm -u capture is not a valid unresolved-import report for this PE. It lists COFF symbol-table entries. The freestanding stack-probe object check is separate and reports zero undefined symbols.
+See final-image-import-inspection.txt and stack-probe-runtime/stack-probe-undefined-symbols.txt.

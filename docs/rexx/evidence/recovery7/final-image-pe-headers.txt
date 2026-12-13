@@ -1,0 +1,10 @@
+RECOVERY7 opt-in PE header excerpt
+
+Image: kernel/build/amd64/recovery7-optin2/bin/kernel.pe
+Format: pei-x86-64, PE32+, AMD64
+Image base: 0x100000
+Section alignment: 0x1000
+Import Directory: RVA 0, size 0
+Import Address Table: RVA 0, size 0
+Base Relocation Directory: present, size 0x184c
+Image inspection is not native kernel qualification.

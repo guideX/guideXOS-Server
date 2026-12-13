@@ -1,0 +1,6 @@
+{
+  "command": "mingw32-make -C kernel -n ARCH=amd64 REXX_INTEGRATION=0",
+  "result": "PASS",
+  "dry_run_lines": 1201,
+  "rexx_source_or_flag_matches": 0
+}
