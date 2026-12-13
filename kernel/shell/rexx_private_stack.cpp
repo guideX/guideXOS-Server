@@ -5,6 +5,11 @@
 
 #include "rexx_alloc.h"
 #include "rexx_invocation_gate.h"
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+#include "../core/include/kernel/amd64_memory_foundation.h"
+#include "../core/include/kernel/amd64_recovery7_exception_entry.h"
+#include "../core/include/kernel/guarded_supervisor_stack.h"
+#endif
 
 #include <stdint.h>
 
@@ -17,9 +22,18 @@ namespace shell {
 namespace {
 
 static const size_t kRexxPrivateStackBytes = 1024u * 1024u;
+#if !defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
 static const size_t kCanaryBytes = 64u;
 static const size_t kAlignmentBytes = 16u;
 static const uint8_t kCanaryPattern = 0xD7u;
+#else
+static const uint32_t kRexxStackOwnerId = 0x52580001u;
+static volatile uint64_t s_rexxGuardPageBase = 0u;
+static volatile uint32_t s_rexxGuardActive = 0u;
+static memory::GuardedSupervisorStack s_rexxGuardedStack{};
+static_assert(memory::kRexxGuardedStackUsableBytes == kRexxPrivateStackBytes,
+              "REXX guarded-stack capacity must match the private-stack ABI");
+#endif
 static const uint8_t kUnusedStackPattern = 0xA5u;
 
 struct PrivateStackInvocation {
@@ -57,6 +71,7 @@ static int32_t invoke_entry(void* opaque)
                              invocation->stack_top);
 }
 
+#if !defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
 static bool canary_intact(const uint8_t* canary)
 {
     for (size_t index = 0u; index < kCanaryBytes; ++index) {
@@ -64,6 +79,7 @@ static bool canary_intact(const uint8_t* canary)
     }
     return true;
 }
+#endif
 
 static size_t measure_high_water(const uint8_t* stack_base)
 {
@@ -81,6 +97,15 @@ size_t rexx_private_stack_capacity_bytes()
     return kRexxPrivateStackBytes;
 }
 
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+bool rexx_guard_page_address_active(uint64_t faultAddress)
+{
+    const uint64_t base = s_rexxGuardPageBase;
+    return amd64_exception_entry::rexx_guard_fault_matches(
+        faultAddress, base, s_rexxGuardActive != 0u);
+}
+#endif
+
 RexxPrivateStackStatus rexx_run_on_private_stack(
     RexxPrivateStackEntry entry, void* context, int32_t* return_code,
     size_t* high_water_bytes)
@@ -88,8 +113,12 @@ RexxPrivateStackStatus rexx_run_on_private_stack(
     if (return_code != NULL) *return_code = 0;
     if (high_water_bytes != NULL) *high_water_bytes = 0u;
     if (entry == NULL || return_code == NULL || high_water_bytes == NULL ||
+#if !defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
         kRexxPrivateStackBytes > static_cast<size_t>(-1) -
             kCanaryBytes - (kAlignmentBytes - 1u)) {
+#else
+        kRexxPrivateStackBytes > static_cast<size_t>(-1) - 1u) {
+#endif
         return RexxPrivateStackStatus::InvalidArgument;
     }
 
@@ -98,6 +127,55 @@ RexxPrivateStackStatus rexx_run_on_private_stack(
     InvocationAdmission admission;
     if (!admission.acquired()) return RexxPrivateStackStatus::InvocationBusy;
 
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
+    if (s_rexxGuardedStack.active) {
+        const memory::GuardedStackStatus priorRelease =
+            memory::release_rexx_supervisor_stack(&s_rexxGuardedStack, platform);
+        if (priorRelease != memory::GuardedStackStatus::Ok)
+            return RexxPrivateStackStatus::StackReleaseFailure;
+        s_rexxGuardActive = 0u;
+        s_rexxGuardPageBase = 0u;
+    }
+    const memory::GuardedStackStatus reserveStatus =
+        memory::reserve_rexx_supervisor_stack(kRexxStackOwnerId, platform,
+                                              &s_rexxGuardedStack);
+    if (reserveStatus != memory::GuardedStackStatus::Ok) {
+        // A TLB failure can leave a quarantined reservation whose translations
+        // are not yet proven absent. Retry teardown while still on the caller's
+        // original stack; never enter the interpreter on a partial reservation.
+        if (s_rexxGuardedStack.active &&
+            memory::release_rexx_supervisor_stack(&s_rexxGuardedStack, platform) !=
+                memory::GuardedStackStatus::Ok) {
+            return RexxPrivateStackStatus::StackReleaseFailure;
+        }
+        return RexxPrivateStackStatus::StackReservationFailure;
+    }
+
+    s_rexxGuardPageBase = s_rexxGuardedStack.guardBase;
+    s_rexxGuardActive = 1u;
+    uint8_t* stack_base = reinterpret_cast<uint8_t*>(
+        static_cast<uintptr_t>(s_rexxGuardedStack.usableBase));
+    const uintptr_t stack_top = static_cast<uintptr_t>(s_rexxGuardedStack.usableTop);
+    PrivateStackInvocation invocation = {
+        entry, context, static_cast<uintptr_t>(s_rexxGuardedStack.usableBase), stack_top
+    };
+    for (size_t index = 0u; index < kRexxPrivateStackBytes; ++index)
+        stack_base[index] = kUnusedStackPattern;
+
+    *return_code = gxos_amd64_rexx_call_on_private_stack(
+        stack_top, invoke_entry, &invocation);
+    *high_water_bytes = measure_high_water(stack_base);
+
+    // The assembly call has restored the caller's RSP before this teardown.
+    const memory::GuardedStackStatus releaseStatus =
+        memory::release_rexx_supervisor_stack(&s_rexxGuardedStack, platform);
+    if (releaseStatus != memory::GuardedStackStatus::Ok)
+        return RexxPrivateStackStatus::StackReleaseFailure;
+    s_rexxGuardActive = 0u;
+    s_rexxGuardPageBase = 0u;
+    return RexxPrivateStackStatus::Success;
+#else
     const size_t allocation_bytes = kRexxPrivateStackBytes + kCanaryBytes +
                                     (kAlignmentBytes - 1u);
     uint8_t* allocation = static_cast<uint8_t*>(
@@ -134,6 +212,7 @@ RexxPrivateStackStatus rexx_run_on_private_stack(
     guidexos_rexx_free(allocation);
     return intact ? RexxPrivateStackStatus::Success
                   : RexxPrivateStackStatus::CanaryDamaged;
+#endif
 }
 
 } // namespace shell

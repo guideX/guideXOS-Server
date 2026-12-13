@@ -61,7 +61,8 @@ static bool multiply_overflows(uint64_t left, uint64_t right)
 
 static bool task_kind(FrameKind kind)
 {
-    return kind == FrameKind::TaskPrivateData ||
+    return kind == FrameKind::KernelSupervisorStack ||
+           kind == FrameKind::TaskPrivateData ||
            kind == FrameKind::TaskPrivateCode ||
            kind == FrameKind::TaskPrivateStack ||
            kind == FrameKind::PageTableStorage;
@@ -426,6 +427,7 @@ void get_frame_accounting(FrameAccounting* outAccounting)
         case FrameKind::Reserved: ++outAccounting->reservedFrames; break;
         case FrameKind::KernelOwned: ++outAccounting->kernelOwnedFrames; break;
         case FrameKind::SharedKernelMapping: ++outAccounting->sharedKernelFrames; break;
+        case FrameKind::KernelSupervisorStack: ++outAccounting->supervisorStackFrames; break;
         case FrameKind::TaskPrivateData: ++outAccounting->taskDataFrames; break;
         case FrameKind::TaskPrivateCode: ++outAccounting->taskCodeFrames; break;
         case FrameKind::TaskPrivateStack: ++outAccounting->taskStackFrames; break;

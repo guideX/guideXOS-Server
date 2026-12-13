@@ -16,6 +16,7 @@ enum class FrameKind : uint8_t {
     KernelOwned,
     SharedKernelMapping,
     Free,
+    KernelSupervisorStack,
     TaskPrivateData,
     TaskPrivateCode,
     TaskPrivateStack,
@@ -79,6 +80,7 @@ struct FrameAccounting {
     uint32_t reservedFrames;
     uint32_t kernelOwnedFrames;
     uint32_t sharedKernelFrames;
+    uint32_t supervisorStackFrames;
     uint32_t taskDataFrames;
     uint32_t taskCodeFrames;
     uint32_t taskStackFrames;

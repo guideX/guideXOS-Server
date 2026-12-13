@@ -22,7 +22,9 @@ enum class RexxPrivateStackStatus : uint32_t {
     InvalidArgument,
     OutOfMemory,
     CanaryDamaged,
-    InvocationBusy
+    InvocationBusy,
+    StackReservationFailure,
+    StackReleaseFailure
 };
 
 // Admit at most one invocation system-wide. Admission is acquired before any
@@ -34,6 +36,11 @@ RexxPrivateStackStatus rexx_run_on_private_stack(
     size_t* high_water_bytes);
 
 size_t rexx_private_stack_capacity_bytes();
+
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+// Called only from the emergency exception path on a non-REXX stack.
+bool rexx_guard_page_address_active(uint64_t faultAddress);
+#endif
 
 } // namespace shell
 } // namespace kernel
