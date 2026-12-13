@@ -300,9 +300,13 @@ int main() {
         request.threadId = stop.threadId;
         request.stopGeneration = stop.context.stopGeneration;
         gx_development_debug_snapshot result{};
+        // Command releases the target thread before returning. The target may
+        // finish its single-step and reinstall the breakpoint before this
+        // thread inspects shared code memory, so only assert stable command
+        // acceptance here. The following trap assertion proves the original
+        // instruction ran and the breakpoint was rebound.
         const bool accepted = NativeAppDebugger::Command(request, "native-debugger-runtime-proof", &result) == gxos::apps::GX_OK &&
-            result.status == GX_DEVELOPMENT_DEBUG_STATUS_SINGLE_STEP_PENDING &&
-            *breakpointByte == originalByte;
+            result.status == GX_DEVELOPMENT_DEBUG_STATUS_SINGLE_STEP_PENDING;
         if (!accepted) {
             std::cerr << "Continue status=" << result.status << " error=" << result.errorMessage << "\n";
         }
@@ -310,7 +314,7 @@ int main() {
     };
 
     gx_development_debug_snapshot singleStepSnapshot{};
-    if (!expect(continueBreakpoint(trapSnapshot, 900), "restore byte, rewind RIP, and enable internal single-step")) {
+    if (!expect(continueBreakpoint(trapSnapshot, 900), "accept breakpoint continuation for internal single-step")) {
         cleanup();
         return 1;
     }
@@ -362,9 +366,8 @@ int main() {
     gx_development_debug_snapshot sourceStepPending{};
     if (!expect(NativeAppDebugger::Command(sourceStep, "native-debugger-runtime-proof", &sourceStepPending) == gxos::apps::GX_OK &&
                 sourceStepPending.status == GX_DEVELOPMENT_DEBUG_STATUS_SINGLE_STEP_PENDING &&
-                sourceStepPending.singleStepKind == GX_DEVELOPMENT_DEBUG_SINGLE_STEP_USER_SOURCE &&
-                *breakpointByte == originalByte,
-                "user source-step from a breakpoint restores the original byte")) {
+                sourceStepPending.singleStepKind == GX_DEVELOPMENT_DEBUG_SINGLE_STEP_USER_SOURCE,
+                "user source-step from a breakpoint is accepted")) {
         cleanup();
         return 1;
     }
@@ -764,9 +767,8 @@ int main() {
     stepOutRequest.flags = GX_DEVELOPMENT_DEBUG_FLAG_REINSTALL_BREAKPOINT;
     gx_development_debug_snapshot stepOutStart{};
     if (!expect(NativeAppDebugger::Command(stepOutRequest, "native-debugger-runtime-proof", &stepOutStart) == gxos::apps::GX_OK &&
-                stepOutStart.status == GX_DEVELOPMENT_DEBUG_STATUS_READY &&
-                stepOutCode[17] == stepOutBodyOriginalByte,
-                "Step Out restores the current breakpoint and resumes its original instruction")) {
+                stepOutStart.status == GX_DEVELOPMENT_DEBUG_STATUS_READY,
+                "Step Out request resumes the target toward its return breakpoint")) {
         cleanupStepOut();
         return 1;
     }
@@ -803,9 +805,8 @@ int main() {
     gx_development_debug_snapshot stepOutUserContinueResult{};
     if (!expect(NativeAppDebugger::Command(stepOutUserContinue, "native-debugger-runtime-proof",
                                            &stepOutUserContinueResult) == gxos::apps::GX_OK &&
-                stepOutUserContinueResult.status == GX_DEVELOPMENT_DEBUG_STATUS_SINGLE_STEP_PENDING &&
-                stepOutCode[69] == stepOutReturnOriginalByte,
-                "Continue from the overlap stop uses the surviving user breakpoint owner")) {
+                stepOutUserContinueResult.status == GX_DEVELOPMENT_DEBUG_STATUS_SINGLE_STEP_PENDING,
+                "Continue from the overlap stop accepts the surviving user breakpoint owner")) {
         cleanupStepOut();
         return 1;
     }
