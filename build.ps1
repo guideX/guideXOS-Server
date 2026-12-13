@@ -18,6 +18,8 @@ param(
     [switch]$WaitGdb,
     [string]$Memory = "1024M",
     [string]$Arch = "amd64",
+    [ValidateSet('0', '1')]
+    [string]$RexxIntegration = '0',
     [ValidateSet('Development', 'ServerV03PacManOnly', 'ServerV03PublicPreviewPacManOnly')]
     [string]$ReleaseProfile = 'Development'
 )
@@ -36,6 +38,7 @@ Write-Host ""
 $RootDir = $PSScriptRoot
 Import-Module -Name (Join-Path $RootDir 'scripts\release-build-integrity.psm1') -Force
 $ReleaseProfileContract = Get-ReleaseProfileContract -Profile $ReleaseProfile
+if ($RexxIntegration -eq '1' -and $Arch -ne 'amd64') { throw 'ERROR: REXX integration is supported only for the AMD64 diagnostic profile.' }
 Write-Host "Release profile: $ReleaseProfile (Native ELF packages: $($ReleaseProfileContract.PackageNames -join ', '))" -ForegroundColor Cyan
 $DeveloperStudioSignedOffIdentity = Get-DeveloperStudioSignedOffIdentity
 $ProcessEnvironmentScript = Join-Path $RootDir "scripts\process_environment.ps1"
@@ -96,6 +99,7 @@ $MbedTlsProfilePath = Join-Path $RootDir 'guidexos\mbedtls_profile.json'
 $AbiHeaderPath = Join-Path $RootDir 'sdk\include\guidexos\abi.h'
 $KernelFlagReceipt = @()
 if ($ReleaseProfileContract.PublicPreviewSecurity) { $KernelFlagReceipt += '-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE' }
+$KernelFlagReceipt += ('REXX_INTEGRATION=' + $RexxIntegration)
 if (-not [string]::IsNullOrWhiteSpace($env:EXTRA_CFLAGS)) { $KernelFlagReceipt += $env:EXTRA_CFLAGS.Trim() }
 $WallpaperInputRecords = @()
 $WallpaperInputRoot = Join-Path $RootDir 'assets\Backgrounds'
@@ -557,7 +561,7 @@ if (!$SkipKernel) {
         }
         $makeResult = Invoke-GxosNativeBuildCommand `
             -FilePath $Make `
-            -ArgumentList @("ARCH=$Arch", "EXTRA_CFLAGS=$($KernelExtraCFlags -join ' ')") `
+            -ArgumentList @("ARCH=$Arch", "REXX_INTEGRATION=$RexxIntegration", "EXTRA_CFLAGS=$($KernelExtraCFlags -join ' ')") `
             -ExpectedOutputPaths $kernelOutputs
 
         if (-not $makeResult.Succeeded) {

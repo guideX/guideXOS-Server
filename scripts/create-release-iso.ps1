@@ -7,6 +7,8 @@ param(
 
     [ValidateSet('Development', 'ServerV03PacManOnly', 'ServerV03PublicPreviewPacManOnly')]
     [string]$ReleaseProfile = 'Development',
+    [ValidateSet('0', '1')]
+    [string]$RexxIntegration = '0',
 
     [switch]$Clean,
     [switch]$SkipBuild,
@@ -442,6 +444,7 @@ function Invoke-CanonicalBuild {
     if ($null -eq $powershell) { Fail 'Windows PowerShell (powershell.exe) is required to invoke the canonical build.' }
     $buildArgs = @('-Arch', $Arch, '-ReleaseProfile', $ReleaseProfile)
     if ($Clean) { $buildArgs = @('-Clean', '-Arch', $Arch, '-ReleaseProfile', $ReleaseProfile) }
+    $buildArgs += @('-RexxIntegration', $RexxIntegration)
     Write-Host "[release-iso] invoking canonical build.ps1 with release profile $ReleaseProfile" -ForegroundColor Cyan
     $previousBuildId = $env:GXOS_RELEASE_BUILD_ID
     try {
