@@ -561,7 +561,7 @@ if (!$SkipKernel) {
         }
         $makeResult = Invoke-GxosNativeBuildCommand `
             -FilePath $Make `
-            -ArgumentList @("ARCH=$Arch", "REXX_INTEGRATION=$RexxIntegration", "EXTRA_CFLAGS=$($KernelExtraCFlags -join ' ')") `
+            -ArgumentList @("ARCH=$Arch", "REXX_INTEGRATION=$RexxIntegration", "EXTRA_CFLAGS=$($KernelExtraCFlags -join ' ')", "SHELL=C:/Windows/System32/cmd.exe") `
             -ExpectedOutputPaths $kernelOutputs
 
         if (-not $makeResult.Succeeded) {
