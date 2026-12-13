@@ -123,7 +123,9 @@ Write-Host "      PacMan pinned revision: $pinnedRevision" -ForegroundColor Cyan
 Write-Host "      PacMan repository HEAD: $(($siblingHead | Out-String).Trim())" -ForegroundColor DarkGray
 Write-Host "      Exporting committed PacMan source to: $sourceStageRoot" -ForegroundColor Cyan
 Invoke-Native "git" @("-C", $repositoryRoot, "archive", "--format=zip", "--output=$sourceArchive", $pinnedRevision) "PacMan pinned source export"
-Expand-Archive -LiteralPath $sourceArchive -DestinationPath $sourceStageRoot
+Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+New-Item -ItemType Directory -Path $sourceStageRoot -Force | Out-Null
+[System.IO.Compression.ZipFile]::ExtractToDirectory($sourceArchive, $sourceStageRoot)
 $sourceArchiveHash = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash
 $SourceRoot = if ([string]::IsNullOrWhiteSpace($sourceSubdirectory)) {
     $sourceStageRoot
