@@ -194,8 +194,14 @@ What the logs and archives show:
 The fix is a toolchain decision for the owner, so it was not made here. Options:
 
 1. Reinstall the MSVC 14.51.36231 toolset side by side and build with it. This restores the qualified toolchain exactly.
-2. Build with the installed 14.44.35207 (v143). This is an unqualified compiler for every image, and whether it links was not tried.
+2. Build with the installed 14.44.35207 (v143). **Tried at the owner's request; it fails worse** (below).
 3. Supply the CPU-feature symbols in the guideXOS runtime support. That is a runtime change that needs its own review.
+
+**MSVC 14.44.35207 attempt** (`recovery3-r3a3-nativeaot-msvc1444-20261213T040000Z`, from `56efca6b`):
+
+- **Method.** `VCToolsVersion=14.44.35207` was set in the environment, which `vcvars.bat` honors. No script was changed. The log confirms `MSVC\14.44.35207` for `cl.exe` and `link.exe`.
+- **Result.** It fails at link with `LNK1120: 6 unresolved externals`. All six come from `LIBCMT.lib(gs_report.obj)` (`__report_gsfailure`, `capture_current_context`, `__raise_securityfailure`): `__imp_IsProcessorFeaturePresent`, `__imp_RtlCaptureContext`, `__imp_RtlLookupFunctionEntry`, `__imp_SetUnhandledExceptionFilter`, `__imp_TerminateProcess` and `__imp_UnhandledExceptionFilter`.
+- **Conclusion.** The older CRT's `/GS` failure handler needs Win32 imports that the freestanding link excludes, so 14.44 is further from the qualified toolchain than 14.52. Only 14.51.36231 is known to link this image without source changes.
 
 Because no ELF exists, there is no map, ELF SHA-256 or selector inventory, and no ramdisk was staged. The R33 and R3A candidates are unchanged.
 
