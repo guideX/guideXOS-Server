@@ -62,11 +62,13 @@ Write-Output ('MBEDTLS_BOOTSTRAP_STAGE=' + $stage)
 Write-Output ('MBEDTLS_BOOTSTRAP_MBEDTLS_COMMIT=' + $lock.mbedtls.commit)
 Write-Output ('MBEDTLS_BOOTSTRAP_TF_PSA_COMMIT=' + $lock.tfPsaCrypto.commit)
 
-& git clone --filter=blob:none --no-checkout --recurse-submodules --branch $lock.mbedtls.tag $lock.mbedtls.repository $source
+& git clone --filter=blob:none --no-checkout --no-recurse-submodules --branch $lock.mbedtls.tag $lock.mbedtls.repository $source
 if ($LASTEXITCODE -ne 0) { throw "Mbed TLS clone failed." }
 & git -C $source checkout --detach $lock.mbedtls.commit
 if ($LASTEXITCODE -ne 0) { throw "Mbed TLS checkout failed for $($lock.mbedtls.commit)." }
-& git -C $source submodule update --init --recursive
+& git -C $source config core.longpaths true
+if ($LASTEXITCODE -ne 0) { throw 'Unable to enable long paths in the disposable Mbed TLS clone.' }
+& git -c core.longpaths=true -C $source submodule update --init --recursive
 if ($LASTEXITCODE -ne 0) { throw "Mbed TLS submodule initialization failed." }
 
 $actualMbedTlsCommit = (& git -C $source rev-parse HEAD).Trim()
