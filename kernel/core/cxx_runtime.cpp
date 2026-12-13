@@ -532,6 +532,13 @@ extern "C" size_t gxos_kernel_heap_total_bytes()
     return KERNEL_HEAP_SIZE;
 }
 
+// CPU7D3: the heap's address range, so a page-table edit can prove it never
+// touches heap memory (amd64_native_elf_stack.h, foreign ranges).
+extern "C" uintptr_t gxos_kernel_heap_base()
+{
+    return reinterpret_cast<uintptr_t>(g_kernelHeap);
+}
+
 extern "C" size_t gxos_kernel_heap_used_bytes()
 {
     kernel_heap_init();

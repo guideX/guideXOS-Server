@@ -935,6 +935,12 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::memory::run_guard_page_diagnostic();
 #endif
 
+#if defined(GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC)
+        // CPU7D3 development-only Native ELF runtime stack proof (TCG lanes).
+        // Mode 1 returns with the slot reserved again; modes 2 and 3 halt.
+        kernel::native_elf::run_runtime_stack_diagnostic();
+#endif
+
 #if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
         // Development-only, bounded CPL3 proof. The task runs on dedicated
         // kernel lifecycle/entry stacks and exits before normal services start.

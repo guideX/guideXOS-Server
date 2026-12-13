@@ -97,6 +97,7 @@ enum class MappingClass : uint8_t {
     DiagnosticTestPage = 1,       // a page owned by the opt-in CPU7D1 diagnostic
     InterruptStackSeparator = 2,  // CPU7D2 guard below/above a CPU7C2 interrupt stack
     KernelStackGuard = 3,         // CPU7D2 guard below the boot, TSS.RSP0 or lifecycle stack
+    RuntimeStackGuard = 4,        // CPU7D3 guard below the Native ELF runtime stack slot
 };
 
 // Pages [virtualBase, virtualBase + pageCount * 4 KiB) of the kernel virtual

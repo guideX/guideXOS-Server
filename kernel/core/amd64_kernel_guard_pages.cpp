@@ -9,6 +9,7 @@
 
 #if defined(__x86_64__) || defined(_M_X64)
 
+#include <stddef.h>
 #include "include/kernel/amd64_guard_pages.h"
 #include "include/kernel/amd64_kernel_guard_pages.h"
 #include "include/kernel/amd64_kernel_page_editor.h"
@@ -45,6 +46,11 @@ extern char gxos_task_lifecycle_stack_bottom[];
 extern char gxos_task_lifecycle_stack_top[];
 extern volatile uint64_t gxos_amd64_exception_depth;
 extern volatile uint64_t gxos_amd64_nmi_during_fatal_count;
+extern char gxos_native_runtime_stack_guard[];
+extern char gxos_native_runtime_stack_bottom[];
+extern char gxos_native_runtime_stack_top[];
+uintptr_t gxos_kernel_heap_base();
+size_t gxos_kernel_heap_total_bytes();
 }
 
 namespace kernel {
@@ -58,6 +64,21 @@ using guideXOS::amd64_boot_paging::kIdentityLimit;
 constexpr uint32_t kIa32Efer = 0xC0000080u;
 constexpr uint64_t kExpectedImageBase = 0x100000u;
 constexpr uint32_t kProtectedCount = 15;
+// CPU7D3 runtime slot: heap, 10 fixed guards, 9 fixed stacks, guard state.
+constexpr uint32_t kRuntimeForeignCount = 21;
+// The CPU7D2 protected ranges plus the runtime usable stack and the heap.
+constexpr uint32_t kRuntimeProtectedCount = kProtectedCount + 2u;
+
+struct RuntimeSlot {
+    bool planned;
+    const char* unavailableReason;
+    runtime_stack::Slot slot;
+    ProtectedRange foreign[kRuntimeForeignCount];
+    ProtectedRange protectedRanges[kRuntimeProtectedCount];
+    Policy policy;
+    bool unguardedBusy;
+    uint64_t unguardedGeneration;
+};
 
 struct State {
     uint64_t kernelPhysical;
@@ -69,6 +90,7 @@ struct State {
     ProtectedRange protectedRanges[kProtectedCount];
     Policy policy;
     Transaction txs[kHoleCount];
+    RuntimeSlot runtime;  // inside s_state, so protected range 14 covers it
 };
 
 State s_state;
@@ -239,6 +261,97 @@ void make_protected_ranges(const LayoutInput& in)
     r[14] = {addr(&s_state), addr(&s_state) + sizeof(s_state)};
 }
 
+// ---- CPU7D3 runtime stack slot
+
+void plan_runtime_slot(const LayoutInput& in)
+{
+    RuntimeSlot& rt = s_state.runtime;
+    ProtectedRange* f = rt.foreign;
+    uint32_t n = 0;
+    const uint64_t heap = static_cast<uint64_t>(gxos_kernel_heap_base());
+    f[n++] = {heap, heap + static_cast<uint64_t>(gxos_kernel_heap_total_bytes())};
+    for (uint32_t i = 0; i < kGuardCount; ++i) {
+        f[n++] = {s_state.plan.guardBase[i], s_state.plan.guardBase[i] + kGuardBytes};
+    }
+    for (uint32_t i = 0; i < kGuardCount; ++i) {
+        if (i == kInterruptTrailingGuard) continue;
+        f[n++] = {in.stacks[i].base, in.stacks[i].top};
+    }
+    f[n++] = {addr(&s_state), addr(&s_state) + sizeof(s_state)};
+
+    runtime_stack::Layout layout{};
+    layout.imageBase = in.imageBase;
+    layout.imageEnd = in.imageEnd;
+    layout.bssStart = in.bssStart;
+    layout.kernelPhysical = in.kernelPhysical;
+    layout.guardBase = addr(gxos_native_runtime_stack_guard);
+    layout.stackBase = addr(gxos_native_runtime_stack_bottom);
+    layout.stackTop = addr(gxos_native_runtime_stack_top);
+    layout.foreign = f;
+    layout.foreignCount = n;
+    runtime_stack::PlanStatus planned = runtime_stack::PlanStatus::Ok;
+    if (n != kRuntimeForeignCount ||
+        runtime_stack::plan_slot(rt.slot, layout, planned) != runtime_stack::Result::Ok) {
+        rt.unavailableReason = "layout";
+        kernel::serial::puts("[CPU7D3] runtime-stack=unguarded reason=layout");
+        put_ks("detail", runtime_stack::plan_status_name(planned));
+        kernel::serial::puts("\n");
+        return;
+    }
+    for (uint32_t i = 0; i < kProtectedCount; ++i) rt.protectedRanges[i] = s_state.protectedRanges[i];
+    rt.protectedRanges[kProtectedCount] = {layout.stackBase, layout.stackTop};
+    rt.protectedRanges[kProtectedCount + 1u] = f[0];
+    rt.policy = Policy{s_state.policy.kernelRoot, s_state.policy.imageVirtualBase,
+                       s_state.policy.imageVirtualEnd, s_state.policy.physicalLimit,
+                       &rt.slot.plan.region, 1u, rt.protectedRanges, kRuntimeProtectedCount};
+    rt.planned = true;
+    const runtime_stack::Plan& plan = rt.slot.plan;
+    kernel::serial::puts("[CPU7D3] runtime-stack");
+    put_ks("slot", runtime_stack::slot_state_name(rt.slot.state));
+    put_kv("guard", plan.guardBase);
+    put_kv("guard-end", plan.guardBase + runtime_stack::kGuardBytes);
+    put_kv("stack", plan.stackBase);
+    put_kv("stack-top", plan.stackTop);
+    put_kv("usable-bytes", runtime_stack::kUsableBytes);
+    put_kv("guard-bytes", runtime_stack::kGuardBytes);
+    put_kv("guard-frame", plan.guardPhysical);
+    put_kv("stack-frame", plan.stackPhysical);
+    put_kv("entry-rsp", runtime_stack::entry_call_rsp(plan.stackTop));
+    put_kv("foreign", n);
+    put_ks("owner", "native-elf");
+    put_ks("concurrency", "single-runtime");
+    kernel::serial::puts("\n");
+}
+
+uint64_t usable_peak_bytes(uint64_t base, uint64_t top)
+{
+    const volatile uint64_t* words = reinterpret_cast<const volatile uint64_t*>(base);
+    const uint64_t count = (top - base) / 8u;
+    for (uint64_t i = 0; i < count; ++i) {
+        if (words[i] != 0u) return (count - i) * 8u;
+    }
+    return 0u;
+}
+
+void zero_usable(uint64_t base, uint64_t top)
+{
+    volatile uint64_t* words = reinterpret_cast<volatile uint64_t*>(base);
+    const uint64_t count = (top - base) / 8u;
+    for (uint64_t i = 0; i < count; ++i) words[i] = 0u;
+}
+
+void put_runtime_line(const char* event, const RuntimeStack& s)
+{
+    kernel::serial::puts("[CPU7D3] runtime-stack ");
+    kernel::serial::puts(event);
+    put_kv("owner", s.owner);
+    put_kv("generation", s.generation);
+    put_ks("guard", s.mode == RuntimeStackMode::Guarded ? "active"
+                    : s.mode == RuntimeStackMode::Unguarded ? "unavailable" : "refused");
+    put_ks("slot", s_state.runtime.planned ? runtime_stack::slot_state_name(s_state.runtime.slot.state)
+                                           : "unplanned");
+}
+
 } // namespace
 
 void set_boot_image(uint64_t kernelPhysicalBase, uint64_t kernelPhysicalSize)
@@ -340,6 +453,7 @@ void install_at_boot()
     put_ks("identity-alias", "mapped-writable");
     put_ks("cpus", "bsp-only");
     kernel::serial::puts("\n");
+    plan_runtime_slot(in);
 }
 
 bool active() { return s_state.active; }
@@ -350,7 +464,27 @@ bool report_if_guard_hit(const char* via, uint64_t address, uint64_t rip, uint64
 {
     if (!s_state.active) return false;
     const uint32_t id = classify(s_state.plan, address);
-    if (id == kGuardCount) return false;
+    if (id == kGuardCount) {
+        // CPU7D3: the live Native ELF runtime guard, from the slot record only.
+        const RuntimeSlot& rt = s_state.runtime;
+        if (!rt.planned || !runtime_stack::classify(rt.slot, address)) return false;
+        kernel::serial::puts("[CPU7D3] runtime-stack-guard-hit");
+        put_ks("via", via);
+        put_ks("guard", "native-elf-runtime-stack");
+        put_kv("owner", rt.slot.owner);
+        put_kv("generation", rt.slot.generation);
+        put_ks("slot", runtime_stack::slot_state_name(rt.slot.state));
+        put_kv("address", address);
+        put_kv("guard-base", rt.slot.plan.guardBase);
+        put_kv("guard-end", rt.slot.plan.guardBase + runtime_stack::kGuardBytes);
+        put_kv("stack-base", rt.slot.plan.stackBase);
+        put_kv("rip", rip);
+        put_kv("rsp", rsp);
+        put_kv("error", errorCode);
+        put_ks("policy", "halt-no-recovery");
+        kernel::serial::puts("\n");
+        return true;
+    }
     kernel::serial::puts("[CPU7D2] guard-page-hit");
     put_ks("via", via);
     put_ks("guard", guard_name(id));
@@ -362,6 +496,136 @@ bool report_if_guard_hit(const char* via, uint64_t address, uint64_t rip, uint64
     put_ks("policy", "halt-no-recovery");
     kernel::serial::puts("\n");
     return true;
+}
+
+RuntimeStackMode runtime_stack_acquire(uint64_t owner, RuntimeStack* out)
+{
+    RuntimeSlot& rt = s_state.runtime;
+    *out = RuntimeStack{};
+    out->owner = owner;
+    if (!rt.planned) {
+        // No fixed guards on this boot (reported at boot): same slot, unguarded.
+        if (rt.unguardedBusy || owner == 0u) {
+            out->mode = RuntimeStackMode::Refused;
+            put_runtime_line("acquire", *out);
+            put_ks("result", "busy");
+            kernel::serial::puts("\n");
+            return out->mode;
+        }
+        rt.unguardedBusy = true;
+        out->mode = RuntimeStackMode::Unguarded;
+        out->generation = ++rt.unguardedGeneration;
+        out->stackBase = addr(gxos_native_runtime_stack_bottom);
+        out->stackTop = addr(gxos_native_runtime_stack_top);
+        zero_usable(out->stackBase, out->stackTop);
+        put_runtime_line("acquire", *out);
+        put_ks("reason", s_state.active ? (rt.unavailableReason ? rt.unavailableReason : "unplanned")
+                                        : "fixed-guards-inactive");
+        put_kv("stack", out->stackBase);
+        put_kv("stack-top", out->stackTop);
+        kernel::serial::puts("\n");
+        return out->mode;
+    }
+
+    const Platform platform = make_platform();
+    const runtime_stack::Result r = runtime_stack::acquire(rt.slot, rt.policy, platform, owner, out->lease);
+    if (r == runtime_stack::Result::Unsafe) fail_stop(nullptr, "runtime-stack-acquire-unsafe");
+    if (r != runtime_stack::Result::Ok) {
+        out->mode = RuntimeStackMode::Refused;
+        put_runtime_line("acquire", *out);
+        put_ks("result", runtime_stack::result_name(r));
+        put_ks("editor", status_name(rt.slot.lastEditorStatus));
+        put_kv("failed-hole", rt.slot.failedHole);
+        put_ks("fallback", "none");
+        kernel::serial::puts("\n");
+        return out->mode;
+    }
+    out->mode = RuntimeStackMode::Guarded;
+    out->generation = out->lease.generation;
+    out->guardBase = out->lease.guardBase;
+    out->guardEnd = out->lease.guardBase + runtime_stack::kGuardBytes;
+    out->stackBase = out->lease.stackBase;
+    out->stackTop = out->lease.stackTop;
+    zero_usable(out->stackBase, out->stackTop);
+    put_runtime_line("acquire", *out);
+    put_kv("guard-base", out->guardBase);
+    put_kv("guard-end", out->guardEnd);
+    put_kv("stack", out->stackBase);
+    put_kv("stack-top", out->stackTop);
+    put_kv("holes", runtime_stack::kGuardPages);
+    put_kv("hole-leaf", rt.slot.txs[0].appliedEntry);
+    put_kv("cr3", kernel::arch::read_cr3() & kFrameMask);
+    put_ks("verify", "holes,usable,neighbours");
+    kernel::serial::puts("\n");
+    return out->mode;
+}
+
+uint64_t runtime_stack_enter(RuntimeStack* stack)
+{
+    if (!stack) return 0u;
+    if (stack->mode == RuntimeStackMode::Unguarded) return stack->stackTop;
+    if (stack->mode != RuntimeStackMode::Guarded) return 0u;
+    uint64_t top = 0u;
+    const runtime_stack::Result r = runtime_stack::enter(s_state.runtime.slot, stack->lease, top);
+    if (r != runtime_stack::Result::Ok) {
+        put_runtime_line("enter", *stack);
+        put_ks("result", runtime_stack::result_name(r));
+        kernel::serial::puts("\n");
+        return 0u;
+    }
+    return top;
+}
+
+bool runtime_stack_release(RuntimeStack* stack, uint64_t recoveryRsp)
+{
+    RuntimeSlot& rt = s_state.runtime;
+    if (!stack || stack->released) {
+        kernel::serial::puts("[CPU7D3] runtime-stack release result=double-release\n");
+        return false;
+    }
+    if (stack->mode == RuntimeStackMode::Unguarded) {
+        if (!rt.unguardedBusy || stack->generation != rt.unguardedGeneration) {
+            kernel::serial::puts("[CPU7D3] runtime-stack release result=stale-lease\n");
+            return false;
+        }
+        stack->peakBytes = usable_peak_bytes(stack->stackBase, stack->stackTop);
+        rt.unguardedBusy = false;
+        stack->released = true;
+        put_runtime_line("release", *stack);
+        put_kv("peak-bytes", stack->peakBytes);
+        kernel::serial::puts("\n");
+        return true;
+    }
+    if (stack->mode != RuntimeStackMode::Guarded) return false;
+    stack->peakBytes = usable_peak_bytes(stack->stackBase, stack->stackTop);
+    const Platform platform = make_platform();
+    const runtime_stack::Result r = runtime_stack::release(rt.slot, stack->lease, rt.policy, platform,
+                                                           recoveryRsp);
+    if (r == runtime_stack::Result::Unsafe) fail_stop(nullptr, "runtime-stack-release-unsafe");
+    put_runtime_line("release", *stack);
+    put_ks("result", runtime_stack::result_name(r));
+    if (r == runtime_stack::Result::Ok) {
+        stack->released = true;
+        put_kv("holes-restored", runtime_stack::kGuardPages);
+        put_kv("leaf", rt.slot.txs[0].originalEntry);
+        put_kv("peak-bytes", stack->peakBytes);
+        put_kv("acquisitions", rt.slot.acquisitions);
+        put_kv("releases", rt.slot.releases);
+    }
+    kernel::serial::puts("\n");
+    return r == runtime_stack::Result::Ok;
+}
+
+bool runtime_stack_owns(uint64_t address)
+{
+    const RuntimeSlot& rt = s_state.runtime;
+    if (rt.planned) {
+        return (rt.slot.state == runtime_stack::SlotState::GuardActive ||
+                rt.slot.state == runtime_stack::SlotState::InUse) &&
+               address >= rt.slot.plan.guardBase && address <= rt.slot.plan.stackTop;
+    }
+    return rt.unguardedBusy && address >= addr(gxos_native_runtime_stack_bottom) &&
+           address <= addr(gxos_native_runtime_stack_top);
 }
 
 } // namespace guard_pages

@@ -63,6 +63,7 @@ const char* stack_of(uint64_t rsp)
     const StackRange rsp0 = { reinterpret_cast<uint64_t>(gxos_amd64_user_entry_stack_bottom),
                               reinterpret_cast<uint64_t>(gxos_amd64_user_entry_stack_top) };
     if (rsp_on_stack(rsp0, rsp)) return "tss-rsp0";
+    if (kernel::memory::guard_pages::runtime_stack_owns(rsp)) return "native-elf-runtime";  // CPU7D3
     return "other";
 }
 

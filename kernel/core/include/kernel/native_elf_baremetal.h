@@ -93,6 +93,14 @@ void app_audio_boot_selftest();
 void app_audio_app_proof();
 #endif
 
+#if defined(GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC)
+// CPU7D3 development-only Native ELF runtime stack diagnostic (TCG lanes):
+// 1 = guarded lifecycle cycles plus an ordinary recovered fault (returns);
+// 2 = genuine overflow into the runtime guard (#PF -> #DF, halts);
+// 3 = direct guard read with recovery armed (classified #PF, halts).
+void run_runtime_stack_diagnostic();
+#endif
+
 } // namespace native_elf
 } // namespace kernel
 

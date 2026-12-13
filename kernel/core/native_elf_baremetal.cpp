@@ -349,6 +349,10 @@ struct Runtime {
     uint64_t imageBytes;
     gx_result (GX_CALL *entry)(gx_app_context*);
     uint8_t* stack;
+#if defined(__x86_64__)
+    // CPU7D3: the guarded runtime stack slot this runtime holds.
+    memory::guard_pages::RuntimeStack stackLease;
+#endif
     bool exitRequested;
     gx_result exitCode;
     bool lastFocus;
@@ -2558,6 +2562,14 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
     if (frame->vector == 14u &&
         memory::guard_pages::report_if_guard_hit("page-fault", arch::read_cr2(), frame->rip,
                                                  frame->rsp, frame->errorCode)) {
+        // CPU7D3: a runtime stack guard hit is never an ordinary application
+        // fault: the app may have destroyed its own state. No recovery.
+        if (runtime) {
+            serial::puts("[NATIVE-ELF-FAULT] guard-hit app=");
+            serial::puts(runtime->package ? runtime->package->displayName : "(diagnostic)");
+            serial::puts(" runtime=0x"); serial::put_hex64(s_runtimeSequence);
+            serial::puts(" containment=kernel-fail-stop recovery=refused\n");
+        }
         for (;;) arch::halt();
     }
 #endif
@@ -2703,6 +2715,39 @@ static void initialize_host_table(Runtime* runtime) {
     runtime->host.play_pcm = host_play_pcm;
 }
 
+// CPU7D3: the runtime stack comes from the guarded slot (x86_64) and goes
+// back to it; never from the heap, never released while it is live.
+static bool acquire_runtime_stack(Runtime* runtime) {
+#if defined(__x86_64__)
+    using memory::guard_pages::RuntimeStackMode;
+    const RuntimeStackMode mode =
+        memory::guard_pages::runtime_stack_acquire(s_runtimeSequence, &runtime->stackLease);
+    if (mode != RuntimeStackMode::Guarded && mode != RuntimeStackMode::Unguarded) return false;
+    if (runtime->stackLease.stackTop - runtime->stackLease.stackBase != kRuntimeStackBytes) {
+        (void)memory::guard_pages::runtime_stack_release(&runtime->stackLease, 0u);
+        return false;
+    }
+    runtime->stack = reinterpret_cast<uint8_t*>(runtime->stackLease.stackBase);
+    return true;
+#else
+    runtime->stack = new uint8_t[kRuntimeStackBytes];
+    return runtime->stack != nullptr;
+#endif
+}
+
+static bool release_runtime_stack(Runtime* runtime) {
+    if (!runtime->stack) return true;
+#if defined(__x86_64__)
+    const bool released = memory::guard_pages::runtime_stack_release(
+        &runtime->stackLease, gxos_native_fault_recovery_rsp);
+#else
+    delete[] runtime->stack;
+    const bool released = true;
+#endif
+    if (released) runtime->stack = nullptr;
+    return released;
+}
+
 static bool run_package(Package* package) {
     Runtime runtime{};
     runtime.package = package;
@@ -2729,8 +2774,7 @@ static bool run_package(Package* package) {
         runtime.verifiedElf = nullptr;
         return false;
     }
-    runtime.stack = new uint8_t[kRuntimeStackBytes];
-    if (!runtime.stack) {
+    if (!acquire_runtime_stack(&runtime)) {
         delete[] runtime.image;
         delete[] runtime.verifiedElf;
         runtime.image = nullptr;
@@ -2742,6 +2786,11 @@ static bool run_package(Package* package) {
     serial::puts(" stack allocated bytes=0x"); serial::put_hex32(kRuntimeStackBytes);
     serial::puts(" range=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime.stack));
     serial::puts("..0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime.stack + kRuntimeStackBytes));
+#if defined(__x86_64__)
+    serial::puts(" source=runtime-stack-slot guard=0x"); serial::put_hex64(runtime.stackLease.guardBase);
+    serial::puts("..0x"); serial::put_hex64(runtime.stackLease.guardEnd);
+    serial::puts(" generation=0x"); serial::put_hex64(runtime.stackLease.generation);
+#endif
     serial::putc('\n');
 
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
@@ -2750,10 +2799,9 @@ static bool run_package(Package* package) {
         !verify_pacman_resources(package) ||
         !compute_sha256(runtime.verifiedElf, runtime.verifiedElfBytes, finalDigest) ||
         !security::package_allowed(package_identity(package, finalDigest))) {
-        delete[] runtime.stack;
+        (void)release_runtime_stack(&runtime);
         delete[] runtime.image;
         delete[] runtime.verifiedElf;
-        runtime.stack = nullptr;
         runtime.image = nullptr;
         runtime.verifiedElf = nullptr;
         log_security_reject("final-pre-entry-verification-failed");
@@ -2763,10 +2811,24 @@ static bool run_package(Package* package) {
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
     serial::puts("[NATIVE-ELF-PREVIEW] decision=ALLOW package=com.guidexos.pacman entry=immediate\n");
 #endif
+#if defined(__x86_64__)
+    uint8_t* const stackTop = reinterpret_cast<uint8_t*>(
+        memory::guard_pages::runtime_stack_enter(&runtime.stackLease));
+#else
+    uint8_t* const stackTop = runtime.stack + kRuntimeStackBytes;
+#endif
+    if (stackTop != runtime.stack + kRuntimeStackBytes) {
+        (void)release_runtime_stack(&runtime);
+        delete[] runtime.image;
+        delete[] runtime.verifiedElf;
+        runtime.image = nullptr;
+        runtime.verifiedElf = nullptr;
+        log_runtime(&runtime, "launch FAIL=app-stack-not-active");
+        return false;
+    }
     s_activeRuntime = &runtime;
     log_breadcrumb(&runtime, "04 GX_MAIN_ENTER");
-    gx_result result = gxos_native_call_on_stack(runtime.entry, &runtime.context,
-        runtime.stack + kRuntimeStackBytes);
+    gx_result result = gxos_native_call_on_stack(runtime.entry, &runtime.context, stackTop);
     log_breadcrumb(&runtime, "21 GX_MAIN_RETURN");
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
     const bool pacmanSmokePassed = security::pacman_guest_smoke_allowed(
@@ -2805,13 +2867,19 @@ static bool run_package(Package* package) {
         runtime.owner = nullptr;
         abi_complete(&runtime, NativeAbiOperation::CloseWindow);
     }
-    delete[] runtime.stack;
+    // Back on the kernel stack: release the runtime stack before freeing the
+    // image, with the recovery continuation still recorded so release can
+    // prove it does not point into the slot.
+    s_activeRuntime = nullptr;
+    const bool stackReleased = release_runtime_stack(&runtime);
+    gxos_native_set_fault_recovery(0, 0);
     delete[] runtime.image;
     delete[] runtime.verifiedElf;
-    runtime.stack = nullptr;
     runtime.image = nullptr;
-    s_activeRuntime = nullptr;
-    gxos_native_set_fault_recovery(0, 0);
+    if (!stackReleased) {
+        log_runtime(&runtime, "lifecycle FAIL runtime-stack-release-refused");
+        return false;
+    }
     log_runtime(&runtime, result == GX_OK ? "lifecycle PASS window/resource cleanup complete" : "lifecycle FAIL app-returned-error");
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
     if (pacmanSmokePassed) {
@@ -2820,6 +2888,146 @@ static bool run_package(Package* package) {
 #endif
     return result == GX_OK;
 }
+
+#if defined(GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC) && defined(__x86_64__)
+// CPU7D3 development-only diagnostic. It drives the production slot through
+// acquire_runtime_stack / gxos_native_call_on_stack / release_runtime_stack
+// with kernel-provided entry points (runtime_stack_diagnostic.asm) in place
+// of a loaded ELF; nothing here changes any shipped application.
+extern "C" {
+gx_result GX_CALL gxos_cpu7d3_probe_entry(gx_app_context*);
+gx_result GX_CALL gxos_cpu7d3_ud2_entry(gx_app_context*);
+gx_result GX_CALL gxos_cpu7d3_push_until_fault(gx_app_context*);
+gx_result GX_CALL gxos_cpu7d3_read_guard_entry(gx_app_context*);
+extern uint64_t gxos_cpu7d3_entry_rsp;
+extern uint64_t gxos_cpu7d3_read_target;
+}
+
+[[noreturn]] static void runtime_stack_diag_fail(const char* what) {
+    serial::puts("[CPU7D3-DIAG] FAIL "); serial::puts(what); serial::puts(" halted=1\n");
+    for (;;) arch::halt();
+}
+
+static void runtime_stack_diag_prepare(Runtime* runtime) {
+    ++s_runtimeSequence;
+    runtime->exitCode = GX_OK;
+    runtime->audioOwner = s_runtimeSequence;
+    initialize_host_table(runtime);
+    runtime->context.size = sizeof(runtime->context);
+    runtime->context.apiVersion = GX_API_VERSION;
+    runtime->context.host = &runtime->host;
+    runtime->context.userData = runtime;
+}
+
+// One guarded run of entry. Returns the trampoline result.
+static gx_result runtime_stack_diag_run(Runtime* runtime, gx_result (GX_CALL *entry)(gx_app_context*),
+                                        const char* label) {
+    runtime_stack_diag_prepare(runtime);
+    if (!acquire_runtime_stack(runtime)) runtime_stack_diag_fail("acquire-refused");
+    if (runtime->stackLease.mode != memory::guard_pages::RuntimeStackMode::Guarded) {
+        runtime_stack_diag_fail("acquire-not-guarded");
+    }
+    const uint64_t top = memory::guard_pages::runtime_stack_enter(&runtime->stackLease);
+    if (top != runtime->stackLease.stackTop) runtime_stack_diag_fail("enter-refused");
+    serial::puts("[CPU7D3-DIAG] run case="); serial::puts(label);
+    serial::puts(" runtime=0x"); serial::put_hex64(s_runtimeSequence);
+    serial::puts(" generation=0x"); serial::put_hex64(runtime->stackLease.generation);
+    serial::puts(" stack-top=0x"); serial::put_hex64(top);
+    serial::puts(" guard=0x"); serial::put_hex64(runtime->stackLease.guardBase);
+    serial::puts("..0x"); serial::put_hex64(runtime->stackLease.guardEnd);
+    serial::puts(" cr3=0x"); serial::put_hex64(arch::read_cr3());
+    serial::putc('\n');
+    runtime->entry = entry;
+    gxos_cpu7d3_entry_rsp = 0;
+    uint64_t flagsBefore = 0, flagsAfter = 0;
+    asm volatile("pushfq; popq %0" : "=r"(flagsBefore));
+    s_activeRuntime = runtime;
+    const gx_result result = gxos_native_call_on_stack(runtime->entry, &runtime->context,
+                                                       reinterpret_cast<uint8_t*>(top));
+    s_activeRuntime = nullptr;
+    asm volatile("pushfq; popq %0" : "=r"(flagsAfter));
+    // Microsoft x64: the entry sees RSP = top - 32 (home space) - 8 (return address).
+    const uint64_t expectedEntryRsp = memory::runtime_stack::entry_call_rsp(top) - 8u;
+    serial::puts("[CPU7D3-DIAG] returned case="); serial::puts(label);
+    serial::puts(" result=0x"); serial::put_hex32(static_cast<uint32_t>(result));
+    serial::puts(" faulted="); serial::puts(runtime->faulted ? "1" : "0");
+    serial::puts(" entry-rsp=0x"); serial::put_hex64(gxos_cpu7d3_entry_rsp);
+    serial::puts(" expected=0x"); serial::put_hex64(expectedEntryRsp);
+    serial::puts(" recovery-rsp=0x"); serial::put_hex64(gxos_native_fault_recovery_rsp);
+    serial::puts(" if-before="); serial::puts((flagsBefore & 0x200u) ? "1" : "0");
+    serial::puts(" if-after="); serial::puts((flagsAfter & 0x200u) ? "1" : "0");
+    serial::putc('\n');
+    if ((flagsBefore & 0x600u) != (flagsAfter & 0x600u)) runtime_stack_diag_fail("caller-if-df-not-restored");
+    if (gxos_cpu7d3_entry_rsp != expectedEntryRsp || ((gxos_cpu7d3_entry_rsp + 8u) & 15u) != 0u) {
+        runtime_stack_diag_fail("entry-rsp-abi");
+    }
+    if (memory::guard_pages::runtime_stack_owns(gxos_native_fault_recovery_rsp)) {
+        runtime_stack_diag_fail("recovery-continuation-in-slot");
+    }
+    memory::guard_pages::RuntimeStack staleCopy = runtime->stackLease;
+    if (!release_runtime_stack(runtime)) runtime_stack_diag_fail("release-refused");
+    gxos_native_set_fault_recovery(0, 0);
+    // A second release of the same lease, and entry with it, are refused.
+    if (memory::guard_pages::runtime_stack_release(&staleCopy, 0u)) runtime_stack_diag_fail("double-release");
+    if (memory::guard_pages::runtime_stack_enter(&staleCopy) != 0u) runtime_stack_diag_fail("stale-enter");
+    return result;
+}
+
+void run_runtime_stack_diagnostic() {
+    const uint32_t mode = GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC;
+    serial::puts("[CPU7D3-DIAG] start mode=0x"); serial::put_hex32(mode);
+    serial::puts(" cpus=bsp-only\n");
+    if (!memory::guard_pages::active()) runtime_stack_diag_fail("fixed-guards-inactive");
+
+    if (mode == 1u) {
+        uint64_t peak[4] = {};
+        for (uint32_t cycle = 0; cycle < 4u; ++cycle) {
+            Runtime runtime{};
+            const bool faultCase = cycle == 2u;
+            const gx_result r = runtime_stack_diag_run(&runtime,
+                faultCase ? &gxos_cpu7d3_ud2_entry : &gxos_cpu7d3_probe_entry,
+                faultCase ? "ordinary-ud2-recovery" : "normal");
+            peak[cycle] = runtime.stackLease.peakBytes;
+            if (faultCase) {
+                if (r != GX_ERROR_FAILED || !runtime.faulted || runtime.faultVector != 6u) {
+                    runtime_stack_diag_fail("ordinary-recovery");
+                }
+            } else if (r != GX_OK || runtime.faulted || peak[cycle] < 24u * 4096u) {
+                runtime_stack_diag_fail("normal-run");
+            }
+        }
+        serial::puts("[CPU7D3-DIAG] runtime-stack-lifecycle=passed cycles=0x4 recovered-faults=0x1");
+        serial::puts(" peak-bytes=0x"); serial::put_hex64(peak[0]);
+        serial::puts(" reuse=sequential\n");
+        return;
+    }
+
+    Runtime runtime{};
+    runtime_stack_diag_prepare(&runtime);
+    if (!acquire_runtime_stack(&runtime) ||
+        runtime.stackLease.mode != memory::guard_pages::RuntimeStackMode::Guarded) {
+        runtime_stack_diag_fail("acquire");
+    }
+    const uint64_t top = memory::guard_pages::runtime_stack_enter(&runtime.stackLease);
+    if (top == 0u) runtime_stack_diag_fail("enter");
+    runtime.entry = mode == 2u ? &gxos_cpu7d3_push_until_fault : &gxos_cpu7d3_read_guard_entry;
+    gxos_cpu7d3_read_target = runtime.stackLease.guardBase + 0x800u;
+    serial::puts("[CPU7D3-DIAG] armed case=");
+    serial::puts(mode == 2u ? "runtime-overflow" : "runtime-guard-read");
+    serial::puts(" runtime=0x"); serial::put_hex64(s_runtimeSequence);
+    serial::puts(" stack-bottom=0x"); serial::put_hex64(runtime.stackLease.stackBase);
+    serial::puts(" guard=0x"); serial::put_hex64(runtime.stackLease.guardBase);
+    serial::puts("..0x"); serial::put_hex64(runtime.stackLease.guardEnd);
+    if (mode != 2u) { serial::puts(" target=0x"); serial::put_hex64(gxos_cpu7d3_read_target); }
+    serial::puts(" recovery=armed expect=");
+    serial::puts(mode == 2u ? "pf-then-df-ist3" : "classified-pf-no-recovery");
+    serial::putc('\n');
+    s_activeRuntime = &runtime;
+    (void)gxos_native_call_on_stack(runtime.entry, &runtime.context, reinterpret_cast<uint8_t*>(top));
+    s_activeRuntime = nullptr;
+    runtime_stack_diag_fail("guard-hit-returned");
+}
+#endif
 
 bool launch(const char* appName) {
     if (s_launchInProgress) return false;
