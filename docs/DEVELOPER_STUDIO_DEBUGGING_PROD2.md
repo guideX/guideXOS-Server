@@ -17,7 +17,7 @@ The work used the isolated Server v0.5 candidate. The requested QAC path in the 
 | D:\dev\guideXOSServer_DBG_PROD1 | codex/dbg-prod1-integration | 0ad340eb6e003c589d4de3efc93d2a9bb1f0de88 | 0ad340eb6e003c589d4de3efc93d2a9bb1f0de88 | Read-only, clean. |
 | D:\dev\guideXOSServer_DOTNET_SUPPORT | dotnet-recovery2 | e085164ed4270e64509b9d84d246db83de52730a | e085164ed4270e64509d9b84d246db83de52730a | Read-only. The separate RECOVERY3-R3A-G qualification and QEMU scheduling handoff remain pending. |
 
-The IDE's untracked reports preserved in place are DEVELOPER_STUDIO_DEBUGGING_RECOVERY1.md, DEVELOPER_STUDIO_DEBUGGING_RECOVERY1R1.md, and DEVELOPER_STUDIO_DEBUGGING_RECOVERY1R2.md. No active Server, .NET Support, IDE, or QAC source checkout was changed. The report is committed separately; the final candidate branch HEAD is the report commit recorded in the task closeout.
+The IDE's untracked reports preserved in place are DEVELOPER_STUDIO_DEBUGGING_RECOVERY1.md, DEVELOPER_STUDIO_DEBUGGING_RECOVERY1R1.md, and DEVELOPER_STUDIO_DEBUGGING_RECOVERY1R2.md. No active Server, .NET Support, IDE, or QAC source checkout was changed. The report is committed separately after the validated source/test commit. The final documentation closeout commit sequence and resulting branch HEAD are recorded in the task closeout.
 
 ## Historical integration source provenance
 
