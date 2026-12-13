@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$IsoPath,
     [Parameter(Mandatory)][string]$OvmfPath,
     [string]$RunId = 's22r10',
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$Workflow = 's22r10-pacman-uefi-qac',
     [string]$OutputRoot,
     [string]$ExpectedEspSha256,
     [string]$ExpectedIsoSha256,
@@ -74,7 +75,7 @@ $artifacts = @(
 )
 $arguments = @{
     Project = 'guideXOSServer'
-    Workflow = 's22r10-pacman-uefi-qac'
+    Workflow = $Workflow
     RunId = $RunId
     Artifact = $artifacts
     LaunchContract = $launchContract

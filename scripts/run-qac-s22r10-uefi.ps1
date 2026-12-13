@@ -8,6 +8,9 @@ param(
     [string]$DataImagePath,
     [string]$DataVolumeRoot,
     [string]$ExpectedDataImageSha256,
+    [switch]$Recovery8Qualification,
+    [switch]$Recovery8PageFaultPilot,
+    [ValidateRange(5,120)][int]$Recovery8ObservationSeconds = 30,
     [string]$RunId = 's22r10-pacman-boot2',
     [string]$OutputRoot,
     [string]$QacCliPath,
@@ -145,6 +148,11 @@ function Read-SerialAvailable {
                 if ($line.Length -eq 0) { continue }
                 $observed = [DateTimeOffset]::UtcNow
                 $script:SerialLines.Add($line)
+                if ($script:Recovery8PageFaultPilot -and $line -match '^\[RECOVERY8-PF-ARMED\] guard=(0x[0-9A-Fa-f]{16})') {
+                    $script:Execution.recovery8Qualification.guardBase = $Matches[1].ToUpperInvariant()
+                    $script:Recovery8FaultDeadlineUtc = $observed.AddSeconds($script:Recovery8ObservationSeconds)
+                    Add-ExecutionEvent -Type 'recovery8-page-fault-trigger-armed' -Data @{guardBase=$script:Execution.recovery8Qualification.guardBase;observationDeadlineUtc=$script:Recovery8FaultDeadlineUtc.ToString('O');observationSeconds=$script:Recovery8ObservationSeconds}
+                }
                 if (-not $script:Execution.timings.firstGuestProgressAtUtc) {
                     $script:Execution.timings.firstGuestProgressAtUtc = $observed.ToString('O')
                     Add-ExecutionEvent -Type 'first-guest-progress' -Data @{observedAtUtc=$observed.ToString('O'); sample=$line.Substring(0,[Math]::Min(240,$line.Length))}
@@ -164,6 +172,56 @@ function Read-SerialAvailable {
     } catch [IO.IOException] {
         Add-ExecutionEvent -Type 'serial-reader-error' -Data @{message=$_.Exception.Message}
     } finally { if ($null -ne $stream) { $stream.Dispose() } }
+}
+
+function Get-Recovery8ControlGuestResult {
+    param([Parameter(Mandatory)][string[]]$ObservedSerialLines)
+    $required = @(
+        '[KERNEL] Boot method: UEFI BootInfo',
+        '[KERNEL] Boot wallpaper pack found in ramdisk.img',
+        '[KERNEL] Framebuffer ready',
+        '[KERNEL] Desktop drawn',
+        '[KERNEL] IDT + PIC initialized, interrupts enabled',
+        '[KERNEL] PIT timer initialized, IRQ0 registered',
+        '[KERNEL] VFS layer initialized'
+    )
+    $missing = @($required | Where-Object { $ObservedSerialLines -notcontains $_ })
+    $rootMounted = @($ObservedSerialLines | Where-Object {
+        $_ -match '^\[KERNEL\] (Successfully mounted persistent storage from |Persistent storage already mounted at /)'
+    }).Count -gt 0
+    if (-not $rootMounted) { $missing += '[KERNEL] root mount success marker' }
+
+    $unexpectedFaults = @($ObservedSerialLines | Where-Object {
+        $_ -match '^\[(KERNEL-EXCEPTION|USER-FAULT|NATIVE-ELF-FAULT|REXX-STACK-GUARD|DOUBLE-FAULT)\]'
+    })
+    $rexxExecution = @($ObservedSerialLines | Where-Object {
+        $_ -match '(?i)\b(REXX program started|REXX interpreter entered|REXX bytecode executing)\b'
+    })
+    $keyEvents = @($script:Execution.events | Where-Object { $_.type -in @('guest-key','guest-qcode-key-down') }).Count
+    $pointerEvents = @($script:Execution.events | Where-Object { $_.type -in @('guest-pointer-button-down','guest-pointer-move') }).Count
+    $screenshots = @($script:Execution.events | Where-Object { $_.type -eq 'screenshot' }).Count
+    $heartbeatTicks = [System.Collections.Generic.List[UInt64]]::new()
+    foreach ($line in $ObservedSerialLines) {
+        $heartbeat = [regex]::Match($line,'(?i)^\[KERNEL-HEARTBEAT\]\s+ticks=([0-9a-f]{1,16})\s+source=PIT_IRQ0\s*$')
+        if ($heartbeat.Success) { $heartbeatTicks.Add([Convert]::ToUInt64($heartbeat.Groups[1].Value,16)) }
+    }
+    $pitProgressed = $false
+    for ($index=1; $index -lt $heartbeatTicks.Count; $index++) {
+        if ($heartbeatTicks[$index] -gt $heartbeatTicks[$index-1]) { $pitProgressed = $true; break }
+    }
+    if ($keyEvents -eq 0) { $missing += 'QMP keyboard input event' }
+    if ($pointerEvents -eq 0) { $missing += 'QMP pointer input event' }
+    if ($screenshots -eq 0) { $missing += 'QMP desktop screenshot' }
+    if (-not $pitProgressed) { $missing += 'two increasing PIT IRQ0 heartbeat markers' }
+
+    if ($missing.Count -gt 0 -or $unexpectedFaults.Count -gt 0 -or $rexxExecution.Count -gt 0) {
+        $reason = 'RECOVERY8 control checks incomplete'
+        if ($missing.Count -gt 0) { $reason += '; missing=' + ($missing -join ',') }
+        if ($unexpectedFaults.Count -gt 0) { $reason += '; unexpectedFaults=' + ($unexpectedFaults -join '|') }
+        if ($rexxExecution.Count -gt 0) { $reason += '; interpreterExecutionMarker=' + ($rexxExecution -join '|') }
+        return [PSCustomObject]@{ Result='FAIL'; Reason=$reason }
+    }
+    return [PSCustomObject]@{ Result='PASS'; Reason='UEFI BootInfo, RAMDISK, root mount, framebuffer, desktop, increasing PIT IRQ0 heartbeats, keyboard/pointer input, screenshot, and no unexpected fault/interpreter markers verified.' }
 }
 
 function Add-QacOutputLine {
@@ -495,7 +553,9 @@ function Invoke-GuestOperatorCommand {
     switch ($parts[0].ToLowerInvariant()) {
         'help' {
             Write-Host 'Commands: status | blocks | screenshot LABEL | key KEY | qkey ARROW | move DX,DY | click BUTTON | wait SECONDS | result fail REASON | result pass | shutdown'
-            if ($null -ne $script:Com2TcpPort) { Write-Host 'This run uses result pass for the COM2 storage request/provider/response gate; the external read-only client must also have succeeded.' }
+            if ($script:Recovery8PageFaultPilot) { Write-Host 'RECOVERY8 page-fault pilot: open the diagnostic candidate terminal, enter rexx-recovery8-pf, then wait for the bounded serial marker. The runner classifies the terminal #PF and performs QMP-owned cleanup.' }
+            elseif ($script:Recovery8Qualification) { Write-Host 'RECOVERY8 control: capture the desktop, exercise keyboard and pointer, verify BootInfo/RAMDISK/root/PIT/no-fault serial evidence, then use result pass and shutdown.' }
+            elseif ($null -ne $script:Com2TcpPort) { Write-Host 'This run uses result pass for the COM2 storage request/provider/response gate; the external read-only client must also have succeeded.' }
             else { Write-Host 'This run uses result pass for the PacMan guest smoke marker.' }
             Write-Host 'Keys include meta_l, ctrl-esc, ctrl-alt-d/u/g/p (bounded fault diagnostics), esc, enter, tab, backspace, up, down, left, right, f12, alt-f4, letters, digits, slash, dot, shift-semicolon, and shift-letter.'
             Write-Host 'qkey pairs a paced up/down/left/right QMP key event with ownership checks and fail-safe release.'
@@ -604,6 +664,7 @@ function Invoke-GuestOperatorCommand {
                     if (Test-QacS22R10ExpectedGuestShutdownAfterInputReleaseFailure -FailureMessage $buttonReleaseFailure.Exception.Message -QmpTranscriptLines $qmpTranscriptLines -ObservedSerialLines $script:SerialLines.ToArray()) {
                         $buttonMayBeDown = $false
                         $script:Execution.timings.guestShutdownObservedAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
+                        if ($script:Recovery8Qualification) { $script:Execution.recovery8Qualification.cleanupClassification = 'GUEST_REQUESTED_SHUTDOWN' }
                         Add-ExecutionEvent -Type 'guest-shutdown-observed-during-button-release' -Data @{button=$button;qmpReleaseFailure=$buttonReleaseFailure.Exception.Message;evidence='QMP SHUTDOWN guest=true reason=guest-shutdown and exact normal desktop shutdown serial marker'}
                         Confirm-QacRuntimeOwnership
                         $reply = Invoke-QacS22R10Qmp -Client $script:QmpClient -Execute 'quit' -TimeoutMilliseconds 5000
@@ -647,7 +708,12 @@ function Invoke-GuestOperatorCommand {
             if ($parts.Count -lt 2) { throw (New-QacS22R10OperatorInputException 'result requires pass or fail.') }
             $kind = $parts[1].ToLowerInvariant()
             if ($kind -eq 'pass') {
-                $guest = if ($null -ne $script:Com2TcpPort) {
+                if ($script:Recovery8PageFaultPilot) {
+                    throw (New-QacS22R10OperatorInputException 'The RECOVERY8 #PF result is classified automatically from the bounded terminal exception marker.')
+                }
+                $guest = if ($script:Recovery8Qualification) {
+                    Get-Recovery8ControlGuestResult -ObservedSerialLines $script:SerialLines.ToArray()
+                } elseif ($null -ne $script:Com2TcpPort) {
                     Get-QacS22R10Com2GuestResult -ObservedSerialLines $script:SerialLines.ToArray()
                 } else {
                     Get-QacS22R10GuestResult -ObservedSerialLines $script:SerialLines.ToArray()
@@ -668,6 +734,7 @@ function Invoke-GuestOperatorCommand {
             if ($script:Execution.guestResult -notin @('PASS','FAIL')) { throw (New-QacS22R10OperatorInputException 'Record the guest result before requesting QMP shutdown.') }
             Confirm-QacRuntimeOwnership
             $script:Execution.timings.qmpShutdownRequestedAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
+            if ($script:Recovery8Qualification -and -not $script:Execution.recovery8Qualification.cleanupClassification) { $script:Execution.recovery8Qualification.cleanupClassification = 'QMP_CONTROLLED_CLEANUP' }
             Set-ExecutionState -State 'ShutdownRequested' -Data @{qmpEndpoint=$script:Execution.qmp.endpoint}
             $reply = Invoke-QacS22R10Qmp -Client $script:QmpClient -Execute 'quit' -TimeoutMilliseconds 5000
             $script:Execution.qmp.quitResponse = $reply
@@ -678,6 +745,27 @@ function Invoke-GuestOperatorCommand {
         }
         default { throw (New-QacS22R10OperatorInputException "Unknown guest operator command: $($parts[0]). Type help.") }
     }
+}
+
+function Complete-Recovery8PageFaultPilot {
+    param(
+        [Parameter(Mandatory)][bool]$Passed,
+        [Parameter(Mandatory)][string]$Reason,
+        [Parameter(Mandatory)][string]$CleanupClassification,
+        [string]$ObservedLine
+    )
+    if (-not $script:Recovery8PageFaultPilot -or $script:Execution.guestResult -ne 'INCOMPLETE') {
+        throw 'RECOVERY8 #PF pilot completion was requested outside the active incomplete pilot.'
+    }
+    $script:Execution.guestResult = if ($Passed) { 'PASS' } else { 'FAIL' }
+    $script:Execution.guestResultReason = $Reason
+    $script:Execution.recovery8Qualification.cleanupClassification = $CleanupClassification
+    $script:Execution.recovery8Qualification.terminalFaultMarkerObserved = -not [string]::IsNullOrWhiteSpace($ObservedLine)
+    $script:Execution.timings.guestCompletionOrFailureAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
+    Add-ExecutionEvent -Type 'recovery8-page-fault-classified' -Data @{result=$script:Execution.guestResult;reason=$Reason;cleanupClassification=$CleanupClassification;terminalFaultMarkerObserved=$script:Execution.recovery8Qualification.terminalFaultMarkerObserved;line=$ObservedLine}
+    Set-ExecutionState -State 'GuestEvaluationComplete' -Data @{guestResult=$script:Execution.guestResult;reason=$Reason;cleanupClassification=$CleanupClassification}
+    if (-not (Invoke-GuestOperatorCommand 'shutdown')) { throw 'RECOVERY8 #PF pilot QMP cleanup did not complete.' }
+    return $true
 }
 
 function New-QacExecutionProcess {
@@ -747,6 +835,11 @@ $script:ConsoleInputTask = $null
 $script:RuntimeShutdownSent = $false
 $script:GuestRuntimeTimeoutSeconds = $GuestRuntimeTimeoutSeconds
 $script:PersistentDataVolume = [bool]$PersistentDataVolume
+$script:Recovery8PageFaultPilot = [bool]$Recovery8PageFaultPilot
+$script:Recovery8Qualification = [bool]$Recovery8Qualification -or $script:Recovery8PageFaultPilot
+$script:Recovery8ObservationSeconds = $Recovery8ObservationSeconds
+$script:Recovery8ArmDeadlineUtc = $null
+$script:Recovery8FaultDeadlineUtc = $null
 $script:CurrentStage = 'preflight'
 $script:CurrentOperation = $null
 $script:EmptyConsoleLineLogged = $false
@@ -755,40 +848,49 @@ try {
     $script:QacCli = Resolve-QacCli -ExplicitPath $QacCliPath
     $qemu = (Resolve-Path -LiteralPath $QemuPath -ErrorAction Stop).Path
     if ([IO.Path]::GetFileName($qemu) -cne 'qemu-system-x86_64.exe') { throw 'QEMU executable must be qemu-system-x86_64.exe.' }
-    $versionStart = [Diagnostics.ProcessStartInfo]::new()
-    $versionStart.FileName = $qemu
-    $versionStart.WorkingDirectory = $repoRoot
-    $versionStart.UseShellExecute = $false
-    $versionStart.CreateNoWindow = $true
-    $versionStart.RedirectStandardOutput = $true
-    $versionStart.RedirectStandardError = $true
-    $versionStart.ArgumentList.Add('--version')
-    $versionProcess = [Diagnostics.Process]::new()
-    $versionProcess.StartInfo = $versionStart
-    if (-not $versionProcess.Start()) { throw 'Installed QEMU executable could not be started for its read-only version check.' }
-    $versionStdoutTask = $versionProcess.StandardOutput.ReadToEndAsync()
-    $versionStderrTask = $versionProcess.StandardError.ReadToEndAsync()
-    if (-not $versionProcess.WaitForExit(10000)) {
-        $versionProcess.Kill()
-        $versionProcess.WaitForExit()
-        throw 'Installed QEMU executable timed out during its read-only version check.'
+    if ($script:Recovery8Qualification -and ($PublicPreviewIsoOnly -or $PersistentDataVolume -or $null -ne $Com2TcpPort)) {
+        throw 'RECOVERY8 qualification requires the isolated private-ESP UEFI workflow without public-preview, persistent-data, or COM2 profiles.'
     }
-    $versionText = $versionStdoutTask.GetAwaiter().GetResult() + $versionStderrTask.GetAwaiter().GetResult()
-    $qemuVersion = (($versionText -split "`r?`n")[0]).Trim()
-    $versionExitCode = $versionProcess.ExitCode
-    $versionProcess.Dispose()
-    if ($versionExitCode -ne 0 -or $qemuVersion -notmatch '^QEMU emulator version') { throw 'Installed QEMU executable failed its read-only version check.' }
+    $qemuFileInfo = Get-Item -LiteralPath $qemu -ErrorAction Stop
+    $qemuSha256 = (Get-FileHash -LiteralPath $qemu -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+    if ($script:Recovery8Qualification) {
+        $qemuVersion = 'file-metadata=' + [string]$qemuFileInfo.VersionInfo.ProductVersion + '; sha256=' + $qemuSha256
+    } else {
+        $versionStart = [Diagnostics.ProcessStartInfo]::new()
+        $versionStart.FileName = $qemu
+        $versionStart.WorkingDirectory = $repoRoot
+        $versionStart.UseShellExecute = $false
+        $versionStart.CreateNoWindow = $true
+        $versionStart.RedirectStandardOutput = $true
+        $versionStart.RedirectStandardError = $true
+        $versionStart.ArgumentList.Add('--version')
+        $versionProcess = [Diagnostics.Process]::new()
+        $versionProcess.StartInfo = $versionStart
+        if (-not $versionProcess.Start()) { throw 'Installed QEMU executable could not be started for its read-only version check.' }
+        $versionStdoutTask = $versionProcess.StandardOutput.ReadToEndAsync()
+        $versionStderrTask = $versionProcess.StandardError.ReadToEndAsync()
+        if (-not $versionProcess.WaitForExit(10000)) {
+            $versionProcess.Kill()
+            $versionProcess.WaitForExit()
+            throw 'Installed QEMU executable timed out during its read-only version check.'
+        }
+        $versionText = $versionStdoutTask.GetAwaiter().GetResult() + $versionStderrTask.GetAwaiter().GetResult()
+        $qemuVersion = (($versionText -split "`r?`n")[0]).Trim()
+        $versionExitCode = $versionProcess.ExitCode
+        $versionProcess.Dispose()
+        if ($versionExitCode -ne 0 -or $qemuVersion -notmatch '^QEMU emulator version') { throw 'Installed QEMU executable failed its read-only version check.' }
+    }
 
     $script:Execution = [ordered]@{
         schemaVersion=1; runId=$null; workspacePath=$null; manifestPath=$null; state='Preparing';
-        project='guideXOSServer'; mode='acceptance'; workflow=$(if ($PersistentDataVolume) { 's22r22-persistent-data-volume-qac' } elseif ($PublicPreviewIsoOnly) { 's22r18-public-preview-iso-only-qac' } else { 's22r10-pacman-uefi-qac' });
-        qacCli=$script:QacCli; qemuExecutable=$qemu; qemuVersion=$qemuVersion;
+        project='guideXOSServer'; mode='acceptance'; workflow=$(if ($Recovery8PageFaultPilot) { 'recovery8-pagefault-ist4-qac' } elseif ($script:Recovery8Qualification) { 'recovery8-normal-control-qac' } elseif ($PersistentDataVolume) { 's22r22-persistent-data-volume-qac' } elseif ($PublicPreviewIsoOnly) { 's22r18-public-preview-iso-only-qac' } else { 's22r10-pacman-uefi-qac' });
+        qacCli=$script:QacCli; qemuExecutable=$qemu; qemuVersion=$qemuVersion; qemuSha256=$qemuSha256;
         qacReservationId=$null; reservationId=$null; queuePosition=$null; qacCliProcessId=$null;
         childProcessId=$null; childStartUtc=$null; childExitVerified=$false; qemuExitCode=$null; qacCliExitCode=$null;
         qacCliReleaseReported=$false; qacCliReleaseReportedReservationId=$null; qacCliReleaseReportedChildProcessId=0; qacCliReleaseLineObservedAtUtc=$null;
         reservationReleaseVerified=$false; recoveryRequired=$false;
         manifestSchemaVersion=1; failureDetails=$null; qmp=[ordered]@{endpoint=$null;status='not-allocated';ownership='unbound';quitAcknowledged=$false;quitResponse=$null;lastConnectionError=$null;lastListenerProbe=$null};
-        qemuArguments=@(); persistentDataVolume=$null; com2Transport=[ordered]@{enabled=($null -ne $Com2TcpPort);port=if($null -ne $Com2TcpPort){[int]$Com2TcpPort}else{$null};endpoint=if($null -ne $Com2TcpPort){'127.0.0.1:{0}' -f [int]$Com2TcpPort}else{$null}}; guestResult='INCOMPLETE'; guestResultReason=$null; cleanupEligible=$false;
+        qemuArguments=@(); persistentDataVolume=$null; recovery8Qualification=[ordered]@{enabled=$script:Recovery8Qualification;type=$(if ($Recovery8PageFaultPilot) {'terminal-page-fault-ist4'} elseif ($script:Recovery8Qualification) {'normal-control'} else {'not-applicable'});observationSeconds=if ($Recovery8PageFaultPilot) {$Recovery8ObservationSeconds} else {$null};guardBase=$null;terminalFaultMarkerObserved=$false;cleanupClassification=$null}; com2Transport=[ordered]@{enabled=($null -ne $Com2TcpPort);port=if($null -ne $Com2TcpPort){[int]$Com2TcpPort}else{$null};endpoint=if($null -ne $Com2TcpPort){'127.0.0.1:{0}' -f [int]$Com2TcpPort}else{$null}}; guestResult='INCOMPLETE'; guestResultReason=$null; cleanupEligible=$false;
         timings=[ordered]@{stagingStartAtUtc=$null;stagingCompleteAtUtc=$null;reservationRequestedAtUtc=$null;reservationGrantedAtUtc=$null;qemuChildStartAtUtc=$null;firstGuestProgressAtUtc=$null;guestCompletionOrFailureAtUtc=$null;qmpShutdownRequestedAtUtc=$null;guestShutdownObservedAtUtc=$null;qemuChildExitAtUtc=$null;qacReleaseReportedAtUtc=$null;qacReleaseVerifiedAtUtc=$null};
         attempts=[System.Collections.Generic.List[object]]::new(); events=[System.Collections.Generic.List[object]]::new()
     }
@@ -833,6 +935,7 @@ try {
             EspPath=$EspPath; IsoPath=$IsoPath; OvmfPath=$OvmfPath; RunId=$RunId;
             ExpectedEspSha256=$ExpectedEspSha256; ExpectedIsoSha256=$ExpectedIsoSha256; ExpectedOvmfSha256=$ExpectedOvmfSha256
         }
+        if ($script:Recovery8Qualification) { $prepareArguments.Workflow = [string]$script:Execution.workflow }
     }
     if (-not [string]::IsNullOrWhiteSpace($OutputRoot)) { $prepareArguments.OutputRoot = $OutputRoot }
     $prepareText = & $prepare @prepareArguments
@@ -840,7 +943,7 @@ try {
     if (-not $prepared.prepared -or $prepared.qemuLaunched -or [string]::IsNullOrWhiteSpace($prepared.manifestPath)) { throw 'Accepted QAC3C2 helper did not return a completed staged workspace.' }
 
     $script:ManifestPath = [string]$prepared.manifestPath
-    $script:Validated = Get-QacS22R10ValidatedManifest -ManifestPath $script:ManifestPath -PublicPreviewIsoOnly:$PublicPreviewIsoOnly -PersistentDataVolume:$PersistentDataVolume -ExpectedDataImagePath $DataImagePath -ExpectedDataVolumeRoot $DataVolumeRoot -ExpectedDataImageSha256 $ExpectedDataImageSha256
+    $script:Validated = Get-QacS22R10ValidatedManifest -ManifestPath $script:ManifestPath -PublicPreviewIsoOnly:$PublicPreviewIsoOnly -PersistentDataVolume:$PersistentDataVolume -ExpectedDataImagePath $DataImagePath -ExpectedDataVolumeRoot $DataVolumeRoot -ExpectedDataImageSha256 $ExpectedDataImageSha256 -ExpectedWorkflow ([string]$script:Execution.workflow)
     $manifest = $script:Validated.Manifest
     if ($null -ne $Com2TcpPort) {
         $com2Probe = $null
@@ -917,6 +1020,15 @@ try {
         [PSCustomObject]@{command=$name;exitCode=$result.ExitCode;stdout=$result.Stdout;stderr=$result.Stderr}
     }
     if (-not (Test-QacS22R10CoordinatorOnline -StatusOutput $preflight[0].stdout -ExitCode $preflight[0].exitCode)) { throw 'QAC coordinator is unavailable or in Recovery Required; refusing unmanaged fallback.' }
+    if ($script:Recovery8Qualification) {
+        if ($preflight[0].stdout -notmatch '(?m)^QEMU processes: 0 \(0 foreign\)\s*$' -or
+            $preflight[0].stdout -notmatch '(?m)^Managed sessions: 0; queued: 0; blocked: 0\s*$' -or
+            $preflight[1].stdout -notmatch '(?m)^Reservations: 0\s*$' -or
+            $preflight[1].stdout -notmatch '(?m)^Managed sessions:\s*0\s*$' -or
+            $preflight[2].stdout -match '(?im)(queued|blocked)\s*:?\s*[1-9][0-9]*') {
+            throw 'RECOVERY8 QAC admission is blocked because foreign QEMU processes, reservations, managed sessions, queued runs, or blocked runs are present.'
+        }
+    }
     $script:Execution.qacPreflight = @($preflight | ForEach-Object { [ordered]@{command=$_.command;exitCode=$_.exitCode;stdout=$_.stdout;stderr=$_.stderr} })
     Add-ExecutionEvent -Type 'preflight-complete' -Data @{qac='Online';reservationSnapshot=(Join-Path $script:OutputPath 'qac-preflight-list.txt');qemuVersion=$qemuVersion}
     Set-ManifestExecution -Status 'active'
@@ -1145,6 +1257,10 @@ try {
                     $script:Execution.qmp.status = 'running-owned'
                     Set-ExecutionState -State 'QemuRunning' -Data @{reservationId=$script:Execution.reservationId;childProcessId=$script:Execution.childProcessId;qmpEndpoint=$script:Execution.qmp.endpoint}
                     $qmpVerified = $true
+                    if ($script:Recovery8PageFaultPilot) {
+                        $script:Recovery8ArmDeadlineUtc = [DateTimeOffset]::UtcNow.AddSeconds(90)
+                        Add-ExecutionEvent -Type 'recovery8-page-fault-arm-window-started' -Data @{armDeadlineUtc=$script:Recovery8ArmDeadlineUtc.ToString('O');terminalObservationSeconds=$script:Recovery8ObservationSeconds}
+                    }
                     $script:CurrentStage = 'guest-interaction-loop'
                     $script:CurrentOperation = $null
                     Write-Host "QAC accepted run $($manifest.runId): reservation $($script:Execution.reservationId), QEMU PID $($script:Execution.childProcessId), QMP $($script:Execution.qmp.endpoint)."
@@ -1193,6 +1309,49 @@ try {
                 }
             }
             if ($script:QmpClient -and $qmpVerified) {
+                Read-SerialAvailable
+                Drain-QacOutput -Process $script:QacProcess -StdoutTask ([ref]$script:StdoutTask) -StderrTask ([ref]$script:StderrTask)
+                if ($script:Recovery8PageFaultPilot -and $script:Execution.guestResult -eq 'INCOMPLETE') {
+                    $faultResultLines = @($script:SerialLines | Where-Object { $_ -match '^\[RECOVERY8-PF-RESULT\]' })
+                    if ($faultResultLines.Count -gt 0) {
+                        $faultLine = [string]$faultResultLines[$faultResultLines.Count - 1]
+                        $cr2Match = [regex]::Match($faultLine,'(?i)\bcr2=(0x[0-9a-f]{16})\b')
+                        $guardBase = [string]$script:Execution.recovery8Qualification.guardBase
+                        $cr2MatchesGuard = $cr2Match.Success -and $guardBase -and
+                            $cr2Match.Groups[1].Value.Equals($guardBase,[StringComparison]::OrdinalIgnoreCase)
+                        $frameAndPolicyPass = $faultLine -match '(?i)\bpass=1\b' -and
+                            $faultLine -match '(?i)\bvector=14\b' -and
+                            $faultLine -match '(?i)\bist4_frame=1\b' -and
+                            $faultLine -match '(?i)\brsp_match=1\b' -and
+                            $faultLine -match '(?i)\bselectors_match=1\b' -and
+                            $faultLine -match '(?i)\berror=0x0{1,16}(?:\s|$)' -and
+                            $faultLine -match '(?i)\bterminal=1\b' -and
+                            $faultLine -match '(?i)\bcleanup=none\b'
+                        if ($frameAndPolicyPass -and $cr2MatchesGuard) {
+                            $pilotReason = 'CPU-delivered vector 14 matched the active guard, IST4 frame range, saved CPL0 RSP, kernel selectors, zero not-present read error code, and terminal policy.'
+                            $cleanupClassification = 'QMP_CONTROLLED_AFTER_EXPECTED_TERMINAL_GUARD_FAULT'
+                            $pilotPassed = $true
+                        } else {
+                            $pilotReason = 'Terminal page-fault marker did not satisfy the RECOVERY8 guard/IST4/frame contract: ' + $faultLine
+                            $cleanupClassification = 'QMP_CONTROLLED_AFTER_PAGE_FAULT_CONTRACT_FAILURE'
+                            $pilotPassed = $false
+                        }
+                        if (Complete-Recovery8PageFaultPilot -Passed $pilotPassed -Reason $pilotReason -CleanupClassification $cleanupClassification -ObservedLine $faultLine) {
+                            $smokeCompleted = $true
+                            break
+                        }
+                    } elseif ($script:Recovery8FaultDeadlineUtc -and [DateTimeOffset]::UtcNow -ge $script:Recovery8FaultDeadlineUtc) {
+                        if (Complete-Recovery8PageFaultPilot -Passed $false -Reason 'The bounded observation window expired after the guard trigger without a terminal #PF result marker.' -CleanupClassification 'QMP_CONTROLLED_AFTER_TERMINAL_MARKER_TIMEOUT') {
+                            $smokeCompleted = $true
+                            break
+                        }
+                    } elseif (-not $script:Recovery8FaultDeadlineUtc -and $script:Recovery8ArmDeadlineUtc -and [DateTimeOffset]::UtcNow -ge $script:Recovery8ArmDeadlineUtc) {
+                        if (Complete-Recovery8PageFaultPilot -Passed $false -Reason 'The bounded arm window expired before the diagnostic guard trigger was observed.' -CleanupClassification 'QMP_CONTROLLED_AFTER_TRIGGER_TIMEOUT') {
+                            $smokeCompleted = $true
+                            break
+                        }
+                    }
+                }
                 if ($script:RuntimeDeadlineUtc -and [DateTimeOffset]::UtcNow -ge $script:RuntimeDeadlineUtc -and $script:Execution.guestResult -eq 'INCOMPLETE') {
                     $script:Execution.guestResult = 'FAIL'
                     $script:Execution.guestResultReason = 'Configured guest runtime deadline expired.'

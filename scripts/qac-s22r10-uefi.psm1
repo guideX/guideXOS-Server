@@ -79,16 +79,18 @@ function Get-QacS22R10ValidatedManifest {
         [switch]$PersistentDataVolume,
         [string]$ExpectedDataImagePath,
         [string]$ExpectedDataVolumeRoot,
-        [string]$ExpectedDataImageSha256
+        [string]$ExpectedDataImageSha256,
+        [string]$ExpectedWorkflow
     )
 
     $manifest = Test-QacUefiArtifactManifest -ManifestPath $ManifestPath
     if ($PersistentDataVolume -and -not $PublicPreviewIsoOnly) { throw 'The persistent data-volume profile requires the restricted public-preview workflow.' }
-    if ($PersistentDataVolume) { $expectedWorkflow = 's22r22-persistent-data-volume-qac' }
+    if ($ExpectedWorkflow) { $expectedWorkflow = $ExpectedWorkflow }
+    elseif ($PersistentDataVolume) { $expectedWorkflow = 's22r22-persistent-data-volume-qac' }
     elseif ($PublicPreviewIsoOnly) { $expectedWorkflow = 's22r18-public-preview-iso-only-qac' }
     else { $expectedWorkflow = 's22r10-pacman-uefi-qac' }
     if ($manifest.project -ne 'guideXOSServer' -or $manifest.selectedWorkflow -ne $expectedWorkflow) {
-        throw 'Manifest project or workflow does not identify the S22R10 PacMan UEFI acceptance run.'
+        throw "Manifest project or workflow does not identify the expected QAC UEFI run '$expectedWorkflow'."
     }
     if ($manifest.completionStatus -ne 'complete' -or $manifest.schemaVersion -ne 1) { throw 'Manifest is incomplete or has an unsupported schema.' }
 
