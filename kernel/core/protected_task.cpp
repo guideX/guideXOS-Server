@@ -217,6 +217,10 @@ alignas(64) static uint8_t s_s22r34ResumeProbe[kS22R34StateBufferCapacity]{};
 alignas(16) static uint8_t s_s22r34EntryStacks[2][kS22R34EntryStackBytes]{};
 static amd64_extended_state::StatePlan s_s22r34StatePlan{};
 static amd64_extended_state::CpuFeatures s_s22r34CpuFeatures{};
+static uint32_t s_s22r34MxcsrReportedMask = 0u;
+static uint32_t s_s22r34MxcsrMask = amd64_extended_state::kDefaultMxcsrMask;
+static uint32_t s_s22r34TaskMxcsrA = amd64_extended_state::kDefaultMxcsr;
+static uint32_t s_s22r34TaskMxcsrB = 0x00003F80u;
 static bool s_s22r34StateInitialized = false;
 static bool s_s22r34CpuSupported = false;
 static volatile bool s_s22r34ExtendedActive = false;
@@ -1955,6 +1959,18 @@ static bool s22r34_initialize_processor_state()
     s22r34_zero_bytes(gxos_s22r34_kernel_state_buffer, kS22R34StateBufferCapacity);
     s22r34_zero_bytes(s_s22r34InitialState, kS22R34StateBufferCapacity);
     gxos_amd64_s22r34_save_state(gxos_s22r34_kernel_state_buffer);
+    s_s22r34MxcsrReportedMask = *reinterpret_cast<const uint32_t*>(
+        gxos_s22r34_kernel_state_buffer + 28u);
+    s_s22r34MxcsrMask = amd64_extended_state::effective_mxcsr_mask(
+        s_s22r34MxcsrReportedMask);
+    if (!amd64_extended_state::choose_legacy_mxcsr_patterns(
+            s_s22r34MxcsrReportedMask, &s_s22r34TaskMxcsrA,
+            &s_s22r34TaskMxcsrB)) {
+        gxos_amd64_s22r34_restore_state(gxos_s22r34_kernel_state_buffer);
+        serial::puts("[S22R34-CPU] status=UNSUPPORTED reason=no-distinct-legal-mxcsr-patterns\n");
+        s22r32_restore_interrupts(savedFlags);
+        return false;
+    }
     if (s_s22r34StatePlan.format == amd64_extended_state::StateFormat::Fxsave) {
         gxos_amd64_s22r34_initialize_fxsave_state(s_s22r34InitialState);
         gxos_amd64_s22r34_restore_state(gxos_s22r34_kernel_state_buffer);
@@ -1975,10 +1991,21 @@ static bool s22r34_initialize_processor_state()
     serial::puts("[S22R34-CPU] status=READY max-basic-leaf=0x");
     serial::put_hex32(maxLeaf);
     serial::puts(" CR0=0x"); serial::put_hex64(s_s22r34CpuFeatures.cr0);
+    serial::puts(" CR0.EM="); serial::puts((s_s22r34CpuFeatures.cr0 & amd64_extended_state::kCr0Em) ? "1" : "0");
+    serial::puts(" CR0.TS="); serial::puts((s_s22r34CpuFeatures.cr0 & amd64_extended_state::kCr0Ts) ? "1" : "0");
     serial::puts(" CR4=0x"); serial::put_hex64(s_s22r34CpuFeatures.cr4);
-    serial::puts(" CPUID.XSAVE="); serial::puts(xsaveCandidate ? "1" : "0");
+    serial::puts(" CR4.OSFXSR="); serial::puts((s_s22r34CpuFeatures.cr4 & amd64_extended_state::kCr4OsFxsr) ? "1" : "0");
+    serial::puts(" CR4.OSXMMEXCPT="); serial::puts((s_s22r34CpuFeatures.cr4 & (1ull << 10)) ? "1" : "0");
+    serial::puts(" CR4.OSXSAVE="); serial::puts((s_s22r34CpuFeatures.cr4 & amd64_extended_state::kCr4OsXsave) ? "1" : "0");
+    serial::puts(" CPUID.FXSR="); serial::puts(amd64_extended_state::cpuid_has_fxsr(s_s22r34CpuFeatures) ? "1" : "0");
+    serial::puts(" CPUID.SSE="); serial::puts(amd64_extended_state::cpuid_has_sse(s_s22r34CpuFeatures) ? "1" : "0");
+    serial::puts(" CPUID.SSE2="); serial::puts(amd64_extended_state::cpuid_has_sse2(s_s22r34CpuFeatures) ? "1" : "0");
+    serial::puts(" CPUID.XSAVE="); serial::puts(amd64_extended_state::cpuid_has_xsave(s_s22r34CpuFeatures) ? "1" : "0");
+    serial::puts(" CPUID.OSXSAVE="); serial::puts(amd64_extended_state::cpuid_has_osxsave(s_s22r34CpuFeatures) ? "1" : "0");
     serial::puts(" OSXSAVE=");
     serial::puts(amd64_extended_state::os_xsave_enabled(s_s22r34CpuFeatures) ? "1" : "0");
+    serial::puts(" XGETBV=");
+    serial::puts(amd64_extended_state::xgetbv_is_legal(s_s22r34CpuFeatures) ? "legal" : "blocked");
     serial::puts(" XCR0=0x"); serial::put_hex64(s_s22r34CpuFeatures.xcr0);
     serial::puts(" XCR0-components=0x");
     serial::put_hex64(amd64_extended_state::supported_xcr0_mask(s_s22r34CpuFeatures));
@@ -1989,6 +2016,10 @@ static bool s22r34_initialize_processor_state()
     serial::puts(" size=0x"); serial::put_hex32(s_s22r34StatePlan.requiredBytes);
     serial::puts(" alignment=0x"); serial::put_hex32(s_s22r34StatePlan.alignment);
     serial::puts(" AVX="); serial::puts(s_s22r34StatePlan.avxEnabled ? "enabled" : "unavailable");
+    serial::puts(" MXCSR_MASK-reported=0x"); serial::put_hex32(s_s22r34MxcsrReportedMask);
+    serial::puts(" MXCSR_MASK-effective=0x"); serial::put_hex32(s_s22r34MxcsrMask);
+    serial::puts(" MXCSR-task-A=0x"); serial::put_hex32(s_s22r34TaskMxcsrA);
+    serial::puts(" MXCSR-task-B=0x"); serial::put_hex32(s_s22r34TaskMxcsrB);
     serial::puts(" XSAVEOPT="); serial::puts((xsaveVariants & 1u) ? "supported-unused" : "absent");
     serial::puts(" XSAVEC="); serial::puts((xsaveVariants & 2u) ? "supported-unused" : "absent");
     serial::puts(" compiler-simd=disabled kernel-state=preserved\n");
@@ -2286,7 +2317,7 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
         data[5] = taskA ? 0x037Full : 0x027Full;
         data[8] = taskA ? 0x1122334455667788ull : 0x0123456789ABCDEFull;
         data[9] = taskA ? 0x99AABBCCDDEEFF00ull : 0xFEDCBA9876543210ull;
-        data[12] = taskA ? 0x1F80u : 0x3F80u;
+        data[12] = taskA ? s_s22r34TaskMxcsrA : s_s22r34TaskMxcsrB;
         data[14] = taskA ? 0x1021324354657687ull : 0x89ABCDEF01234567ull;
         data[15] = taskA ? 0x98A9BACBDCEDFE0Full : 0x76543210FEDCBA98ull;
         data[16] = taskA ? 0x1122334455667788ull : 0x0F1E2D3C4B5A6978ull;
@@ -2546,7 +2577,7 @@ static bool s22r34_state_output_valid(uint8_t index)
         failedChecks |= 1ull << 10;
     if (data && static_cast<uint32_t>(data[13]) != static_cast<uint32_t>(data[12]))
         failedChecks |= 1ull << 11;
-    if (data && data[12] != (taskA ? 0x1F80u : 0x3F80u))
+    if (data && data[12] != (taskA ? s_s22r34TaskMxcsrA : s_s22r34TaskMxcsrB))
         failedChecks |= 1ull << 12;
     if (data && s_s22r34StatePlan.avxEnabled) {
         for (uint32_t i = 0u; i < 4u; ++i) {
