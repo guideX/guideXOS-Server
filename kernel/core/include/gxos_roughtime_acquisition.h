@@ -102,6 +102,22 @@ gxos_roughtime_acquisition_status acquire_ipv4(
     const uint8_t server_public_key[32],
     gxos_roughtime_v1_acquisition_result* result);
 
+// One bounded exchange using a caller-derived RFC 10049 nonce. The validated
+// request and complete response packets are copied to fixed caller buffers for
+// measurement chaining and transcript retention.
+gxos_roughtime_acquisition_status acquire_ipv4_with_nonce(
+    uint32_t server_ipv4,
+    uint16_t server_port,
+    const uint8_t server_public_key[32],
+    const uint8_t nonce[32],
+    gxos_roughtime_v1_acquisition_result* result,
+    uint8_t* request_packet,
+    size_t request_capacity,
+    size_t* request_length,
+    uint8_t* response_packet,
+    size_t response_capacity,
+    size_t* response_length);
+
 } // namespace roughtime
 } // namespace kernel
 #endif

@@ -7,6 +7,7 @@ promote a single valid response to guideXOS production clock authorization.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import ipaddress
 import json
@@ -63,6 +64,65 @@ class TimeEvidence:
     consistency_status: str
     rollback_status: str
     production_policy_accepted: bool
+
+
+@dataclass(frozen=True)
+class MeasurementServer:
+    """One pinned source in a research measurement roster."""
+
+    name: str
+    operator_identity: str
+    server_ip: str
+    port: int
+    server_public_key: bytes
+
+
+@dataclass(frozen=True)
+class MeasurementProbe:
+    """Bounded raw evidence for one request in a chained measurement."""
+
+    sequence_index: int
+    server_index: int
+    server_name: str
+    operator_identity: str
+    server_public_key_hex: str
+    nonce_hex: str
+    random_input_hex: str | None
+    request_packet: bytes
+    response_packet: bytes
+    sent_monotonic_ns: int
+    received_monotonic_ns: int
+    evidence: TimeEvidence | None
+
+
+@dataclass(frozen=True)
+class MeasurementResult:
+    """Explicit research measurement outcome; never production authorization."""
+
+    status: str
+    causal_consistent: bool
+    operator_agreement_consistent: bool
+    operator_agreement_status: str
+    production_time_authorized: bool
+    production_tls_lease_issued: bool
+    elapsed_monotonic_ns: int
+    probes: tuple[MeasurementProbe, ...]
+    reason: str
+
+    def malfeasance_report(self) -> dict[str, list[dict[str, str]]] | None:
+        if self.status != "causal-inconsistency":
+            return None
+        responses: list[dict[str, str]] = []
+        for probe in self.probes:
+            item = {
+                "publicKey": base64.b64encode(bytes.fromhex(probe.server_public_key_hex)).decode("ascii"),
+                "request": base64.b64encode(probe.request_packet).decode("ascii"),
+                "response": base64.b64encode(probe.response_packet).decode("ascii"),
+            }
+            if probe.random_input_hex is not None:
+                item["rand"] = base64.b64encode(bytes.fromhex(probe.random_input_hex)).decode("ascii")
+            responses.append(item)
+        return {"responses": responses}
 
 
 def _tag_number(tag: str) -> int:
@@ -169,6 +229,13 @@ def build_request(
         raise RoughtimeError("secure randomness is unavailable") from exc
     if not isinstance(nonce, bytes) or len(nonce) != 32:
         raise RoughtimeError("secure randomness did not return a 32-byte nonce")
+    return build_request_with_nonce(server_public_key, nonce), nonce
+
+
+def build_request_with_nonce(server_public_key: bytes, nonce: bytes) -> bytes:
+    """Build the canonical padded request using an already generated nonce."""
+    if len(server_public_key) != 32 or not isinstance(nonce, bytes) or len(nonce) != 32:
+        raise RoughtimeError("invalid server key or 32-byte request nonce")
     server_id = hashlib.sha512(b"\xff" + server_public_key).digest()[:32]
     fields = {
         "SRV": server_id,
@@ -187,7 +254,7 @@ def build_request(
     packet = _wrap_packet(encode_message(fields))
     if len(packet) != MAX_REQUEST_PACKET_BYTES:
         raise RoughtimeError("request did not meet the RFC UDP size recommendation")
-    return packet, nonce
+    return packet
 
 
 def _required(fields: Mapping[str, bytes], names: Sequence[str], context: str) -> None:
@@ -393,6 +460,256 @@ def intervals_are_causally_consistent(measurements: Sequence[TimeEvidence]) -> b
             if earlier.server_earliest_unix_seconds > later.server_latest_unix_seconds:
                 return False
     return True
+
+
+def validate_measurement_transcript(
+    servers: Sequence[MeasurementServer], probes: Sequence[MeasurementProbe]
+) -> tuple[str, bool]:
+    """Recheck ordering, nonce derivation, signatures, and causal intervals offline."""
+    if len(servers) != 3 or len(probes) != 6:
+        return "malformed-transcript", False
+    order = tuple(probe.server_index for probe in probes[:3])
+    if tuple(sorted(order)) != (0, 1, 2):
+        return "malformed-transcript", False
+    if tuple(probe.server_index for probe in probes[3:]) != order:
+        return "malformed-transcript", False
+    verified: list[TimeEvidence] = []
+    previous_response: bytes | None = None
+    previous_received_ns: int | None = None
+    seen_random_inputs: set[bytes] = set()
+    seen_nonces: set[bytes] = set()
+    for index, probe in enumerate(probes):
+        if probe.sequence_index != index or not 0 <= probe.server_index < 3:
+            return "malformed-transcript", False
+        if (probe.received_monotonic_ns < probe.sent_monotonic_ns or
+                (previous_received_ns is not None and
+                 probe.sent_monotonic_ns < previous_received_ns)):
+            return "monotonic-discontinuity", False
+        server = servers[probe.server_index]
+        if (probe.server_name != server.name or probe.operator_identity != server.operator_identity
+                or probe.server_public_key_hex != server.server_public_key.hex()):
+            return "malformed-transcript", False
+        try:
+            nonce = bytes.fromhex(probe.nonce_hex)
+        except ValueError:
+            return "malformed-transcript", False
+        if len(nonce) != 32:
+            return "malformed-transcript", False
+        if index == 0:
+            if probe.random_input_hex is not None:
+                return "malformed-transcript", False
+            seen_random_inputs.add(nonce)
+        else:
+            if probe.random_input_hex is None or previous_response is None:
+                return "malformed-transcript", False
+            try:
+                random_input = bytes.fromhex(probe.random_input_hex)
+            except ValueError:
+                return "malformed-transcript", False
+            if (len(random_input) != 32 or random_input in seen_random_inputs
+                    or hashlib.sha512(previous_response + random_input).digest()[:32] != nonce):
+                return "nonce-chain-failure", False
+            seen_random_inputs.add(random_input)
+        if nonce in seen_nonces:
+            return "nonce-chain-failure", False
+        seen_nonces.add(nonce)
+        try:
+            expected_request = build_request_with_nonce(server.server_public_key, nonce)
+            if probe.request_packet != expected_request:
+                return "malformed-transcript", False
+            evidence = verify_response(
+                probe.response_packet, probe.request_packet, nonce, server.server_public_key,
+                source=_source_text((server.server_ip, server.port)),
+                sent_monotonic_ns=probe.sent_monotonic_ns,
+                received_monotonic_ns=probe.received_monotonic_ns,
+            )
+        except (RoughtimeError, ValueError):
+            return "invalid-response", False
+        if probe.evidence is not None and probe.evidence != evidence:
+            return "malformed-transcript", False
+        verified.append(evidence)
+        previous_response = probe.response_packet
+        previous_received_ns = probe.received_monotonic_ns
+    if not intervals_are_causally_consistent(verified):
+        return "causal-inconsistency", False
+    return "success", True
+
+
+def run_measurement(
+    servers: Sequence[MeasurementServer],
+    *,
+    timeout_seconds: float = 2.0,
+    max_radius_seconds: int = 300,
+    max_transport_delay_seconds: float = 2.0,
+    evidence_lifetime_seconds: int = 300,
+    nonce_source: Callable[[int], bytes] = secrets.token_bytes,
+    random_source: Callable[[int], bytes] = secrets.token_bytes,
+    order_source: Callable[[int], Sequence[int]] | None = None,
+    monotonic_ns: Callable[[], int] = time.monotonic_ns,
+    socket_factory: Callable = socket.socket,
+) -> MeasurementResult:
+    """Run one all-or-fail three-operator, two-pass RFC 10049 measurement."""
+    probes: list[MeasurementProbe] = []
+    start_ns = monotonic_ns()
+
+    def finish(status: str, reason: str, causal: bool = False,
+               agreement: bool = False, agreement_status: str = "not-evaluated") -> MeasurementResult:
+        now_ns = monotonic_ns()
+        return MeasurementResult(status, causal, agreement, agreement_status, False, False,
+                                 now_ns - start_ns if now_ns >= start_ns else 0,
+                                 tuple(probes), reason)
+
+    if len(servers) != 3:
+        return finish("invalid-configuration", "exactly three configured operators are required")
+    parsed_ips: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
+    operators: set[str] = set()
+    keys: set[bytes] = set()
+    endpoints: set[tuple[str, int]] = set()
+    for server in servers:
+        try:
+            parsed_ip = ipaddress.ip_address(server.server_ip)
+        except ValueError:
+            return finish("invalid-configuration", "each endpoint must use a pinned numeric IP address")
+        if (not server.name or not server.operator_identity or not 1 <= server.port <= 65535
+                or not isinstance(server.server_public_key, bytes) or len(server.server_public_key) != 32):
+            return finish("invalid-configuration", "source identity, endpoint, port, or Ed25519 key is invalid")
+        endpoint = (str(parsed_ip), server.port)
+        if server.operator_identity in operators or server.server_public_key in keys or endpoint in endpoints:
+            return finish("invalid-configuration", "operators, public keys, and endpoints must be distinct")
+        operators.add(server.operator_identity)
+        keys.add(server.server_public_key)
+        endpoints.add(endpoint)
+        parsed_ips.append(parsed_ip)
+    if (not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 2.0
+            or not math.isfinite(max_transport_delay_seconds)
+            or not 0 < max_transport_delay_seconds <= 2.0):
+        return finish("invalid-configuration", "request and transport bounds must be at most two seconds")
+
+    try:
+        if order_source is None:
+            order = [0, 1, 2]
+            secrets.SystemRandom().shuffle(order)
+        else:
+            order = list(order_source(3))
+        if tuple(sorted(order)) != (0, 1, 2):
+            return finish("invalid-configuration", "source order is not a permutation of three operators")
+        nonce = nonce_source(32)
+    except Exception as exc:
+        return finish("secure-random-failure", f"initial order or nonce generation failed: {exc}")
+    if not isinstance(nonce, bytes) or len(nonce) != 32:
+        return finish("secure-random-failure", "initial nonce generator did not return 32 bytes")
+
+    used_nonces = {nonce}
+    used_random_inputs = {nonce}
+    first_sent_ns: int | None = None
+    for sequence_index in range(6):
+        server_index = order[sequence_index % 3]
+        server = servers[server_index]
+        server_ip = parsed_ips[server_index]
+        random_input: bytes | None = None
+        if sequence_index:
+            try:
+                random_input = random_source(32)
+            except Exception as exc:
+                return finish("secure-random-failure", f"nonce-chain randomness failed: {exc}")
+            if not isinstance(random_input, bytes) or len(random_input) != 32:
+                return finish("secure-random-failure", "nonce-chain random input was not 32 bytes")
+            if random_input in used_random_inputs:
+                return finish("secure-random-failure", "nonce-chain randomness repeated within this measurement")
+            used_random_inputs.add(random_input)
+            nonce = hashlib.sha512(probes[-1].response_packet + random_input).digest()[:32]
+            if nonce in used_nonces:
+                return finish("secure-random-failure", "nonce generator produced a repeated chain value")
+            used_nonces.add(nonce)
+
+        try:
+            request_packet = build_request_with_nonce(server.server_public_key, nonce)
+        except RoughtimeError as exc:
+            return finish("invalid-configuration", str(exc))
+        family = socket.AF_INET6 if server_ip.version == 6 else socket.AF_INET
+        destination = ((str(server_ip), server.port, 0, 0) if server_ip.version == 6
+                       else (str(server_ip), server.port))
+        sock = None
+        response_packet = b""
+        sent_ns = received_ns = 0
+        try:
+            sock = socket_factory(family, socket.SOCK_DGRAM)
+            sock.settimeout(timeout_seconds)
+            sent_ns = monotonic_ns()
+            if first_sent_ns is None:
+                first_sent_ns = sent_ns
+            if sock.sendto(request_packet, destination) != len(request_packet):
+                raise RoughtimeError("UDP transport did not send the complete request")
+            response_packet, response_source = sock.recvfrom(MAX_PACKET_BYTES + 1)
+            received_ns = monotonic_ns()
+            response_ip = ipaddress.ip_address(response_source[0])
+            if response_ip != server_ip or response_source[1] != server.port:
+                raise RoughtimeError("UDP response source does not match the configured endpoint")
+            if len(response_packet) > MAX_PACKET_BYTES:
+                raise RoughtimeError("UDP response exceeds the bounded packet limit")
+        except socket.timeout:
+            probes.append(MeasurementProbe(
+                sequence_index, server_index, server.name, server.operator_identity,
+                server.server_public_key.hex(), nonce.hex(),
+                random_input.hex() if random_input is not None else None,
+                request_packet, response_packet, sent_ns, received_ns, None,
+            ))
+            return finish("incomplete-measurement", f"probe {sequence_index + 1} timed out; all six responses are required")
+        except (OSError, RoughtimeError) as exc:
+            probes.append(MeasurementProbe(
+                sequence_index, server_index, server.name, server.operator_identity,
+                server.server_public_key.hex(), nonce.hex(),
+                random_input.hex() if random_input is not None else None,
+                request_packet, response_packet, sent_ns, received_ns, None,
+            ))
+            return finish("incomplete-measurement", f"probe {sequence_index + 1} transport failed: {exc}")
+        finally:
+            if sock is not None:
+                sock.close()
+
+        try:
+            evidence = verify_response(
+                response_packet, request_packet, nonce, server.server_public_key,
+                source=_source_text((str(server_ip), server.port)),
+                sent_monotonic_ns=sent_ns, received_monotonic_ns=received_ns,
+                max_radius_seconds=max_radius_seconds,
+                max_transport_delay_seconds=max_transport_delay_seconds,
+                evidence_lifetime_seconds=evidence_lifetime_seconds,
+            )
+        except RoughtimeError as exc:
+            probes.append(MeasurementProbe(
+                sequence_index, server_index, server.name, server.operator_identity,
+                server.server_public_key.hex(), nonce.hex(),
+                random_input.hex() if random_input is not None else None,
+                request_packet, response_packet, sent_ns, received_ns, None,
+            ))
+            return finish("invalid-response", f"probe {sequence_index + 1} failed validation: {exc}")
+
+        probes.append(MeasurementProbe(
+            sequence_index, server_index, server.name, server.operator_identity,
+            server.server_public_key.hex(), nonce.hex(),
+            random_input.hex() if random_input is not None else None,
+            request_packet, response_packet, sent_ns, received_ns, evidence,
+        ))
+        if received_ns < sent_ns:
+            return finish("monotonic-discontinuity", "monotonic clock moved backwards")
+        if sequence_index and sent_ns < probes[-2].received_monotonic_ns:
+            return finish("monotonic-discontinuity", "monotonic clock moved backwards between sequential probes")
+        if (first_sent_ns is None or received_ns < first_sent_ns
+                or received_ns - first_sent_ns > 20_000_000_000):
+            return finish("measurement-timeout", "six probes exceeded the 20-second total bound")
+
+    transcript_status, causal = validate_measurement_transcript(servers, probes)
+    if transcript_status == "causal-inconsistency":
+        return finish("causal-inconsistency", "valid signed intervals contradict response order")
+    if transcript_status != "success":
+        return finish(transcript_status, "generated transcript failed independent offline validation")
+    evidence_items = [probe.evidence for probe in probes]
+    lower = max(item.earliest_unix_seconds for item in evidence_items if item is not None)
+    upper = min(item.latest_unix_seconds for item in evidence_items if item is not None)
+    agreement = lower <= upper
+    return finish("success", "all six chained RFC 10049 v1 responses validated", True,
+                  agreement, "agreement" if agreement else "disagreement")
 
 
 def _source_text(address: tuple) -> str:

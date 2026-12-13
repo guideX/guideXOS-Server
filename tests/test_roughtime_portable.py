@@ -179,6 +179,57 @@ class RoundResult(ctypes.Structure):
     ]
 
 
+class MeasurementResult(ctypes.Structure):
+    _fields_ = [
+        ("status", ctypes.c_int),
+        ("completed_response_count", ctypes.c_uint8),
+        ("independent_operator_count", ctypes.c_uint8),
+        ("causal_consistent", ctypes.c_uint8),
+        ("diagnostic_agreement_evaluated", ctypes.c_uint8),
+        ("production_source_policy_approved", ctypes.c_uint8),
+        ("production_time_authorized", ctypes.c_uint8),
+        ("production_tls_lease_issued", ctypes.c_uint8),
+        ("reserved", ctypes.c_uint8),
+        ("duration_ns", ctypes.c_uint64),
+        ("source_order", ctypes.c_uint8 * 6),
+        ("source_status", ctypes.c_int * 3),
+        ("evidence", Evidence * 6),
+        ("diagnostic_agreement", AgreementResult),
+    ]
+
+
+class MeasurementTranscriptEntry(ctypes.Structure):
+    _fields_ = [
+        ("source_index", ctypes.c_uint8),
+        ("random_input_present", ctypes.c_uint8),
+        ("acquisition_status", ctypes.c_uint8),
+        ("reserved", ctypes.c_uint8),
+        ("operator_identity", ctypes.c_uint32),
+        ("server_ipv4", ctypes.c_uint32),
+        ("server_port", ctypes.c_uint16),
+        ("request_length", ctypes.c_uint16),
+        ("response_length", ctypes.c_uint16),
+        ("reserved2", ctypes.c_uint16),
+        ("server_public_key", ctypes.c_uint8 * 32),
+        ("nonce", ctypes.c_uint8 * 32),
+        ("random_input", ctypes.c_uint8 * 32),
+        ("reserved3", ctypes.c_uint32),
+        ("sent_monotonic_ns", ctypes.c_uint64),
+        ("received_monotonic_ns", ctypes.c_uint64),
+        ("request_packet", ctypes.c_uint8 * 1036),
+        ("response_packet", ctypes.c_uint8 * 1024),
+    ]
+
+
+class MeasurementTranscript(ctypes.Structure):
+    _fields_ = [
+        ("version", ctypes.c_uint32),
+        ("entry_count", ctypes.c_uint8),
+        ("reserved", ctypes.c_uint8 * 3),
+        ("entries", MeasurementTranscriptEntry * 6),
+    ]
+
+
 class TimeEstimateInfo(ctypes.Structure):
     _fields_ = [
         ("state", ctypes.c_uint8),
@@ -455,6 +506,15 @@ class PortableRoughtimeTests(unittest.TestCase):
             capture_output=True,
             text=True,
         )
+        measurement_obj = build / "gxos_roughtime_measurement.o"
+        subprocess.run(
+            [gxx, "-std=c++14", "-Wall", "-Wextra", "-Werror", "-fno-exceptions",
+             "-fno-rtti", "-fno-builtin", "-ffreestanding", "-O2", "-DGXOS_BARE_METAL",
+             "-DGXOS_ROUGHTIME_AGREEMENT_TESTING", "-DGXOS_ROUGHTIME_MEASUREMENT_TESTING",
+             *common_includes, "-c", str(ROOT / "kernel/core/gxos_roughtime_measurement.cpp"),
+             "-o", str(measurement_obj)],
+            check=True, capture_output=True, text=True,
+        )
         time_estimate_obj = build / "gxos_time_estimate.o"
         subprocess.run(
             [gxx, "-std=c++14", "-Wall", "-Wextra", "-Werror", "-fno-exceptions",
@@ -490,7 +550,7 @@ class PortableRoughtimeTests(unittest.TestCase):
         # The shared harness includes the bounded acquisition and agreement
         # code used by the freestanding kernel.
         link_args = [gxx, "-shared", "-o", str(library_path), str(component_obj),
-                     str(acquisition_obj), str(agreement_obj), str(round_obj),
+                     str(acquisition_obj), str(agreement_obj), str(round_obj), str(measurement_obj),
                      str(time_estimate_obj), str(tls_time_policy_obj),
                      str(time_estimate_bridge_obj),
                      *(str(obj) for obj in objects)]
@@ -571,6 +631,24 @@ class PortableRoughtimeTests(unittest.TestCase):
             cls.round_test_provider_type, ctypes.c_void_p,
         ]
         cls.round_test_function.restype = ctypes.c_int
+
+        cls.measurement_provider_type = ctypes.CFUNCTYPE(
+            ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(RoundSource),
+            ctypes.POINTER(ctypes.c_uint8), ctypes.POINTER(AcquisitionResult),
+            ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t),
+            ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t),
+        )
+        cls.measurement_test_function = cls.library.gxos_roughtime_measurement_test_run
+        cls.measurement_test_function.argtypes = [
+            ctypes.POINTER(RoundConfiguration), ctypes.c_uint64,
+            cls.random_fill_callback_type, ctypes.c_void_p,
+            ctypes.POINTER(AgreementContinuity), ctypes.POINTER(MeasurementResult),
+            cls.measurement_provider_type, ctypes.c_void_p,
+        ]
+        cls.measurement_test_function.restype = ctypes.c_int
+        cls.measurement_copy_transcript_function = cls.library.gxos_roughtime_measurement_copy_transcript
+        cls.measurement_copy_transcript_function.argtypes = [ctypes.POINTER(MeasurementTranscript)]
+        cls.measurement_copy_transcript_function.restype = ctypes.c_int
 
         cls.time_estimate_reset_function = cls.library.gxos_time_estimate_test_reset
         cls.time_estimate_reset_function.argtypes = [ctypes.c_uint32]
@@ -900,6 +978,248 @@ class PortableRoughtimeTests(unittest.TestCase):
         self.assertEqual(call_index[0], 0 if duplicate_key else 3)
         self.assertEqual(fixture_errors, [])
         return configuration, result
+
+    def run_native_chained_measurement(self, *, mode="normal", duplicate_operator=False,
+                                      duplicate_key=False, fail_entropy=False, failure_source=None):
+        roots = [ROOT_KEY, OTHER_KEY, THIRD_ROOT_KEY]
+        configuration = RoundConfiguration()
+        configuration.policy_identity = 0x2801
+        configuration.source_count = 3
+        configuration.quorum = 2
+        configuration.maximum_age_seconds = 300
+        configuration.maximum_source_uncertainty_seconds = 30
+        configuration.maximum_transport_delay_ms = 2000
+        configuration.maximum_forward_jump_seconds = 300
+        for index, source in enumerate(configuration.sources):
+            source.server_ipv4 = 0x7F000001
+            source.server_port = 5319 + index
+            source.operator_identity = 301 + (0 if duplicate_operator and index == 2 else index)
+            key = roots[index].public_key().public_bytes_raw()
+            if duplicate_key and index == 2:
+                key = roots[1].public_key().public_bytes_raw()
+            source.server_public_key[:] = key
+
+        random_counter = [0]
+        provider_call = [0]
+        per_source_count = [0, 0, 0]
+        previous_responses = [[] for _ in range(3)]
+        fixture_errors = []
+
+        @self.random_fill_callback_type
+        def random_fill(_context, output, output_length):
+            if fail_entropy:
+                return 0
+            marker = random_counter[0]
+            random_counter[0] += 1
+            byte = (0x40 + marker) & 0xFF
+            for offset in range(output_length):
+                output[offset] = byte
+            return 1
+
+        @self.measurement_provider_type
+        def provider(_context, source_ptr, nonce_ptr, acquisition_ptr,
+                     request_output, request_capacity, request_length_ptr,
+                     response_output, response_capacity, response_length_ptr):
+            call = provider_call[0]
+            provider_call[0] += 1
+            source = source_ptr.contents
+            acquired = acquisition_ptr.contents
+            source_index = int(source.operator_identity) - 301
+            if duplicate_operator and source_index == 1:
+                source_index = 1
+            source_index = max(0, min(2, source_index))
+            if failure_source == source_index:
+                return 3  # NETWORK_UNAVAILABLE: full six-response measurement must stop.
+            nonce = bytes(nonce_ptr[index] for index in range(32))
+            key = bytes(source.server_public_key)
+            request = self.build_acquisition_request(nonce, key)
+            for index, value in enumerate(request):
+                request_output[index] = value
+            request_length_ptr[0] = len(request)
+
+            source_count = per_source_count[source_index]
+            per_source_count[source_index] += 1
+            midpoint = self.vector["server_midpoint_unix_seconds"]
+            if mode == "second_pass_early" and source_count == 1:
+                midpoint -= 1000
+            if mode == "final_response_late" and call == 5:
+                midpoint += 1000
+            response = make_response(
+                request, nonce, root_key=roots[source_index], midpoint=midpoint,
+                radius=2, response_signature_corrupt=(mode == "bad_signature"),
+            )
+            if mode == "replay" and source_count == 1:
+                response = previous_responses[source_index][0]
+            previous_responses[source_index].append(response)
+            if len(response) > response_capacity:
+                fixture_errors.append(AssertionError("fixture response exceeded caller buffer"))
+                return 8
+            for index, value in enumerate(response):
+                response_output[index] = value
+            response_length_ptr[0] = len(response)
+
+            sent_ns = 10_000_000_000 + call * 200_000_000
+            received_ns = sent_ns + 100_000_000
+            if mode == "monotonic_rollback" and call == 3:
+                sent_ns = 1_000_000_000
+                received_ns = sent_ns + 100_000_000
+            response_arg = self._u8(response)
+            request_arg = self._u8(request)
+            nonce_arg = self._u8(nonce)
+            key_arg = self._u8(key)
+            workspace = Workspace()
+            evidence = Evidence()
+            status = self.dispatch_function(
+                response_arg, len(response), source.server_ipv4, source.server_port,
+                source.server_ipv4, source.server_port,
+                request_arg, len(request), nonce_arg, key_arg,
+                sent_ns, received_ns, ctypes.byref(workspace), ctypes.byref(evidence),
+            )
+            if status != 0:
+                return status
+            acquired.status = 0
+            acquired.evidence = evidence
+            acquired.server_ipv4 = source.server_ipv4
+            acquired.server_port = source.server_port
+            acquired.request_bytes = len(request)
+            acquired.response_bytes = len(response)
+            valid = ctypes.c_uint8(0)
+            expiry = ctypes.c_uint64(0)
+            seal_status = self.seal_acquisition_function(
+                ctypes.byref(evidence), ctypes.byref(valid), ctypes.byref(expiry),
+                ctypes.byref(acquired.agreement_evidence),
+            )
+            if seal_status != 1:
+                return 10
+            acquired.clock_evidence_contract_valid = valid.value
+            acquired.evidence_expires_monotonic_ns = expiry.value
+            return 0
+
+        result = MeasurementResult()
+        status = self.measurement_test_function(
+            ctypes.byref(configuration), 20_000_000_000, random_fill, None,
+            None, ctypes.byref(result), provider, None,
+        )
+        transcript = MeasurementTranscript()
+        copied = self.measurement_copy_transcript_function(ctypes.byref(transcript))
+        self.assertEqual(copied, 1)
+        self.assertEqual(fixture_errors, [])
+        return configuration, status, result, transcript, provider_call[0]
+
+    def test_native_chained_measurement_uses_six_verified_responses_and_retains_transcript(self):
+        _configuration, status, result, transcript, call_count = self.run_native_chained_measurement()
+        self.assertEqual(status, 0)
+        self.assertEqual(result.status, 0)
+        self.assertEqual(result.completed_response_count, 6)
+        self.assertEqual(result.independent_operator_count, 3)
+        self.assertEqual(result.causal_consistent, 1)
+        self.assertEqual(result.diagnostic_agreement_evaluated, 1)
+        self.assertEqual(result.diagnostic_agreement.profile, 3)
+        self.assertEqual(result.diagnostic_agreement.production_policy_accepted, 0)
+        self.assertEqual(result.production_source_policy_approved, 0)
+        self.assertEqual(result.production_time_authorized, 0)
+        self.assertEqual(result.production_tls_lease_issued, 0)
+        self.assertEqual(call_count, 6)
+        self.assertEqual(transcript.version, 1)
+        self.assertEqual(transcript.entry_count, 6)
+        order = tuple(int(value) for value in result.source_order[:3])
+        self.assertEqual(tuple(int(value) for value in result.source_order[3:]), order)
+        for index, entry in enumerate(transcript.entries):
+            self.assertEqual(entry.source_index, order[index % 3])
+            self.assertEqual(entry.request_length, 1036)
+            self.assertGreater(entry.response_length, 0)
+            request = bytes(entry.request_packet[:entry.request_length])
+            response = bytes(entry.response_packet[:entry.response_length])
+            nonce = bytes(entry.nonce)
+            self.assertEqual(parse_request_nonce(request), nonce)
+            if index == 0:
+                self.assertEqual(entry.random_input_present, 0)
+            else:
+                self.assertEqual(entry.random_input_present, 1)
+                expected = hashlib.sha512(
+                    bytes(transcript.entries[index - 1].response_packet[:transcript.entries[index - 1].response_length])
+                    + bytes(entry.random_input)
+                ).digest()[:32]
+                self.assertEqual(nonce, expected)
+            py_evidence = rt.verify_response(
+                response, request, nonce, bytes(entry.server_public_key),
+                source=f"127.0.0.1:{5319 + entry.source_index}",
+                sent_monotonic_ns=entry.sent_monotonic_ns,
+                received_monotonic_ns=entry.received_monotonic_ns,
+            )
+            self.assertTrue(py_evidence.signature_verified)
+
+    def test_native_chained_measurement_detects_second_pass_causal_conflict(self):
+        _configuration, status, result, transcript, call_count = self.run_native_chained_measurement(
+            mode="second_pass_early",
+        )
+        self.assertEqual(status, 6)
+        self.assertEqual(result.status, 6)
+        self.assertEqual(result.completed_response_count, 6)
+        self.assertEqual(result.causal_consistent, 0)
+        self.assertEqual(result.diagnostic_agreement_evaluated, 0)
+        self.assertEqual(transcript.entry_count, 6)
+        self.assertEqual(call_count, 6)
+
+    def test_native_chained_measurement_keeps_agreement_separate_from_causality(self):
+        _configuration, status, result, _transcript, _calls = self.run_native_chained_measurement(
+            mode="final_response_late",
+        )
+        self.assertEqual(status, 0)
+        self.assertEqual(result.causal_consistent, 1)
+        self.assertEqual(result.diagnostic_agreement.status, 0)
+        self.assertEqual(result.diagnostic_agreement.independent_source_count, 2)
+        self.assertEqual(result.production_time_authorized, 0)
+
+    def test_native_chained_measurement_fails_closed_on_missing_or_replayed_response(self):
+        _configuration, status, result, _transcript, calls = self.run_native_chained_measurement(
+            failure_source=0,
+        )
+        self.assertEqual(status, 4)
+        self.assertLess(calls, 6)
+        self.assertLess(result.completed_response_count, 6)
+        _configuration, status, result, transcript, calls = self.run_native_chained_measurement(
+            mode="replay",
+        )
+        self.assertEqual(status, 4)
+        self.assertLess(calls, 6)
+        self.assertLess(result.completed_response_count, 6)
+        self.assertGreater(transcript.entries[transcript.entry_count - 1].response_length, 0)
+        _configuration, status, result, transcript, calls = self.run_native_chained_measurement(
+            mode="bad_signature",
+        )
+        self.assertEqual(status, 4)
+        self.assertEqual(calls, 1)
+        self.assertEqual(result.completed_response_count, 0)
+        self.assertEqual(transcript.entry_count, 1)
+        self.assertGreater(transcript.entries[0].response_length, 0)
+
+    def test_native_chained_measurement_rejects_weak_entropy_and_duplicate_operators(self):
+        _configuration, status, result, transcript, calls = self.run_native_chained_measurement(
+            fail_entropy=True,
+        )
+        self.assertEqual(status, 3)
+        self.assertEqual(calls, 0)
+        _configuration, status, result, _transcript, calls = self.run_native_chained_measurement(
+            duplicate_operator=True,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(calls, 0)
+        _configuration, status, result, _transcript, calls = self.run_native_chained_measurement(
+            duplicate_key=True,
+        )
+        self.assertEqual(status, 1)
+        self.assertEqual(calls, 0)
+
+    def test_native_chained_measurement_rejects_mixed_boot_monotonic_evidence(self):
+        _configuration, status, result, transcript, calls = self.run_native_chained_measurement(
+            mode="monotonic_rollback",
+        )
+        self.assertEqual(status, 5)
+        self.assertEqual(result.status, 5)
+        self.assertEqual(result.completed_response_count, 3)
+        self.assertEqual(transcript.entry_count, 4)
+        self.assertEqual(calls, 4)
 
     def test_round_acquisition_three_live_udp_signers_agree(self):
         _configuration, result = self.run_udp_acquisition_round()

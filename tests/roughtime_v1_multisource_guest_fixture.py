@@ -74,18 +74,26 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--listen", default="0.0.0.0")
     parser.add_argument("--timeout", type=float, default=90.0)
+    parser.add_argument(
+        "--chained-measurement", action="store_true",
+        help="allow two additional requests per test operator for NAVHTTPS29",
+    )
     args = parser.parse_args()
     if not 0 < args.timeout <= 180:
         parser.error("timeout must be greater than 0 and no more than 180 seconds")
 
     errors: list[str] = []
+    fixtures = tuple(
+        (operator_id, key, port, packet_count + (2 if args.chained_measurement else 0))
+        for operator_id, key, port, packet_count in FIXTURES
+    )
     threads = [
         threading.Thread(
             target=serve_one_operator,
             args=(operator_id, root_key, port, packet_count, args.listen, args.timeout, errors),
             daemon=True,
         )
-        for operator_id, root_key, port, packet_count in FIXTURES
+        for operator_id, root_key, port, packet_count in fixtures
     ]
     for thread in threads:
         thread.start()
@@ -98,6 +106,8 @@ def main() -> int:
         print("NAVHTTPS15_TEST_ONLY result=FAIL " + " | ".join(errors), flush=True)
         return 2
     print("NAVHTTPS15_TEST_ONLY result=PASS operators=3 simulated_independence=yes", flush=True)
+    if args.chained_measurement:
+        print("NAVHTTPS29_TEST_ONLY result=PASS chained_exchange_capacity=6", flush=True)
     return 0
 
 

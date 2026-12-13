@@ -75,10 +75,14 @@
 
 #if defined(GXOS_NAVHTTPS15_GUEST_QUALIFICATION_ACTIVE) || \
     defined(GXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE) || \
-    defined(GXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE)
+    defined(GXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE) || \
+    defined(GXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE)
 #include "include/gxos_roughtime_round.h"
 #include "include/gxos_time_estimate.h"
 #include "roughtime_multisource_guest_fixture_keys.h"
+#endif
+#if defined(GXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE)
+#include "include/gxos_roughtime_measurement.h"
 #endif
 
 // Interrupt support
@@ -1265,6 +1269,66 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts(" max_age=");
         kernel::serial::put_hex64(guestRoundResult.agreement.maximum_evidence_age_seconds);
         kernel::serial::puts(" production_policy_accepted=0 trusted_time=not-accepted clock_unchanged=yes public_https=disabled\n");
+#if defined(GXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE)
+        static gxos_roughtime_agreement_continuity guestMeasurementContinuity = {};
+        static gxos_roughtime_measurement_result guestMeasurementResult;
+        gxos_roughtime_round_configuration guestMeasurementConfiguration = guestRoundConfiguration;
+        guestMeasurementConfiguration.policy_identity = 0x2901U;
+        gxos_roughtime_round_configuration duplicateOperatorConfiguration =
+            guestMeasurementConfiguration;
+        duplicateOperatorConfiguration.sources[1].operator_identity =
+            duplicateOperatorConfiguration.sources[0].operator_identity;
+        static gxos_roughtime_measurement_result guestNegativeResult;
+        const gxos_roughtime_measurement_status duplicateOperatorStatus =
+            kernel::roughtime::acquire_chained_measurement(
+                &duplicateOperatorConfiguration, &guestMeasurementContinuity,
+                &guestNegativeResult);
+        const bool duplicateOperatorRejected =
+            duplicateOperatorStatus == GXOS_ROUGHTIME_MEASUREMENT_INVALID_CONFIGURATION &&
+            guestNegativeResult.completed_response_count == 0;
+        const gxos_roughtime_measurement_status guestMeasurementStatus =
+            kernel::roughtime::acquire_chained_measurement(
+                &guestMeasurementConfiguration, &guestMeasurementContinuity,
+                &guestMeasurementResult);
+        const bool guestMeasurementPassed =
+            guestMeasurementStatus == GXOS_ROUGHTIME_MEASUREMENT_SUCCESS &&
+            guestMeasurementResult.completed_response_count == 6 &&
+            guestMeasurementResult.independent_operator_count == 3 &&
+            guestMeasurementResult.causal_consistent &&
+            guestMeasurementResult.diagnostic_agreement_evaluated &&
+            !guestMeasurementResult.production_source_policy_approved &&
+            !guestMeasurementResult.production_time_authorized &&
+            !guestMeasurementResult.production_tls_lease_issued;
+        gxos::clockassurance::TlsTimeEstimateLease diagnosticLease = {};
+        const gxos::clockassurance::TlsTimeEstimateResult diagnosticLeaseStatus =
+            gxos::clockassurance::time_estimate_store().request_tls_lease(
+                guestMeasurementResult.evidence[5].received_monotonic_ns,
+                &diagnosticLease);
+        const bool guestTimeBoundaryPassed =
+            diagnosticLeaseStatus != gxos::clockassurance::TlsTimeEstimateResult::Ready &&
+            diagnosticLease.available == 0;
+        kernel::serial::puts("[NAVHTTPS29-GUEST-A] result=");
+        kernel::serial::puts(guestMeasurementPassed ? "PASS" : "FAIL");
+        kernel::serial::puts(" status=");
+        kernel::serial::puts(gxos_roughtime_measurement_status_name(guestMeasurementStatus));
+        kernel::serial::puts(" responses=");
+        kernel::serial::put_hex32(guestMeasurementResult.completed_response_count);
+        kernel::serial::puts(" causal=");
+        kernel::serial::puts(guestMeasurementResult.causal_consistent ? "yes" : "no");
+        kernel::serial::puts(" production_authorized=0 tls_lease=0 public_https=disabled\n");
+        kernel::serial::puts("[NAVHTTPS29-GUEST-B] duplicate_operator=");
+        kernel::serial::puts(duplicateOperatorRejected ? "PASS" : "FAIL");
+        kernel::serial::puts(" requests=0\n");
+        kernel::serial::puts("[NAVHTTPS29-GUEST-C] result=");
+        kernel::serial::puts(guestMeasurementPassed && guestTimeBoundaryPassed &&
+            duplicateOperatorRejected ? "PASS" : "FAIL");
+        kernel::serial::puts(" lease_status=");
+        kernel::serial::puts(gxos::clockassurance::tls_time_estimate_result_name(
+            diagnosticLeaseStatus));
+        kernel::serial::puts(" lease_available=");
+        kernel::serial::put_hex32(diagnosticLease.available);
+        kernel::serial::puts(" public_https=disabled\n");
+#endif
 #if defined(GXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE)
         gxos::clockassurance::TimeEstimateStore& timeEstimateStore =
             gxos::clockassurance::time_estimate_store();

@@ -119,12 +119,31 @@ static void log_result(const gxos_roughtime_v1_acquisition_result* result)
 
 } // namespace
 
-gxos_roughtime_acquisition_status acquire_ipv4(
+static gxos_roughtime_acquisition_status acquire_ipv4_impl(
     uint32_t server_ipv4,
     uint16_t server_port,
     const uint8_t server_public_key[32],
-    gxos_roughtime_v1_acquisition_result* result)
+    gxos_roughtime_v1_acquisition_result* result,
+    const uint8_t* supplied_nonce,
+    uint8_t* request_output,
+    size_t request_capacity,
+    size_t* request_output_length,
+    uint8_t* response_output,
+    size_t response_capacity,
+    size_t* response_output_length)
 {
+    if (request_output_length) *request_output_length = 0;
+    if (response_output_length) *response_output_length = 0;
+    if (request_output && request_capacity) {
+        const size_t clear_length = request_capacity < GXOS_ROUGHTIME_V1_MAX_REQUEST_PACKET_BYTES
+            ? request_capacity : GXOS_ROUGHTIME_V1_MAX_REQUEST_PACKET_BYTES;
+        clear_bytes(request_output, clear_length);
+    }
+    if (response_output && response_capacity) {
+        const size_t clear_length = response_capacity < GXOS_ROUGHTIME_V1_MAX_RESPONSE_PACKET_BYTES
+            ? response_capacity : GXOS_ROUGHTIME_V1_MAX_RESPONSE_PACKET_BYTES;
+        clear_bytes(response_output, clear_length);
+    }
     if (!result) return GXOS_ROUGHTIME_ACQUISITION_INVALID_ARGUMENT;
     clear_bytes(result, sizeof(*result));
     result->status = GXOS_ROUGHTIME_ACQUISITION_INVALID_ARGUMENT;
@@ -142,16 +161,37 @@ gxos_roughtime_acquisition_status acquire_ipv4(
     AcquisitionWorkspace workspace;
     clear_bytes(&workspace, sizeof(workspace));
     size_t request_length = 0;
-    const gxos_roughtime_acquisition_status request_status =
-        gxos_roughtime_v1_build_request_with_random(
+    gxos_roughtime_acquisition_status request_status;
+    if (supplied_nonce) {
+        for (size_t i = 0; i < sizeof(workspace.nonce); ++i) {
+            workspace.nonce[i] = supplied_nonce[i];
+        }
+        request_status = gxos_roughtime_v1_build_request(
+            workspace.nonce, server_public_key,
+            workspace.request, sizeof(workspace.request), &request_length);
+    } else {
+        request_status = gxos_roughtime_v1_build_request_with_random(
             secure_random_fill, nullptr, server_public_key,
             workspace.nonce, workspace.request, sizeof(workspace.request),
             &request_length);
+    }
     if (request_status != GXOS_ROUGHTIME_ACQUISITION_SUCCESS) {
         result->status = request_status;
         clear_bytes(&workspace, sizeof(workspace));
         log_result(result);
         return result->status;
+    }
+    if ((request_output && request_capacity < request_length) ||
+        (request_output && !request_output_length) ||
+        (response_output && !response_output_length)) {
+        result->status = GXOS_ROUGHTIME_ACQUISITION_INVALID_ARGUMENT;
+        clear_bytes(&workspace, sizeof(workspace));
+        log_result(result);
+        return result->status;
+    }
+    if (request_output) {
+        for (size_t i = 0; i < request_length; ++i) request_output[i] = workspace.request[i];
+        *request_output_length = request_length;
     }
 
     SocketLease socket_lease;
@@ -266,6 +306,18 @@ gxos_roughtime_acquisition_status acquire_ipv4(
                 return result->status;
             }
 
+            if (response_output && static_cast<size_t>(received) <= response_capacity) {
+                for (size_t i = 0; i < static_cast<size_t>(received); ++i) {
+                    response_output[i] = workspace.response[i];
+                }
+                *response_output_length = static_cast<size_t>(received);
+            } else if (response_output) {
+                result->status = GXOS_ROUGHTIME_ACQUISITION_RESPONSE_TOO_LARGE;
+                clear_bytes(&workspace, sizeof(workspace));
+                log_result(result);
+                return result->status;
+            }
+
             const uint64_t received_ticks = pit::ticks();
             if (received_ticks < previous_ticks) {
                 result->status = GXOS_ROUGHTIME_ACQUISITION_MONOTONIC_DISCONTINUITY;
@@ -330,6 +382,35 @@ gxos_roughtime_acquisition_status acquire_ipv4(
     clear_bytes(&workspace, sizeof(workspace));
     log_result(result);
     return result->status;
+}
+
+} // namespace roughtime
+} // namespace kernel
+
+namespace kernel {
+namespace roughtime {
+
+gxos_roughtime_acquisition_status acquire_ipv4(
+    uint32_t server_ipv4, uint16_t server_port,
+    const uint8_t server_public_key[32],
+    gxos_roughtime_v1_acquisition_result* result)
+{
+    return acquire_ipv4_impl(server_ipv4, server_port, server_public_key, result,
+        nullptr, nullptr, 0, nullptr, nullptr, 0, nullptr);
+}
+
+gxos_roughtime_acquisition_status acquire_ipv4_with_nonce(
+    uint32_t server_ipv4, uint16_t server_port,
+    const uint8_t server_public_key[32], const uint8_t nonce[32],
+    gxos_roughtime_v1_acquisition_result* result,
+    uint8_t* request_packet, size_t request_capacity, size_t* request_length,
+    uint8_t* response_packet, size_t response_capacity, size_t* response_length)
+{
+    if (!nonce || !request_packet || !request_length || !response_packet ||
+        !response_length) return GXOS_ROUGHTIME_ACQUISITION_INVALID_ARGUMENT;
+    return acquire_ipv4_impl(server_ipv4, server_port, server_public_key, result,
+        nonce, request_packet, request_capacity, request_length,
+        response_packet, response_capacity, response_length);
 }
 
 } // namespace roughtime

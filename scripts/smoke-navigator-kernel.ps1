@@ -14,8 +14,18 @@ param(
     [switch]$DisableSecureEntropy,
     [switch]$GuestDnsQualification,
     [switch]$Navhttps17Qualification,
+    [switch]$Navhttps29Qualification,
     [switch]$Navhttps19NameConstraintsQualification
 )
+
+if ($Navhttps29Qualification) {
+    $Navhttps17Qualification = $true
+    if ($ScenarioFilter -and $ScenarioFilter.Count -gt 0 -and
+        @($ScenarioFilter | Where-Object { $_ -ne 'production_validated' }).Count -gt 0) {
+        throw 'NAVHTTPS29 guest qualification requires the controlled production_validated scenario.'
+    }
+    $ScenarioFilter = @('production_validated')
+}
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
@@ -156,6 +166,9 @@ function Invoke-KernelBuildForSmoke {
     if ($GuestDnsQualification) { $flags += ' -DGXOS_NAVIGATOR_GUEST_DNS_QUALIFICATION_ACTIVE' }
     if ($Navhttps17Qualification) {
         $flags += ' -DGXOS_NAVHTTPS13_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS15_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE'
+    }
+    if ($Navhttps29Qualification) {
+        $flags += ' -DGXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE'
     }
     if ($Navhttps19NameConstraintsQualification) {
         $flags += ' -DGXOS_NAVHTTPS19_GUEST_QUALIFICATION_ACTIVE'
@@ -517,8 +530,10 @@ function Start-NavigatorKernelSmokeServers {
             }
         }
         $multiSourceFixture = Join-Path $Root 'tests\roughtime_v1_multisource_guest_fixture.py'
+        $roughtimeFixtureArguments = @('-B', "`"$multiSourceFixture`"", '--timeout', '120')
+        if ($Navhttps29Qualification) { $roughtimeFixtureArguments += '--chained-measurement' }
         $roughtimeProc = Start-Process -FilePath $python `
-            -ArgumentList @('-B', "`"$multiSourceFixture`"", '--timeout', '120') `
+            -ArgumentList $roughtimeFixtureArguments `
             -WorkingDirectory $Root -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput $roughtimeLog -RedirectStandardError $roughtimeErrLog
     }
@@ -3336,6 +3351,13 @@ try {
                     '[NAVIGATOR-SMOKE] https.case.policy_validated.time_source_policy_identity=5377',
                     '[NAVIGATOR-SMOKE] https.case.policy_validated.time_trust_scope_identity=5889'
                 )
+                if ($Navhttps29Qualification) {
+                    $scenarioChecks += @(
+                        '[NAVHTTPS29-GUEST-A] result=PASS',
+                        '[NAVHTTPS29-GUEST-B] duplicate_operator=PASS requests=0',
+                        '[NAVHTTPS29-GUEST-C] result=PASS'
+                    )
+                }
                 if (-not (Test-Path -LiteralPath $activeServers.RoughtimeLog -PathType Leaf)) {
                     throw 'NAVHTTPS17 guest evidence acquisition fixture evidence is missing.'
                 }
@@ -3346,7 +3368,9 @@ try {
                 if (($activeServers.RoughtimeProcess -and
                         (-not $activeServers.RoughtimeProcess.HasExited -or
                          $activeServers.RoughtimeProcess.ExitCode -ne 0)) -or
-                    -not $roughtimeOutput.Contains('result=PASS operators=3 simulated_independence=yes')) {
+                    -not $roughtimeOutput.Contains('result=PASS operators=3 simulated_independence=yes') -or
+                    ($Navhttps29Qualification -and
+                        -not $roughtimeOutput.Contains('NAVHTTPS29_TEST_ONLY result=PASS chained_exchange_capacity=6'))) {
                     throw "NAVHTTPS17 multi-source fixture did not complete its signed acquisition exchanges successfully: $($activeServers.RoughtimeLog)"
                 }
             } elseif ($Navhttps17Qualification) {

@@ -1,0 +1,132 @@
+{
+  "format": "guidexos.roughtime-source-policy-candidate.v1",
+  "candidate_id": "NAVHTTPS29-RT-POLICY-1",
+  "policy_identity": 10497,
+  "version": 1,
+  "status": "incomplete",
+  "approval_state": "not-approved",
+  "production_trust_enabled": false,
+  "source_state_definitions": {
+    "discovered": "A candidate is identified, but endpoint, protocol, key provenance, or interoperability remains incomplete.",
+    "verified": "The authoritative key and exact endpoint passed bounded RFC 10049 v1 interoperability checks.",
+    "eligible": "A verified source meets the per-source criteria, but is not production-approved.",
+    "approved": "A separately authorized release decision binds the exact policy version and keys to production trust."
+  },
+  "source_policy": {
+    "protocol": "RFC 10049 Roughtime v1",
+    "signature": "Ed25519",
+    "server_key_identity": "first32(SHA-512(0xff || public_key))",
+    "required_independent_operator_count": 3,
+    "minimum_validated_response_count": 6,
+    "measurement_sequence": "RFC 10049 section 8.2: randomized three-operator order, two sequential passes in the same order, nonce chaining over each complete response including the packet wrapper and a fresh distinct 32-byte random input, followed by pairwise causal checks",
+    "agreement_threshold": "2-of-3 independent operators, with all accepted signed intervals intersecting",
+    "maximum_uncertainty_seconds": 30,
+    "maximum_request_duration_ms": 2000,
+    "maximum_measurement_duration_ms": 20000,
+    "maximum_response_age_seconds": 300,
+    "maximum_retries": 0,
+    "transport": "UDP over IPv4; RFC v1 only; port 5319; no draft or protocol fallback",
+    "activation_rules": [
+      "No source activates from discovery, DNS, or a valid signature alone.",
+      "A source key or endpoint change requires a new policy version and review.",
+      "Unavailable, unknown, retired, or unverifiable sources never count toward quorum.",
+      "Only a separately authorized policy-update root may approve or replace trusted source keys.",
+      "Runtime code never fetches or imports source keys automatically.",
+      "A chained measurement cannot issue a production time authorization or TLS lease."
+    ]
+  },
+  "rfc10049_server_list": {
+    "media_type": "application/roughtime-server+json",
+    "servers": [
+      {
+        "name": "TimeNL-Roughtime",
+        "version": 1,
+        "publicKeyType": "ed25519",
+        "publicKey": "v2CievhgKsxzlWPwIkYFUXeA51Akhkv5uhJCj1/kbiY=",
+        "addresses": [{ "protocol": "udp", "address": "rough.time.nl:5319" }]
+      },
+      {
+        "name": "time.txryan.com",
+        "version": 1,
+        "publicKeyType": "ed25519",
+        "publicKey": "iBVjxg/1j7y1+kQUTBYdTabxCppesU/07D4PMDJk2WA=",
+        "addresses": [{ "protocol": "udp", "address": "time.txryan.com:5319" }]
+      }
+    ]
+  },
+  "source_assessments": [
+    {
+      "name": "TimeNL-Roughtime",
+      "operator_identity": 262401,
+      "operator_group": "sidn-labs",
+      "operating_organization": "SIDN Labs",
+      "public_key_sha256": "e788678817a0511672406516e5db81be9c8d853de4c9609fa0c1aefda8988a15",
+      "roughtime_key_identity": "0d5d3eb09ef67e397239d4be4e82d9cf9cc3fcdd0f02129b30c31bba45edf7b5",
+      "verification_state": "verified",
+      "source_state": "eligible",
+      "production_approved": false,
+      "long_term_key_validity": "not published; reverify before any expiry or replacement decision",
+      "key_rotation_or_retirement": "no formal lifecycle is documented; disable on unknown key change",
+      "availability": "experimental, use at own risk",
+      "implementation_correlation": "same Tanner Ryan Roughtime implementation",
+      "host_interoperability": "verified RFC 10049 v1 in NAVHTTPS28; one bounded response, not a six-response chained measurement",
+      "provenance": "https://nts.time.nl/"
+    },
+    {
+      "name": "time.txryan.com",
+      "operator_identity": 262402,
+      "operator_group": "tanner-ryan",
+      "operating_organization": "Tanner Ryan",
+      "public_key_sha256": "c89ea429c940fa4ed8fa67707985197687ef645d16ffbaa1843c19358a39aef0",
+      "roughtime_key_identity": "a8f7e4051782a37194a6cb51d94ac8f13d2c3c9e32d0c049ec3de42b40bc6c66",
+      "verification_state": "verified",
+      "source_state": "eligible",
+      "production_approved": false,
+      "long_term_key_validity": "not published; reverify before any expiry or replacement decision",
+      "key_rotation_or_retirement": "no formal lifecycle is documented; disable on unknown key change",
+      "availability": "monitored; no uptime or accuracy guarantee",
+      "implementation_correlation": "same implementation as TimeNL",
+      "host_interoperability": "verified RFC 10049 v1 in NAVHTTPS28; one bounded response, not a six-response chained measurement",
+      "provenance": "https://time.txryan.com/"
+    }
+  ],
+  "required_additional_source": {
+    "source_state": "discovered",
+    "production_approved": false,
+    "reason": "Only two real operators currently meet the verified key, endpoint, RFC v1, and bounded host-interoperability criteria. A third independently controlled operator is required before the roster can be complete."
+  },
+  "research_only_candidates": [
+    {
+      "name": "Cloudflare Roughtime",
+      "source_state": "discovered",
+      "production_approved": false,
+      "endpoint": "roughtime.cloudflare.com:2003",
+      "reason": "First-party documentation publishes an endpoint and key, but two bounded RFC v1 probes to its currently resolved IPv4 addresses timed out; the available implementation/version evidence does not establish final RFC 10049 v1 support.",
+      "provenance": "https://developers.cloudflare.com/time-services/roughtime/",
+      "implementation_provenance": "https://github.com/cloudflare/roughtime"
+    },
+    {
+      "name": "Aiden time services",
+      "source_state": "discovered",
+      "production_approved": false,
+      "endpoint": "time.aiden.lgbt:5319",
+      "reason": "The service page claims RFC 10049 support but states that the public key is not published; no pinned-key verification is possible.",
+      "provenance": "https://timeservices.aiden.lgbt/"
+    },
+    {
+      "name": "roughtime.se",
+      "source_state": "discovered",
+      "production_approved": false,
+      "reason": "The service advertises an earlier draft protocol, not final RFC 10049 v1.",
+      "provenance": "https://roughtime.se/"
+    },
+    {
+      "name": "roughtime.int08h.com",
+      "source_state": "discovered",
+      "production_approved": false,
+      "reason": "The current RFC v1-capable implementation's endpoint/key binding was not established; the bounded query timed out.",
+      "provenance": "https://int08h.com/post/public-roughtime-server/",
+      "implementation_provenance": "https://github.com/int08h/roughenough"
+    }
+  ]
+}

@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / "assets/time/roughtime-source-policy-candidate-navhttps28-v1.json"
+NAVHTTPS29_POLICY_PATH = ROOT / "assets/time/roughtime-source-policy-candidate-navhttps29-v1.json"
 
 
 class ProductionPolicyCandidateTests(unittest.TestCase):
@@ -66,6 +67,31 @@ class ProductionPolicyCandidateTests(unittest.TestCase):
             name = assessment["name"]
             self.assertEqual(assessment["public_key_sha256"], keys_by_name[name])
             self.assertEqual(assessment["roughtime_key_identity"], identities_by_name[name])
+
+    def test_navhttps29_candidate_requires_six_chained_responses_but_is_unapproved(self):
+        policy = json.loads(NAVHTTPS29_POLICY_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(policy["candidate_id"], "NAVHTTPS29-RT-POLICY-1")
+        self.assertEqual(policy["status"], "incomplete")
+        self.assertEqual(policy["approval_state"], "not-approved")
+        self.assertFalse(policy["production_trust_enabled"])
+        source_policy = policy["source_policy"]
+        self.assertEqual(source_policy["required_independent_operator_count"], 3)
+        self.assertEqual(source_policy["minimum_validated_response_count"], 6)
+        self.assertEqual(source_policy["maximum_uncertainty_seconds"], 30)
+        self.assertEqual(source_policy["maximum_request_duration_ms"], 2000)
+        self.assertEqual(source_policy["maximum_measurement_duration_ms"], 20000)
+        self.assertEqual(source_policy["maximum_retries"], 0)
+        self.assertEqual(len(policy["source_assessments"]), 2)
+        self.assertTrue(all(item["source_state"] == "eligible" for item in policy["source_assessments"]))
+        self.assertTrue(all(item["verification_state"] == "verified" for item in policy["source_assessments"]))
+        self.assertTrue(all(item["production_approved"] is False for item in policy["source_assessments"]))
+        self.assertEqual(len(policy["rfc10049_server_list"]["servers"]), 2)
+        self.assertEqual(policy["required_additional_source"]["source_state"], "discovered")
+        self.assertTrue(all(item["production_approved"] is False for item in policy["research_only_candidates"]))
+        cloudflare = next(item for item in policy["research_only_candidates"] if item["name"] == "Cloudflare Roughtime")
+        self.assertIn("timed out", cloudflare["reason"])
+        aiden = next(item for item in policy["research_only_candidates"] if item["name"] == "Aiden time services")
+        self.assertIn("key is not published", aiden["reason"])
 
 
 if __name__ == "__main__":
