@@ -1,6 +1,8 @@
 # FONT15R4R6R2 — Bounded QAC and Minimum-Size Fonts Acceptance
 
-**Latest status: `FONT15R4R6R2_QAC_UNAVAILABLE`.** The latest retry passed Gate 1 (119/119 host tests) and verified the production candidate (24/24 files), but its single bounded QAC request remained queued and was canceled and reconciled by exact ID. No guest was launched in that retry. A prior retry did boot the candidate and reach Settings → Personalization → Fonts, but did not reach the required 560×360 geometry or exercise the minimum-size controls. `TTF_MINIMUM_SETTINGS_SIZE_ACCEPTANCE_OPEN` remains open. Broader v0.3 release gates remain open.
+**Current outcome: `TTF_MINIMUM_SETTINGS_SIZE_ACCEPTED`.** See the Retry6 continuation below for guest evidence and cleanup.
+
+**Historical status before Retry6 continuation: `FONT15R4R6R2_QAC_UNAVAILABLE`.** That retry passed Gate 1 (119/119 host tests) and verified the production candidate (24/24 files), but its single bounded QAC request remained queued and was canceled and reconciled by exact ID. No guest was launched in that retry. A prior retry did boot the candidate and reach Settings → Personalization → Fonts, but did not reach the required 560×360 geometry or exercise the minimum-size controls. Broader v0.3 release gates remain open.
 
 ## Historical baseline attempt — `FONT15R4R6R2_QAC_UNAVAILABLE`
 
@@ -363,3 +365,62 @@ Retry6 itself did not reach the guest. The historical column records prior Retry
 The pointer default and deterministic coverage changes passed the host gate, but Retry6 produced no new guest evidence. Resume the guest sequence only after QAC can be admitted safely; do not close the acceptance marker from this result.
 
 Retry6 plans, host results, candidate hash manifest, QAC census, and endpoint evidence are under `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\retry6`. No screenshots, guest logs, or generated binaries were staged.
+
+## Retry6 — Minimum-Size Controls and Pointer Navigation Qualification
+
+**Continuation outcome: `TTF_MINIMUM_SETTINGS_SIZE_ACCEPTED`.** The production AMD64 guest demonstrated the remaining controls at 560×360. The Fonts minimum-size gate is closed. Apply was verified through the Current preference and active rendering in the running guest. Persistence across a fresh QEMU process was not tested.
+
+### Checkout and qualification
+
+- Checkout `D:\dev\guideXOSServer_FONT_SUPPORT`, branch `FONT_SUPPORT`, starting HEAD `0ebe653fe2c18bf30dc70513b113de027f52e04d`. GitHub's live branch, local tracking ref and HEAD matched, with 0 ahead and 0 behind. HTTPS read-only remote verification succeeded. No fetch, pull or push was performed.
+- Staged, unstaged, untracked and relevant ignored status was clean. Full Git object integrity checks passed, with one dangling blob reported. The three historical baseline commits were ancestors. No competing process modifying this checkout was identified. The existing Retry6 closeout above was a deferred run. All historical artifacts were preserved.
+- The full host gate was newly run with the four unittest modules documented above. **122/122 passed**, zero skipped. The earlier 119/119 and 1,052/1,052 typography results remain historical. Production source and the runner were unchanged during this continuation.
+- All 24 original candidate files and the disposable launch copy matched the qualified Retry5 manifest by full SHA-256 and size before launch. The production kernel hash was `f53974791a47aa491c3091df8e576e2107ff6dd39cdeaf269355972717bdcc04`. The candidate includes the AMD64 loader, read-only OVMF, Roboto faces, TrueType support, bitmap fallback and Fonts resources. The launch used a disposable writable ESP. Afterward the original remained identical. Only the three expected `fontsel` files changed in the disposable copy.
+
+### Admission and guest
+
+- An initial bounded grant ended before admission because the generated plan duplicated a directory suffix in the firmware path. QEMU exited with code 1, and the exact reservation was released. No guest input occurred. Its evidence is preserved in `retry6-resume1-resume1\guest` and the plan in `retry6-resume1\guest`.
+- The corrected plan was validated. Admission was deferred while other managed guests owned QAC. Once the census was clear, one corrected bounded request obtained a timely exclusive grant. Request `f25ce7d986054768bbc654a26b7ed3ac`, owner PID 14244 and child PID 14208 were verified. The runner verified QMP ownership before input.
+- The serial log identifies AMD64, the canonical 1280×800 framebuffer and the opened Roboto resources. The desktop and Settings were visible in fresh captures. The actual Settings → Personalization → Fonts route was used. A bounded drag from (849,565) to (649,425) produced window bounds [95,70,655,430], 560×360 outer and 560×336 client with the 24 px title bar.
+- The click helper sent one logical movement per target and observed fresh screenshots before one authorized click or wheel detent. Every result had a unique cursor and confirmed target arrival. Button releases were acknowledged. No corrective movement or speculative click was sent.
+
+### Pointer and scrolling observations
+
+- The existing 32-frame hard limit and absolute 25-second caller deadline were retained. The largest observed settling count was 9 frames, and the longest settle took 4.094 seconds. No observation budget or deadline was exhausted.
+- For the Back move, the pointer started at (377,299), requested (−21,−125), and was observed at (356,299) before reaching (356,174) on frame 7. One movement was sent. This demonstrates delayed visible Y movement in this run. It does not establish the cause of Retry4's incomplete observation.
+- Preview at 16 px showed the first sample, uppercase and lowercase/digits as wheel-down advanced. A further down detent at the lower bound left the preview unchanged. Wheel-up returned through the samples to the upper bound, where a further up detent left it unchanged. Text remained clipped to the preview. After 16→17 px, scrolling still moved the preview, and 17→16 px retained a valid clipped state. The bound is computed from sample size and preview height.
+
+### Final hit-testing matrix
+
+Evidence is under `E:\CodexArtifacts\guideXOSServer_FONT_SUPPORT\FONT15R4R6R2\retry6-resume2\guest`. `hit-test-matrix.json` records the rectangles, settled positions, authorized input and observation counts in order. `frame-index.json` maps the numbered fresh frames to their original PPM paths. The review sheets are derived views of those frames. Numbers below refer to those indices.
+
+| Control | Rectangle | Settled pointer | Authorized input and observed state | Result |
+|---|---|---|---|---|
+| Start | [5,766,102,795] | (53,780) | One click opened menu, frame 1 | PASS |
+| Settings | [271,506,416,527] | (319,516) | One click opened Settings, frame 2 | PASS |
+| Personalization | [106,244,268,283] | (160,265) | One click opened page, frame 3 | PASS |
+| Fonts | [318,241,817,292] | (450,265) | One click opened Fonts, frame 4 | PASS |
+| Resize grip | [844,558,855,569] | (849,565) → (649,425) | One click to position, one bounded drag; minimum geometry, frame 6 | PASS |
+| Roboto Regular | [470,253,619,269] | (520,261) | One click selected Regular and rendered 16 px, frame 7 | PASS |
+| Preview down | [314,325,617,355] | (500,340) | Four released detents, sample movement and lower bound, frames 8–11 | PASS |
+| Preview up | [314,325,617,355] | (500,340) | Four released detents, return to first sample and upper bound, frames 12–15 | PASS |
+| Increase | [395,288,418,309] | (407,299) | One click changed 16→17 px, frame 16 | PASS |
+| Preview after size change | [314,325,617,355] | (500,340) | One down detent moved preview at 17 px, frame 17 | PASS |
+| Decrease | [365,288,389,309] | (377,299) | One click changed 17→16 px, frame 19 | PASS |
+| Back | [313,163,401,187] | (356,174) | One click returned to Personalization, frame 21 | PASS |
+| Fonts return | [318,241,632,292] | (450,265) | One click reopened Fonts, frame 23 | PASS |
+| Regular pending | [470,253,619,269] | (520,261) | One click selected Regular 16 px, frame 25 | PASS |
+| Apply | [313,378,372,400] | (342,389) | One click reported applied and saved; Current became Roboto Regular 16 px, frame 27 | PASS |
+| Bold pending | [470,232,619,248] | (520,240) | One click selected Bold while Current stayed Regular, frame 29 | PASS |
+| Cancel | [378,378,438,400] | (408,389) | One click discarded pending Bold; Current and selection remained Regular 16 px, frame 31 | PASS |
+| Built-in Bitmap | [313,232,462,248] | (384,240) | One click selected bitmap 7 px fixed, readable bitmap preview, frame 33 | PASS |
+| Apply bitmap | [313,378,372,400] | (342,389) | One click committed bitmap; active Settings and desktop text switched to bitmap, frame 37 | PASS |
+| Regular and Apply | [470,253,619,269] / [313,378,372,400] | (520,261) / (342,389) | One click each established committed Roboto Regular 16 px, frames 38–39 | PASS |
+| Restore Defaults | [445,378,546,400] | (495,389) | One click selected pending built-in bitmap 7 px, matching production defaults, frame 40 | PASS |
+| Apply defaults | [313,378,372,400] | (342,389) | One click committed bitmap 7 px; rendering and layout remained valid, frame 41 | PASS |
+
+### Cleanup and remaining gates
+
+- The runner returned `QAC_RELEASE_VERIFIED`. The exact reservation was Released, the owned child and owner exited, and the QMP and display listeners were closed. The final census showed no pending requests for this attempt. Other managed guests were left untouched. Cleanup evidence is in `cleanup-verification.json`.
+- All mandatory minimum-size interactions passed. Close `TTF_MINIMUM_SETTINGS_SIZE_ACCEPTANCE_OPEN`. The Server v0.3 build, PacMan audio-link prerequisite, combined integration, user-data persistence, security qualification and public technical preview authorization remain separate open gates. Bitmap fallback remains available.
+- This continuation changes only this report. No production code, historical evidence, guest binaries or generated logs were committed. No push or merge was performed.
