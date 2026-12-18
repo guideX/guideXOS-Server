@@ -450,8 +450,8 @@ gxos_amd64_user_exit_stub_end:
 
 %ifdef GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC
 ; This is copied byte-for-byte into each diagnostic's private CPL3 code frame.
-; The only resource is the accepted, read-only PacMan manifest. Task B first
-; tries A's predicted opaque token and requires -EPERM. It also exercises bad
+; The only resource is the accepted, read-only PacMan manifest. Task B waits
+; for the kernel to publish A's live token and requires -EPERM. It also exercises bad
 ; resource IDs, ABI versions, unsupported calls, and invalid read buffers.
 ; Both then read and byte-compare 956 bytes in four bounded calls, request EOF,
 ; run a bounded preemption workload, close, and
@@ -460,6 +460,15 @@ gxos_s22r36_resource_payload_begin:
     mov r14, 0x00007F8000001000
     cmp qword [r14 + 40], 1
     jne s22r36_res_negative_open
+    mov ecx, 100000000
+s22r36_res_wait_for_owner:
+    cmp qword [r14 + 32], 0
+    jne s22r36_res_owner_ready
+    pause
+    dec ecx
+    jnz s22r36_res_wait_for_owner
+    jmp s22r36_res_failure
+s22r36_res_owner_ready:
     mov eax, 0x1002
     mov edi, 1
     mov rsi, [r14 + 32]
