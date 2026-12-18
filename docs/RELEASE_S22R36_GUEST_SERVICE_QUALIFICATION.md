@@ -2,6 +2,8 @@
 
 ## S22R36R2 lifecycle follow-up
 
+**R2 outcome `S22R36_FINAL_GUEST_ACCEPTED`** for the synchronized diagnostic build.
+
 See [the final lifecycle closeout](RELEASE_S22R36R2_FINAL_LIFECYCLE_ACCEPTANCE.md) for the R2 build identities and gate dispositions. The R1 service qualification below remains the historical baseline.
 
 ## S22R36R1 results
@@ -37,11 +39,11 @@ The branch is suitable for review of the protected service and merged history. C
 
 **Outcome: `QAC_UNAVAILABLE`**  
 **State: offline implementation and focused regressions pass; no S22R36 guest gate is claimed.**  
-**DIAGNOSTIC — NOT PUBLIC RELEASE.**
+**DIAGNOSTIC â€” NOT PUBLIC RELEASE.**
 
 ## Qualification boundary
 
-The candidate implements a real CPL3 `int 0x80` service boundary and builds in two modes. Hosted tests validate contracts and regressions. They do not prove hardware page-table access, guest syscalls, QEMU task scheduling, or fault/cancellation cleanup. Guest Gates A–E remain pending until QAC grants the exclusive acceptance lane.
+The candidate implements a real CPL3 `int 0x80` service boundary and builds in two modes. Hosted tests validate contracts and regressions. They do not prove hardware page-table access, guest syscalls, QEMU task scheduling, or fault/cancellation cleanup. Guest Gates Aâ€“E remain pending until QAC grants the exclusive acceptance lane.
 
 ## QAC preflight and owner state
 
@@ -79,12 +81,12 @@ These are individual compiler-reported frames. They are not a whole-kernel neste
 
 | Gate | Required evidence | S22R36 disposition |
 | --- | --- | --- |
-| A — S22R35 baseline | Boot, mounts, CPL3, scheduler, fault/cancel, entry ownership, desktop and frame baseline | Prior S22R35 qualification remains historical baseline; not rerun in this candidate |
-| B — first file read | User-originated open/read/EOF/close, expected bytes, handle and frame cleanup | Pending managed guest |
-| C — two-task isolation | Timer interleave, independent handles, cross-task `-EPERM`, clean close | Pending managed guest |
-| D1 — fault cleanup | Open/read victim faults; survivor's handle still reads; stale victim token is `-EBADF`; baseline frames | Implemented in candidate, pending managed guest |
-| D2 — cancellation cleanup | Non-cooperative open/read victim is kernel-cancelled; same survivor and cleanup checks | Implemented in candidate, pending managed guest |
-| E — whole-system continuation | Desktop/PIT/input/Settings/PacMan/documents and persistence/shutdown checks | Pending managed guest |
+| A â€” S22R35 baseline | Boot, mounts, CPL3, scheduler, fault/cancel, entry ownership, desktop and frame baseline | Prior S22R35 qualification remains historical baseline; not rerun in this candidate |
+| B â€” first file read | User-originated open/read/EOF/close, expected bytes, handle and frame cleanup | Pending managed guest |
+| C â€” two-task isolation | Timer interleave, independent handles, cross-task `-EPERM`, clean close | Pending managed guest |
+| D1 â€” fault cleanup | Open/read victim faults; survivor's handle still reads; stale victim token is `-EBADF`; baseline frames | Implemented in candidate, pending managed guest |
+| D2 â€” cancellation cleanup | Non-cooperative open/read victim is kernel-cancelled; same survivor and cleanup checks | Implemented in candidate, pending managed guest |
+| E â€” whole-system continuation | Desktop/PIT/input/Settings/PacMan/documents and persistence/shutdown checks | Pending managed guest |
 
 No guest serial transcript, QMP trace, QAC launch manifest, or screenshot is attributed to S22R36. The source diagnostics are ready to collect them after authorized QAC admission, but that code is not evidence of a guest pass.
 
@@ -94,4 +96,4 @@ The Public Preview diagnostic candidate was built from `cd9edfb8c30f0e76aee209fa
 
 The full build flags, source tree, toolchain, kernel PE, official release manifest, and QAC preflight are recorded in `D:\CodexArtifacts\S22R36\candidate-manifest.json`. The ISO and exact build inputs are copied to `D:\CodexArtifacts\S22R36\candidate`. It remains isolated under the S22R36 release-profile staging tree and does not overwrite `dist`, release-readiness markers, signing markers, or accepted S22R34/S22R35 artifacts. Live GitHub `main` remained `0ad340eb6e003c589d4de3efc93d2a9bb1f0de88`; no push was made.
 
-Required next step: after QAC reports no conflicting reservation, obtain an exclusive managed acceptance reservation, verify the candidate ISO hash at admission, then run Gates A–E with explicit stop conditions and preserved serial/QMP evidence. Until then, the correct phase result is `QAC_UNAVAILABLE`, not guest verified.
+Required next step: after QAC reports no conflicting reservation, obtain an exclusive managed acceptance reservation, verify the candidate ISO hash at admission, then run Gates Aâ€“E with explicit stop conditions and preserved serial/QMP evidence. Until then, the correct phase result is `QAC_UNAVAILABLE`, not guest verified.
