@@ -91,6 +91,14 @@ int main()
     device.readFn = read_sectors;
     device.writeFn = write_sectors;
     device.flushFn = flush_device;
+    block::BlockDevice noFlush = device;
+    noFlush.flushFn = nullptr;
+    const uint8_t unsupportedIndex = block::register_device(noFlush);
+    check(unsupportedIndex != 0xFF, "register device without flush support");
+    check(block::flush(unsupportedIndex) == block::BLOCK_ERR_UNSUPPORTED,
+        "missing transport flush cannot acknowledge durability");
+    block::unregister_device(unsupportedIndex);
+
     const uint8_t deviceIndex = block::register_device(device);
     check(deviceIndex != 0xFF, "register injectable block device");
 
