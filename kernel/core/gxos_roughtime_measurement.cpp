@@ -188,7 +188,7 @@ static bool evidence_valid_for_step(
     const gxos_roughtime_v1_acquisition_result& acquired,
     const uint8_t* request_packet, size_t request_length,
     const uint8_t* response_packet, size_t response_length,
-    uint32_t maximum_delay_ms)
+    uint32_t maximum_delay_ms, uint32_t maximum_uncertainty_seconds)
 {
     (void)response_packet; // The transport's shared v1 verifier validated these exact bytes.
     const gxos_roughtime_v1_evidence& evidence = acquired.evidence;
@@ -203,6 +203,7 @@ static bool evidence_valid_for_step(
         !evidence.signature_verified || !evidence.nonce_matched ||
         !evidence.merkle_proof_verified || evidence.production_policy_accepted ||
         !equal_bytes(evidence.request_nonce, nonce, 32) ||
+        evidence.estimated_uncertainty_seconds > maximum_uncertainty_seconds ||
         !identity_matches(evidence, source.server_public_key) ||
         !request_identity_matches(evidence, request_packet, request_length) ||
         evidence.sent_monotonic_ns > evidence.received_monotonic_ns ||
@@ -371,7 +372,8 @@ static gxos_roughtime_measurement_status run_measurement(
         if (!evidence_valid_for_step(source, transcript.nonce, acquired,
                 transcript.request_packet, request_length,
                 transcript.response_packet, response_length,
-                configuration->maximum_transport_delay_ms)) {
+                configuration->maximum_transport_delay_ms,
+                configuration->maximum_source_uncertainty_seconds)) {
             transcript.acquisition_status = GXOS_ROUGHTIME_ACQUISITION_CLOCK_EVIDENCE_REJECTED;
             result->source_status[source_index] = GXOS_ROUGHTIME_ACQUISITION_CLOCK_EVIDENCE_REJECTED;
             result->status = GXOS_ROUGHTIME_MEASUREMENT_INVALID_EVIDENCE;

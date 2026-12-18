@@ -70,7 +70,9 @@
       "availability": "experimental, use at own risk",
       "implementation_correlation": "same Tanner Ryan Roughtime implementation",
       "host_interoperability": "verified RFC 10049 v1 in NAVHTTPS28; one bounded response, not a six-response chained measurement",
-      "provenance": "https://nts.time.nl/"
+      "provenance": "https://nts.time.nl/",
+      "provenance_retrieved_utc_date": "2026-12-18",
+      "provenance_page_sha256": "6507ff23fb8895e8f7ecaf7be1bb1e169e8acc24b1fe2e89c750a9dc8e62c100"
     },
     {
       "name": "time.txryan.com",
@@ -87,7 +89,9 @@
       "availability": "monitored; no uptime or accuracy guarantee",
       "implementation_correlation": "same implementation as TimeNL",
       "host_interoperability": "verified RFC 10049 v1 in NAVHTTPS28; one bounded response, not a six-response chained measurement",
-      "provenance": "https://time.txryan.com/"
+      "provenance": "https://time.txryan.com/",
+      "provenance_retrieved_utc_date": "2026-12-18",
+      "provenance_page_sha256": "c5f83fd940bd5962ba284a064a52d3d7c4d5d3298dca55b40565b82890580cd4"
     }
   ],
   "required_additional_source": {

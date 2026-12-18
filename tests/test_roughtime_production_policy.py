@@ -85,6 +85,9 @@ class ProductionPolicyCandidateTests(unittest.TestCase):
         self.assertTrue(all(item["source_state"] == "eligible" for item in policy["source_assessments"]))
         self.assertTrue(all(item["verification_state"] == "verified" for item in policy["source_assessments"]))
         self.assertTrue(all(item["production_approved"] is False for item in policy["source_assessments"]))
+        for item in policy["source_assessments"]:
+            self.assertRegex(item["provenance_page_sha256"], r"\A[0-9a-f]{64}\Z")
+            self.assertEqual(item["provenance_retrieved_utc_date"], "2026-12-18")
         self.assertEqual(len(policy["rfc10049_server_list"]["servers"]), 2)
         self.assertEqual(policy["required_additional_source"]["source_state"], "discovered")
         self.assertTrue(all(item["production_approved"] is False for item in policy["research_only_candidates"]))

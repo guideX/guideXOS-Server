@@ -406,6 +406,15 @@ class Navhttps25RevocationTests(unittest.TestCase):
         self.assertIn("NAVHTTPS25_STATUS=UNAVAILABLE", result.stdout)
         self.assertIn("authenticated-time-missing", result.stdout)
 
+    def test_valid_scoped_crls_cannot_authorize_without_authenticated_time(self):
+        authorized = self._invoke("pinned-crl", CRL_LEAF, CRL_INTERMEDIATE)
+        self.assertEqual(authorized.returncode, 0, authorized.stdout + authorized.stderr)
+        self.assertIn("NAVHTTPS25_STATUS=GOOD", authorized.stdout)
+        denied = self._invoke("pinned-crl", CRL_LEAF, CRL_INTERMEDIATE, time_authenticated="0")
+        self.assertEqual(denied.returncode, 1, denied.stdout + denied.stderr)
+        self.assertIn("NAVHTTPS25_STATUS=UNAVAILABLE", denied.stdout)
+        self.assertIn("authenticated-time-missing", denied.stdout)
+
     def test_explicit_authorization_is_required(self):
         result = self._invoke("no-authorization")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

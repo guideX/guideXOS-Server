@@ -57,7 +57,8 @@ class LocalOperator:
                 nonce = parse_request_nonce(request)
                 response = make_response(
                     request, nonce, root_key=self.key,
-                    midpoint=self.midpoint_for_request(count), radius=3,
+                    midpoint=self.midpoint_for_request(count),
+                    radius=31 if self.mode == "wide-radius" else 3,
                     response_signature_corrupt=(self.mode == "bad-signature"),
                 )
                 if self.mode == "replay-second" and count == 2:
@@ -199,7 +200,25 @@ class ChainedMeasurementTests(unittest.TestCase):
         self.assertEqual(result.status, "invalid-response")
 
     def test_excessive_uncertainty_is_rejected(self):
-        # The local server fixture uses a small radius; malformed policy bounds are rejected before probing.
+        self.operators[2].mode = "wide-radius"
+        result = self.run_measurement()
+        self.assertEqual(result.status, "invalid-response")
+        self.assertIn("uncertainty", result.reason)
+        self.assertEqual(len(result.probes), 1)
+        self.assertGreater(result.probes[0].evidence.estimated_uncertainty_seconds, 30)
+
+    def test_invalid_uncertainty_policy_is_rejected_before_probing(self):
+        result = rt.run_measurement(self.servers, max_uncertainty_seconds=0)
+        self.assertEqual(result.status, "invalid-configuration")
+        self.assertTrue(all(not operator.requests for operator in self.operators))
+
+    def test_offline_validation_enforces_uncertainty_policy(self):
+        result = self.run_measurement()
+        self.assertEqual(result.status, "success")
+        self.assertEqual(rt.validate_measurement_transcript(
+            self.servers, result.probes, max_uncertainty_seconds=2), ("invalid-response", False))
+
+    def test_invalid_radius_policy_is_rejected(self):
         result = rt.run_measurement(self.servers, max_radius_seconds=0,
                                     nonce_source=self._nonce, random_source=self._random,
                                     order_source=lambda _n: ORDER)

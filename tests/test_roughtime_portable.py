@@ -1046,7 +1046,8 @@ class PortableRoughtimeTests(unittest.TestCase):
                 midpoint += 1000
             response = make_response(
                 request, nonce, root_key=roots[source_index], midpoint=midpoint,
-                radius=2, response_signature_corrupt=(mode == "bad_signature"),
+                radius=31 if mode == "wide_radius" else 2,
+                response_signature_corrupt=(mode == "bad_signature"),
             )
             if mode == "replay" and source_count == 1:
                 response = previous_responses[source_index][0]
@@ -1115,6 +1116,7 @@ class PortableRoughtimeTests(unittest.TestCase):
         self.assertEqual(result.causal_consistent, 1)
         self.assertEqual(result.diagnostic_agreement_evaluated, 1)
         self.assertEqual(result.diagnostic_agreement.profile, 3)
+        self.assertEqual(result.diagnostic_agreement.status, 0)
         self.assertEqual(result.diagnostic_agreement.production_policy_accepted, 0)
         self.assertEqual(result.production_source_policy_approved, 0)
         self.assertEqual(result.production_time_authorized, 0)
@@ -1148,6 +1150,15 @@ class PortableRoughtimeTests(unittest.TestCase):
                 received_monotonic_ns=entry.received_monotonic_ns,
             )
             self.assertTrue(py_evidence.signature_verified)
+
+    def test_native_chained_measurement_rejects_signed_excessive_uncertainty(self):
+        _configuration, status, result, transcript, calls = self.run_native_chained_measurement(
+            mode="wide_radius")
+        self.assertEqual(status, 5)  # INVALID_EVIDENCE
+        self.assertEqual(result.completed_response_count, 0)
+        self.assertEqual(result.diagnostic_agreement_evaluated, 0)
+        self.assertEqual(calls, 1)
+        self.assertGreater(transcript.entries[0].response_length, 0)
 
     def test_native_chained_measurement_detects_second_pass_causal_conflict(self):
         _configuration, status, result, transcript, call_count = self.run_native_chained_measurement(

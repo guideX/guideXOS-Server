@@ -463,10 +463,13 @@ def intervals_are_causally_consistent(measurements: Sequence[TimeEvidence]) -> b
 
 
 def validate_measurement_transcript(
-    servers: Sequence[MeasurementServer], probes: Sequence[MeasurementProbe]
+    servers: Sequence[MeasurementServer], probes: Sequence[MeasurementProbe],
+    *, max_uncertainty_seconds: int = 30,
 ) -> tuple[str, bool]:
     """Recheck ordering, nonce derivation, signatures, and causal intervals offline."""
-    if len(servers) != 3 or len(probes) != 6:
+    if (len(servers) != 3 or len(probes) != 6
+            or not isinstance(max_uncertainty_seconds, int)
+            or not 0 < max_uncertainty_seconds <= 302):
         return "malformed-transcript", False
     order = tuple(probe.server_index for probe in probes[:3])
     if tuple(sorted(order)) != (0, 1, 2):
@@ -525,6 +528,8 @@ def validate_measurement_transcript(
             )
         except (RoughtimeError, ValueError):
             return "invalid-response", False
+        if evidence.estimated_uncertainty_seconds > max_uncertainty_seconds:
+            return "invalid-response", False
         if probe.evidence is not None and probe.evidence != evidence:
             return "malformed-transcript", False
         verified.append(evidence)
@@ -540,6 +545,7 @@ def run_measurement(
     *,
     timeout_seconds: float = 2.0,
     max_radius_seconds: int = 300,
+    max_uncertainty_seconds: int = 30,
     max_transport_delay_seconds: float = 2.0,
     evidence_lifetime_seconds: int = 300,
     nonce_source: Callable[[int], bytes] = secrets.token_bytes,
@@ -582,8 +588,10 @@ def run_measurement(
         parsed_ips.append(parsed_ip)
     if (not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 2.0
             or not math.isfinite(max_transport_delay_seconds)
-            or not 0 < max_transport_delay_seconds <= 2.0):
-        return finish("invalid-configuration", "request and transport bounds must be at most two seconds")
+            or not 0 < max_transport_delay_seconds <= 2.0
+            or not isinstance(max_uncertainty_seconds, int)
+            or not 0 < max_uncertainty_seconds <= 302):
+        return finish("invalid-configuration", "invalid request, transport, or uncertainty bound")
 
     try:
         if order_source is None:
@@ -685,6 +693,15 @@ def run_measurement(
             ))
             return finish("invalid-response", f"probe {sequence_index + 1} failed validation: {exc}")
 
+        if evidence.estimated_uncertainty_seconds > max_uncertainty_seconds:
+            probes.append(MeasurementProbe(
+                sequence_index, server_index, server.name, server.operator_identity,
+                server.server_public_key.hex(), nonce.hex(),
+                random_input.hex() if random_input is not None else None,
+                request_packet, response_packet, sent_ns, received_ns, evidence,
+            ))
+            return finish("invalid-response", "signed time uncertainty exceeds policy")
+
         probes.append(MeasurementProbe(
             sequence_index, server_index, server.name, server.operator_identity,
             server.server_public_key.hex(), nonce.hex(),
@@ -699,7 +716,8 @@ def run_measurement(
                 or received_ns - first_sent_ns > 20_000_000_000):
             return finish("measurement-timeout", "six probes exceeded the 20-second total bound")
 
-    transcript_status, causal = validate_measurement_transcript(servers, probes)
+    transcript_status, causal = validate_measurement_transcript(
+        servers, probes, max_uncertainty_seconds=max_uncertainty_seconds)
     if transcript_status == "causal-inconsistency":
         return finish("causal-inconsistency", "valid signed intervals contradict response order")
     if transcript_status != "success":

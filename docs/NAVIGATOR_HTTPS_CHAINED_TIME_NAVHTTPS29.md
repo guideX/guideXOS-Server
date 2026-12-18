@@ -107,3 +107,26 @@ Recommended NAVHTTPS30 scope: source discovery and lifecycle review for a third 
 One malformed incremental build command, caused by a PowerShell path-escaping error, invoked `mingw32-make` with an empty build directory and wrote into the pre-existing external `D:\obj` tree. It replaced 180 `.o`/`.d` files there with files timestamped during this assessment; the command then failed while trying to link into `D:\bin`. A matching original backup was not found. Those external files were left in place and were not cleaned or restored. The two correctly isolated builds listed above completed in their designated `out/navhttps29-20261213/` directories.
 
 The final HEAD is the local commit containing this report; its object ID is included in the task completion record. No push was performed. Pre-existing libsodium modifications and untracked recovery/qualification artifacts remain outside the commit.
+
+## 2026-12-18 requalification
+
+The repository had advanced from `4932945e` to `8deeb3e2` with the NAVHTTPS29 implementation above. The branch remained `NAVIGATOR_GENERAL_IMPROVEMENTS`. The local tracking ref matched HEAD. Live `git ls-remote` failed with SSH public-key authentication, so the remote tip remains unknown. All 23 pre-existing libsodium modifications and untracked recovery artifacts were preserved. No push occurred.
+
+The coordinator now rejects each response whose delay-inclusive estimated uncertainty exceeds the configured limit before continuing the chain. The hosted implementation and offline transcript validator enforce the same limit. Signed wide-radius fixtures exercise both paths. The scoped CRL regression now verifies that authentic CRLs return GOOD with controlled authenticated time and UNAVAILABLE when the time authorization is absent. This uses the existing historical fixture time and does not establish present CRL freshness.
+
+Two fresh bounded single-source UDP probes verified v1 signatures, nonce binding and Merkle proofs for SIDN Labs and Tanner Ryan. The complete packets and their hashes are retained in `out/navhttps29-recheck-20261218/host-single-source-packets.json` (SHA-256 `287E586889101124A1583CAB3541073A98577530B02BCA6BCE76A6A90DA323B4`). The source pages were retrieved again and their SHA-256 hashes added to the candidate manifest. The page captures and provenance record remain in the same output directory. The candidate remains incomplete and unapproved. Shared software and unverified upstream-clock and key-management independence remain limitations. No third qualifying operator was established in the bounded research above, so no public three-operator chain was attempted.
+
+Fresh hosted results are 124/124 Roughtime and 102/102 NAVHTTPS Python tests, 238/238 strict Ed25519 cases in each of hosted and freestanding modes, 7/7 HTTPS contract cases, 40/40 NAVHTTPS19, 12/12 NAVHTTPS21, and 11/11 NAVHTTPS23. Clock assurance, secure randomness, DNS (13 protocol scenarios and 6 controlled fixture checks), UDP/socket bounds (6), and IPv4/TCP cleanup passed. The full hosted Navigator smoke was omitted because it includes a live public HTTPS request. The controlled suites above cover the relevant boundaries without that request.
+
+Both isolated AMD64 builds passed and link the coordinator. PE import, bound import, import address table and delay import directories are zero. The kernel ELF undefined-symbol sets match the prior builds, with 19 ordinary and 20 qualification entries and no new entries. Images and logs are under `out/navhttps29-recheck-20261218/`.
+
+| Image | SHA-256 |
+| --- | --- |
+| Ordinary PE | `452DA02AD7BDF1BFE3CE3B382C55860BB2E94DC45011248C71829214392D4A54` |
+| Ordinary ELF | `163859B666D69FC1BA14FBBF166F80E31F0C9159BCB48EC90E71DD48426C7FA6` |
+| Qualification PE | `FE10E5E1727D9059331315CFBAAC2CD0F1430EBDD019785577D21714468F7FE4` |
+| Qualification ELF | `074B4F0EC02FA81C8AFA47A375498B8A2ADE11C632F1244773A483AED678E6DD` |
+
+Final Roughtime and NAVHTTPS logs have SHA-256 `8A357386609B7AE01B1444B07E67F5C71A6D0B1424849982FB8155700C2E19B2` and `59F9CA77E1B44D2B4A8F57C679F81B186D4AE37F672E92B8DDBB4908C056EA4B`. The current candidate manifest SHA-256 is `118F1D20078316FFEAAC29D32FF55FD059F2199BE3AE3D85F3778BE1AA6F6C9A` for the recorded working-tree bytes.
+
+QAC was occupied by another project’s QEMU session. It was left untouched. Guest A–F remain pending current-build acceptance. Production time, TLS leases, the public CRL time gate and public HTTPS remain disabled. Outcome B remains appropriate. The earlier external `D:\obj` overwrite described above remains an unresolved recovery limitation.
