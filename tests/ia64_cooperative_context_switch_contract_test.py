@@ -458,6 +458,28 @@ class CooperativeStackUseTests(unittest.TestCase):
         with self.assertRaisesRegex(runner.GateError, "Context A markers"):
             self.validate_source(damaged)
 
+    def test_coordinated_initializer_and_expected_mutation_is_rejected(self) -> None:
+        original = "0x415f535441434b30"
+        self.assertEqual(self.sequence.count(original), 2)
+        damaged = self.sequence.replace(original, "0x415f535441434b39")
+        with self.assertRaisesRegex(runner.GateError, "independently specified fixed"):
+            self.validate_source(damaged)
+
+    def test_each_resumed_marker_check_is_required(self) -> None:
+        check = (
+            "    ld8 r14 = [r12] ;;\n"
+            "    ASSERT_EQ r14, STACK_USE_A_LOW_EXPECTED\n"
+            "    adds r28 = 8, r12 ;;\n"
+            "    ld8 r14 = [r28] ;;\n"
+            "    ASSERT_EQ r14, STACK_USE_A_HIGH_EXPECTED\n")
+        for checkpoint in ("first", "final"):
+            label = f"ia64_coop_a_stack_marker_{checkpoint}_check:\n"
+            self.assertIn(label + check, self.sequence)
+            damaged = self.sequence.replace(label + check, label, 1)
+            with self.subTest(checkpoint=checkpoint):
+                with self.assertRaisesRegex(runner.GateError, "Context A markers"):
+                    self.validate_source(damaged)
+
     def test_incorrect_stack_bounds_are_rejected(self) -> None:
         damaged_entry = self.entry.replace(
             "ia64_coop_stack_a_bottom:\n    .skip 65536",
