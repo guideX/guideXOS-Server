@@ -1470,3 +1470,165 @@ available. Local commits were retained, and no alternate API-generated commit
 or remote ref update was made, preserving the ISO's recorded source commit and
 local ancestry. The pre-existing `ESP/build-identity.txt` modification is
 still preserved outside those commits.
+
+## INPUT3D-R14 — DMA policy correction and guest safety qualification
+
+**Outcome B — R14_DMA_POLICY_PARTIAL. PHYSICAL_BOOT_HOLD.**
+The production path refuses DMA until a requester-bound hardware isolation
+implementation exists. QAC verified the refusal on the tested guests. Native
+USB transport acceptance under a verified DMA domain remains outstanding.
+
+### Finding and policy
+
+At R13 HEAD c7cfd8ca, xhci.h:811–814 returned true from
+xhci_device_dma_translation_verified when its argument was
+NoAcpiRemappingTable. In xhci.cpp:826–854, a valid ACPI scan without a
+remapping table, after the address and scratchpad checks and BME-off check,
+set both workspace and protection qualification to true. The authorization
+helper accepted those booleans and allowed the later BME write. The Intel
+direct-physical path at lines 795–824 also accepted disabled translation and
+disjoint PMRs as sufficient protection. A focused hosted assertion against
+the missing-table predicate failed on the original code before correction.
+
+The new dma_policy.h separates addressability, ownership, isolation and
+activation. It requires verified isolation bound to the requester and current
+allocation generation, resolved routing and BME off. Unknown, conflicting,
+bounded and unavailable isolation all block the default policy. No production
+code currently produces verified isolation evidence. Missing firmware tables
+leave isolation unknown. Intel direct physical qualification now ends with
+DMA_BLOCKED_NO_PROTECTION_CONTRACT even when the other checks pass.
+No emulator or physical bypass was introduced. The verified evidence fixture
+in hosted tests exercises the policy contract only.
+
+### Architectural review
+
+[Linux DMA mapping guide](https://docs.kernel.org/core-api/dma-api-howto.html)
+distinguishes CPU physical and device bus addresses and explains coherent
+memory and ordering barriers. [UEFI 2.10 section 7](https://uefi.org/specs/UEFI/2.10/07_Services_Boot_Services.html)
+defines GetMemoryMap and ExitBootServices ownership transitions. Loader data
+classification alone does not establish a device domain. The driver uses static
+kernel storage with boot lifetime and checks physical spans, alignment,
+address width and ring boundaries. It checks the captured memory map for
+loader-data ownership and rejects overlapping workspace ranges. The current
+exclusive-workspace check selects one controller; it is not a general
+allocator or DMA permission mechanism.
+
+[Intel VT-d](https://cdrdv2-public.intel.com/831418/vt-directed-io-spec.pdf)
+describes translation, root/context tables and protected memory registers.
+PMRs protect configured ranges and do not establish a requester-specific
+allowlist. The read-only inspection checks routing, register availability,
+translation, root state, RMRR and conservative PMR overlap. Disabled
+translation and a disjoint PMR do not authorize unrestricted DMA. No VT-d
+registers are reprogrammed. [AMD IOMMU](https://www.amd.com/content/dam/amd/en/documents/processor-tech-docs/specifications/48882_IOMMU.pdf)
+defines IVHD device routing, device-table permissions and IVMD memory
+requirements. Existing AMD routing remains read-only and ambiguous routing
+remains blocked. Hosted AMD fixtures cover ambiguity, unsupported topology,
+malformed tables and control-state classification. Physical AMD routing and
+IVMD enforcement were not qualified.
+
+[The xHCI specification](https://www.intel.com/content/dam/www/public/us/en/documents/technical-specifications/extensible-host-controler-interface-usb-xhci.pdf)
+sections 4.2, 5.4, 5.5 and 6 describe initialization, registers and data
+structures. The driver requests ownership, performs bounded halt, clears BME
+with readback after halt, resets, then validates prerequisites. The BME enable
+path requires authorization and readback. Start timeout attempts a bounded
+halt before clearing BME. Firmware BME on entry grants no ownership.
+The current gate cannot reach new DMA publication or enablement. Recovery
+when halt cannot be verified leaves the observed hardware state for review.
+No hardware domain setup or invalidation implementation exists.
+
+### Workspace review
+
+The static workspace includes DCBAA and its scratchpad entry, scratchpad
+array and pages, command and event rings, ERST, input and device contexts,
+EP0 ring and control buffer, and HID ring and report buffer. The address
+conversion validates kernel-image backing and controller address width;
+individual region alignment and relevant 64 KiB boundaries are checked.
+DMA barriers remain in the publication and consumption paths. Direct
+physical addresses are the current device address model. The code does not
+prove IOVA mappings, direction-specific hardware permissions, or isolation.
+A future domain implementation must establish those properties for every
+region and maintain mapping lifetime through quiescence and invalidation.
+
+The diagnostic panel retains provider and lifecycle controls and adds
+addressability, ownership, isolation, required policy, authorization and
+observed BME. First-failure recording remains unchanged. The new panel
+lines were built and hosted lifecycle tests passed; visual interaction with
+the new lines was not independently verified in QAC.
+
+### Hosted results
+
+| Suite | Result |
+|---|---|
+| Modern Input diagnostics | 163 assertions passed |
+| Keyboard | 56 tests passed |
+| Input manager | 25 tests passed |
+| USB HID | 27 checks passed |
+| xHCI | 330 assertions passed |
+| USB controller | PASS |
+| Intel DMAR/VT-d and AMD IVRS fixtures | 92 assertions passed |
+
+The policy fixtures reject unknown, unavailable, bounded and conflicting
+isolation, mismatched requester, stale generation, ambiguous routing, BME on,
+invalid ownership and invalid addressability. Existing address, scratchpad,
+RMRR, halt and readback helper tests remain. Full hardware timeout and
+cleanup fault injection and per-buffer hardware permission tests remain
+unverified. Native transport code is retained.
+
+### QAC guest evidence
+
+Coordinator 2.0.0 was online with zero QEMU processes and zero reservations
+before admission. QAC run acquired exclusive reservations and released them
+after QMP quit. Final census showed zero managed or foreign QEMU processes
+and zero reservations. Logs, QMP responses, arguments and results are under
+out/input3d-r14/runs/.
+
+| Scenario | Observed result |
+|---|---|
+| No USB | Main loop reached, no xHCI activation |
+| Empty xHCI, no remapping table | Main loop reached, DMA_BLOCKED_NO_PROTECTION_CONTRACT |
+| USB keyboard | Same refusal, controller did not run |
+| Intel IOMMU on q35 | DMAR valid, route resolved, translation disabled, root unconfigured, DMA blocked |
+| AMD | Hosted routing fixtures only |
+
+The initial Intel attempt used the pc machine and QEMU rejected intel-iommu.
+The q35 retry completed. R11/R12 keyboard report reception and desktop
+delivery could not be requalified with the current guest configuration.
+A verified domain is the first remaining transport prerequisite. No
+physical machine was booted.
+
+### Artifact and repository
+
+Source commit e62a43c16dc729d8ec6a00e80ffc47166972ba86 on MODERN_INPUT.
+The isolated AMD64 kernel build passed with GXOS_INPUT3D_DIAGNOSTICS=1 and
+GXOS_INPUT3D_SKIP_PCI_AUDIO=1. The canonical packager used -SkipBuild with
+the fresh kernel and existing loader and ramdisk. The original ESP identity
+and kernel were saved and restored. The manifest records the modified
+identity file in the worktree at packaging time. Existing R10–R13 artifacts
+were preserved.
+
+ISO dist/guideXOS-ModernInput-INPUT3D-R14-DMA-Policy-QAC.iso
+is 91,293,696 bytes, SHA-256
+39964df415287487b19d39b3b7259c1a28b2c5bfc76f9e63285475aa51e6c497.
+FAT32 and UEFI El Torito no-emulation structure verified. Embedded hashes
+are listed in the adjacent release manifest.
+
+| Component | SHA-256 |
+|---|---|
+| Kernel | 19d03c924b95b172287a72c1a40e91cfe11b7f1eef8629a8ed4c6569b45584af |
+| Loader | 192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2 |
+| Ramdisk | 9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9 |
+
+Starting HEAD c7cfd8ca053746a50aa826f6de5905b4dbca90f4 matched the live
+GitHub branch at preflight. The preexisting ESP/build-identity.txt
+modification retains SHA-256
+97ce22c77e0fc1b3e5c20f9764f9e26ce3597365e5a5defb62ea82f767072218.
+The phase file remains last_completed=INPUT2, next_expected=INPUT3.
+
+### Physical decision and next scope
+
+PHYSICAL_BOOT_HOLD remains in force. The R13 hold cannot be lifted on these
+guest results. No physical testing or firmware changes were performed.
+Recommended R15 scope is a separately reviewed requester-bound IOMMU domain
+and mapping lifecycle, with permission, reserved-memory and invalidation
+verification before BME. Requalify transport through QAC after that work.
+No R15 implementation was started.

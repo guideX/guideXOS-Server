@@ -2,6 +2,7 @@
 // VT-d register classification. No hardware access occurs in this test.
 
 #include "kernel/intel_dmar.h"
+#include "kernel/amd_ivrs.h"
 
 #include <cstring>
 #include <iostream>
@@ -700,6 +701,39 @@ void test_rmrr_memory_ownership()
             "overflowing DMA workspace range is rejected before RMRR comparison");
 }
 
+void test_amd_routing_regression()
+{
+    using namespace kernel::amd_ivrs;
+    static Table table = {};
+    table = {};
+    table.status = ParseStatus::Valid;
+    table.unitCount = 2u;
+    for (uint32_t i = 0u; i < 2u; ++i) {
+        table.units[i].ruleCount = 1u;
+        table.units[i].rules[0].kind = RuleKind::All;
+    }
+    expect(route_device(table, 0u, 0x0303u).status == RouteStatus::Ambiguous,
+           "overlapping AMD units cannot resolve requester");
+    table.unitCount = 1u;
+    expect(route_device(table, 0u, 0x0303u).status == RouteStatus::Resolved,
+           "single matching AMD unit resolves routing only");
+    table.hasUnsupportedTopology = true;
+    expect(route_device(table, 0u, 0x0303u).status == RouteStatus::Unsupported,
+           "unsupported IVHD topology blocks routing");
+    table.hasUnsupportedTopology = false;
+    table.status = ParseStatus::Malformed;
+    expect(route_device(table, 0u, 0x0303u).status == RouteStatus::Unsupported,
+           "malformed IVRS blocks routing");
+    expect(classify_translation(false, 1u, 1u) == TranslationState::Unknown,
+           "unreadable AMD control is unknown");
+    expect(classify_translation(true, 2u, 1u) == TranslationState::Unknown,
+           "unsupported AMD revision is unknown");
+    expect(classify_translation(true, 1u, 0u) == TranslationState::DisabledObserved,
+           "disabled AMD translation is observed");
+    expect(classify_translation(true, 1u, IOMMU_CONTROL_IOMMU_ENABLE) ==
+               TranslationState::EnabledObserved, "enabled AMD translation is observed");
+}
+
 void test_direct_physical_dma_contract()
 {
     using namespace kernel::intel_dmar;
@@ -789,6 +823,7 @@ int main()
     test_register_classification_and_dma_gate();
     test_rmrr_memory_ownership();
     test_direct_physical_dma_contract();
+    test_amd_routing_regression();
     if (failures == 0) {
         std::cout << "Intel DMAR and VT-d tests PASS (" << assertions
                   << " assertions)\n";
