@@ -1105,6 +1105,11 @@ static uint64_t s22r36_emit_resource_lifecycle_payload(
     code[cursor++] = 0x0Fu; code[cursor++] = 0x0Bu; // unexpected result: #UD
 
     if (kind == DiagnosticKind::ProtectedResourceFault) {
+        // Match the diagnostic's expected user flags before the deliberate
+        // page fault. The preceding comparison changed arithmetic flags.
+        code[cursor++] = 0x68u; code[cursor++] = 0x02u;
+        code[cursor++] = 0x02u; code[cursor++] = 0u;
+        code[cursor++] = 0u; code[cursor++] = 0x9Du; // push 0x202; popfq
         code[cursor++] = 0x48u; code[cursor++] = 0xBBu; // movabs rbx,guard
         write_u64(code + cursor, memory::kTaskUserStackGuardAddress); cursor += 8u;
         code[cursor++] = 0x48u; code[cursor++] = 0x8Bu; code[cursor++] = 0x03u;

@@ -4,6 +4,18 @@ import unittest
 
 
 class Int80StackContract(unittest.TestCase):
+    def test_foreign_handle_wait_is_bounded(self):
+        source = (pathlib.Path(__file__).resolve().parents[1] /
+                  'kernel/arch/amd64/protected_task.asm').read_text()
+        wait = source.split('s22r36_res_wait_for_owner:', 1)[1].split(
+            's22r36_res_owner_ready:', 1)[0]
+        self.assertIn('cmp qword [r14 + 32], 0', wait)
+        self.assertIn('dec ecx', wait)
+        self.assertIn('jnz s22r36_res_wait_for_owner', wait)
+        self.assertIn('jmp s22r36_res_failure', wait)
+        self.assertIn('mov ecx, 100000000', source.split(
+            's22r36_res_wait_for_owner:', 1)[0][-120:])
+
     def test_service_return_releases_shadow_space(self):
         source = (pathlib.Path(__file__).resolve().parents[1] /
                   'kernel/arch/amd64/protected_task.asm').read_text()
