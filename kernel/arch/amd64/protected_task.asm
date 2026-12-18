@@ -419,6 +419,7 @@ gxos_amd64_user_exit_stub:
     ; The dispatcher restored the caller's FS/GS bases. Restore the user data
     ; selectors, pop the saved GPRs, then return through the hardware IRETQ
     ; frame left by the CPL3 interrupt gate.
+    add rsp, 32                     ; release Microsoft x64 shadow space
     mov ax, 0x1B
     mov ds, ax
     mov es, ax
