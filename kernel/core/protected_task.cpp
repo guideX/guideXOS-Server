@@ -3587,12 +3587,8 @@ static bool run_s22r32_multitask_diagnostic(
 {
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
-    uint64_t expectedForeignHandle = 0u;
     if (protectedResourceService) {
         if (protected_resource_service::open_handle_count() != 0u) return false;
-        expectedForeignHandle =
-            protected_resource_service::diagnostic_next_handle_token();
-        if (expectedForeignHandle == 0u) return false;
         s_s22r36SyscallCount = s_s22r36OpenCount = s_s22r36ReadCount = 0u;
         s_s22r36CloseCount = s_s22r36CrossOwnerRejectCount = 0u;
     }
@@ -3647,7 +3643,7 @@ static bool run_s22r32_multitask_diagnostic(
             return false;
         }
         taskAData[5] = 0u;
-        taskBData[4] = expectedForeignHandle;
+        taskBData[4] = 0u; // Published when A opens its handle.
         taskBData[5] = 1u;
         serial::puts("[S22R36-GRANT] resource=1 path=/Apps/PacMan/app.json bytes=956 ");
         serial::puts("sha256=3f3592e6c76053e323f16d48073e98c67d7f5702b8e47f0b507d6bfb3d126449 ");
@@ -3655,7 +3651,7 @@ static bool run_s22r32_multitask_diagnostic(
         serial::puts("/0x"); serial::put_hex32(s_s22r32Tasks[0].task.generation);
         serial::puts(" B=0x"); serial::put_hex32(s_s22r32Tasks[1].task.identity);
         serial::puts("/0x"); serial::put_hex32(s_s22r32Tasks[1].task.generation);
-        serial::puts(" predicted-A-handle=0x"); serial::put_hex64(expectedForeignHandle);
+        serial::puts(" handle-publication=on-open");
         serial::putc('\n');
     }
 #endif
@@ -5054,6 +5050,17 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
                 caller, static_cast<uint32_t>(request.object));
             if (result >= 0) {
                 ++s_s22r36OpenCount;
+                if (!s_s22r36ResourceLifecycleActive &&
+                    slot == &s_s22r32Tasks[0] &&
+                    slot->task.diagnosticKind == DiagnosticKind::ProtectedResourceA) {
+                    uint64_t* peerData = static_cast<uint64_t*>(memory::task_frame_pointer(
+                        s_s22r32Tasks[1].task.dataFrame,
+                        memory::FrameKind::TaskPrivateData,
+                        s_s22r32Tasks[1].task.identity));
+                    if (result == 0 || !peerData || peerData[4] != 0u)
+                        s22r32_scheduler_fail("resource-peer-handle-publication", nullptr);
+                    peerData[4] = static_cast<uint64_t>(result);
+                }
                 if (s_s22r36ResourceLifecycleActive && slot == &s_s22r32Tasks[0] &&
                     s22r36_resource_lifecycle_terminal_kind(slot->task.diagnosticKind)) {
                     uint64_t* survivorData = static_cast<uint64_t*>(memory::task_frame_pointer(
