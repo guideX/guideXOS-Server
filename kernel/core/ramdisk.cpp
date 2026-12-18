@@ -183,6 +183,15 @@ block::Status write_sectors(uint8_t driverIndex,
     return block::BLOCK_OK;
 }
 
+// RAM writes have completed in memory when write_sectors returns.
+// This barrier provides no persistence across power loss.
+static block::Status flush_ramdisk(uint8_t driverIndex)
+{
+    if (driverIndex >= MAX_RAMDISKS || !s_disks[driverIndex].active ||
+        !s_disks[driverIndex].data) return block::BLOCK_ERR_INVALID;
+    return block::BLOCK_OK;
+}
+
 // ================================================================
 // Public API implementation
 // ================================================================
@@ -270,6 +279,7 @@ uint8_t create(size_t sizeBytes, const char* name)
     strcopy(bdev.name, disk.name, sizeof(bdev.name));
     bdev.readFn = read_sectors;
     bdev.writeFn = write_sectors;
+    bdev.flushFn = flush_ramdisk;
     
     block::register_device(bdev);
     
@@ -343,6 +353,7 @@ uint8_t create_at(void* memory, size_t sizeBytes, const char* name)
     strcopy(bdev.name, disk.name, sizeof(bdev.name));
     bdev.readFn = read_sectors;
     bdev.writeFn = write_sectors;
+    bdev.flushFn = flush_ramdisk;
     
     block::register_device(bdev);
     

@@ -137,7 +137,7 @@ Status flush(uint8_t devIndex)
 {
     if (devIndex >= MAX_BLOCK_DEVICES) return BLOCK_ERR_INVALID;
     if (!s_devices[devIndex].active) return BLOCK_ERR_INVALID;
-    if (!s_devices[devIndex].flushFn) return BLOCK_OK;
+    if (!s_devices[devIndex].flushFn) return BLOCK_ERR_UNSUPPORTED;
     return s_devices[devIndex].flushFn(s_devices[devIndex].driverIndex);
 }
 
