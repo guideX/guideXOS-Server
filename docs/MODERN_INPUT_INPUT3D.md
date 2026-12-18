@@ -1632,3 +1632,12 @@ Recommended R15 scope is a separately reviewed requester-bound IOMMU domain
 and mapping lifecycle, with permission, reserved-memory and invalidation
 verification before BME. Requalify transport through QAC after that work.
 No R15 implementation was started.
+
+### Synchronization result
+
+After the implementation and report commits, live GitHub still pointed to
+c7cfd8ca053746a50aa826f6de5905b4dbca90f4. SSH push failed with
+Permission denied (publickey). Non-interactive HTTPS push failed because
+no password could be obtained. No credentials were changed. The local
+commits were retained on MODERN_INPUT. The preexisting ESP identity
+modification remains the only tracked working-tree change.
