@@ -1105,6 +1105,17 @@ static uint64_t s22r36_emit_resource_lifecycle_payload(
     code[cursor++] = 0x0Fu; code[cursor++] = 0x0Bu; // unexpected result: #UD
 
     if (kind == DiagnosticKind::ProtectedResourceFault) {
+        // Wait for the kernel to observe the survivor's workload before
+        // provoking the fault. A timer may interrupt the survivor during
+        // its initial syscalls, before it reaches the workload.
+        static const uint8_t waitForSurvivor[] = {
+            0xB9u, 0x00u, 0xE1u, 0xF5u, 0x05u, // mov ecx,100000000
+            0x49u, 0x83u, 0x7Eu, 0x20u, 0x00u, // cmp qword [r14+32],0
+            0x75u, 0x06u, 0xFFu, 0xC9u, 0x75u, 0xF5u,
+            0x0Fu, 0x0Bu // timeout: unexpected #UD
+        };
+        for (uint32_t i = 0; i < sizeof(waitForSurvivor); ++i)
+            code[cursor++] = waitForSurvivor[i];
         // Match the diagnostic's expected user flags before the deliberate
         // page fault. The preceding comparison changed arithmetic flags.
         code[cursor++] = 0x68u; code[cursor++] = 0x02u;
@@ -3272,6 +3283,19 @@ static void s22r32_scheduler_step(void* argument)
         }
     }
 
+#if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+    if (s_s22r36ResourceLifecycleActive &&
+        s_s22r33Scenario == S22R33Scenario::Fault && currentIndex == 1u &&
+        current.task.diagnosticKind == DiagnosticKind::ProtectedResourceSurvivor &&
+        current.progressObservations != 0u && current.lastIterations != 0u) {
+        S22R32TaskSlot& faulting = s_s22r32Tasks[0];
+        uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
+            faulting.task.dataFrame, memory::FrameKind::TaskPrivateData,
+            faulting.task.identity));
+        if (!data) s22r32_scheduler_fail("resource-fault-publication", context);
+        data[4] = 1u;
+    }
+#endif
     const bool completed = s22r32_workload_completed(currentIndex, *context);
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
     if ((s22r36_resource_task_kind(current.task.diagnosticKind) ||
