@@ -1641,3 +1641,119 @@ Permission denied (publickey). Non-interactive HTTPS push failed because
 no password could be obtained. No credentials were changed. The local
 commits were retained on MODERN_INPUT. The preexisting ESP identity
 modification remains the only tracked working-tree change.
+
+## INPUT3D-R15 — Protected DMA foundation
+
+Outcome: R15_PROTECTED_DMA_FOUNDATION_PARTIAL. PHYSICAL_BOOT_HOLD remains
+in force. The ISO is for QAC virtual testing only. No physical IOMMU was
+programmed and no physical boot or media write was performed.
+
+### Baseline and scope
+
+Started at 3480dbf50a665f790842c7318c6e33336c0f44b0 on MODERN_INPUT.
+R14 commits e62a43c1, 62bb40eb and 3480dbf5 are present. R10–R14
+acceptance records and the R14 policy were reviewed. The phase file remains
+last_completed=INPUT2, next_expected=INPUT3. The preexisting ESP/build-identity.txt
+modification was preserved, along with earlier ISOs and recovery evidence.
+
+R14 requires verified addressability and ownership, resolved routing, BME
+off and requester- and generation-bound verified isolation. Missing remapping
+tables cannot supply isolation and produce the no-protection-contract
+refusal. Unknown isolation produces the IOMMU-unknown refusal. The Intel
+direct-physical decision ends in no-protection-contract even with otherwise
+valid checks. xHCI clears BME after a verified halt and requires authorization
+before enabling it. The R14 policy, refusal and negative tests remain intact.
+AMD IVRS/IVHD handling and Intel DMAR/DRHD/RMRR and PMR inspection remain
+unchanged.
+
+### Offline design
+
+The new vtd_image.h constructs an offline legacy VT-d image for one PCI
+bus/devfn and domain. It encodes 128-bit root and context entries, a four-level
+second-stage walk and 4 KiB leaves. The context uses second-stage translation
+with ATS translation requests blocked. The caller supplies a page-aligned
+contiguous table span and an ownership validator. The builder rejects invalid
+widths, unsupported modes, invalid domain IDs, overlapping backing, unowned
+spans, overflow and exhausted capacity. Sixteen fixed 2 MiB IOVA windows
+start at 0x10000000. Each mapping uses only the requested whole pages, with
+explicit read/write flags. Revocation removes the offline entries and the
+window is not reused during the image lifetime. Discard clears the image.
+
+This is a software construction and inspection facility. It has no MMIO,
+hardware publication, cache invalidation, device-address handoff or policy
+authorization path. The ownership callback and capability inputs are
+contracts for future integration and have only been exercised with fixtures.
+The offline image is not installed or linked into the running kernel.
+The software permission walk is not a hardware isolation test.
+
+Architecture references were Intel VT-d revision 5.0 sections 3, 6 and 9,
+Intel xHCI revision 1.22, the QEMU invocation guide and the Linux DMA mapping
+guide. Legacy and scalable structures differ. Only legacy four-level
+second-stage images are represented. Hardware capability and ownership must
+be independently qualified before any use.
+
+### Guest evidence
+
+QAC 2.0 acceptance reservations used the documented CLI and QMP quit path.
+Arguments, serial logs, census and results are in out/input3d-r15/runs/.
+All four guests reached the main loop and exited through QMP. Postflight
+showed zero QEMU processes and zero reservations.
+
+| Guest | Reservation | Observation |
+|---|---|---|
+| NoUsb, pc | a4213c0b39044e0b8798795198060096 | No controller, no remapping table |
+| EmptyXhci, pc | 4f65f096f1d74f6db62e001169a35118 | 00:04.0, DMA_BLOCKED_NO_PROTECTION_CONTRACT |
+| IntelIommu, q35 + intel-iommu | 497404647d664e979bf81ccabc4301ee | 00:03.0, resolved DRHD at FED90000, DMA blocked |
+| Keyboard, pc | 9ca462b0389a4777a11ba86abcea320c | Same refusal, no enumeration |
+
+The Intel guest reported CAP 80D2008C222F0646, ECAP 0000000000F00F0A,
+GSTS 0, RTADDR 0 and FSTS 0. MGAW is 48 bits, SAGAW is 0x06 (39- and
+48-bit adjusted widths), and ND is 6. Translation was disabled and the
+root unconfigured. These observations do not establish firmware handoff or
+ownership. No translation enable, invalidation, or hardware fault test
+was performed. No device-specific live domain or xHCI IOVA publication
+exists. No new BME enable, protected startup or HID delivery was demonstrated.
+
+### Tests and artifacts
+
+Hosted offline image test passed 52 checks. Existing suites passed xHCI 330,
+Intel DMAR/VT-d 92, USB HID 27, keyboard 56, input manager 25, Modern Input
+diagnostics 163, and USB controller foundation PASS. The header compiled
+in a freestanding C++14 translation unit. The AMD64 kernel build passed with
+GXOS_INPUT3D_DIAGNOSTICS=1 and GXOS_INPUT3D_SKIP_PCI_AUDIO=1.
+
+Canonical packaging structurally verified FAT32 and the UEFI El Torito
+no-emulation image. Source ae631f854d9c0239f27950db245f67e1ee139ea0;
+the offline builder is not used by the kernel. The manifest records the
+preexisting modified ESP identity at packaging. Original ESP files were
+restored after packaging.
+
+ISO dist/guideXOS-ModernInput-INPUT3D-R15-ProtectedDMA-QAC.iso
+is 91,293,696 bytes, SHA-256
+8caeb0e151c7a4a72be360177766b3c5ba3f86bb63b6df84c1a2f83a70d0b2a9.
+
+| Embedded component | SHA-256 |
+|---|---|
+| Kernel | f92535994cef47c6f25b343258b5c393413ba495aa1246d10f0eed7ae7bbad7c |
+| Loader | 192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2 |
+| Ramdisk | 9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9 |
+
+### Remaining gates
+
+No safe ownership transfer for the shared remapping unit has been established.
+Other DMA requesters and firmware mappings require an inventory and a
+preservation or isolation plan. The kernel needs dedicated owned table
+storage, a verified virtual-only installation gate, capability-qualified
+publication and bounded invalidation completion, and safe quiescence and
+revocation. Each xHCI workspace region needs a device-visible address and
+direction-specific permissions with lifetime tracking. R14 authorization
+must receive independently verified evidence tied to the requester and
+generation. Reset and failure cleanup must revoke it.
+
+Independent negative hardware tests must demonstrate denied unmapped and
+wrong-requester accesses and revocation after invalidation. Existing R13/R14
+diagnostics remain unchanged; protected-domain status is unavailable.
+Guest D–G and two successful protected boots remain unqualified. R16 should
+first establish ownership and a safe virtual-only invalidation and negative
+test mechanism, then integrate the xHCI workspace when those gates pass.
+Physical qualification remains a separate release decision.
