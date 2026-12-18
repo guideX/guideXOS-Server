@@ -446,6 +446,10 @@
   <PropertyGroup Condition="'$(HostLogProofC166OrdinaryBuild)' == 'true'">
     <DefineConstants>$(DefineConstants);HOSTLOGPROOF_C166_ORDINARY_BUILD</DefineConstants>
   </PropertyGroup>
+  <!-- RECOVERY3-R3A4: bounded, allocation-free Notes keyboard evidence. -->
+  <PropertyGroup Condition="'$(HostLogProofR3A4NotesInputEvidence)' == 'true'">
+    <DefineConstants>$(DefineConstants);HOSTLOGPROOF_R3A4_NOTES_INPUT_EVIDENCE</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(HostLogProofProofControl)' == 'true'">
     <DefineConstants>$(DefineConstants);GUIDEXOS_PROOF_CONTROL</DefineConstants>
   </PropertyGroup>

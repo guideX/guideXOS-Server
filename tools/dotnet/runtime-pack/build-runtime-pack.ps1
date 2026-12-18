@@ -30,6 +30,9 @@ param(
     [switch]$PersistentCompositeLifecycle,
     [switch]$ThreadStaticLifecycleDiagnostics,
     [switch]$NativeAotFpRepair,
+    # RECOVERY3-R3A4: allocation-free arena telemetry and MSVC toolset pinning.
+    [switch]$HeapTelemetry,
+    [string]$MsvcToolsetLockPath = "",
     [ValidateSet("Primary64KiB", "Primary128KiB", "Primary256KiB", "Primary4MiB", "Primary8MiB", "Small4KiB")]
     [string]$HeapConfiguration = "Primary64KiB",
     [switch]$Clean
@@ -415,7 +418,18 @@ $batch = Join-Path $OutputRoot "build-runtime-pack.bat"
 $sdkOutput = Join-Path $OutputRoot "sdk"
 $sdkBatch = Join-Path $OutputRoot "build-runtime-pack-sdk.bat"
 $manifestPath = Join-Path $OutputRoot "runtime-pack.manifest.json"
-$vcvars = Find-VcVars64
+$msvcPin = $null
+if (-not [string]::IsNullOrWhiteSpace($MsvcToolsetLockPath)) {
+    . (Join-Path $RepoRoot 'scripts\dotnet\msvc-toolset-pin.ps1')
+    New-Item -ItemType Directory -Force -Path $OutputRoot | Out-Null
+    $msvcPin = Initialize-PinnedMsvcToolset -LockPath $MsvcToolsetLockPath -OutputDirectory $OutputRoot -Label 'runtime-pack'
+    $vcvars = $msvcPin.EnvironmentScript
+} else {
+    $vcvars = Find-VcVars64
+}
+if ($HeapTelemetry -and (-not $ManagedAllocation -or -not $PersistentCompositeLifecycle -or $C188R12R4R5GcOwnershipProof -or $ThreadStaticLifecycleDiagnostics)) {
+    throw 'Heap telemetry is defined only for the persistent, allocating, image-backed arena.'
+}
 $objcopy = Find-Objcopy
 $fpPatch = Join-Path $RuntimePackRoot "patches\nativeaot-amd64-fp-handoff.patch"
 $fpApply = Join-Path $RuntimePackRoot "apply-nativeaot-fp-repair.ps1"
@@ -1510,7 +1524,7 @@ $lines = @(
     "setlocal",
     "call `"$vcvars`" >nul",
     "if errorlevel 1 exit /b %errorlevel%",
-    "cl.exe /nologo /TP /c /GS- /GR- /EHs-c- /Zl /Oi /O2 /Brepro $(if ($ManagedAllocation) { "/DGUIDEXOS_NATIVEAOT_MANAGED_ALLOCATION /DGUIDEXOS_MANAGED_HEAP_BYTES=$managedHeapBytes $(if ($ManagedRepeatedAllocation) { '/DGUIDEXOS_NATIVEAOT_MANAGED_REPEATED_ALLOCATION' } else { '' }) $(if ($ProductionApplication) { '/DGUIDEXOS_NATIVEAOT_PRODUCTION_APPLICATION' } else { '' }) $(if ($PersistentCompositeLifecycle) { '/DGUIDEXOS_NATIVEAOT_PERSISTENT_COMPOSITE_LIFECYCLE' } else { '' }) $(if ($C188R12R4FactoryAttribution) { '/DGUIDEXOS_NATIVEAOT_C188R12R4_FACTORY_ATTRIBUTION' } else { '' }) $(if ($C188R12R4R5GcOwnershipProof) { '/DGUIDEXOS_NATIVEAOT_REAL_GC_ALLOCATION /DGUIDEXOS_NATIVEAOT_C188R12R4R5_GC_OWNERSHIP_PROOF' } else { '' }) $(if ($C188R12R4R5R1InitDiagnostics) { '/DGUIDEXOS_NATIVEAOT_C188R12R4R5R1_INIT_DIAGNOSTICS' } else { '' }) $(if ($ThreadStaticLifecycleDiagnostics) { '/DGUIDEXOS_NATIVEAOT_C108_TLS_LIFECYCLE' } else { '' })" } else { '' }) $c108Defines $c108Includes $threadStoreDefines $threadStoreIncludes $platformProfileDefines /Fo:`"$object`" `"$source`"",
+    "cl.exe /nologo /TP /c /GS- /GR- /EHs-c- /Zl /Oi /O2 /Brepro $(if ($ManagedAllocation) { "/DGUIDEXOS_NATIVEAOT_MANAGED_ALLOCATION /DGUIDEXOS_MANAGED_HEAP_BYTES=$managedHeapBytes $(if ($ManagedRepeatedAllocation) { '/DGUIDEXOS_NATIVEAOT_MANAGED_REPEATED_ALLOCATION' } else { '' }) $(if ($ProductionApplication) { '/DGUIDEXOS_NATIVEAOT_PRODUCTION_APPLICATION' } else { '' }) $(if ($PersistentCompositeLifecycle) { '/DGUIDEXOS_NATIVEAOT_PERSISTENT_COMPOSITE_LIFECYCLE' } else { '' }) $(if ($HeapTelemetry) { '/DGUIDEXOS_NATIVEAOT_HEAP_TELEMETRY' } else { '' }) $(if ($C188R12R4FactoryAttribution) { '/DGUIDEXOS_NATIVEAOT_C188R12R4_FACTORY_ATTRIBUTION' } else { '' }) $(if ($C188R12R4R5GcOwnershipProof) { '/DGUIDEXOS_NATIVEAOT_REAL_GC_ALLOCATION /DGUIDEXOS_NATIVEAOT_C188R12R4R5_GC_OWNERSHIP_PROOF' } else { '' }) $(if ($C188R12R4R5R1InitDiagnostics) { '/DGUIDEXOS_NATIVEAOT_C188R12R4R5R1_INIT_DIAGNOSTICS' } else { '' }) $(if ($ThreadStaticLifecycleDiagnostics) { '/DGUIDEXOS_NATIVEAOT_C108_TLS_LIFECYCLE' } else { '' })" } else { '' }) $c108Defines $c108Includes $threadStoreDefines $threadStoreIncludes $platformProfileDefines /Fo:`"$object`" `"$source`"",
     "exit /b %errorlevel%"
 )
 $lines | Set-Content -LiteralPath $batch -Encoding ASCII
@@ -1826,6 +1840,8 @@ $manifest = [ordered]@{
     managedHeapConfiguration = if ($ManagedAllocation -and -not $C188R12R4R5GcOwnershipProof) { $HeapConfiguration } else { "None" }
     managedHeapBytes = if ($ManagedAllocation -and -not $C188R12R4R5GcOwnershipProof) { $managedHeapBytes } else { 0 }
     imageBackedArenaPresent = -not [bool]$C188R12R4R5GcOwnershipProof
+    heapTelemetry = [bool]$HeapTelemetry
+    msvcToolset = if ($msvcPin) { $msvcPin.Provenance } else { $null }
     managedArrayLength = if ($C188R12R4R5GcOwnershipProof) { 0 } elseif ($ManagedRepeatedAllocation) { 256 } elseif ($ManagedAllocation) { 24 } else { 0 }
     managedObjectSize = if ($C188R12R4R5GcOwnershipProof) { 0 } elseif ($ManagedRepeatedAllocation) { 280 } elseif ($ManagedAllocation) { 40 } else { 0 }
     managedExceptions = $false

@@ -4788,6 +4788,9 @@ public sealed partial class ManagedNotes : GuideXosApplication
         }
 #endif
         GuideXosControlHostResult routeResult = _mainControlHost.HandleInput(input);
+#if HOSTLOGPROOF_R3A4_NOTES_INPUT_EVIDENCE
+        LogR3A4NotesInput(host, input, routeResult);
+#endif
 #if HOSTLOGPROOF_C164_FILE_ACTIVATION_PROOF
         if (IsC164DocumentPath() &&
             routeResult == GuideXosControlHostResult.Changed &&

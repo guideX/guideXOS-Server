@@ -67,6 +67,11 @@ param(
     [switch]$C164FileActivationDiagnostics,
     [switch]$C166FileAssociationProof,
     [switch]$C166OrdinaryBuild,
+    # RECOVERY3-R3A4: production instrumentation and toolchain pinning. All
+    # default off/empty so every other profile builds exactly as before.
+    [switch]$HeapTelemetry,
+    [switch]$R3A4NotesInputEvidence,
+    [string]$MsvcToolsetLockPath = "",
     [switch]$C173ManagedFileExplorerResize,
     [switch]$C175ManagedNotesResize,
     [switch]$C177ManagedNotesNewlineSave,
@@ -286,6 +291,8 @@ if ($UseGuideXosRuntimePack) {
     if ($C188R12R4R5R2R3ManagedSettingsObjectProbe -or $C188R13ManagedGcRootProbe) { $runtimePackBuildArguments += "-C188R12R4R5R2R3ManagedSettingsObjectProbe" }
     if ($ThreadStaticLifecycleDiagnostics) { $runtimePackBuildArguments += "-ThreadStaticLifecycleDiagnostics" }
     if ($HeapConfiguration -ne "Primary64KiB") { $runtimePackBuildArguments += @("-HeapConfiguration", $HeapConfiguration) }
+    if ($HeapTelemetry) { $runtimePackBuildArguments += "-HeapTelemetry" }
+    if (-not [string]::IsNullOrWhiteSpace($MsvcToolsetLockPath)) { $runtimePackBuildArguments += @("-MsvcToolsetLockPath", [System.IO.Path]::GetFullPath($MsvcToolsetLockPath)) }
     $runtimePackBuildOutput = (& powershell -ExecutionPolicy Bypass -File $runtimePackBuild @runtimePackBuildArguments *>&1 | Out-String)
     if ($LASTEXITCODE -ne 0) {
         throw "GuideXOS runtime-pack build failed with exit code $LASTEXITCODE. Output: $runtimePackBuildOutput"
@@ -589,6 +596,16 @@ New-Item -ItemType Directory -Force -Path $managedArtifactRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $binRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $objRoot | Out-Null
 
+$msvcPin = $null
+if (-not [string]::IsNullOrWhiteSpace($MsvcToolsetLockPath)) {
+    # RECOVERY3-R3A4: select the locked MSVC toolset through a generated
+    # environment script that fails closed; every batch below calls it in
+    # place of vcvars64.bat, so dotnet publish, ILC and link inherit it.
+    . (Join-Path $PSScriptRoot 'msvc-toolset-pin.ps1')
+    $msvcPin = Initialize-PinnedMsvcToolset -LockPath $MsvcToolsetLockPath -OutputDirectory $managedArtifactRoot -Label 'managed-hostlog'
+    $vcvars64 = $msvcPin.EnvironmentScript
+}
+
 $dotnetVersion = & $DotNetExe --version
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet --version failed."
@@ -618,6 +635,11 @@ $toolchainLines = @(
     "ReadelfExe=$readelfExe"
     "ObjdumpExe=$objdumpExe"
     "VcVars64=$vcvars64"
+    "MsvcToolsetPinned=$(if ($msvcPin) { $msvcPin.Toolset.VcToolsVersion } else { 'none' })"
+    "MsvcClPath=$(if ($msvcPin) { $msvcPin.Toolset.ClPath } else { '' })"
+    "MsvcLinkPath=$(if ($msvcPin) { $msvcPin.Toolset.LinkPath } else { '' })"
+    "HeapTelemetry=$HeapTelemetry"
+    "R3A4NotesInputEvidence=$R3A4NotesInputEvidence"
     "RuntimeSupportSource=$runtimeSupportSource"
     "RuntimeSupportObj=$runtimeSupportObj"
     "C102StartupSource=$c102StartupSource"
@@ -924,6 +946,17 @@ try {
             throw "C166 ordinary build requires a ProductionApplication C160Composite build."
         }
         $publishProperties += "-p:HostLogProofC166OrdinaryBuild=true"
+    }
+    if ($R3A4NotesInputEvidence) {
+        if (-not $C166OrdinaryBuild) {
+            throw "R3A4 Notes input evidence requires the C166 ordinary build."
+        }
+        $publishProperties += "-p:HostLogProofR3A4NotesInputEvidence=true"
+    }
+    if ($msvcPin) {
+        # Fresh MSBuild/compiler server processes only: a reused server could
+        # carry another build's environment.
+        $publishProperties += "--disable-build-servers"
     }
     if ($UseGuideXosRuntimePack) {
         $publishProperties += "-p:HostLogProofRuntimePackObj=$runtimePackObject"

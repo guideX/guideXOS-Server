@@ -14,7 +14,11 @@ The run directory holds run-manifest.json:
    "qacCli", "qemuExecutable", "qemuFirmware", "qemuFirmwareSha256",
    "requiredMarkers": [...], "forbiddenMarkers": [...],
    "bootTimeoutSeconds", "stabilitySeconds"}
-"""
+Optional (RECOVERY3-R3A4) "interaction": {"clientX", "clientY",
+   "focusMarker", "text", "keyTimeoutSeconds"} focuses a managed window with
+   one PS/2 click and types text after the required markers and before the
+   stability window. Every step waits for guest serial evidence; a QMP
+   acknowledgment alone is never accepted."""
 
 import hashlib
 import json
@@ -223,6 +227,129 @@ def safe_quit():
         note("host-qmp-quit-error", str(exc))
 
 
+QCODES = {" ": "spc"}
+QCODES.update({c: c for c in "abcdefghijklmnopqrstuvwxyz0123456789"})
+interaction_summary = None
+
+
+def input_events(events):
+    for event in events:
+        qmp("input-send-event", {"events": [event]})
+        # QEMU acknowledges before the guest services the PS/2 IRQ; keep the
+        # bounded yield the C136/C153 runners used so events stay ordered.
+        time.sleep(0.3)
+
+
+def rel_move(dx, dy):
+    events = []
+    for axis, delta in (("x", dx), ("y", dy)):
+        while delta != 0:
+            step = max(-40, min(40, delta))
+            events.append({"type": "rel", "data": {"axis": axis, "value": step}})
+            delta -= step
+    input_events(events)
+
+
+def wait_serial(label, pattern, after, timeout):
+    until = time.monotonic() + timeout
+    regex = re.compile(pattern, re.MULTILINE)
+    while time.monotonic() < until:
+        text = serial_text()
+        check_failures(text)
+        found = regex.search(text, after)
+        if found:
+            milestones[label] = {"atUtc": utc_now(), "serialBytes": len(text)}
+            note(label)
+            return text, found
+        require(qac_process.poll() is None, f"QAC run exited before {label}: {qac_process.returncode}")
+        time.sleep(0.1)
+    raise TimeoutError(f"bounded deadline waiting for {label}: {pattern!r}")
+
+
+POINTER = r"^\[C138-NATIVE-INPUT\] kind=pointer-move x=([0-9A-Fa-f]+) y=([0-9A-Fa-f]+) result=PASS"
+
+
+def ppm_diff(first, second):
+    def load(path):
+        data = path.read_bytes()
+        parts, index = [], 0
+        while len(parts) < 4:
+            while data[index:index + 1].isspace():
+                index += 1
+            if data[index:index + 1] == b"#":
+                index = data.index(b"\n", index) + 1
+                continue
+            start = index
+            while not data[index:index + 1].isspace():
+                index += 1
+            parts.append(data[start:index])
+        require(parts[0] == b"P6", f"{path.name} is not a binary PPM")
+        return int(parts[1]), int(parts[2]), data[index + 1:]
+    w1, h1, a = load(first)
+    w2, h2, b = load(second)
+    require((w1, h1) == (w2, h2), "screenshots differ in size")
+    changed, box = 0, None
+    for offset in range(0, min(len(a), len(b)), 3):
+        if a[offset:offset + 3] != b[offset:offset + 3]:
+            changed += 1
+            pixel = offset // 3
+            x, y = pixel % w1, pixel // w1
+            box = [x, y, x, y] if box is None else [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
+    return {"width": w1, "height": h1, "changedPixels": changed, "boundingBox": box}
+
+
+def run_interaction(spec):
+    global interaction_summary
+    text = spec["text"]
+    for character in text:
+        require(character in QCODES, f"interaction text has an unsupported character {character!r}")
+    key_timeout = int(spec.get("keyTimeoutSeconds", 20))
+    target = (int(spec["clientX"]), int(spec["clientY"]))
+    summary = {"text": text, "target": list(target), "pointerReports": []}
+    interaction_summary = summary
+    note("interaction-start")
+    # A relative PS/2 nudge makes the kernel report the pointer in the
+    # managed window's client coordinates; later moves are exact deltas.
+    start = len(serial_text())
+    rel_move(1, 1)
+    _, found = wait_serial("interaction-pointer-calibrated", POINTER, start, 20)
+    cursor = (int(found.group(1), 16), int(found.group(2), 16))
+    summary["pointerReports"].append(list(cursor))
+    for _attempt in range(6):
+        if abs(cursor[0] - target[0]) <= 2 and abs(cursor[1] - target[1]) <= 2:
+            break
+        start = len(serial_text())
+        rel_move(target[0] - cursor[0], target[1] - cursor[1])
+        _, found = wait_serial("interaction-pointer-moved", POINTER, start, 20)
+        cursor = (int(found.group(1), 16), int(found.group(2), 16))
+        summary["pointerReports"].append(list(cursor))
+    require(abs(cursor[0] - target[0]) <= 2 and abs(cursor[1] - target[1]) <= 2,
+            f"pointer did not reach the client target {target}: {cursor}")
+    start = len(serial_text())
+    input_events([{"type": "btn", "data": {"button": "left", "down": True}},
+                  {"type": "btn", "data": {"button": "left", "down": False}}])
+    wait_serial("interaction-editor-focused", re.escape(spec["focusMarker"]), start, 15)
+    time.sleep(1.0)
+    qmp("human-monitor-command", {"command-line": f'screendump "{(out / "before-typing.ppm").as_posix()}"'})
+    summary["keys"] = []
+    for index, character in enumerate(text):
+        start = len(serial_text())
+        code = QCODES[character]
+        input_events([{"type": "key", "data": {"down": True, "key": {"type": "qcode", "data": code}}},
+                      {"type": "key", "data": {"down": False, "key": {"type": "qcode", "data": code}}}])
+        _, kernel = wait_serial(f"interaction-key-{index}-delivered",
+                                r"^\[C116-NATIVE-INPUT\] kind=key-char value=%08X shift=[0-9A-F]{8} result=PASS" % ord(character),
+                                start, key_timeout)
+        _, editor = wait_serial(f"interaction-key-{index}-notes",
+                                r"^\[C102-MANAGED-OUTPUT\] R3A4-NOTES-INPUT seq=\d+ kind=key-char value=%d route=\S+ .*$" % ord(character),
+                                start, key_timeout)
+        summary["keys"].append({"character": character, "qcode": code, "kernel": kernel.group(0).strip(),
+                                "notes": editor.group(0).strip()})
+    time.sleep(1.0)
+    qmp("human-monitor-command", {"command-line": f'screendump "{(out / "after-typing.ppm").as_posix()}"'})
+    summary["screenDiff"] = ppm_diff(out / "before-typing.ppm", out / "after-typing.ppm")
+    note("interaction-complete", json.dumps(summary["screenDiff"]))
+
 qemu_args = [
     "-accel", "tcg", "-machine", "pc", "-smp", "1", "-m", "1024M",
     "-drive", f"if=pflash,format=raw,readonly=on,file={firmware}",
@@ -294,6 +421,8 @@ try:
         deadline = time.monotonic() + boot_timeout
         for index, marker in enumerate(required):
             wait_for(f"marker-{index}", marker, deadline)
+        if manifest.get("interaction"):
+            run_interaction(manifest["interaction"])
         stable_until = time.monotonic() + stability
         while time.monotonic() < stable_until:
             check_failures(serial_text())
@@ -378,6 +507,7 @@ summary = {
     "markersSeen": {m: (m in serial) for m in required},
     "taskMemoryLines": [l for l in serial.splitlines() if "[TASK-MEMORY]" in l],
     "failure": failure,
+    "interaction": interaction_summary,
     "milestones": milestones,
     "events": events,
     "result": "PASS" if failure is None and released and all(m in serial for m in required) else "FAIL",

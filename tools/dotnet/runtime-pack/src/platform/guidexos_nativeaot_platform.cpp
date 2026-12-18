@@ -32812,6 +32812,10 @@ uint32_t g_persistentManagedHeapPreserveCount = 0u;
 bool g_persistentManagedHeapInitialized = false;
 #endif
 
+#if defined(GUIDEXOS_NATIVEAOT_HEAP_TELEMETRY)
+void guideXosHeapTelemetryOnFailFast(gx_uint32 reason);
+#endif
+
 #if defined(GUIDEXOS_NATIVEAOT_C188R25_FAILFAST_ORIGIN)
 __declspec(noinline) uintptr_t __cdecl
 guideXosNativeAotR25CaptureCallerReturnAddress() {
@@ -32821,6 +32825,9 @@ guideXosNativeAotR25CaptureCallerReturnAddress() {
 [[noreturn]] void guideXosFailFastImpl(uint32_t reason) {
 #else
 [[noreturn]] void guideXosFailFast(gx_uint32 reason) {
+#endif
+#if defined(GUIDEXOS_NATIVEAOT_HEAP_TELEMETRY)
+    guideXosHeapTelemetryOnFailFast(reason);
 #endif
 #if defined(GUIDEXOS_NATIVEAOT_MANAGED_ALLOCATION) && defined(GUIDEXOS_NATIVEAOT_REAL_GC_ALLOCATION)
     g_guideXosAllocationDiagnostics.failFastReason = reason;
@@ -33338,6 +33345,124 @@ void persistentSerialPutHex64(uintptr_t value) {
     for (int shift = 60; shift >= 0; shift -= 4) {
         persistentSerialPutChar(hex[(value >> shift) & 0xFu]);
     }
+}
+#endif
+
+#if defined(GUIDEXOS_NATIVEAOT_HEAP_TELEMETRY)
+#if !defined(GUIDEXOS_NATIVEAOT_MANAGED_ALLOCATION) || \
+    defined(GUIDEXOS_NATIVEAOT_REAL_GC_ALLOCATION) || \
+    !defined(GUIDEXOS_NATIVEAOT_PERSISTENT_COMPOSITE_LIFECYCLE) || \
+    defined(GUIDEXOS_NATIVEAOT_C108_TLS_LIFECYCLE)
+#error "Heap telemetry describes only the persistent image-backed bump arena."
+#endif
+// RECOVERY3-R3A4: allocation-free accounting of the never-collected arena.
+// It reads only the current thread's allocation context (cursor, limit), the
+// static arena bounds and the existing allocation diagnostics, and writes
+// straight to COM1. It never allocates, never enters managed code and never
+// calls the allocator, so it is safe at reverse-P/Invoke entry and return and
+// on fail-fast.
+//
+// consumed  = cursor - arena base: bytes handed out by the bump allocator.
+//             The arena never reclaims, so this is also the retained size
+//             and an upper bound of live bytes. Live bytes are not measured.
+// remaining = limit - cursor: the most later allocations can still take.
+// highWater = largest consumed value seen at any telemetry point.
+// arrayAllocations counts only RhpNewArray, the hooked helper. Objects use
+// the stock inline fast path and are not counted individually.
+// Lines are emitted for the first kHeapTelemetryAlwaysReport points and then
+// only when consumed changes, up to kHeapTelemetryLineLimit lines; fail-fast
+// always reports.
+constexpr uint32_t kHeapTelemetryLineLimit = 256u;
+constexpr uint32_t kHeapTelemetryAlwaysReport = 4u;
+uint32_t g_heapTelemetryLines = 0u;
+uint32_t g_heapTelemetrySuppressed = 0u;
+uint32_t g_heapTelemetryEnters = 0u;
+uint32_t g_heapTelemetryReturns = 0u;
+uintptr_t g_heapTelemetryHighWater = 0u;
+uintptr_t g_heapTelemetryLastConsumed = ~static_cast<uintptr_t>(0u);
+
+void guideXosHeapTelemetryEmit(const char* phase, unsigned char* block,
+                               bool force, gx_uint32 reason) {
+    const uintptr_t base = reinterpret_cast<uintptr_t>(g_guideXosManagedHeap);
+    const uintptr_t capacity = static_cast<uintptr_t>(kManagedHeapBytes);
+    unsigned char* cell = runtimeCell(block);
+    uintptr_t cursor = 0u;
+    uintptr_t limit = 0u;
+    const char* context = "absent";
+    bool valid = false;
+    if (cell != nullptr) {
+        cursor = reinterpret_cast<uintptr_t>(*reinterpret_cast<void**>(cell));
+        limit = reinterpret_cast<uintptr_t>(
+            *reinterpret_cast<void**>(cell + sizeof(void*)));
+        valid = cursor >= base && limit == base + capacity && cursor <= limit;
+        context = valid ? "arena" : "foreign";
+    }
+    const uintptr_t consumed = valid ? cursor - base : 0u;
+    const uintptr_t remaining = valid ? limit - cursor : 0u;
+    if (valid && consumed > g_heapTelemetryHighWater) {
+        g_heapTelemetryHighWater = consumed;
+    }
+    if (!force) {
+        const bool changed = consumed != g_heapTelemetryLastConsumed;
+        if (g_heapTelemetryLines >= kHeapTelemetryLineLimit ||
+            (!changed && g_heapTelemetryLines >= kHeapTelemetryAlwaysReport)) {
+            ++g_heapTelemetrySuppressed;
+            return;
+        }
+    }
+    g_heapTelemetryLastConsumed = consumed;
+    ++g_heapTelemetryLines;
+    persistentSerialPutString("[NATIVEAOT-HEAP-STAT] phase=");
+    persistentSerialPutString(phase);
+    persistentSerialPutString(" seq=");
+    persistentSerialPutHex64(g_heapTelemetryLines);
+    persistentSerialPutString(" enters=");
+    persistentSerialPutHex64(g_heapTelemetryEnters);
+    persistentSerialPutString(" returns=");
+    persistentSerialPutHex64(g_heapTelemetryReturns);
+    persistentSerialPutString(" context=");
+    persistentSerialPutString(context);
+    persistentSerialPutString(" base=");
+    persistentSerialPutHex64(base);
+    persistentSerialPutString(" capacity=");
+    persistentSerialPutHex64(capacity);
+    persistentSerialPutString(" cursor=");
+    persistentSerialPutHex64(cursor);
+    persistentSerialPutString(" consumed=");
+    persistentSerialPutHex64(consumed);
+    persistentSerialPutString(" remaining=");
+    persistentSerialPutHex64(remaining);
+    persistentSerialPutString(" highWater=");
+    persistentSerialPutHex64(g_heapTelemetryHighWater);
+    persistentSerialPutString(" arrayAllocations=");
+    persistentSerialPutHex64(g_guideXosAllocationDiagnostics.allocationCount);
+    persistentSerialPutString(" outOfMemory=");
+    persistentSerialPutHex64(g_guideXosAllocationDiagnostics.outOfMemory);
+    persistentSerialPutString(" contractFailures=");
+    persistentSerialPutHex64(
+        g_guideXosAllocationDiagnostics.pointerContractFailures);
+    persistentSerialPutString(" suppressed=");
+    persistentSerialPutHex64(g_heapTelemetrySuppressed);
+    persistentSerialPutString(" reason=");
+    persistentSerialPutHex64(reason);
+    persistentSerialPutString(" live=unmeasured reclaim=none\n");
+}
+
+void guideXosHeapTelemetryOnEnter(unsigned char* block) {
+    ++g_heapTelemetryEnters;
+    guideXosHeapTelemetryEmit("enter", block, false, 0u);
+}
+
+void guideXosHeapTelemetryOnReturn(unsigned char* block) {
+    ++g_heapTelemetryReturns;
+    guideXosHeapTelemetryEmit("return", block, false, 0u);
+}
+
+void guideXosHeapTelemetryOnFailFast(gx_uint32 reason) {
+    if (!g_persistentManagedHeapInitialized) {
+        return;
+    }
+    guideXosHeapTelemetryEmit("failfast", currentTlsBlock(), true, reason);
 }
 #endif
 
@@ -36225,6 +36350,9 @@ extern "C" __declspec(noinline) void __cdecl RhpReversePInvoke(void* frame) {
         GX_THREADSTORE_EVENT_MANAGED_ENTRY_BRIDGE_AFTER_THREAD,
         GX_THREADSTORE_EVENT_MANAGED_ENTRY_BRIDGE_AFTER_FRAME);
 #endif
+#if defined(GUIDEXOS_NATIVEAOT_HEAP_TELEMETRY)
+    guideXosHeapTelemetryOnEnter(block);
+#endif
 #if defined(GUIDEXOS_NATIVEAOT_C188R12R4R5R4_THREADSTORE_READINESS)
     Thread* rawCurrentThread = ThreadStore::RawGetCurrentThread();
     GuideXosNativeAotThreadReadinessMark(
@@ -36774,6 +36902,9 @@ extern "C" __declspec(noinline) void __cdecl RhpReversePInvokeReturn(void* frame
     if (cell == nullptr) {
         guideXosFailFast(4u);
     }
+#if defined(GUIDEXOS_NATIVEAOT_HEAP_TELEMETRY)
+    guideXosHeapTelemetryOnReturn(currentTlsBlock());
+#endif
     *reinterpret_cast<void**>(cell + kRuntimeCellTransitionFrameOffset) = transitionFrame[0];
 #endif
 }

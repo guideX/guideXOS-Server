@@ -1,0 +1,13 @@
+{
+  "schema": "GUIDEXOS_MSVC_TOOLSET_LOCK_V1",
+  "vcToolsVersion": "14.51.36231",
+  "hostArchitecture": "x64",
+  "targetArchitecture": "x64",
+  "requiredVisualStudioComponent": "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+  "expectedLinkerMajorMinor": "14.51",
+  "expectedCompilerMajorMinor": "19.51",
+  "scope": [
+    "scripts/dotnet/build-c188-production-nativeaot.ps1"
+  ],
+  "reason": "The freestanding NativeAOT production image links only with this toolset. MSVC 14.52.37025 fails with LNK2019 __imp_IsProcessorFeaturePresent from LIBCMT processor_features.obj; MSVC 14.44.35207 fails with six gs_report.obj Win32 imports (DOTNET_RECOVERY3_R3A3 G). R33, R1, R2, R3A and R3A3 images were built with it."
+}

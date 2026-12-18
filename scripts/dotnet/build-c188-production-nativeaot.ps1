@@ -73,6 +73,7 @@ $props = @"
 Set-Content -LiteralPath $propsPath -Value $props -Encoding utf8
 
 $buildScript = Join-Path $PSScriptRoot 'build-managed-hostlog-proof.ps1'
+$msvcLockPath = Join-Path $repo 'tools\dotnet\msvc-toolset.lock.json'
 $arguments = @{
     RepoRoot = $repo
     ArtifactRoot = $configuredArtifactRoot
@@ -100,6 +101,12 @@ $arguments = @{
     C161ManagedTaskManager = $true
     C162ManagedTaskManagerClose = $true
     C163ManagedFileExplorer = $true
+    # RECOVERY3-R3A4: pinned MSVC toolset (fails closed when it is not
+    # installed), allocation-free arena telemetry, and bounded Notes input
+    # evidence. None of them changes the arena, lifecycle or app set.
+    MsvcToolsetLockPath = $msvcLockPath
+    HeapTelemetry = $true
+    R3A4NotesInputEvidence = $true
 }
 $logPath = Join-Path $root 'production-nativeaot-build.log'
 $output = (& $buildScript @arguments *>&1 | Out-String)
@@ -174,6 +181,13 @@ $launchProfileViolations = @(Test-C188ProductionLaunchProfile -ElfPath $elfPath 
 if ($launchProfileViolations.Length -ne 0) {
     throw "Production NativeAOT launch profile rejected: $($launchProfileViolations -join ', ')"
 }
+. (Join-Path $PSScriptRoot 'r3a4-production-build-gate.ps1')
+$r3a4Violations = @(Test-R3A4ProductionBuild -BuildRoot $root -LockPath $msvcLockPath)
+if ($r3a4Violations.Length -ne 0) {
+    throw "Production NativeAOT R3A4 toolchain/instrumentation gate rejected: $($r3a4Violations -join ', ')"
+}
+$msvcProvenance = Get-Content -LiteralPath (Join-Path $nativeRoot 'artifacts/msvc-toolset.json') -Raw | ConvertFrom-Json
+$peLinker = Get-PeLinkerEvidence (Join-Path $nativeRoot 'artifacts/HostLogProof.exe')
 $manifest = [ordered]@{
     result='PASS'
     buildRoot=$root
@@ -192,6 +206,22 @@ $manifest = [ordered]@{
     managedHeapBytes=[long]$runtimePackManifest.managedHeapBytes
     allocationStrategy=[string]$runtimePackManifest.allocationStrategy
     launchProfileGate='PASS'
+    r3a4BuildGate='PASS'
+    heapTelemetry=$true
+    r3a4NotesInputEvidence=$true
+    msvcToolset=[ordered]@{
+        lock=$msvcLockPath
+        lockSha256=(Get-FileHash -LiteralPath $msvcLockPath -Algorithm SHA256).Hash
+        vcToolsVersion=[string]$msvcProvenance.vcToolsVersion
+        clPath=[string]$msvcProvenance.clPath
+        linkPath=[string]$msvcProvenance.linkPath
+        clFileVersion=[string]$msvcProvenance.clFileVersion
+        linkFileVersion=[string]$msvcProvenance.linkFileVersion
+        clSha256=[string]$msvcProvenance.clSha256
+        linkSha256=[string]$msvcProvenance.linkSha256
+        peLinkerVersion=$peLinker.LinkerVersion
+        peRichBuilds=@($peLinker.RichBuilds)
+    }
     runtimePackManifest=$runtimePackManifestPath
     runtimePackManifestSha256=(Get-FileHash -LiteralPath $runtimePackManifestPath -Algorithm SHA256).Hash
     freestandingElfHeader=$header.Trim()
