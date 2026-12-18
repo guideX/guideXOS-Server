@@ -3287,6 +3287,8 @@ static void s22r32_scheduler_step(void* argument)
     if (s_s22r36ResourceLifecycleActive &&
         s_s22r33Scenario == S22R33Scenario::Fault && currentIndex == 1u &&
         current.task.diagnosticKind == DiagnosticKind::ProtectedResourceSurvivor &&
+        s_s22r32Tasks[0].task.state == amd64_protected_task::TaskState::Ready &&
+        s_s22r32Tasks[0].task.terminalStatus == TerminalStatus::None &&
         current.progressObservations != 0u && current.lastIterations != 0u) {
         S22R32TaskSlot& faulting = s_s22r32Tasks[0];
         uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
