@@ -96,6 +96,18 @@ MBEDTLS_GUIDEXOS_IMPORT_STATE_DEPS := \
 CFLAGS := -std=c++14 -ffreestanding -O2 -Wall -Wextra -fno-exceptions -fno-rtti
 CFLAGS += -nostdlib -nostdinc++ -fno-builtin
 CFLAGS += -DGXOS_BARE_METAL
+# The release build wrapper forwards EXTRA_CFLAGS to make. Select the complete
+# diagnostic profile here so C++ and NASM receive matching feature flags.
+ifneq ($(findstring -DGXOS_S22R36_DIAGNOSTIC_BUILD,$(EXTRA_CFLAGS)),)
+CPL3_DIAGNOSTIC := 1
+CPL3_FAULT_RECOVERY_DIAGNOSTIC := 1
+S22R30_TIMER_PREEMPTION_DIAGNOSTIC := 1
+S22R31_CPL3_TERMINATION_DIAGNOSTIC := 1
+S22R32_MULTITASK_DIAGNOSTIC := 1
+S22R33_ISOLATION_DIAGNOSTIC := 1
+S22R34_PROCESSOR_STATE_DIAGNOSTIC := 1
+S22R36_PROTECTED_SYSCALL_DIAGNOSTIC := 1
+endif
 CPL3_DIAGNOSTIC ?= 0
 ifeq ($(CPL3_DIAGNOSTIC),1)
 CFLAGS += -DGXOS_ENABLE_CPL3_DIAGNOSTIC
