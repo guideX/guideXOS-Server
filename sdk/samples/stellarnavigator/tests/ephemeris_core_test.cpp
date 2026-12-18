@@ -1,5 +1,6 @@
 #include "../ephemeris_core.h"
 #include "../explorer_state.h"
+#include "../position_view.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -104,6 +105,49 @@ int main(int argc, char** argv) {
         "authenticate and initialize bounded dataset index");
     check(g_context.segmentCount == 13u, "validate all 13 indexed segments");
 
+    stellar_native::Vector3 sun={}, earth={}, moon={}, bary={}, rel={};
+    check(stellar_native::evaluatePosition(&g_context,10,0,&sun)==stellar_native::Error::Ok &&
+          stellar_native::evaluatePosition(&g_context,399,0,&earth)==stellar_native::Error::Ok &&
+          stellar_native::evaluatePosition(&g_context,301,0,&moon)==stellar_native::Error::Ok &&
+          stellar_native::evaluatePosition(&g_context,3,0,&bary)==stellar_native::Error::Ok,
+          "evaluate SSB positions including Earth and Moon center chains");
+    check(stellar_view::relative(sun,sun,&rel) && rel.x==0 && rel.y==0 && rel.z==0,
+          "Sun is the Sun-relative origin");
+    check(stellar_view::relative(earth,sun,&rel) &&
+          near_reference(rel,-27566740.482806046+1067706.805380953,
+                         132361381.15354352+396036.184795946,
+                         57418653.286251314+138065.184286881),
+          "Earth Sun-relative vector agrees with independent CSPICE coordinates");
+    check(stellar_view::relative(moon,sun,&rel) &&
+          near_reference(rel,-27858348.86743948+1067706.805380953,
+                         132094664.32014929+396036.184795946,
+                         57342550.79915141+138065.184286881),
+          "Moon Sun-relative vector agrees with independent CSPICE coordinates");
+    stellar_view::Viewport vp={24,153,310,218};
+    stellar_view::Point origin={}, east={}, north={};
+    stellar_native::Vector3 zero={0,0,0}, e={100,0,0}, n={0,100,0};
+    check(stellar_view::project(zero,zero,vp,109,&origin) &&
+          stellar_view::project(e,zero,vp,109,&east) &&
+          stellar_view::project(n,zero,vp,109,&north) &&
+          east.x-origin.x==origin.y-north.y && east.x>origin.x && north.y<origin.y,
+          "equal axis scale and positive Y upward");
+    check(stellar_view::project(moon,bary,vp,500000,&east,5) &&
+          stellar_view::project(earth,bary,vp,500000,&origin,5) &&
+          (east.x!=origin.x || east.y!=origin.y), "focus separates Earth and Moon");
+    check(!stellar_view::project(zero,zero,{0,0,0,1},1,&origin) &&
+          !stellar_view::project(zero,zero,vp,0,&origin) &&
+          !stellar_view::project({std::numeric_limits<double>::infinity(),0,0},zero,vp,1,&origin) &&
+          !stellar_view::project({1e300,0,0},zero,vp,1,&origin) &&
+          !stellar_view::project({std::numeric_limits<double>::quiet_NaN(),0,0},zero,vp,1,&origin),
+          "reject invalid dimensions and nonfinite or overflowing projection");
+    stellar_view::Point overlap[2]={{100,100},{100,100}};
+    bool shown[2]={true,true};
+    check(stellar_view::hit(overlap,shown,2,100,100)==-1, "reject ambiguous marker hits");
+    shown[1]=false;
+    check(stellar_view::hit(overlap,shown,2,100,100)==0 &&
+          stellar_view::hit(overlap,shown,2,500,500)==-1, "bounded unique marker hit");
+    check(!stellar_view::project({1e9,0,0},zero,vp,1,&origin,5),
+          "clip offscreen markers before integer conversion");
     const int32_t expectedTargets[6] = { 10, 399, 301, 4, 5, 3 };
     const char* expectedLabels[6] = {
         "Sun", "Earth geocenter", "Moon", "Mars system barycenter",

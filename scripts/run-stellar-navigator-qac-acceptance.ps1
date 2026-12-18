@@ -16,6 +16,7 @@ param(
     [string]$ExpectedNativeElfSha256 = '',
     [string]$ExpectedManifestSha256 = '',
     [string]$ExpectedDiskSha256 = '',
+    [switch]$ViewerR3,
     [switch]$VerifyCandidateOnly,
     [switch]$SelfTest
 )
@@ -824,9 +825,13 @@ function Send-OwnedGuestKey([string]$KeyCode, [int]$HoldMilliseconds = 100) {
     return $entry
 }
 
-function Send-OwnedGuestMouseClick([int]$RelativeY = 16, [int]$HoldMilliseconds = 100) {
+function Send-OwnedGuestMouseClick([int]$RelativeY = 16, [int]$HoldMilliseconds = 100, [int]$RelativeX = 0) {
     if (-not $script:QmpSession) { throw 'QMP input session has not completed its handshake.' }
     [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
+    if ($RelativeX -ne 0) {
+        $xEvent = New-QmpMouseRelativeEvent 'x' $RelativeX
+        [void](Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @($xEvent) })
+    }
     $moveEvent = New-QmpMouseRelativeEvent 'y' $RelativeY
     $moveResult = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @($moveEvent) }
     Start-Sleep -Milliseconds 100
@@ -2080,6 +2085,19 @@ try {
         inputEventLog = Join-Path $script:RunRoot 'guest-input-events.jsonl'
     }
 
+    if ($ViewerR3) {
+        if (-not $overall.checks.screenshotWhileOpen.captured) { throw 'Overview screenshot missing.' }
+        $modeStart = $capture.Snapshot().Length
+        $modeInput = Send-OwnedGuestKey 'm' 120
+        $modeText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'Earth-Moon focus redraw' -StartIndex $modeStart
+        $focusShot = Save-Screenshot 'stellar-navigator-earth-moon-focus.ppm'
+        if (-not $focusShot.captured) { throw 'Focus screenshot missing.' }
+        $overall.checks.viewerFocus = [ordered]@{ input = $modeInput; screenshot = $focusShot; visualReviewRequired = $true }
+        $modeStart = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'm' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'overview redraw' -StartIndex $modeStart)
+    }
+
     $targetChangeStartIndex = $capture.Snapshot().Length
     $targetChangeInjection = Send-OwnedGuestKey 'right' 120
     $targetChangeText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'interactive target selection to the Moon' -StartIndex $targetChangeStartIndex
@@ -2105,6 +2123,11 @@ try {
     $resetForwardStartIndex = $capture.Snapshot().Length
     [void](Send-OwnedGuestKey 'up' 120)
     [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'prepare Moon and non-default epoch for reset' -StartIndex $resetForwardStartIndex)
+    if ($ViewerR3) {
+        $modeStart = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'm' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'focus before reset' -StartIndex $modeStart)
+    }
     $resetStartIndex = $capture.Snapshot().Length
     $resetInjection = Send-OwnedGuestKey 'r' 120
     $resetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'reset target to Earth geocenter and epoch to ET/TDB zero' -StartIndex $resetStartIndex
@@ -2120,7 +2143,7 @@ try {
     [void](Send-OwnedGuestKey 'up' 120)
     [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'prepare non-default epoch for mouse Reset' -StartIndex $mouseResetEpochStartIndex)
     $mouseResetStartIndex = $capture.Snapshot().Length
-    $mouseResetInjection = Send-OwnedGuestMouseClick 16 120
+    $mouseResetInjection = if ($ViewerR3) { Send-OwnedGuestMouseClick -111 120 -44 } else { Send-OwnedGuestMouseClick 16 120 }
     if (-not ($mouseResetInjection.qmpMoveAcknowledged -and $mouseResetInjection.qmpDownAcknowledged -and $mouseResetInjection.qmpUpAcknowledged)) { throw 'QMP did not acknowledge all PS/2 mouse movement and button transitions.' }
     $mouseDownPattern = Get-NativeMouseActionPattern $firstWindowTitle 'down'
     $mouseUpPattern = Get-NativeMouseActionPattern $firstWindowTitle 'up'

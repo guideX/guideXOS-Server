@@ -1,5 +1,6 @@
 #include "ephemeris_core.h"
 #include "explorer_state.h"
+#include "position_view.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -12,11 +13,13 @@ static const char kDataPath[] =
     "Astronomy.Ephemeris/Data/ephemeris_de440s_chebyshev.sn4bin";
 static const int kWindowWidth = 640;
 static const int kWindowHeight = 480;
-static const gx_rect kPreviousBodyButton = { 34, 112, 112, 34 };
-static const gx_rect kNextBodyButton = { 494, 112, 112, 34 };
-static const gx_rect kPreviousDayButton = { 34, 216, 142, 34 };
-static const gx_rect kResetButton = { 249, 216, 142, 34 };
-static const gx_rect kNextDayButton = { 464, 216, 142, 34 };
+static const gx_rect kPreviousBodyButton = { 20, 52, 100, 30 };
+static const gx_rect kNextBodyButton = { 232, 52, 90, 30 };
+static const gx_rect kPreviousDayButton = { 20, 91, 100, 30 };
+static const gx_rect kResetButton = { 230, 91, 92, 30 };
+static const gx_rect kNextDayButton = { 125, 91, 100, 30 };
+static const gx_rect kModeButton = { 400, 52, 208, 30 };
+static const stellar_view::Viewport kViewport = { 24, 150, 310, 194 };
 
 struct AppData {
     stellar_explorer::State explorer;
@@ -24,8 +27,11 @@ struct AppData {
     uint32_t targetCount;
     bool datasetReady;
     bool available;
+    bool focus;
     stellar_native::Error error;
     stellar_native::Vector3 positionKm;
+    stellar_native::Vector3 ssb[stellar_explorer::kMaximumTargets];
+    stellar_native::Vector3 relative[stellar_explorer::kMaximumTargets];
     char status[160];
 };
 
@@ -225,10 +231,6 @@ static const stellar_native::Segment* target_segment(int32_t naifId) {
     return nullptr;
 }
 
-static const char* center_name(int32_t naifId) {
-    return stellar_explorer::centerLabel(naifId);
-}
-
 static const char* display_status(stellar_native::Error error) {
     switch (error) {
     case stellar_native::Error::Ok: return "successful";
@@ -304,119 +306,97 @@ static bool draw_panel(gx_app_context* app, gx_handle window, gx_rect rect, gx_c
 }
 
 static bool draw_button(gx_app_context* app, gx_handle window, gx_rect rect, const char* label) {
-    return gx_draw_button(app, window, rect, label, 0) == GX_OK;
+    return draw_panel(app, window, rect, 0x404A59u) &&
+        draw_label(app, window, rect.x + 12, rect.y + 7, label);
+}
+
+static bool map_points(const AppData& data, stellar_view::Point* points, bool* visible) {
+    if (!data.available) return false;
+    stellar_native::Vector3 center = {0,0,0};
+    if (data.focus) {
+        bool found = false;
+        for (uint32_t i=0; i<data.targetCount; ++i) {
+            if (data.targetIds[i] == 3) { center = data.relative[i]; found = true; break; }
+        }
+        if (!found) return false;
+    }
+    const double radius = data.focus ? 500000.0 : 1000000000.0;
+    for (uint32_t i=0; i<data.targetCount; ++i)
+        visible[i] = stellar_view::project(data.relative[i], center, kViewport, radius, &points[i], 5);
+    return true;
 }
 
 static bool draw_content(gx_app_context* app, gx_handle window, const AppData& data) {
-    const gx_rect background = { 8, 8, 624, 464 };
-    const gx_rect bodyPanel = { 18, 72, 604, 84 };
-    const gx_rect epochPanel = { 18, 166, 604, 96 };
-    const gx_rect resultPanel = { 18, 272, 604, 142 };
-    bool success = true;
-    if (!draw_panel(app, window, background, 0x142033u)) success = false;
-    if (!draw_label(app, window, 24, 30, "STELLAR NAVIGATOR SN11")) success = false;
-    if (!draw_label(app, window, 24, 53, "Interactive DE440s ephemeris explorer")) success = false;
-    if (!draw_panel(app, window, bodyPanel, 0x202E42u)) success = false;
-    if (!draw_label(app, window, 34, 91, "Celestial body")) success = false;
-    if (!draw_button(app, window, kPreviousBodyButton, "< Previous")) success = false;
-    if (!draw_button(app, window, kNextBodyButton, "Next >")) success = false;
-
-    char targetLine[96];
-    targetLine[0] = '\0';
-    uint32_t targetLength = 0u;
-    const int32_t targetId = selected_target_id(data);
-    const stellar_explorer::TargetOption* option = target_option(targetId);
-    if (option && append_text(targetLine, sizeof(targetLine), &targetLength, option->label) &&
-        append_text(targetLine, sizeof(targetLine), &targetLength, " (NAIF ") &&
-        append_int32(targetLine, sizeof(targetLine), &targetLength, targetId) &&
-        append_text(targetLine, sizeof(targetLine), &targetLength, ")")) {
-        if (!draw_label(app, window, 171, 126, targetLine)) success = false;
-    } else if (!draw_label(app, window, 171, 126, "No supported target available")) {
-        success = false;
-    }
-
-    if (!draw_panel(app, window, epochPanel, 0x202E42u)) success = false;
-    char epochLine[96];
-    char epochValue[48];
-    if (format_signed_fixed(data.explorer.etTdbSeconds, 6u, epochValue, sizeof(epochValue))) {
-        epochLine[0] = '\0';
-        uint32_t epochLength = 0u;
-        if (append_text(epochLine, sizeof(epochLine), &epochLength, "Epoch ET/TDB: ") &&
-            append_text(epochLine, sizeof(epochLine), &epochLength, epochValue) &&
-            append_text(epochLine, sizeof(epochLine), &epochLength, " s past J2000")) {
-            if (!draw_label(app, window, 34, 185, epochLine)) success = false;
+    bool ok = true;
+    const gx_rect background = {8, 8, 624, 464};
+    const gx_rect map = {24, 150, 310, 194};
+    const gx_rect info = {18, 373, 604, 72};
+    if (!draw_panel(app, window, background, 0x142033u)) ok = false;
+    if (!draw_label(app, window, 24, 30, "STELLAR NAVIGATOR | Solar System Position Viewer")) ok = false;
+    if (!draw_button(app, window, kPreviousBodyButton, "Prev")) ok = false;
+    if (!draw_button(app, window, kNextBodyButton, "Next")) ok = false;
+    if (!draw_button(app, window, kPreviousDayButton, "- Day")) ok = false;
+    if (!draw_button(app, window, kNextDayButton, "+ Day")) ok = false;
+    if (!draw_button(app, window, kResetButton, "Reset")) ok = false;
+    if (!draw_button(app, window, kModeButton, data.focus ? "Show overview" : "Earth-Moon focus")) ok = false;
+    char line[128], number[48];
+    uint32_t used = 0;
+    line[0] = 0;
+    append_text(line, sizeof(line), &used, "ET/TDB: ");
+    if (format_signed_fixed(data.explorer.etTdbSeconds, 6, number, sizeof(number)))
+        append_text(line, sizeof(line), &used, number);
+    append_text(line, sizeof(line), &used, " s past J2000");
+    if (!draw_label(app, window, 24, 142, line)) ok = false;
+    if (!draw_panel(app, window, map, 0x0B1728u)) ok = false;
+    if (!draw_panel(app, window, {24,247,310,1}, 0x34445Au)) ok = false;
+    if (!draw_panel(app, window, {179,150,1,194}, 0x34445Au)) ok = false;
+    if (!draw_label(app, window, 350, 164, data.focus ? "Earth-Moon focus" : "Solar overview")) ok = false;
+    if (!draw_label(app, window, 350, 183, data.focus ? "Radius: 500,000 km" : "Radius: 1e9 km")) ok = false;
+    stellar_view::Point points[6];
+    bool visible[6];
+    if (map_points(data, points, visible)) {
+        static const gx_color colors[6] = {0xFFC34Au,0x59C7E8u,0xC6D1E1u,0xEF8669u,0xC59BE8u,0x77D6A3u};
+        for (unsigned pass=0; pass<2; ++pass) {
+            for (uint32_t i=0; i<data.targetCount; ++i) {
+                if (!visible[i] || ((i == data.explorer.selectedTargetIndex) != (pass == 1))) continue;
+                const int x=points[i].x, y=points[i].y;
+                if (pass == 1 && !draw_panel(app, window, {x-5,y-5,11,11}, 0xFFFFFFu)) ok = false;
+                if (!draw_panel(app, window, {x-2,y-2,5,5}, colors[i])) ok = false;
+            }
         }
-    } else if (!draw_label(app, window, 34, 185, "Epoch ET/TDB: invalid")) {
-        success = false;
     }
-    if (!draw_button(app, window, kPreviousDayButton, "- 1 day")) success = false;
-    if (!draw_button(app, window, kResetButton, "Reset")) success = false;
-    if (!draw_button(app, window, kNextDayButton, "+ 1 day")) success = false;
-
-    if (!draw_panel(app, window, resultPanel, 0x202E42u)) success = false;
-    if (!draw_label(app, window, 34, 291,
-            "Coordinates: J2000 frame, solar-system barycenter origin (NAIF 0)")) success = false;
-    const stellar_native::Segment* segment = target_segment(targetId);
-    char centerLine[112];
-    centerLine[0] = '\0';
-    uint32_t centerLength = 0u;
-    if (segment && append_text(centerLine, sizeof(centerLine), &centerLength, "Immediate center: ") &&
-        append_text(centerLine, sizeof(centerLine), &centerLength, center_name(segment->centerId)) &&
-        append_text(centerLine, sizeof(centerLine), &centerLength, " (NAIF ") &&
-        append_int32(centerLine, sizeof(centerLine), &centerLength, segment->centerId) &&
-        append_text(centerLine, sizeof(centerLine), &centerLength, ")")) {
-        if (!draw_label(app, window, 34, 314, centerLine)) success = false;
-    } else if (!draw_label(app, window, 34, 314, "Immediate center: unavailable")) {
-        success = false;
+    static const gx_color legendColors[6] = {0xFFC34Au,0x59C7E8u,0xC6D1E1u,0xEF8669u,0xC59BE8u,0x77D6A3u};
+    const stellar_explorer::TargetOption* options = stellar_explorer::targetOptions();
+    for (uint32_t i=0; i<data.targetCount; ++i) {
+        int y=205+static_cast<int>(i)*23;
+        if (i == data.explorer.selectedTargetIndex &&
+            !draw_panel(app, window, {344,y-16,274,23}, 0x385572u)) ok = false;
+        const char* label = "Unknown";
+        for (uint32_t j=0; j<6; ++j) if (options[j].naifId == data.targetIds[i]) label=options[j].label;
+        if (!draw_panel(app, window, {350,y-10,7,7}, legendColors[i])) ok = false;
+        if (!draw_label(app, window, 365, y, label)) ok = false;
     }
-
+    if (!draw_label(app, window, 24, 352, "J2000 equatorial X-Y | Sun-relative | +Y up | symbols not to scale")) ok = false;
+    if (!draw_panel(app, window, info, 0x202E42u)) ok = false;
+    line[0]=0; used=0;
+    append_text(line,sizeof(line),&used,"SSB km | ");
+    const stellar_explorer::TargetOption* option = target_option(selected_target_id(data));
+    append_text(line,sizeof(line),&used,option ? option->label : "Unavailable");
+    if (!draw_label(app,window,24,387,line)) ok=false;
     if (data.available) {
-        char line[72];
-        char number[48];
-        if (format_fixed(data.positionKm.x, 3u, number, sizeof(number))) {
-            line[0] = '\0';
-            uint32_t used = 0u;
-            append_text(line, sizeof(line), &used, "X: ");
-            append_text(line, sizeof(line), &used, number);
-            append_text(line, sizeof(line), &used, " km");
-            if (!draw_label(app, window, 34, 345, line)) success = false;
+        const double values[3] = {data.positionKm.x,data.positionKm.y,data.positionKm.z};
+        const char* names[3] = {"X: ","Y: ","Z: "};
+        for (uint32_t i=0;i<3;++i) {
+            line[0]=0; used=0;
+            append_text(line,sizeof(line),&used,names[i]);
+            if (format_fixed(values[i],3,number,sizeof(number))) append_text(line,sizeof(line),&used,number);
+            if (!draw_label(app,window,24+static_cast<int>(i)*200,411,line)) ok=false;
         }
-        if (format_fixed(data.positionKm.y, 3u, number, sizeof(number))) {
-            line[0] = '\0';
-            uint32_t used = 0u;
-            append_text(line, sizeof(line), &used, "Y: ");
-            append_text(line, sizeof(line), &used, number);
-            append_text(line, sizeof(line), &used, " km");
-            if (!draw_label(app, window, 234, 345, line)) success = false;
-        }
-        if (format_fixed(data.positionKm.z, 3u, number, sizeof(number))) {
-            line[0] = '\0';
-            uint32_t used = 0u;
-            append_text(line, sizeof(line), &used, "Z: ");
-            append_text(line, sizeof(line), &used, number);
-            append_text(line, sizeof(line), &used, " km");
-            if (!draw_label(app, window, 434, 345, line)) success = false;
-        }
-        if (!draw_label(app, window, 34, 383, "Calculation: successful")) success = false;
+        if (!draw_label(app,window,24,433,"DE440s successful | Left/Right target, Up/Down day, M view, R reset")) ok=false;
     } else {
-        if (!draw_label(app, window, 34, 350, "Position: unavailable")) success = false;
-        char statusLine[104];
-        statusLine[0] = '\0';
-        uint32_t statusLength = 0u;
-        if (append_text(statusLine, sizeof(statusLine), &statusLength, "Calculation: ") &&
-            append_text(statusLine, sizeof(statusLine), &statusLength, display_status(data.error))) {
-            if (!draw_label(app, window, 34, 383, statusLine)) success = false;
-        }
+        if (!draw_label(app,window,24,411,display_status(data.error))) ok=false;
     }
-
-    if (data.datasetReady) {
-        if (!draw_label(app, window, 24, 434, "DE440s SNEPH04B v1 authenticated by SHA-256")) success = false;
-    } else {
-        if (!draw_label(app, window, 24, 434, "DE440s resource unavailable; see calculation status")) success = false;
-    }
-    if (!draw_label(app, window, 24, 458,
-            "Click controls or use Left/Right body, Up/Down day, R reset. Escape closes.")) success = false;
-    return success;
+    return ok;
 }
 
 static bool is_target_in_segments(int32_t targetId) {
@@ -429,13 +409,27 @@ static void recalculate(gx_app_context* app, AppData* data) {
     data->available = false;
     data->positionKm = { 0.0, 0.0, 0.0 };
     if (!data->datasetReady) return;
-    const int32_t targetId = selected_target_id(*data);
     emit_stage(app, "ephemeris-evaluation-start", false, 0u);
-    data->error = stellar_native::evaluatePosition(&g_ephemeris, targetId,
-        data->explorer.etTdbSeconds, &data->positionKm);
-    emit_stage(app, "ephemeris-evaluation-complete-error-code", true,
-        static_cast<uint64_t>(data->error));
+    uint32_t sun = data->targetCount;
+    for (uint32_t i=0; i<data->targetCount; ++i) {
+        if (data->targetIds[i] == 10) sun=i;
+        data->error = stellar_native::evaluatePosition(&g_ephemeris, data->targetIds[i],
+            data->explorer.etTdbSeconds, &data->ssb[i]);
+        if (data->error != stellar_native::Error::Ok) break;
+    }
+    if (data->error == stellar_native::Error::Ok && sun == data->targetCount)
+        data->error = stellar_native::Error::BodyUnavailable;
     if (data->error == stellar_native::Error::Ok) {
+        for (uint32_t i=0; i<data->targetCount; ++i) {
+            if (!stellar_view::relative(data->ssb[i], data->ssb[sun], &data->relative[i])) {
+                data->error = stellar_native::Error::InvalidRecord;
+                break;
+            }
+        }
+    }
+    emit_stage(app, "ephemeris-evaluation-complete-error-code", true, static_cast<uint64_t>(data->error));
+    if (data->error == stellar_native::Error::Ok && data->explorer.selectedTargetIndex < data->targetCount) {
+        data->positionKm = data->ssb[data->explorer.selectedTargetIndex];
         data->available = true;
         copy_text(data->status, sizeof(data->status), "successful");
     } else {
@@ -445,6 +439,7 @@ static void recalculate(gx_app_context* app, AppData* data) {
 
 static void initialize_explorer(gx_app_context* app, AppData* data, FileSource* source,
                                 ProgressContext* progress) {
+    data->focus = false;
     data->targetCount = 0u;
     data->datasetReady = false;
     data->available = false;
@@ -519,6 +514,7 @@ static bool apply_epoch_step(AppData* data, int32_t direction) {
 
 static bool apply_reset(AppData* data) {
     if (!data || !stellar_explorer::reset(&data->explorer, data->targetCount)) return false;
+    data->focus = false;
     data->available = false;
     data->error = data->datasetReady
         ? stellar_native::Error::Ok : stellar_native::Error::ReadFailure;
@@ -528,8 +524,23 @@ static bool apply_reset(AppData* data) {
 }
 
 static bool handle_mouse_action(const gx_event& event, AppData* data) {
-    if (GX_MOUSE_ACTION(event.param3) != GX_MOUSE_ACTION_DOWN ||
+    if (event.type != GX_EVENT_MOUSE || GX_MOUSE_ACTION(event.param3) != GX_MOUSE_ACTION_DOWN ||
         GX_MOUSE_BUTTON(event.param3) != GX_MOUSE_BUTTON_LEFT) return false;
+    if (gx_rect_contains(kModeButton, event.param1, event.param2)) {
+        data->focus = !data->focus;
+        return true;
+    }
+    if (data->available && event.param1 >= 344 && event.param1 < 618 &&
+        event.param2 >= 189 && event.param2 < 327) {
+        unsigned index = static_cast<unsigned>(event.param2-189)/23u;
+        return stellar_explorer::selectTarget(&data->explorer,index,data->targetCount);
+    }
+    stellar_view::Point points[6];
+    bool visible[6];
+    if (map_points(*data, points, visible) && gx_rect_contains({24,150,310,194},event.param1,event.param2)) {
+        int index = stellar_view::hit(points,visible,data->targetCount,event.param1,event.param2);
+        if (index >= 0) return stellar_explorer::selectTarget(&data->explorer,static_cast<unsigned>(index),data->targetCount);
+    }
     if (gx_rect_contains(kPreviousBodyButton, event.param1, event.param2))
         return apply_target_step(data, -1);
     if (gx_rect_contains(kNextBodyButton, event.param1, event.param2))
@@ -551,6 +562,10 @@ static bool handle_key_action(const gx_event& event, AppData* data) {
         return apply_epoch_step(data, 1);
     if (event.param1 == GX_KEY_DOWN || event.param1 == '[' || event.param1 == '{')
         return apply_epoch_step(data, -1);
+    if (event.param1 == 'm' || event.param1 == 'M') {
+        data->focus = !data->focus;
+        return true;
+    }
     if (event.param1 == 'r' || event.param1 == 'R')
         return apply_reset(data);
     return false;
@@ -566,7 +581,7 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
         !host->poll_event || !host->file_read) return GX_ERROR_UNSUPPORTED;
 
     emit_stage(app, "application-entry", false, 0u);
-    AppData data = {};
+    static AppData data;
     FileSource source = {};
     ProgressContext progress = {};
     initialize_explorer(app, &data, &source, &progress);
@@ -604,7 +619,18 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
             } else if (gx_event_is_close(&event) || gx_event_is_escape_down(&event)) {
                 done = true;
             } else if (handle_mouse_action(event, &data) || handle_key_action(event, &data)) {
-                recalculate(app, &data);
+                // Selection and viewport changes reuse the current complete frame.
+                const bool resetAction = (event.type == GX_EVENT_KEY && (event.param1 == 'r' || event.param1 == 'R')) ||
+                    (gx_mouse_is_left_down(&event) && gx_rect_contains(kResetButton,event.param1,event.param2));
+                const bool dayAction = (event.type == GX_EVENT_KEY &&
+                    (event.param1 == GX_KEY_UP || event.param1 == GX_KEY_DOWN || event.param1 == '[' ||
+                     event.param1 == ']' || event.param1 == '{' || event.param1 == '}')) ||
+                    (gx_mouse_is_left_down(&event) &&
+                     (gx_rect_contains(kPreviousDayButton,event.param1,event.param2) ||
+                      gx_rect_contains(kNextDayButton,event.param1,event.param2)));
+                if (resetAction || dayAction) recalculate(app, &data);
+                else if (data.available && data.explorer.selectedTargetIndex < data.targetCount)
+                    data.positionKm = data.ssb[data.explorer.selectedTargetIndex];
                 make_result_log(data, resultLog, sizeof(resultLog));
                 host->log(app, resultLog[0] ? resultLog : "STELLAR_NAVIGATOR_EPHEMERIS status=log-format-error");
                 if (!draw_content(app, window, data))
