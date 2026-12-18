@@ -223,8 +223,7 @@ struct RmrrMemorySummary {
 };
 
 enum class DirectDmaDecision : uint8_t {
-    Verified = 0,
-    BlockedIdentity,
+    BlockedIdentity = 0,
     BlockedRoutingAmbiguous,
     BlockedRoutingNotCovered,
     BlockedRoutingUnsupported,
@@ -238,7 +237,8 @@ enum class DirectDmaDecision : uint8_t {
     BlockedBusMaster,
     BlockedWorkspaceOwnership,
     BlockedProtectedMemoryUnknown,
-    BlockedProtectedMemoryOverlap
+    BlockedProtectedMemoryOverlap,
+    BlockedNoProtectionContract
 };
 
 struct DirectDmaEvidence {
@@ -1061,13 +1061,14 @@ inline DirectDmaDecision evaluate_direct_physical_dma(
     if (!evidence.workspaceExclusive) {
         return DirectDmaDecision::BlockedWorkspaceOwnership;
     }
-    return DirectDmaDecision::Verified;
+    // Direct physical DMA with translation disabled has no verified domain.
+    return DirectDmaDecision::BlockedNoProtectionContract;
 }
 
 inline const char* direct_dma_decision_name(DirectDmaDecision decision)
 {
     switch (decision) {
-        case DirectDmaDecision::Verified: return "DMA_VERIFIED_DIRECT_PHYSICAL";
+        case DirectDmaDecision::BlockedNoProtectionContract: return "DMA_BLOCKED_NO_PROTECTION_CONTRACT";
         case DirectDmaDecision::BlockedIdentity: return "DMA_BLOCKED_PCI_IDENTITY";
         case DirectDmaDecision::BlockedRoutingAmbiguous: return "DMA_BLOCKED_ROUTING_AMBIGUOUS";
         case DirectDmaDecision::BlockedRoutingNotCovered: return "DMA_BLOCKED_ROUTING_NOT_COVERED";

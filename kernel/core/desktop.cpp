@@ -9808,6 +9808,27 @@ static void input3d_panel_draw_controller_details(
     input3d_panel_append(line, sizeof(line), position,
         modern_input_diagnostics::iommu_status_name(controller.iommuStatus));
     input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "DMA address=");
+    position = input3d_panel_append(line, sizeof(line), position,
+        dma_policy::name(controller.dmaEvidence.addressability));
+    position = input3d_panel_append(line, sizeof(line), position, " owner=");
+    input3d_panel_append(line, sizeof(line), position, dma_policy::name(controller.dmaEvidence.ownership));
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "Isolation=");
+    position = input3d_panel_append(line, sizeof(line), position,
+        dma_policy::name(controller.dmaEvidence.isolation));
+    position = input3d_panel_append(line, sizeof(line), position, " require=HW auth=");
+    input3d_panel_append(line, sizeof(line), position,
+        controller.dmaEvidenceRecorded &&
+        dma_policy::evaluate(controller.dmaEvidence) == dma_policy::Decision::Authorized ? "YES" : "NO");
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
+    line[0] = '\0';
+    position = input3d_panel_append(line, sizeof(line), 0u, "PCI BME=");
+    input3d_panel_append(line, sizeof(line), position, !controller.dmaEvidenceRecorded ? "UNKNOWN" :
+        ((controller.dmaPciCommand & 4u) ? "ON" : "OFF"));
+    input3d_panel_draw_line(writer, line, rgb(205, 218, 238));
     input3d_panel_status_line(writer, "Rings",
         controller.stages[static_cast<uint32_t>(Stage::RingInitialization)]);
     input3d_panel_status_line(writer, "Run/Stop",

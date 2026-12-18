@@ -715,8 +715,8 @@ void test_direct_physical_dma_contract()
     evidence.busMasterDisabled = true;
     evidence.workspaceExclusive = true;
     evidence.protectedMemory = ProtectedMemoryState::Disabled;
-    expect(evaluate_direct_physical_dma(evidence) == DirectDmaDecision::Verified,
-           "direct physical DMA passes only with all independent proofs");
+    expect(evaluate_direct_physical_dma(evidence) == DirectDmaDecision::BlockedNoProtectionContract,
+           "direct physical DMA without isolation is blocked");
 
     evidence.protectedMemory = ProtectedMemoryState::Unknown;
     expect(evaluate_direct_physical_dma(evidence) ==
@@ -728,8 +728,8 @@ void test_direct_physical_dma_contract()
                DirectDmaDecision::BlockedProtectedMemoryOverlap,
            "DMA workspace overlap with active PMR blocks direct physical DMA");
     evidence.protectedMemoryOverlap = false;
-    expect(evaluate_direct_physical_dma(evidence) == DirectDmaDecision::Verified,
-           "active PMR permits DMA only when workspace is proven disjoint");
+    expect(evaluate_direct_physical_dma(evidence) == DirectDmaDecision::BlockedNoProtectionContract,
+           "disjoint PMR does not establish comprehensive isolation");
     evidence.protectedMemory = ProtectedMemoryState::Disabled;
 
     evidence.translation = TranslationState::EnabledObserved;

@@ -24,6 +24,8 @@
 
 #pragma once
 
+#include "kernel/dma_policy.h"
+
 #include "kernel/types.h"
 #include "kernel/usb.h"
 #include "kernel/usb_controller.h"
@@ -802,18 +804,6 @@ static const uint32_t XHCI_DMA_SCRATCHPAD_STORAGE_SIZE =
 // clears Run/Stop. The 100 Hz kernel PIT rounds this deadline up to two ticks.
 static const uint32_t XHCI_HALT_TIMEOUT_MS = 16u;
 
-enum class XhciDeviceDmaTranslationEvidence : uint8_t {
-    Unknown = 0,
-    NoAcpiRemappingTable,
-    AcpiRemappingTablePresent
-};
-
-inline bool xhci_device_dma_translation_verified(
-    XhciDeviceDmaTranslationEvidence evidence)
-{
-    return evidence == XhciDeviceDmaTranslationEvidence::NoAcpiRemappingTable;
-}
-
 inline bool xhci_controller_state_change_allowed(bool dmaVerified,
                                                   bool ownershipResolved,
                                                   bool workspaceExclusive,
@@ -830,11 +820,11 @@ inline bool xhci_dma_authorization_allowed(bool ownershipResolved,
                                             bool controllerHalted,
                                             bool resetCompleted,
                                             bool workspaceQualified,
-                                            bool protectionQualified,
+                                            dma_policy::Decision decision,
                                             bool busMasterDisabled)
 {
     return ownershipResolved && controllerHalted && resetCompleted &&
-           workspaceQualified && protectionQualified && busMasterDisabled;
+           workspaceQualified && decision == dma_policy::Decision::Authorized && busMasterDisabled;
 }
 
 inline bool xhci_ownership_acquired(uint32_t legsup)

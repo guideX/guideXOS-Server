@@ -2,6 +2,7 @@
 #define KERNEL_MODERN_INPUT_DIAGNOSTICS_H
 
 #include <stdint.h>
+#include "kernel/dma_policy.h"
 #include "kernel/amd_ivrs.h"
 #include "kernel/intel_dmar.h"
 
@@ -210,6 +211,9 @@ struct StageResult {
 };
 
 struct ControllerSnapshot {
+    dma_policy::Evidence dmaEvidence;
+    bool dmaEvidenceRecorded;
+    uint16_t dmaPciCommand;
     uint32_t discoveryIndex;
     uint8_t bus;
     uint8_t device;
@@ -495,6 +499,8 @@ void record_iommu_registers(int32_t controllerIndex,
                             bool controlRegisterValid = false,
                             bool statusRegisterValid = false);
 void record_dma_safety(const char* reason, bool mappingEstablished = false);
+void record_dma_policy(int32_t controllerIndex, const dma_policy::Evidence& evidence,
+                       uint16_t pciCommand);
 
 // Returns the deterministic PCI discovery index, or -1 when the bounded
 // per-controller snapshot is full. Aggregate counts still include omitted

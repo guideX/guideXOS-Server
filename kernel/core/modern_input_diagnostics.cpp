@@ -744,6 +744,20 @@ void record_dma_safety(const char* reason, bool mappingEstablished)
     unlock_snapshot();
 }
 
+void record_dma_policy(int32_t controllerIndex, const dma_policy::Evidence& evidence,
+                       uint16_t pciCommand)
+{
+    lock_snapshot();
+    ControllerSnapshot* controller = controller_for_index(controllerIndex);
+    if (controller != nullptr) {
+        controller->dmaEvidence = evidence;
+        controller->dmaEvidenceRecorded = true;
+        controller->dmaPciCommand = pciCommand;
+        publish_snapshot_change_locked();
+    }
+    unlock_snapshot();
+}
+
 int32_t find_controller(uint8_t bus, uint8_t device, uint8_t function)
 {
     int32_t found = -1;

@@ -151,8 +151,7 @@ static uint8_t s_func = 0;
 static int32_t s_diagnosticControllerIndex = -1;
 static bool s_dmaReady = false;
 static bool s_dmaAuthorized = false;
-static bool s_dmaWorkspaceQualified = false;
-static bool s_dmaProtectionQualified = false;
+static dma_policy::Evidence s_dmaEvidence = {};
 static bool s_dmaWorkspaceExclusive = false;
 static bool s_bmeEnabledOnEntry = false;
 static bool s_haltObservedWithinBound = false;
@@ -375,7 +374,8 @@ static void diagnostic_stage(modern_input_diagnostics::Stage stage,
         controllerStatus, hasControllerStatus, slotId, portId, endpointId,
         completionCode, hasCompletionCode, detail);
     if (stage == modern_input_diagnostics::Stage::DmaPrerequisites) {
-        const bool directDmaVerified = status == modern_input_diagnostics::Status::Pass;
+        const bool directDmaVerified = status == modern_input_diagnostics::Status::Pass &&
+            s_dmaAuthorized;
         modern_input_diagnostics::record_dma_safety(
             directDmaVerified
                 ? (detail != nullptr && detail[0] != '\0'
@@ -469,7 +469,9 @@ static bool authorize_controller_dma_after_qualification()
         (pci_read16(s_bus, s_dev, s_func, 0x04u) & 0x0004u) == 0u;
     s_dmaAuthorized = xhci_dma_authorization_allowed(
         ownershipResolved, halted, s_controllerResetCompleted,
-        s_dmaWorkspaceQualified, s_dmaProtectionQualified, bmeDisabled);
+        s_dmaEvidence.addressability == dma_policy::Check::Verified &&
+        s_dmaEvidence.ownership == dma_policy::Check::Verified,
+        dma_policy::evaluate(s_dmaEvidence), bmeDisabled);
     if (!s_dmaAuthorized) {
         diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
                          modern_input_diagnostics::Status::Blocked,
@@ -485,8 +487,7 @@ static bool validate_dma_prerequisites()
 {
     s_dmaReady = false;
     s_dmaAuthorized = false;
-    s_dmaWorkspaceQualified = false;
-    s_dmaProtectionQualified = false;
+    s_dmaEvidence = {};
     if (s_state != XhciControllerState::Reset || !s_controllerResetCompleted ||
         !s_haltObservedWithinBound ||
         (pci_read16(s_bus, s_dev, s_func, 0x04u) & 0x0004u) != 0u) {
@@ -769,90 +770,65 @@ static bool validate_dma_prerequisites()
         return false;
     }
 
+    s_dmaEvidence.addressability = dma_policy::Check::Verified;
+    s_dmaEvidence.ownership = dma_policy::Check::Unknown;
+    s_dmaEvidence.requester = (static_cast<uint32_t>(s_bus) << 8u) |
+        (static_cast<uint32_t>(s_dev) << 3u) | s_func;
+    // This workspace is static kernel storage, retained for the boot lifetime.
+    // The memory map must independently establish ownership of every range.
+    bool owned = s_dmaWorkspaceExclusive && workspaceCount != 0u &&
+        dma_memory::valid_view(s_uefiMemoryMap);
+    for (uint32_t i = 0u; owned && i < workspaceCount; ++i) {
+        owned = dma_memory::range_has_ownership(s_uefiMemoryMap,
+            workspace[i].base, workspace[i].length, false, 64u) ==
+            dma_memory::MemoryMapCheck::Valid;
+        for (uint32_t j = 0u; owned && j < i; ++j) {
+            owned = !dma_memory::ranges_overlap(workspace[i], workspace[j]);
+        }
+    }
+    s_dmaEvidence.ownership = owned ? dma_policy::Check::Verified : dma_policy::Check::Unknown;
+    s_dmaEvidence.busMasterDisabled = true;
+    // Neither missing tables nor disabled translation establish isolation.
+    // No hardware domain/mapping verifier exists in this driver.
+    s_dmaEvidence.isolation = dma_policy::Isolation::Unknown;
     modern_input_diagnostics::Snapshot snapshot = {};
     modern_input_diagnostics::copy_snapshot(&snapshot);
-    const bool intelDmarDirectCandidate =
-        snapshot.platform == modern_input_diagnostics::Platform::Intel &&
+    const bool intelCandidate = snapshot.platform == modern_input_diagnostics::Platform::Intel &&
         snapshot.dmarTablePresent;
-    if (intelDmarDirectCandidate) {
-        const bool mapBackingValid = dma_memory::valid_view(s_uefiMemoryMap) &&
-            workspaceCount != 0u;
-        bool allKernelOwned = mapBackingValid;
-        for (uint32_t i = 0u; allKernelOwned && i < workspaceCount; ++i) {
-            allKernelOwned = dma_memory::range_has_ownership(
-                s_uefiMemoryMap, workspace[i].base, workspace[i].length, false,
-                64u) ==
-                    dma_memory::MemoryMapCheck::Valid;
-        }
-        intel_dmar::RmrrMemorySummary rmrrSummary = {};
-        // Re-read immediately before admission; the Intel qualifier also
-        // verifies the live command register while checking requester identity.
-        s_pciCommand = pci_read16(s_bus, s_dev, s_func, 0x04u);
-        const bool busMasterDisabled = (s_pciCommand & 0x0004u) == 0u;
-        const bool workspaceExclusive = s_dmaWorkspaceExclusive &&
-            s_diagnosticControllerIndex == snapshot.selectedControllerIndex;
-        const intel_dmar::DirectDmaDecision decision =
-            intel_vtd::qualify_direct_physical_dma(
-                s_diagnosticControllerIndex, s_uefiMemoryMap,
-                workspace, workspaceCount, busMasterDisabled,
-                true, workspaceExclusive, &rmrrSummary);
-        modern_input_diagnostics::record_dma_memory_validation(
-            s_diagnosticControllerIndex,
-            allKernelOwned ? modern_input_diagnostics::Status::Pass
-                           : modern_input_diagnostics::Status::Blocked,
-            rmrrSummary.status == intel_dmar::RmrrMemoryStatus::Valid
-                ? modern_input_diagnostics::Status::Pass
-                : modern_input_diagnostics::Status::Blocked);
-        if (decision != intel_dmar::DirectDmaDecision::Verified) {
-            const char* reason = intel_dmar::direct_dma_decision_name(decision);
-            diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
-                             modern_input_diagnostics::Status::Blocked,
-                             s_pciCommand, true, 0u, false,
-                             0u, 0u, 0u, 0u, false, reason);
-            serial_puts("[XHCI] DMA blocked: ");
-            serial_puts(reason);
-            serial_puts("\n");
-            return false;
-        }
-        s_dmaWorkspaceQualified = true;
-        s_dmaProtectionQualified = true;
-        diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
-                         modern_input_diagnostics::Status::Pass, 0u, false,
-                         0u, false, 0u, 0u, 0u, 0u, false,
-                         "DMA_VERIFIED_DIRECT_PHYSICAL");
-        s_dmaReady = true;
-        if (!authorize_controller_dma_after_qualification()) return false;
-        serial_puts("[XHCI] DMA verified: Intel direct physical contract passed\n");
-        return true;
+    const char* reason = "DMA_BLOCKED_NO_PROTECTION_CONTRACT";
+    if (intelCandidate) {
+        intel_dmar::RmrrMemorySummary rmrr = {};
+        const auto decision = intel_vtd::qualify_direct_physical_dma(
+            s_diagnosticControllerIndex, s_uefiMemoryMap, workspace, workspaceCount,
+            true, true, s_dmaWorkspaceExclusive, &rmrr);
+        if (decision == intel_dmar::DirectDmaDecision::BlockedRoutingAmbiguous)
+            s_dmaEvidence.routingAmbiguous = true;
+        reason = intel_dmar::direct_dma_decision_name(decision);
+        modern_input_diagnostics::record_dma_memory_validation(s_diagnosticControllerIndex,
+            owned ? modern_input_diagnostics::Status::Pass : modern_input_diagnostics::Status::Blocked,
+            rmrr.status == intel_dmar::RmrrMemoryStatus::Valid
+                ? modern_input_diagnostics::Status::Pass : modern_input_diagnostics::Status::Blocked);
+    } else if (!s_acpiDmaRemappingScanValid || s_acpiDmaRemappingTablePresent) {
+        reason = dma_translation_block_reason();
     }
-
-    const XhciDeviceDmaTranslationEvidence translationEvidence =
-        !s_acpiDmaRemappingScanValid
-            ? XhciDeviceDmaTranslationEvidence::Unknown
-            : (s_acpiDmaRemappingTablePresent
-                ? XhciDeviceDmaTranslationEvidence::AcpiRemappingTablePresent
-                : XhciDeviceDmaTranslationEvidence::NoAcpiRemappingTable);
-    if (!xhci_device_dma_translation_verified(translationEvidence)) {
-        const char* reason = dma_translation_block_reason();
+    modern_input_diagnostics::record_dma_policy(s_diagnosticControllerIndex, s_dmaEvidence,
+        pci_read16(s_bus, s_dev, s_func, 0x04u));
+    // Admission requires a verified requester-bound hardware mapping. The
+    // current direct-physical path has no producer for that evidence.
+    if (dma_policy::evaluate(s_dmaEvidence) != dma_policy::Decision::Authorized) {
         diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
-                         modern_input_diagnostics::Status::Blocked,
-                         0u, false, 0u, false, 0u, 0u, 0u, 0u, false,
-                         reason);
+            modern_input_diagnostics::Status::Blocked, 0u, false, 0u, false,
+            0u, 0u, 0u, 0u, false, reason);
         serial_puts("[XHCI] DMA blocked: ");
         serial_puts(reason);
         serial_puts("\n");
         return false;
     }
-
-    s_dmaWorkspaceQualified = true;
-    s_dmaProtectionQualified = true;
-    diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
-                     modern_input_diagnostics::Status::Pass, 0u, false,
-                     0u, false, 0u, 0u, 0u, 0u, false,
-                     "DMA_VERIFIED_DIRECT_PHYSICAL_NO_REMAP_TABLE");
-    s_dmaReady = true;
     if (!authorize_controller_dma_after_qualification()) return false;
-    serial_puts("[XHCI] DMA regions and scratchpads validated; direct physical DMA selected\n");
+    s_dmaReady = true;
+    diagnostic_stage(modern_input_diagnostics::Stage::DmaPrerequisites,
+        modern_input_diagnostics::Status::Pass, 0u, false, 0u, false,
+        0u, 0u, 0u, 0u, false, "DMA_ACTIVATION_AUTHORIZED");
     return true;
 }
 
@@ -3326,8 +3302,7 @@ bool init()
     s_dmaWorkspaceExclusive = false;
     s_dmaReady = false;
     s_dmaAuthorized = false;
-    s_dmaWorkspaceQualified = false;
-    s_dmaProtectionQualified = false;
+    s_dmaEvidence = {};
     s_haltObservedWithinBound = false;
     s_controllerResetCompleted = false;
 

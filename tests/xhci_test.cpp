@@ -25,6 +25,7 @@
 #include <iostream>
 
 namespace {
+namespace dma_policy = kernel::dma_policy;
 
 int g_failures = 0;
 int g_assertions = 0;
@@ -970,17 +971,52 @@ void test_dma_address_translation()
            "DMA address outside the loaded kernel image is rejected");
 }
 
+void test_dma_policy_contract()
+{
+    using namespace dma_policy;
+    Evidence e = {};
+    e.addressability = Check::Verified;
+    e.ownership = Check::Verified;
+    e.busMasterDisabled = true;
+    e.requester = 0x18u;
+    e.generation = 1u;
+    for (Isolation state : {Isolation::Unknown, Isolation::Unavailable,
+                            Isolation::Bounded, Isolation::Conflict}) {
+        e.isolation = state;
+        expect(evaluate(e) != Decision::Authorized, "unverified isolation blocks activation");
+    }
+    e.isolation = Isolation::Verified;
+    e.isolationRequester = e.requester;
+    e.isolationGeneration = e.generation;
+    expect(evaluate(e) == Decision::Authorized, "requester-bound current verified mapping permits admission");
+    e.isolationRequester++;
+    expect(evaluate(e) != Decision::Authorized, "different requester cannot reuse authorization");
+    e.isolationRequester = e.requester;
+    e.isolationGeneration++;
+    expect(evaluate(e) != Decision::Authorized, "stale mapping cannot authorize");
+    e.isolationGeneration = e.generation;
+    e.routingAmbiguous = true;
+    expect(evaluate(e) == Decision::RoutingAmbiguous, "ambiguous routing blocks");
+    e.routingAmbiguous = false;
+    e.busMasterDisabled = false;
+    expect(evaluate(e) == Decision::BusMaster, "preexisting BME blocks admission");
+    e.busMasterDisabled = true;
+    e.ownership = Check::Invalid;
+    expect(evaluate(e) == Decision::Ownership, "reserved or expired ownership blocks");
+    e.ownership = Check::Verified;
+    e.addressability = Check::Invalid;
+    expect(evaluate(e) == Decision::Addressability, "invalid backing blocks");
+}
+
 void test_scratchpad_dma_plan()
 {
-    expect(!xhci_device_dma_translation_verified(
-               XhciDeviceDmaTranslationEvidence::Unknown),
-           "unknown IOMMU state does not become a verified DMA translation");
-    expect(!xhci_device_dma_translation_verified(
-               XhciDeviceDmaTranslationEvidence::AcpiRemappingTablePresent),
-           "advertised remapping without a DMA domain remains blocked");
-    expect(xhci_device_dma_translation_verified(
-               XhciDeviceDmaTranslationEvidence::NoAcpiRemappingTable),
-           "valid no-remapping-table evidence permits direct physical DMA");
+    // Missing remapping information leaves isolation unknown even with valid buffers.
+    dma_policy::Evidence missing = {};
+    missing.addressability = dma_policy::Check::Verified;
+    missing.ownership = dma_policy::Check::Verified;
+    missing.busMasterDisabled = true;
+    expect(dma_policy::evaluate(missing) != dma_policy::Decision::Authorized,
+           "missing remapping tables cannot establish DMA isolation");
 
     XhciScratchpadPlan plan = {};
     expect(make_xhci_scratchpad_plan(0u, 0u,
@@ -1186,19 +1222,20 @@ void test_controller_state_change_preconditions()
     expect(xhci_pci_bus_master_disable_allowed(true, true, true),
            "bus mastering can be cleared after bounded halt is verified");
 
-    expect(!xhci_dma_authorization_allowed(true, true, true, true, true, false),
+    using D = dma_policy::Decision;
+    expect(!xhci_dma_authorization_allowed(true, true, true, true, D::BusMaster, false),
            "DMA authorization refuses BME that is still enabled");
-    expect(!xhci_dma_authorization_allowed(false, true, true, true, true, true),
+    expect(!xhci_dma_authorization_allowed(false, true, true, true, D::Authorized, true),
            "DMA authorization refuses unresolved firmware ownership");
-    expect(!xhci_dma_authorization_allowed(true, false, true, true, true, true),
+    expect(!xhci_dma_authorization_allowed(true, false, true, true, D::Authorized, true),
            "DMA authorization refuses an unhalted controller");
-    expect(!xhci_dma_authorization_allowed(true, true, false, true, true, true),
+    expect(!xhci_dma_authorization_allowed(true, true, false, true, D::Authorized, true),
            "DMA authorization refuses an incomplete controller reset");
-    expect(!xhci_dma_authorization_allowed(true, true, true, false, true, true),
+    expect(!xhci_dma_authorization_allowed(true, true, true, false, D::Authorized, true),
            "DMA authorization refuses an unqualified workspace");
-    expect(!xhci_dma_authorization_allowed(true, true, true, true, false, true),
-           "DMA authorization refuses unqualified memory protection state");
-    expect(xhci_dma_authorization_allowed(true, true, true, true, true, true) &&
+    expect(!xhci_dma_authorization_allowed(true, true, true, true, D::IsolationUnknown, true),
+           "DMA authorization refuses unverified isolation");
+    expect(xhci_dma_authorization_allowed(true, true, true, true, D::Authorized, true) &&
            xhci_controller_dma_enable_allowed(true, true) &&
            !xhci_controller_dma_enable_allowed(false, true),
            "DMA enable follows complete authorization and verified readback");
@@ -1245,6 +1282,7 @@ int main()
     test_event_accessors();
     test_descriptor_validation();
     test_dma_address_translation();
+    test_dma_policy_contract();
     test_scratchpad_dma_plan();
     test_scratchpad_array_validation();
     test_control_request();
