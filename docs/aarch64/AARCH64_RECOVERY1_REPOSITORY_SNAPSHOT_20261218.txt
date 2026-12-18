@@ -1,0 +1,151 @@
+Read-only repository snapshot before RECOVERY1 follow-up commit
+Host: LEON2_RDT
+Root: D:/dev/guideXOSServer_AARCH64
+
+HEAD:
+0633c79bd36df7fe2401c377f0eef50d747edeed
+
+Local and remote-tracking branches:
+  AARCH64_SUPPORT                                                     d22400cd [origin/AARCH64_SUPPORT] aarch64: verify preserved RUNSAFE4-B candidate provenance
+* recovery/aarch64-nvme-20261204                                      0633c79b docs(aarch64): record RECOVERY1 NVMe restore
+  remotes/origin/AARCH64_SUPPORT                                      d22400cd aarch64: verify preserved RUNSAFE4-B candidate provenance
+  remotes/origin/CPU_IMPROVEMENTS                                     35561ce2 Document CPU7C3 PIC acknowledgment qualification
+  remotes/origin/DEVELOPER_STUDIO_DEBUGGING                           e16a0026 docs(debugger): close hosted GXSM lifecycle qualification
+  remotes/origin/DEVELOPER_STUDIO_TOOLS                               460a3864 Prepare TOOLS13R1H guest acceptance
+  remotes/origin/DISK_MANAGER_IMPROVEMENTS                            723046ff Add fail-closed physical storage reconnaissance profile
+  remotes/origin/FONT_SUPPORT                                         a55810d3 docs(fonts): record Retry5 QAC-unavailable outcome
+  remotes/origin/HEAD                                                 -> origin/main
+  remotes/origin/IA64_SUPPORT                                         fbc767ca docs(ia64): record final 5AR13 test results
+  remotes/origin/INPUT_RELIABILITY                                    92512f7e ...
+  remotes/origin/MODERN_INPUT                                         843ab3f8 Recover xHCI transport correctness for INPUT3D-R9
+  remotes/origin/NATIVE_DB_STORAGE                                    9a4f61c8 Document partial R3BM Server recovery provenance
+  remotes/origin/NAVIGATOR_GENERAL_IMPROVEMENTS                       df8bf546 NAVHTTPS26-add-scoped-CRL-revocation-gate
+  remotes/origin/NAVIGATOR_JAVASCRIPT_SUPPORT                         fb2d5cdd JS134_Outcome_B_interpreter_resource_closure
+  remotes/origin/REXX_SUPPORT                                         f2877f32 Merge branch 'REXX_SUPPORT' of github.com:guideX/guideXOS-Server into REXX_SUPPORT
+  remotes/origin/SECURITY_SETTINGS                                    97daf28f SECURITY3G-R9_Record_aligned_loader_guest_qualification
+  remotes/origin/STELLAR_NAVIGATOR                                    f5a59c7f recovery(stellar-navigator): update QAC CLI path to E checkout
+  remotes/origin/TASKBAR_IMPROVEMENTS                                 63034c50 docs(taskbar): record final QAC snapshot
+  remotes/origin/backup/main-pre-v02-merge                            ce515df8 Pacman stuff
+  remotes/origin/backup/v0.2-pre-main-sync                            aaee8a77 ....
+  remotes/origin/dotnet-recovery2                                     c5f62932 docs(dotnet): record RECOVERY3-R2 git closeout
+  remotes/origin/integration/rexx-recovery3                           5647d5c7 REXX: document RECOVERY4 partial offline qualification
+  remotes/origin/integration/taskbar-integration3                     ff479483 docs(taskbar): record Integration3R1 native qualification
+  remotes/origin/integration/taskbar-integration4                     348e04c7 docs(taskbar): record verified Integration4 push
+  remotes/origin/integration/taskbar-integration5r1-f4f48595-20261201 2d8e2b1b docs-taskbar-recovery-history-addendum
+  remotes/origin/integration/taskbar-integration5r2                   c34a7b6d docs-taskbar-r2-record-git-delivery-status
+  remotes/origin/integration/taskbar-recovery2                        15e16d8c docs(taskbar): finalize recovery2r1 delivery status
+  remotes/origin/main                                                 079212c8 S22R34 related work
+  remotes/origin/v0.2                                                 7141dfc5 Make kernel text guard release disposition explicit
+  remotes/origin/v0.3_SCI_FI_THEME                                    4a027908 Sci Fi Branch Fin
+  remotes/origin/v0.5_DEVELOPER_STUDIO                                801b4763 [COMP4P-R1] fix hosted project directory creation
+  remotes/origin/v1.1_DOTNET_SUPPORT                                  97dc7b0d ...
+
+Remotes:
+origin	git@github.com:guideX/guideXOS-Server.git (fetch)
+origin	git@github.com:guideX/guideXOS-Server.git (push)
+
+Worktrees:
+worktree D:/dev/guideXOSServer_AARCH64
+HEAD 0633c79bd36df7fe2401c377f0eef50d747edeed
+branch refs/heads/recovery/aarch64-nvme-20261204
+
+
+Tags:
+v0.2
+
+Reflog:
+0633c79b HEAD@{0}: commit: docs(aarch64): record RECOVERY1 NVMe restore
+d22400cd HEAD@{1}: checkout: moving from AARCH64_SUPPORT to recovery/aarch64-nvme-20261204
+d22400cd HEAD@{2}: clone: from github.com:guideX/guideXOS-Server.git
+
+Shallow:
+false
+
+Last 50 commits across references:
+0633c79b (HEAD -> recovery/aarch64-nvme-20261204) docs(aarch64): record RECOVERY1 NVMe restore
+079212c8 (origin/main, origin/HEAD) S22R34 related work
+df8bf546 (origin/NAVIGATOR_GENERAL_IMPROVEMENTS) NAVHTTPS26-add-scoped-CRL-revocation-gate
+fb2d5cdd (origin/NAVIGATOR_JAVASCRIPT_SUPPORT) JS134_Outcome_B_interpreter_resource_closure
+c34a7b6d (origin/integration/taskbar-integration5r2) docs-taskbar-r2-record-git-delivery-status
+ad1b09ba docs-taskbar-r2-patch-closure-and-readiness
+5647d5c7 (origin/integration/rexx-recovery3) REXX: document RECOVERY4 partial offline qualification
+83ecca34 REXX: qualify private stack bridge ownership
+8220ae42 REXX: add invocation-owned AMD64 private stack
+97daf28f (origin/SECURITY_SETTINGS) SECURITY3G-R9_Record_aligned_loader_guest_qualification
+2cf67327 fix(taskbar): add writable root persistence fallback
+09b1895f Merge branch 'integration/taskbar-integration5r1-f4f48595-20261201' into integration/taskbar-integration5r2
+c78d8de1 navigator: share JS133 bounded portable JSON reviver
+9634a89d docs: record S22R33 regression and stack audit
+4bbdc746 docs: record S22R33 guest isolation qualification
+e5db336f S22R33: isolate multi-task faults and cancellation
+e2a350a9 JS132 qualify portable interpreter resources
+32208aae NAVHTTPS25-fail-closed-on-unsupported-CRL-evidence
+2d8e2b1b (origin/integration/taskbar-integration5r1-f4f48595-20261201) docs-taskbar-recovery-history-addendum
+238cde44 docs-taskbar-interrupted-integration5-resumption
+2cc19088 Merge qualified Integration5 taskbar onto latest mainline
+ad5c2ffc docs(taskbar): record pending mainline delivery
+92cd15e9 docs(taskbar): finalize Integration5 mainline qualification
+f4f48595 S22R32: qualify managed guest scheduling
+89033d25 Merge branch 'integration/taskbar-integration5-current-main-817e-20261130' into integration/taskbar-integration5-current-main-0d073-20261201
+d6f54dbd docs(taskbar): refresh protected main preservation state
+aa24559e docs(taskbar): record reconciled build and QAC smoke
+0d073841 S22R32: record expanded hosted regressions
+9f610371 docs(taskbar): reconcile Integration5 with current main
+e40e98ec S22R32: document qualified build profiles
+e0a05c42 Merge branch 'integration/taskbar-integration5-current-remote-main' into integration/taskbar-integration5-current-main-817e-20261130
+8e954d85 S22R32: add bounded protected task scheduling diagnostic
+25d16fdd docs(taskbar): record Integration5 mainline qualification
+f22a3c66 docs: record NAVHTTPS recovery qualification evidence
+2980b074 fix: verify refreshed NAVHTTPS24 guest manifest
+4f005111 fix(cpl3): guard opt-in termination workload state
+036d7683 recovery: restore pinned HTTPS qualification baseline
+817e5958 Document S22R31 controlled CPL3 termination
+d77c21ad fix(taskbar): persist preferences on AppData
+38a44265 Merge Integration4 into current mainline for Integration5
+dfe5a2a9 Gate S22R31 CPL3 termination behind guest baseline
+4282ea7d Docs: restore S22R31 architecture report
+f5bed129 Docs: document S22R31 interrupt nesting limits
+35561ce2 (origin/CPU_IMPROVEMENTS) Document CPU7C3 PIC acknowledgment qualification
+8576cd31 Docs: capture final S22R31 qualification status
+5247f4b7 Docs: record S22R31 repository sync result
+dcf24433 Docs: normalize S22R31 report formatting
+45a8782b Docs: record S22R31 termination foundation and gates
+e325bbc3 SECURITY3G-R8: Refresh final QAC snapshot
+aabaac39 SECURITY3G-R8: Record IRQ0 preemption acceptance
+
+GitHub branches (live API):
+d22400cdeceb097c45dee6a97c2203a1e559fac3 refs/heads/AARCH64_SUPPORT
+ce515df826238d32091eac085d8ff87aa995859b refs/heads/backup/main-pre-v02-merge
+aaee8a776d6997a2a930e848c9e81e03ccdbff4d refs/heads/backup/v0.2-pre-main-sync
+7eca1c4c1d033e0ffd6b86b93ce52c7e3e1f953d refs/heads/codex/s22r36
+3cad2d309099ee00bbbe5ee770dbdb3cebc227f8 refs/heads/CPU_IMPROVEMENTS
+e16a00267413ac676c3adc58244c65412acf9e3a refs/heads/DEVELOPER_STUDIO_DEBUGGING
+460a3864b505deb11df67f99f8a40e7a32385d4d refs/heads/DEVELOPER_STUDIO_TOOLS
+723046ff6f90641a87330e7d2774dedcb6dfd3a7 refs/heads/DISK_MANAGER_IMPROVEMENTS
+269c15c23201700264d9ff42e7acc8223b2fcabe refs/heads/dotnet-recovery2
+0ebe653fe2c18bf30dc70513b113de027f52e04d refs/heads/FONT_SUPPORT
+fbc767ca8fc8a24b865f77eba1648872021315ab refs/heads/IA64_SUPPORT
+92512f7ea71202a8e6fdd49f708886a3ce164ed4 refs/heads/INPUT_RELIABILITY
+5647d5c78168ff3b13aed298cd31f2d4806c52aa refs/heads/integration/rexx-recovery3
+4b1cff4b5f89fb085e245dfa32165cd6182ae22c refs/heads/integration/rexx-recovery5
+7874b4a025cca2bcb144ba7608243fb382045444 refs/heads/integration/rexx-recovery6
+1e5bcfc2d558bf21ebd394b1b70b14075ad7351d refs/heads/integration/rexx-recovery7
+ff4794839e76f3145540b335a9717770c7a795de refs/heads/integration/taskbar-integration3
+348e04c70705d9ccc25dcb4e5e09e22ca4c701af refs/heads/integration/taskbar-integration4
+2d8e2b1b56c683b7bdacd2884f1b44babad79cd6 refs/heads/integration/taskbar-integration5r1-f4f48595-20261201
+c34a7b6d8f31e8a894b06e1034f90c4ac84041a2 refs/heads/integration/taskbar-integration5r2
+1cf0def27e1c11e62e39c207ca37f52e43eb840c refs/heads/integration/taskbar-integration5r3
+15e16d8c15038717741eb8135eb897a2b792acf0 refs/heads/integration/taskbar-recovery2
+f7e298ef2d0e66f3e83ff88de980f18adea5f9b9 refs/heads/main
+c7cfd8ca053746a50aa826f6de5905b4dbca90f4 refs/heads/MODERN_INPUT
+9a4f61c827d09647bbbc75be1054fd065a6bb937 refs/heads/NATIVE_DB_STORAGE
+8deeb3e283c3006c55d9bf4471b683057bac87ad refs/heads/NAVIGATOR_GENERAL_IMPROVEMENTS
+1ff0e591be2ab124504e6cb5e5f1d0270477e2ab refs/heads/NAVIGATOR_JAVASCRIPT_SUPPORT
+f2877f322dc391eb5677e5ec80c8653b1b3542cd refs/heads/REXX_SUPPORT
+00d66951141b7c450640a15ae0724d58c5073f57 refs/heads/SECURITY_SETTINGS
+744e9d75e65330ebd0141bd08226a5558a0270b6 refs/heads/STELLAR_NAVIGATOR
+63034c507093a9f2d34c503312893245db98839b refs/heads/TASKBAR_IMPROVEMENTS
+7141dfc551437a903f7875b5310723bc6bbfc649 refs/heads/v0.2
+4a0279087fcbaec3c355c2c8a7f0cbecb15290dc refs/heads/v0.3_SCI_FI_THEME
+801b4763aa09ddd6cab06bf726610063ca0389de refs/heads/v0.5_DEVELOPER_STUDIO
+97dc7b0daceef1007d84c3abf3ee03d4f2182e51 refs/heads/v1.1_DOTNET_SUPPORT

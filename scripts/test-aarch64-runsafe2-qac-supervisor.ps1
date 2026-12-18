@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$Recovery1Candidate)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -316,12 +316,18 @@ Assert-Case (!$session.qualifying -and $action -eq 'RetainQacOwnership') 'QAC re
 
 $runnerSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'run-aarch64-runsafe2-qac.ps1'))
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$candidateDirectory = Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03'
+$candidateDirectory = if ($Recovery1Candidate) {
+    Join-Path $repoRoot 'out/aarch64-runsafe4b-native-recovery1-20261204-03'
+} else { Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03' }
 $candidateManifestPath = Join-Path $candidateDirectory 'candidate-manifest.json'
-$candidateManifestSha256 = 'b93f3ae8b39025503701f226942ed0c62c7e87452fe18986c93d183cd45e41ca'
+$candidateManifestSha256 = if ($Recovery1Candidate) {
+    '3da57f3c8e02d74bb230dc88addb9a9932327d9b616acb877b32ef0b3962bc27'
+} else { 'b93f3ae8b39025503701f226942ed0c62c7e87452fe18986c93d183cd45e41ca' }
 $candidateManifest = Get-Content -Raw $candidateManifestPath | ConvertFrom-Json
 Assert-Case ((Test-QacCandidateFileSha256 -Path $candidateManifestPath -ExpectedSha256 $candidateManifestSha256) -and
-    $candidateManifest.server.head -eq '88bedfe19976225445fa6866a786000d0d8a3eae') 'Preserved RUNSAFE4-B manifest and original source revision match their pinned identity'
+    $candidateManifest.server.head -eq $(if ($Recovery1Candidate) {
+        'd22400cdeceb097c45dee6a97c2203a1e559fac3'
+    } else { '88bedfe19976225445fa6866a786000d0d8a3eae' })) 'Preserved RUNSAFE4-B manifest and original source revision match their pinned identity'
 
 foreach ($artifact in @(
     @{ Path = (Join-Path $candidateDirectory 'kernel.elf'); Hash = $candidateManifest.artifacts.kernelElfSha256 },
@@ -332,8 +338,12 @@ foreach ($artifact in @(
     Assert-Case (Test-QacCandidateFileSha256 -Path $artifact.Path -ExpectedSha256 ([string]$artifact.Hash)) "Preserved candidate artifact hash matches manifest: $([IO.Path]::GetFileName($artifact.Path))"
 }
 
-$return42Fixture = Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03-runsafe4a-host/build-identity/compiled-arm64.elf'
-$return43Fixture = Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03-runsafe4a-host/build-service-return43/compiled-arm64.elf'
+$return42Fixture = if ($Recovery1Candidate) {
+    Join-Path $repoRoot 'out/recovery1-runsafe4a-host/build-identity/compiled-arm64.elf'
+} else { Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03-runsafe4a-host/build-identity/compiled-arm64.elf' }
+$return43Fixture = if ($Recovery1Candidate) {
+    Join-Path $repoRoot 'out/recovery1-return43-host/compiled-arm64.elf'
+} else { Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03-runsafe4a-host/build-service-return43/compiled-arm64.elf' }
 Assert-Case ((Test-QacCandidateFileSha256 -Path $return42Fixture -ExpectedSha256 ([string]$candidateManifest.artifacts.compiledStudioElfQualification.historicalCompilerElfSha256)) -and
     (Test-QacCandidateFileSha256 -Path $return43Fixture -ExpectedSha256 ([string]$candidateManifest.artifacts.compiledStudioElfQualification.return43.historicalCompilerElfSha256))) 'Resident-compiler return-42 and return-43 ELF fixtures match preserved manifest provenance'
 

@@ -9,7 +9,8 @@ param(
     [ValidateRange(1, 3600)] [int]$AdmissionTimeoutSeconds = 1800,
     [ValidateRange(30, 900)] [int]$RuntimeSeconds = 300,
     [ValidateRange(5, 180)] [int]$ChildCleanupSeconds = 45,
-    [ValidateRange(5, 120)] [int]$ReservationCleanupSeconds = 20
+    [ValidateRange(5, 120)] [int]$ReservationCleanupSeconds = 20,
+    [switch]$Recovery1Candidate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +28,7 @@ $arguments = @{
     ReservationCleanupSeconds = $ReservationCleanupSeconds
     ScheduledEl0Qualification = $true
     Runsafe4BQualification = $true
+    Recovery1Candidate = $Recovery1Candidate
 }
 & $supervisor @arguments
 if (!$?) { exit 1 }

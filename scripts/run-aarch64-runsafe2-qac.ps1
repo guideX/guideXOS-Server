@@ -11,7 +11,8 @@ param(
     [ValidateRange(5, 180)] [int]$ChildCleanupSeconds = 45,
     [ValidateRange(5, 120)] [int]$ReservationCleanupSeconds = 20,
     [switch]$ScheduledEl0Qualification,
-    [switch]$Runsafe4BQualification
+    [switch]$Runsafe4BQualification,
+    [switch]$Recovery1Candidate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -1120,10 +1121,18 @@ try {
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required candidate/tool file is missing: $path" }
     }
     $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
-    # This qualification resumes only the preserved --03 candidate.
+    # Recovery admission is explicitly pinned to the independently built RECOVERY1 candidate.
+    if ($Recovery1Candidate -and !$Runsafe4BQualification) {
+        throw 'Recovery1Candidate requires RUNSAFE4-B qualification.'
+    }
+    $expectedManifest = if ($Recovery1Candidate) {
+        '3da57f3c8e02d74bb230dc88addb9a9932327d9b616acb877b32ef0b3962bc27'
+    } else {
+        'b93f3ae8b39025503701f226942ed0c62c7e87452fe18986c93d183cd45e41ca'
+    }
     if ($Runsafe4BQualification -and
-        !(Test-QacCandidateFileSha256 -Path $manifestPath -ExpectedSha256 'b93f3ae8b39025503701f226942ed0c62c7e87452fe18986c93d183cd45e41ca')) {
-        throw 'RUNSAFE4-B candidate manifest differs from the preserved --03 manifest identity.'
+        !(Test-QacCandidateFileSha256 -Path $manifestPath -ExpectedSha256 $expectedManifest)) {
+        throw 'RUNSAFE4-B candidate manifest differs from the selected pinned identity.'
     }
     if ($ScheduledEl0Qualification) {
         $payloads = $manifest.artifacts.scheduledEl0Payloads
@@ -1191,7 +1200,11 @@ try {
     }
     $currentHead = (& git -C $repoRoot rev-parse HEAD).Trim()
     $currentBranch = (& git -C $repoRoot branch --show-current).Trim()
-    if ($currentBranch -ne $manifest.server.branch) { throw 'Current branch differs from the candidate branch.' }
+    if ($currentBranch -ne $manifest.server.branch -and
+        !($Recovery1Candidate -and $currentBranch -eq 'recovery/aarch64-nvme-20261204' -and
+          $manifest.server.head -eq 'd22400cdeceb097c45dee6a97c2203a1e559fac3')) {
+        throw 'Current branch differs from the candidate branch.'
+    }
     if ($ScheduledEl0Qualification) {
         & git -C $repoRoot merge-base --is-ancestor $script:scheduledSourceRevision $currentHead 2>$null
         if ($LASTEXITCODE -ne 0) {
@@ -1264,11 +1277,26 @@ try {
     }
     if (!(Save-SessionRecord)) { throw 'Could not persist the preflight session record.' }
 
+    $guestEsp = Join-Path $CandidateDirectory 'esp'
+    if ($Recovery1Candidate) {
+        # QEMU uses a per-session writable copy, keeping the pinned candidate frozen.
+        $guestEsp = Join-Path $sessionDirectory 'esp'
+        Copy-Item -LiteralPath (Join-Path $CandidateDirectory 'esp') -Destination $guestEsp -Recurse
+        foreach ($copy in @(
+            @{ Path = (Join-Path $guestEsp 'kernel.elf'); Hash = $manifest.artifacts.kernelElfSha256 },
+            @{ Path = (Join-Path $guestEsp 'EFI/BOOT/BOOTAA64.EFI'); Hash = $manifest.artifacts.bootEfiSha256 },
+            @{ Path = (Join-Path $guestEsp 'ramdisk.img'); Hash = $manifest.artifacts.ramdiskSha256 })) {
+            if (!(Test-QacCandidateFileSha256 -Path $copy.Path -ExpectedSha256 ([string]$copy.Hash))) {
+                throw "Session ESP copy hash mismatch: $($copy.Path)"
+            }
+        }
+    }
+
     $guestArguments = @(
         '-name',$sessionId,'-machine','virt,gic-version=2,acpi=off','-cpu','cortex-a53','-m','512M',
         '-drive',"if=pflash,format=raw,unit=0,readonly=on,file=$FirmwareCode",
         '-drive',"if=pflash,format=raw,unit=1,file=$varsPath",
-        '-drive',"file=fat:rw:$(Join-Path $CandidateDirectory 'esp'),format=raw",
+        '-drive',"file=fat:rw:$guestEsp,format=raw",
         '-display','none','-device','ramfb','-global','virtio-mmio.force-legacy=false',
         '-device','virtio-keyboard-device','-device','virtio-tablet-device',
         '-monitor','none','-serial',"file:$guestLogPath",'-no-reboot',

@@ -135,7 +135,7 @@ Candidate attempts --01 and --02 were preserved separately under out. Attempt --
 | Source revision | d22400cdeceb097c45dee6a97c2203a1e559fac3 on AARCH64_SUPPORT |
 | Studio source | 058c83fe1ae270a103eadc7caca961328e8abe2a |
 | SDK | f63a7710a30b49f785aac134abf06a3a6c5b5aca; Studio v0.5 464-byte ABI |
-| Manifest SHA-256 | 3da57f3c8e02d74bb230dc88adbb9a9932327d9b616acb877b32ef0b3962bc27 |
+| Manifest SHA-256 | 3da57f3c8e02d74bb230dc88addb9a9932327d9b616acb877b32ef0b3962bc27 |
 
 | Candidate artifact | SHA-256 |
 |---|---|
@@ -164,3 +164,17 @@ RUNSAFE4-B native qualification remains pending with zero qualifying RECOVERY1 b
 5. Keep Studio Run disabled and keep Studio v0.6 integration separate from the RUNSAFE4-B acceptance branch.
 
 **RECOVERY1 disposition:** AARCH64_RECOVERY_PARTIAL. The restored core source and a reproducible build candidate are available, while the Studio async local-only work, historical candidate artifacts, captured DTB, and candidate-specific native qualification evidence remain missing or pending.
+
+## Follow-up verification — December 18
+
+The restored checkout began this follow-up at 0633c79bd36df7fe2401c377f0eef50d747edeed on recovery/aarch64-nvme-20261204. The source candidate remains d22400cdeceb097c45dee6a97c2203a1e559fac3. The live GitHub branch listing contained 35 branches, with AARCH64_SUPPORT at d22400c. The Studio async branch was absent and the commit lookup returned HTTP 422. The full local and GitHub reference inventory is in AARCH64_RECOVERY1_REPOSITORY_SNAPSHOT_20261218.txt. SSH access failed with a public-key error; the live branch inventory used the GitHub API. No refs were pruned or merged.
+
+The earlier supervisor failure was caused by its hard-coded historical candidate path. The new opt-in recovery mode pins the recovered manifest and preserves the historical default. Source ancestry, permitted host-only differences, artifact hashes and the Studio fail-closed contract remain checked. A hosted return-43 fixture was generated using build-recovery1-return43-fixture.ps1. Its SHA-256 matches the historical reference, e636e87fca022d1e2d4b4068067e2a7d19f59a626d24c28872c4fe23ebecc8d6. This is hosted compiler evidence only. The generated fixture is not a recovered native artifact.
+
+The recovery supervisor test passed 77 assertions. A fresh EL0 hosted run passed 254 assertions, the Studio v0.5 adapter passed 181/181, the SDK layout checks passed, and the Studio Run gate passed. The earlier Phase 2–12 builds and hosted controls are recorded above and in the ignored out/recovery1-*.log files. The original captured DTB remains unavailable. The built kernel, EFI and ramdisk hashes were verified against the pinned manifest.
+
+One bounded native admission attempt reported QAC online and occupied by one unrelated managed session. No reservation was requested, no guest started, and no other session was controlled. The session record is preserved in AARCH64_RECOVERY1_QAC_PREFLIGHT_20261218.json. Native qualifying boots remain 0/3. No further QAC polling was performed. The recovery runner now copies the pinned ESP into each session directory before launch. The supervisor module subsequently gained a host-only allowlist entry for the fixture generator.
+
+The next milestone is a fresh authorized RUNSAFE4-B admission using the same pinned candidate. After a fully passing diagnostic, run two fresh boots with identical candidate bytes. The recovery runner requires -Recovery1Candidate and the published QAC CLI at D:/dev/QAC_RECOVERY1_CLI/GuideXOS.QAC.Cli.exe. The recovery-specific hosted check is scripts/test-aarch64-runsafe2-qac-supervisor.ps1 -Recovery1Candidate.
+
+Disposition remains AARCH64_RECOVERY_PARTIAL. Studio v0.6 remains a separate source gap. After native acceptance, reconcile its ABI extension, resident Build identity and kernel-owned execution lifecycle on a separate branch. Keep public Studio Run disabled until its own Build-to-Run qualification.

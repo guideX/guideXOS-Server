@@ -7,6 +7,7 @@ $script:QacReservationStates = @(
 
 # These files affect only host-side supervision and are covered by hosted tests.
 $script:QacCandidateHostOnlyPaths = @(
+    'scripts/build-recovery1-return43-fixture.ps1',
     'scripts/run-aarch64-runsafe2-qac.ps1',
     'scripts/run-aarch64-runsafe4b-qac.ps1',
     'scripts/aarch64-runsafe2-qac-supervisor.psm1',
