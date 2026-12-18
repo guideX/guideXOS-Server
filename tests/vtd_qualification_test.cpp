@@ -42,7 +42,7 @@ struct Model : Registers {
 int main()
 {
     Requester devices[] = {{0x18, true, true, false, true}, {0x20, true, true, false, true}};
-    Inventory inv{true, true, true, true, true, 0, 0, devices, 2};
+    Inventory inv{true, true, true, true, true, 0, 0, devices, 2, 48};
     const uint64_t cap = (47ULL << 16) | (1ULL << 10) | (3ULL << 54);
     const uint64_t ecap = 0x1000ULL; // IRO = 0x100, IOTLB at 0x108
     CHECK(ownership(inv) == Ownership::ExclusiveVerified);
@@ -67,6 +67,9 @@ int main()
     CHECK(install(good, inv, cap, ecap, 0x100000, 8) == Result::OwnershipDenied);
     Model bad;
     CHECK(install(bad, inv, 0, ecap, 0x100000, 8) == Result::Unsupported);
+    inv.physicalAddressBits = 0;
+    CHECK(install(bad, inv, cap, ecap, 0x100000, 8) == Result::Unsupported);
+    inv.physicalAddressBits = 48;
     CHECK(install(bad, inv, cap, ecap, 0x100001, 8) == Result::InvalidRoot);
     CHECK(install(bad, inv, cap, ecap, 0x100000, 0) == Result::Unsupported);
     bad.version = 0x60; CHECK(install(bad, inv, cap, ecap, 0x100000, 8) == Result::Unsupported);

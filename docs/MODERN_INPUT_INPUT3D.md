@@ -1757,3 +1757,139 @@ Guest D–G and two successful protected boots remain unqualified. R16 should
 first establish ownership and a safe virtual-only invalidation and negative
 test mechanism, then integrate the xHCI workspace when those gates pass.
 Physical qualification remains a separate release decision.
+
+## INPUT3D-R16 — VT-d qualification
+
+Outcome: R16_VTD_QUALIFICATION_BLOCKED. PHYSICAL_BOOT_HOLD remains in force.
+The strongest QAC milestone is repeatable read-only discovery and refusal.
+No physical hardware was programmed or booted.
+
+### Baseline and provenance
+
+Started at f579c5345019b01da1b7dd67808f462c6fff144f on MODERN_INPUT.
+R14 policy and R15 offline source and evidence were reviewed. The original
+ESP/build-identity.txt modification retained SHA-256
+97ce22c77e0fc1b3e5c20f9764f9e26ce3597365e5a5defb62ea82f767072218.
+The original ESP/kernel.elf was restored after packaging. Earlier ISOs
+were preserved. The phase file remains last_completed=INPUT2 and
+next_expected=INPUT3. SSH ls-remote failed with Permission denied
+(publickey). Live synchronization is unverified. The local tracking ref
+reported the starting branch ahead by five commits. No push was attempted.
+
+### R15 compatibility assessment
+
+The offline image encodes legacy 128-bit root and context entries, one
+bus/devfn association and a caller-selected nonzero domain ID. It uses a
+four-level second-stage walk with 4 KiB leaves. Sixteen 2 MiB IOVA windows
+start at 0x10000000. Each mapping validates page alignment, physical span,
+ownership callback, capacity and overlap, and carries explicit read/write
+permissions. The caller supplies contiguous aligned table storage and the
+ownership callback. Revocation clears the directory entry and leaves;
+windows are not reused during the image lifetime. Discard clears the image.
+There is no runtime domain allocator, live backing ownership proof,
+hardware publication, invalidation, or device IOVA handoff in R15.
+
+The observed hardware advertises 48-bit adjusted width and legacy register
+invalidation is a candidate for a controlled implementation. Hardware
+compatibility of the actual image remains unverified. Scalable mode and
+queued invalidation are outside the model.
+
+### Architecture and implementation
+
+The supplied Intel specification is revision 4.1, D51397-016, particularly
+sections 3, 6.5.1, 6.5.4, 6.8 and 11.4. The later revision 5.0, D51397-017,
+sections 6.5 and 11.4.6, was also consulted for register completion and
+invalidation ordering. QEMU invocation and Linux DMA API guidance were
+reviewed. QEMU EDU documentation describes a potential controlled DMA test
+interface. No EDU driver or isolation experiment was executed.
+
+References
+- https://cdrdv2-public.intel.com/774206/vt-directed-io-spec%20.pdf
+- https://cdrdv2-public.intel.com/831418/vt-directed-io-spec.pdf
+- https://www.qemu.org/docs/master/system/invocation.html
+- https://docs.kernel.org/core-api/dma-api-howto.html
+- https://www.qemu.org/docs/master/specs/edu.html
+
+HOSTED_MODEL: vtd_qualification.h supplies a conservative ownership
+classifier, bounded legacy register-sequence model and lifecycle bookkeeping.
+The model checks live register values through an injected transport, orders
+context and global IOTLB invalidation, checks completion granularity and
+faults, and keeps eligibility dependent on separate requester/generation
+isolation evidence. Failure after programming requires containment and
+quarantine. The model has no MMIO transport, root backing validation,
+production policy integration or teardown implementation. Its booleans are
+fixture inputs and cannot establish ownership or isolation. The programming
+sequence is excluded unless the hosted model or explicit virtual-test
+compile gate is defined. No kernel hardware programming path is bound.
+
+QAC_VIRTUAL_HARDWARE: the kernel adds a read-only segment-zero PCI census.
+This cannot establish complete routing, quiescence, outstanding DMA,
+firmware ownership or reservation safety. No existing firmware state is
+replaced. R14 authorization and bus-master admission remain unchanged.
+
+### QAC evidence
+
+QEMU 11.0.0, v11.0.0-12122-ga4bb4b10c9, used pc for baseline scenarios and
+q35 with intel-iommu for discovery. No host passthrough was used. Default
+IOMMU properties were used, with 48-bit address width and queued invalidation
+disabled in observed GSTS. Two independent Intel launches used the same ISO.
+Both resolved xHCI 00:03.0 in segment zero to DRHD base FED90000. DMAR had
+one DRHD and no RMRR. CAP=80D2008C222F0646, ECAP=0000000000F00F0A,
+GSTS=00000000, RTADDR=0, FSTS=0. Translation was disabled and the root
+unconfigured. Seven segment-zero functions had BME set at census time.
+BME indicates permission to initiate transactions, not proof of traffic.
+
+Ownership remained unverified. Root/context installation, invalidation,
+translation enablement, mapped and unmapped DMA, permission tests, revocation
+and fault correlation were not executed on virtual hardware. No live IOVA
+ranges were installed. xHCI remained blocked and protected HID delivery was
+unqualified. The first blocker is exclusive ownership of the shared unit
+with all requesters safely contained.
+
+| Scenario | Reservation | Result |
+|---|---|---|
+| NoUsb | 8366875c5a53492e85eea9e865b250f6 | Boot and QMP quit |
+| EmptyXhci | 07df9bd67b994961b72c3c9a7ca06eb8 | Boot, DMA refused |
+| Keyboard | ddbb1b30685a424c8f68222751c00002 | Boot, DMA refused |
+| IntelIommu | 1ebfe5aa528a4045bd519e81353b254b | Discovery, DMA refused |
+| IntelIommu repeat | a9cf6cd789214670bd9ac82a75e243c9 | Same discovery and refusal |
+
+All five QAC children exited through QMP quit with exit code zero.
+Postflight showed zero QEMU processes, zero foreign processes and zero
+reservations. Arguments, serial logs, QMP logs and results are under
+out/input3d-r16/runs/.
+
+### Tests and package
+
+HOSTED_MODEL: qualification 45 checks, offline image 52 checks. Seven
+regressions passed: xHCI 330, Intel DMAR/VT-d 92, HID 27, keyboard 56,
+input manager 25, diagnostics 163 and USB controller foundation PASS.
+Run scripts/run-vtd-qualification-test.ps1 to repeat the model tests.
+
+The freestanding AMD64 direct Make build passed with
+GXOS_INPUT3D_DIAGNOSTICS=1 and GXOS_INPUT3D_SKIP_PCI_AUDIO=1. Direct
+building kept the kernel output isolated from the preserved ESP inputs.
+The canonical packager used -SkipBuild with the freshly built kernel,
+existing loader and ramdisk. FAT32 and UEFI El Torito no-emulation
+structure were verified. Source commit 8b6e14cdd087002fdd300c6f9d31d9fff5b50c70
+was used for the final kernel and package. Subsequent hosted-only model
+and test changes do not affect that kernel.
+
+ISO dist/guideXOS-ModernInput-INPUT3D-R16-VTd-Qualification-QAC.iso
+is 91,293,696 bytes, SHA-256
+3666ee732d9069ed007888aced4cdf5ff3eae16bcd6b9004de4d1c86a840ce86.
+
+| Embedded component | SHA-256 |
+|---|---|
+| Loader | 192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2 |
+| Kernel | 4ff34e76408a4789be0a8a998419fde3c052e81fc9711092ec751e1b9a1fccf3 |
+| Ramdisk | 9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9 |
+
+### Remaining scope
+
+Recommended next work is a controlled QAC topology with explicit ownership
+and quiescence of every requester, validated table backing and a dedicated
+EDU DMA test driver using disposable guest buffers. Verify invalidation,
+faults and revocation before connecting R14 authorization or xHCI IOVAs.
+The current census is insufficient to authorize programming. No R17 work
+or physical qualification was started.

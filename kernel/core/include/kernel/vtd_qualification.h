@@ -13,6 +13,7 @@ struct Inventory {
     uint64_t rtaddr;
     const Requester* devices;
     unsigned count;
+    uint8_t physicalAddressBits; // validated DMAR host address width
 };
 inline Ownership ownership(const Inventory& v)
 {
@@ -89,9 +90,10 @@ inline Result install(Registers& r, const Inventory& inventory, uint64_t cap,
 {
     if (ownership(inventory) != Ownership::ExclusiveVerified) return Result::OwnershipDenied;
     const unsigned iro = unsigned((ecap >> 8) & 0x3ff) * 16;
-    const unsigned hostBits = unsigned((cap >> 16) & 0x3f) + 1;
+    const unsigned hostBits = inventory.physicalAddressBits;
+    const unsigned maxGuestBits = unsigned((cap >> 16) & 0x3f) + 1;
     if (!pollLimit || !(cap & (1ULL << 10)) || !iro || iro > 0xff0 ||
-        hostBits < 12 || hostBits > 52) return Result::Unsupported;
+        maxGuestBits < 48 || hostBits < 12 || hostBits > 52) return Result::Unsupported;
     const unsigned major = (r.read32(0x00) >> 4) & 0xf;
     if (!major || major > 5) return Result::Unsupported;
     if (!root || !vtd_image::physical_span(root, 4096, uint8_t(hostBits))) return Result::InvalidRoot;
