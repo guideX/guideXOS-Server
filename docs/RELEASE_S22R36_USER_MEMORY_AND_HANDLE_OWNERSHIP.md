@@ -1,5 +1,9 @@
 # S22R36 User Memory and Handle Ownership
 
+## S22R36R1 guest evidence
+
+The managed one-vCPU FXSAVE run verified independent handles and offsets, denial of a live foreign handle, and selective cleanup after both a page fault and timer cancellation. The survivor read through its original handle after reaping. Stale access returned EBADF and the handle count returned to zero. The subsequent result-42 task and frame accounting passed. The kernel publishes the actual peer token only for the diagnostic test. The user-copy and ownership checks remain unchanged. See the guest qualification report for the run identity and limits.
+
 **Scope: bounded S22R36 diagnostic service on one vCPU.**  
 **DIAGNOSTIC — NOT PUBLIC RELEASE.**
 

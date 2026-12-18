@@ -1,5 +1,17 @@
 # S22R36 Protected Syscall Architecture
 
+## S22R36R1 reconciliation
+
+The combined source at `88b09d937385e20101abaf88151870f5bb2da4e8` passed the managed resource service gates. See [guest qualification](RELEASE_S22R36_GUEST_SERVICE_QUALIFICATION.md) for the tested build and remaining desktop checks. The older status below describes the original S22R36 candidate.
+
+The independent checkout `D:\dev\guideXOSServer_S22R36R1` preserves the published `codex/s22r36` history and merges main at `f7e298ef2d0e66f3e83ff88de980f18adea5f9b9`. Merge `d4e90c7e` has parents `b1bac5f9` and `f7e298ef`. The S22R35 commits `59c257ed`, `d5d51322` and `00a39a39` descend from `0ad340eb`. Main adds PHYSICAL1 startup and PIT instrumentation. The merge retained both implementations without conflicts.
+
+The preserved assembly edit adds a bounded wait for the live peer handle. Commit `b1bac5f9` records it in the independent checkout. The original checkout and its edit remain untouched. The syscall return stub releases 32 bytes of Microsoft x64 shadow space, restores the 15 saved GPRs in reverse order and returns through IRETQ. The dispatcher validates task entry and restores user FS/GS bases. The kernel continuation handles terminal tasks. The focused assembly test checks the save/restore sequence and bounded wait.
+
+Commit `b2a479dd` adds an opt-in release build switch for the complete diagnostic profile. Clean object builds are required when switching profiles because the Makefile does not track flag changes. Commit `e51bba22` restores expected user flags before the deliberate fault. Commit `88b09d93` publishes the actual open handle to the peer diagnostic. The Public Preview security policy and default-off profile remain unchanged.
+
+The original assembly file and binary-capable patch are preserved under `D:\CodexArtifacts\S22R36R1\preserved`. Their SHA-256 hashes are `05d55c62229167a65e2725d78b319b6f499080d0cfa175fac8609a568e57e666` and `39d3781c93226caa253913e1bc2313da9290f2c1b325e50825061d494afdd923` respectively.
+
 **Status: diagnostic foundation implemented; managed guest qualification pending.**  
 **DIAGNOSTIC — NOT PUBLIC RELEASE.**
 
