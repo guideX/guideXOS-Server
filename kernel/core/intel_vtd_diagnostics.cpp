@@ -24,6 +24,44 @@ static intel_dmar::Route s_routes[modern_input_diagnostics::MAX_CONTROLLERS] = {
 static intel_dmar::RegisterSnapshot s_registersByUnit[intel_dmar::MAX_DRHD_UNITS] = {};
 static bool s_pathValid[modern_input_diagnostics::MAX_CONTROLLERS] = {};
 static bool s_unitInspected[intel_dmar::MAX_DRHD_UNITS] = {};
+static bool pci_function_present(uint8_t bus, uint8_t device, uint8_t function);
+
+// Read-only segment-zero census. This is evidence of conflicts, never proof
+// of exclusive ownership: bridges, other segments and outstanding DMA require
+// additional platform evidence before a remapping root can be replaced.
+static void log_requester_census()
+{
+    uint32_t present = 0, masters = 0;
+    for (unsigned bus = 0; bus < 256; ++bus) {
+        for (unsigned dev = 0; dev < 32; ++dev) {
+            const uint8_t b = static_cast<uint8_t>(bus);
+            const uint8_t d = static_cast<uint8_t>(dev);
+            if (!pci_function_present(b, d, 0)) continue;
+            const unsigned functions = (msi::pci_config_read8(b, d, 0,
+                PCI_HEADER_TYPE_OFFSET) & 0x80) ? 8 : 1;
+            for (unsigned fn = 0; fn < functions; ++fn) {
+                const uint8_t f = static_cast<uint8_t>(fn);
+                if (!pci_function_present(b, d, f)) continue;
+                ++present;
+                const uint16_t command = msi::pci_config_read16(b, d, f, 0x04);
+                if (!(command & 4)) continue;
+                ++masters;
+                serial::puts("[VTD-R16] BME observed 00:");
+                serial::put_hex8(b);
+                serial::puts(":");
+                serial::put_hex8(d);
+                serial::puts(".");
+                serial::put_hex8(f);
+                serial::puts("\n");
+            }
+        }
+    }
+    serial::puts("[VTD-R16] segment0 functions=");
+    serial::put_hex32(present);
+    serial::puts(" bus-masters=");
+    serial::put_hex32(masters);
+    serial::puts(" ownership=UNVERIFIED programming=DENIED\n");
+}
 
 static const char* memory_map_check_name(dma_memory::MemoryMapCheck check)
 {
@@ -354,6 +392,7 @@ void qualify_xhci_controllers()
 {
     modern_input_diagnostics::Snapshot snapshot = {};
     modern_input_diagnostics::copy_snapshot(&snapshot);
+    bool censusLogged = false;
 
     for (uint32_t i = 0u; i < snapshot.storedControllerCount; ++i) {
         const modern_input_diagnostics::ControllerSnapshot& controller =
@@ -402,6 +441,10 @@ void qualify_xhci_controllers()
         }
 
         const uint32_t unitIndex = static_cast<uint32_t>(route.unitIndex);
+        if (!censusLogged) {
+            log_requester_census();
+            censusLogged = true;
+        }
         if (!s_unitInspected[unitIndex]) {
             s_registersByUnit[unitIndex] = inspect_unit(s_table.drhd[unitIndex]);
             s_unitInspected[unitIndex] = true;
