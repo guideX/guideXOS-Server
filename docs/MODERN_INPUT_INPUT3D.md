@@ -1893,3 +1893,56 @@ EDU DMA test driver using disposable guest buffers. Verify invalidation,
 faults and revocation before connecting R14 authorization or xHCI IOVAs.
 The current census is insufficient to authorize programming. No R17 work
 or physical qualification was started.
+
+## INPUT3D-R17 — initial ownership investigation (incomplete)
+
+Outcome at this checkpoint: R17_VTD_QUALIFICATION_BLOCKED. No controlled
+ownership contract or independent isolation test has been established.
+PHYSICAL_BOOT_HOLD remains in force. This is not a completed R17 package.
+
+QAC_VIRTUAL_HARDWARE: a fresh R16 ISO baseline boot, run directory
+out/input3d-r16/runs/IntelIommu-757df32d83a64713b5e8f8269df38fc0,
+reproduced the seven BME observations and xHCI DMA refusal. It used ISO
+SHA-256 3666ee732d9069ed007888aced4cdf5ff3eae16bcd6b9004de4d1c86a840ce86.
+The guest booted, exited via QMP, and QAC postflight recorded zero QEMU
+processes, reservations and queued reservations. DMAR resolved xHCI to
+FED90000; CAP=80D2008C222F0646, ECAP=0000000000F00F0A, GSTS=0,
+RTADDR=0 and FSTS=0. These reads do not prove firmware handoff.
+
+The earlier saved QMP query-pci and serial census can be correlated by BDF:
+
+| Segment:BDF | Vendor:device | QMP class | Ownership/activity |
+|---|---|---|---|
+| 0000:00:00.0 | 8086:29c0 | Host bridge | unknown |
+| 0000:00:01.0 | 1234:1111 | VGA | unknown |
+| 0000:00:02.0 | 8086:10d3 | Ethernet | unknown |
+| 0000:00:03.0 | 1b36:000d | USB controller (xhci) | unknown |
+| 0000:00:1f.0 | 8086:2918 | ISA bridge | unknown |
+| 0000:00:1f.2 | 8086:2922 | SATA controller | unknown |
+| 0000:00:1f.3 | 8086:2930 | SMBus | unknown |
+
+QMP inventory was taken before the serial census, and does not provide the
+command register, programming interface, ownership or DMA activity. All
+seven later had BME set; this establishes permission, not traffic or
+quiescence. Segment-zero scanning does not prove completeness across
+segments, bridges or requester aliases. No owner has verified quiescence.
+The SATA controller supports the boot path and must not be disturbed on
+the basis of this inventory. DRHD coverage beyond the resolved xHCI route
+requires further evidence.
+
+HOSTED_MODEL: the R16 classifier refuses when any listed requester has BME
+set or lacks verified quiescence; the installation routine returns before
+publication or register writes. A seven-requester regression now checks
+that refusal (48 qualification checks; R15 image remains 52 checks).
+This is a model regression, not an emulated IOMMU fault. Replacing a global
+root requires control of all affected requesters or a coordinated global
+IOMMU subsystem preserving their translations; a requester domain alone
+does not confer ownership of that root.
+
+QEMU 11.0.0 lists both edu and iommu-testdev as PCI devices and intel-iommu
+as a system device. Neither device's DMA routing through this Intel IOMMU
+has been audited or tested. A reduced profile, complete live census,
+ownership and quiescence contract, test device path, hardware programming,
+invalidations, mapped and denied DMA, fault correlation and revocation remain
+unqualified. No R17 ISO was built, and xHCI remains blocked. No physical
+hardware was programmed. Further R17 work is needed before considering R18.

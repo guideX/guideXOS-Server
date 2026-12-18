@@ -45,6 +45,17 @@ int main()
     Inventory inv{true, true, true, true, true, 0, 0, devices, 2, 48};
     const uint64_t cap = (47ULL << 16) | (1ULL << 10) | (3ULL << 54);
     const uint64_t ecap = 0x1000ULL; // IRO = 0x100, IOTLB at 0x108
+    // R16 QAC census: segment 0, bus 0, seven BME-enabled functions.
+    // Quiescence is deliberately not inferred from a PCI configuration read.
+    Requester r16[] = {{0x00, true, true, true, false}, {0x08, true, true, true, false},
+                       {0x10, true, true, true, false}, {0x18, true, true, true, false},
+                       {0xf8, true, true, true, false}, {0xfa, true, true, true, false},
+                       {0xfb, true, true, true, false}};
+    Inventory observed{true, true, true, true, true, 0, 0, r16, 7, 48};
+    Model refused;
+    CHECK(ownership(observed) == Ownership::Conflict);
+    CHECK(install(refused, observed, cap, ecap, 0x100000, 8) == Result::OwnershipDenied);
+    CHECK(refused.writes == 0 && refused.publications == 0);
     CHECK(ownership(inv) == Ownership::ExclusiveVerified);
     inv.virtualTestAuthorized = false; CHECK(ownership(inv) == Ownership::Unsupported);
     inv.virtualTestAuthorized = true; inv.rtaddr = 0x1000;
