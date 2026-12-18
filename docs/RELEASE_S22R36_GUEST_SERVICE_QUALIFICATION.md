@@ -1,5 +1,9 @@
 # S22R36 Guest Service Qualification
 
+## S22R36R2 lifecycle follow-up
+
+See [the final lifecycle closeout](RELEASE_S22R36R2_FINAL_LIFECYCLE_ACCEPTANCE.md) for the R2 build identities and gate dispositions. The R1 service qualification below remains the historical baseline.
+
 ## S22R36R1 results
 
 **Outcome `S22R36_RECONCILED_GUEST_PENDING` for full acceptance.** The protected service gates passed in a managed guest. Desktop continuation passed, and keyboard input launched trusted PacMan. Settings interaction, a new persistence write/readback and guest shutdown remain unverified for this candidate. Host QMP quit ended the run. The historical S22R35 results remain separate.
