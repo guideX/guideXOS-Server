@@ -385,6 +385,11 @@ gxos_amd64_user_exit_stub:
     ; to the kernel bases.
     cmp qword [rsp + 144], 1
     jne .s22r36_service_entry
+%ifdef GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC
+    extern gxos_s22r38_active
+    cmp dword [rel gxos_s22r38_active], 0
+    jne .s22r36_service_entry
+%endif
 %endif
     ; Install kernel data selectors first, then use the kernel FS/GS bases.
     mov ax, 0x10
