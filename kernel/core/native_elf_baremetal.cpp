@@ -2879,6 +2879,19 @@ static bool run_package(Package* package) {
 
 bool launch(const char* appName) {
     if (s_launchInProgress) return false;
+#if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+    const char* pilotId = "com.guidexos.manifestviewer";
+    size_t i = 0u;
+    if (appName) {
+        while (pilotId[i] && appName[i] == pilotId[i]) ++i;
+        if (!pilotId[i] && !appName[i]) {
+            s_launchInProgress = true;
+            const bool result = protected_task::launch_manifest_viewer();
+            s_launchInProgress = false;
+            return result;
+        }
+    }
+#endif
     if (!s_discovered) discover();
     Package* package = find_package(appName);
     if (!package) {

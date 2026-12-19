@@ -1,4 +1,7 @@
 #include "include/kernel/protected_task.h"
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+#include "include/kernel/native_elf_baremetal.h"
+#endif
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 #include "include/kernel/protected_elf_loader.h"
 #include "include/kernel/protected_elf_execution_contract.h"
@@ -4973,9 +4976,16 @@ static void run_diagnostic_cycles(void*)
 #endif
 #endif
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    if (!s_cycleFailed && (!native_elf::launch("com.guidexos.manifestviewer") ||
+        !run_s22r38_execution(ElfScenario::Fault) ||
+        !run_s22r38_execution(ElfScenario::Cancel) ||
+        !native_elf::launch("com.guidexos.manifestviewer"))) s_cycleFailed = true;
+#else
     if (!s_cycleFailed && (!run_s22r38_execution(ElfScenario::Normal) ||
         !run_s22r38_execution(ElfScenario::Fault) ||
         !run_s22r38_execution(ElfScenario::Cancel))) s_cycleFailed = true;
+#endif
 #endif
 }
 
@@ -4999,6 +5009,16 @@ static void run_fault_recovery_stage(void* context)
 #endif
 
 } // namespace
+
+#if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+bool launch_manifest_viewer()
+{
+    serial::puts("[S22R40] launch=com.guidexos.manifestviewer\n");
+    const bool okay = run_s22r38_execution(ElfScenario::Normal);
+    serial::puts(okay ? "[S22R40] launch-result=PASS\n" : "[S22R40] launch-result=FAIL\n");
+    return okay;
+}
+#endif
 
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
 static S22R32TaskSlot* s22r34_current_slot()
@@ -5343,7 +5363,11 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             slot ? &slot->task.addressSpace : &s_task.addressSpace,
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
             slot && slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf ?
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+                protected_resource_service::Capability::S22R40ManifestViewer :
+#else
                 protected_resource_service::Capability::S22R39AuthenticatedElf :
+#endif
 #endif
             resourceCaller ?
                 protected_resource_service::Capability::S22R36ReadOnlyDiagnostic :

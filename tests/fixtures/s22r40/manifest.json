@@ -1,0 +1,20 @@
+{
+  "id": "com.guidexos.manifestviewer",
+  "displayName": "Manifest Viewer",
+  "image": "APP.ELF",
+  "bytes": 8212,
+  "sha256": "542ff9533a79669cbfa8e4038b69fd392f40a0a6df14d68fc2ed5da63ef0afda",
+  "capabilities": [
+    "resource.pacman-manifest.read",
+    "diagnostic.serial.write"
+  ],
+  "limits": {
+    "handlesPerTask": 3,
+    "transferBytes": 512,
+    "outputBytes": 128,
+    "privateCodePages": 1,
+    "privateDataPages": 1,
+    "privateStackPages": 1
+  },
+  "defaultEnabled": false
+}

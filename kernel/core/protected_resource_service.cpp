@@ -76,7 +76,8 @@ static bool valid_caller(const Caller& caller)
 {
     if (caller.identity == 0u || caller.generation == 0u ||
         (caller.capability != Capability::S22R36ReadOnlyDiagnostic &&
-         caller.capability != Capability::S22R39AuthenticatedElf) ||
+         caller.capability != Capability::S22R39AuthenticatedElf &&
+         caller.capability != Capability::S22R40ManifestViewer) ||
         !caller.addressSpace || !caller.addressSpace->initialized ||
         caller.addressSpace->taskId != caller.identity) return false;
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
@@ -263,7 +264,8 @@ bool copy_to_user(const Caller& caller, uint64_t destination,
 int64_t diagnostic_write(const Caller& caller, uint64_t userBuffer, uint32_t length)
 {
     using namespace amd64_protected_resource_syscall;
-    if (caller.capability != Capability::S22R39AuthenticatedElf || !valid_caller(caller))
+    if ((caller.capability != Capability::S22R39AuthenticatedElf &&
+         caller.capability != Capability::S22R40ManifestViewer) || !valid_caller(caller))
         return kPermissionDenied;
     if (length == 0u || length > kMaximumDiagnosticBytes) return kInvalidArgument;
     if (!begin_operation()) return kBusy;
@@ -290,6 +292,11 @@ int64_t open(const Caller& caller, uint32_t resourceId)
     if (!begin_operation()) return amd64_protected_resource_syscall::kBusy;
     int64_t result = amd64_protected_resource_syscall::kPermissionDenied;
     if (!valid_caller(caller)) goto done;
+    if (caller.capability == Capability::S22R40ManifestViewer &&
+        resourceId != native_elf::kS22R36PacManManifestResourceId) {
+        result = kPermissionDenied;
+        goto done;
+    }
     if (resourceId != native_elf::kS22R36PacManManifestResourceId) {
         result = kNoEntry;
         goto done;

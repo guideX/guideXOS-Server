@@ -13,7 +13,8 @@ static const uint32_t kMaximumUserTransfer = 512u;
 enum class Capability : uint8_t {
     None = 0,
     S22R36ReadOnlyDiagnostic,
-    S22R39AuthenticatedElf
+    S22R39AuthenticatedElf,
+    S22R40ManifestViewer
 };
 
 struct Caller {

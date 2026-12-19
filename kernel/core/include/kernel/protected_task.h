@@ -9,6 +9,10 @@ struct InterruptContext;
 }
 namespace protected_task {
 
+#if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+bool launch_manifest_viewer();
+#endif
+
 // Runs the bounded CPL3 exit diagnostic only in a build configured with
 // CPL3_DIAGNOSTIC=1. Production application loading remains on the existing
 // ring-0 Native ELF route.
