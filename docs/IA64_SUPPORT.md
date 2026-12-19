@@ -1,6 +1,6 @@
 # IA-64 Support: IA64-1 Architecture Audit and Build Foundation
 
-**IA64-RECOVERY3 — Outcome C, owner approval required.** Ubuntu startup timed out and now reports running; workloads are unknown. No termination or guest execution occurred. See [Recovery 3 assessment](IA64_RECOVERY3_WSL_AND_STATIC_QUALIFICATION.md).
+**IA64-RECOVERY3 — Outcome D, WSL blocked.** The approved targeted termination succeeded, but the bounded startup timed out. Workloads remain unknown. No guest execution occurred. See [Recovery 3 assessment](IA64_RECOVERY3_WSL_AND_STATIC_QUALIFICATION.md).
 
 **IA64-RECOVERY2 — Outcome B, partial.** Host contracts pass (216 tests, 8 skipped). Ubuntu-24.04 lists as running but bounded shell inspection timed out. Pinned target tooling and a new standalone candidate remain unverified. No guest was run. See [Recovery 2 assessment](IA64_RECOVERY2_TOOLCHAIN_AND_STATIC_CANDIDATE.md).
 

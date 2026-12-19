@@ -1,6 +1,6 @@
 # IA64-RECOVERY3 WSL and static qualification
 
-**Outcome C — `IA64_RECOVERY3_OWNER_APPROVAL_REQUIRED`.** Ubuntu startup did not complete the minimal health check. Targeted termination has not been authorized or performed. No guest was launched.
+**Outcome D — `IA64_RECOVERY3_WSL_BLOCKED`.** The owner approved one targeted termination. Termination succeeded, but the subsequent bounded startup timed out. No guest was launched.
 
 ## Repository and host evidence
 
@@ -14,10 +14,16 @@ The registered ext4.vhdx exists and was 12,939,427,840 bytes. Windows reported a
 
 Ubuntu now reports running, but the timed-out minimal command prevents verifying its active workloads or filesystem state. Termination can interrupt compiler and linker jobs, other guideXOS architecture builds, background scripts, services, shells, other processes in this distribution, and unflushed writes. The initial stopped state does not prove the present distribution is quiescent. No backup or successful Linux workload inventory was verified.
 
-Proposed action, subject to separate explicit owner approval: `wsl --terminate Ubuntu-24.04`. It targets only that distribution and is narrower than global WSL shutdown. If approved, record pre-action state and the command's result and timing, check the reported state, attempt one bounded startup and health check, then verify filesystem access, identity and the original pinned tools. Stop without escalation if unsuccessful. No service restart, global shutdown, disk replacement, unregister or reboot is authorized.
+## Approved recovery attempt
+
+The owner explicitly approved `wsl --terminate Ubuntu-24.04` once. Immediately before the action, the distribution reported Running. The command exited 0 in 0.44 seconds and the next listing reported Stopped. One bounded startup using Bash without profiles attempted identity, filesystem and disk checks. It timed out after 30.03 seconds with empty stdout and stderr. The subsequent listing reported Running. The timed-out client was stopped by the timeout handler. Linux health and workload state remain unverified.
+
+No further startup or termination was attempted. No global shutdown, service restart, disk operation, unregister or reboot occurred. The targeted operation could have interrupted workloads or unflushed writes as described above. No evidence establishes whether such interruption occurred.
+
+Starting HEAD for this recovery attempt was `d03c04c10ccacee4d602442748ea5c36961389f6`. The final local commit records this update. Resolve its full identity with `git rev-parse HEAD`.
 
 ## Validation and blockers
 
 Fresh Windows host `python -B -m unittest discover -s tests -p 'ia64*test.py'`: 216 tests, 208 passed, 8 skipped, 0 failed; negative fixture diagnostics are expected. `git diff --check` passed before documentation changes. Pinned compiler, binutils, Ski hash and Linux dependencies remain unverified. No new ELF, manifest, disassembly, marker evidence or candidate-specific breakpoint plan exists. ELF and target disassembly checks, readelf lint, FP codegen and Mbed TLS verification remain blocked; no guest acceptance is implied. No Ski guest, kernel build/execution, QEMU or QAC was run and nothing was pushed.
 
-Next: obtain explicit owner approval for the targeted termination, after considering the unknown workload and write risks. If declined, continue only with nondisruptive investigation. The final HEAD is the local commit containing this report; resolve with `git rev-parse HEAD`.
+Next: investigate Windows-side WSL startup diagnostics and event traces without disrupting the distribution. Any broader recovery action requires separate authorization. Once Linux responds, verify the pinned tools and dependencies before building a new static-only candidate. No target qualification or runtime plan can be certified yet.
