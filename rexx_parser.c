@@ -12,6 +12,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+#define REXX_KERNEL_PROFILE 1
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+#include "kernel/shell/rexx_compile_owner.h"
+#endif
+#endif
+
 #if defined(REXX_PARSER_TEST_ALLOCATOR) && !defined(GXOS_BARE_METAL)
 static size_t parser_test_fail_on;
 static size_t parser_test_attempt_count;
@@ -282,6 +289,7 @@ static void *rexx_parser_allocate(RexxParser *parser, size_t size)
 }
 
 /* AST payloads are preceded by this module's private allocation header. */
+#if !defined(REXX_KERNEL_PROFILE)
 static void rexx_parser_deallocate(void *memory)
 {
     if (memory != NULL) {
@@ -290,6 +298,7 @@ static void rexx_parser_deallocate(void *memory)
         rexx_parser_free(allocation);
     }
 }
+#endif
 
 static void rexx_parser_discard_allocations(RexxParser *parser)
 {
@@ -2455,6 +2464,7 @@ static RexxAstClause *rexx_parser_parse_clause(RexxParser *parser,
     return clause;
 }
 
+#if !defined(REXX_KERNEL_PROFILE)
 static void rexx_parser_free_expression(RexxAstExpression *expression);
 static void rexx_parser_free_clause_list(RexxAstClause *clauses);
 
@@ -2588,7 +2598,10 @@ static void rexx_parser_free_clause_list(RexxAstClause *clauses)
     }
 }
 
-RexxParserStatus rexx_parser_init(RexxParser *parser, RexxLexer *lexer)
+#endif
+
+#if !defined(REXX_KERNEL_PROFILE) || defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+static RexxParserStatus rexx_parser_init_impl(RexxParser *parser, RexxLexer *lexer)
 {
     if (parser == NULL) {
         return REXX_PARSER_STATUS_INVALID_ARGUMENT;
@@ -2618,21 +2631,11 @@ RexxParserStatus rexx_parser_init(RexxParser *parser, RexxLexer *lexer)
     return REXX_PARSER_STATUS_OK;
 }
 
-RexxParserStatus rexx_parser_parse(RexxParser *parser,
-                                   RexxAstProgram **program)
+static RexxParserStatus rexx_parser_parse_impl(RexxParser *parser,
+                                               RexxAstProgram **program)
 {
     RexxAstProgram *ast;
 
-#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
-    /* No invocation is currently authorized to execute in this profile. */
-    if (program != NULL) *program = NULL;
-    if (parser != NULL) {
-        rexx_parser_set_error(parser, REXX_PARSER_STATUS_RESOURCE_LIMIT,
-                              &parser->current,
-                              rexx_parser_message_resource_limit);
-    }
-    return REXX_PARSER_STATUS_RESOURCE_LIMIT;
-#endif
     if (program != NULL) {
         *program = NULL;
     }
@@ -2676,21 +2679,77 @@ RexxParserStatus rexx_parser_parse(RexxParser *parser,
         rexx_parser_discard_allocations(parser);
         return parser->status;
     }
-    /* Ownership transfers to the returned AST, which is freed structurally. */
+#if !defined(REXX_KERNEL_PROFILE)
+    /* The hosted AST transfers to the caller and is freed structurally. */
     parser->allocation_list = NULL;
+#endif
     ast->source_text = parser->lexer->source;
     ast->source_length = parser->lexer->length;
     *program = ast;
     return REXX_PARSER_STATUS_OK;
 }
+#endif
+
+RexxParserStatus rexx_parser_init(RexxParser *parser, RexxLexer *lexer)
+{
+#if defined(REXX_KERNEL_PROFILE)
+    (void)lexer;
+    if (parser == NULL) return REXX_PARSER_STATUS_INVALID_ARGUMENT;
+    memset(parser, 0, sizeof(*parser));
+    rexx_parser_set_error(parser, REXX_PARSER_STATUS_RESOURCE_LIMIT, NULL,
+                          rexx_parser_message_resource_limit);
+    return parser->status;
+#else
+    return rexx_parser_init_impl(parser, lexer);
+#endif
+}
+
+RexxParserStatus rexx_parser_parse(RexxParser *parser, RexxAstProgram **program)
+{
+#if defined(REXX_KERNEL_PROFILE)
+    if (program != NULL) *program = NULL;
+    (void)parser;
+    return REXX_PARSER_STATUS_RESOURCE_LIMIT;
+#else
+    return rexx_parser_parse_impl(parser, program);
+#endif
+}
+
+#if defined(REXX_KERNEL_PROFILE) && defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+RexxParserStatus rexx_parser_parse_owned(uint64_t permit, RexxParser *parser,
+                                        RexxLexer *lexer, RexxAstProgram **program)
+{
+    RexxParserStatus status;
+    if (!rexx_compile_consume_permit(permit, REXX_COMPILE_PARSE))
+        return REXX_PARSER_STATUS_RESOURCE_LIMIT;
+    if (program != NULL) *program = NULL;
+    status = rexx_parser_init_impl(parser, lexer);
+    if (status != REXX_PARSER_STATUS_OK) return status;
+    return rexx_parser_parse_impl(parser, program);
+}
+
+int rexx_parser_dispose_owned(uint64_t permit, RexxParser *parser)
+{
+    if (!rexx_compile_consume_permit(permit, REXX_COMPILE_DISPOSE_AST))
+        return 0;
+    /* A shallow parse can create a deep AST, so walk the allocation list. */
+    rexx_parser_discard_allocations(parser);
+    return 1;
+}
+#endif
 
 void rexx_parser_free_ast(RexxAstProgram *program)
 {
+#if defined(REXX_KERNEL_PROFILE)
+    /* Kernel-profile ASTs stay within the owned transaction. */
+    (void)program;
+#else
     if (program == NULL) {
         return;
     }
     rexx_parser_free_clause_list(program->clauses);
     rexx_parser_deallocate(program);
+#endif
 }
 
 const RexxParserError *rexx_parser_get_error(const RexxParser *parser)

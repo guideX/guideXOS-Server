@@ -22,11 +22,17 @@ static size_t s_live_allocations;
 static size_t s_live_bytes;
 
 #if defined(GXOS_REXX_ALLOCATOR_TEST)
+#if defined(GXOS_REXX_OWNERSHIP_TEST)
+extern "C" void rexx_qualification_allocation_observer();
+#endif
 static size_t s_fail_on_attempt;
 static size_t s_allocation_attempts;
 
 static bool should_fail_allocation()
 {
+#if defined(GXOS_REXX_OWNERSHIP_TEST)
+    rexx_qualification_allocation_observer();
+#endif
     ++s_allocation_attempts;
     return s_fail_on_attempt != 0u &&
            s_allocation_attempts == s_fail_on_attempt;

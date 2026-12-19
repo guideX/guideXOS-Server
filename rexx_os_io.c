@@ -221,6 +221,7 @@ RexxOSIOStatus rexx_os_set_vfs_operations(
     const RexxOSVFSOperations *operations,
     void *context)
 {
+    char admission = 0;
 #if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
     /* Production REXX is gated off until its cumulative stack bound closes.
      * Do not let kernel clients install an unbounded VFS callback table while
@@ -232,20 +233,20 @@ RexxOSIOStatus rexx_os_set_vfs_operations(
          operations->read == NULL || operations->close == NULL)) {
         return REXX_OS_IO_INVALID_ARGUMENT;
     }
-    if (!guidexos_rexx_invocation_try_acquire()) return REXX_OS_IO_BUSY;
+    if (!guidexos_rexx_invocation_try_acquire(&admission)) return REXX_OS_IO_BUSY;
 
     if (operations == NULL) {
         memset(&s_custom_vfs_operations, 0, sizeof(s_custom_vfs_operations));
         s_custom_vfs_context = NULL;
         s_has_custom_vfs_operations = 0;
-        guidexos_rexx_invocation_release();
+        (void)guidexos_rexx_invocation_release(&admission);
         return REXX_OS_IO_OK;
     }
 
     s_custom_vfs_operations = *operations;
     s_custom_vfs_context = context;
     s_has_custom_vfs_operations = 1;
-    guidexos_rexx_invocation_release();
+    (void)guidexos_rexx_invocation_release(&admission);
     return REXX_OS_IO_OK;
 }
 
@@ -383,16 +384,17 @@ const char *rexx_os_io_status_name(RexxOSIOStatus status)
 RexxOSIOStatus rexx_os_set_address_dispatcher(
     RexxOSAddressDispatcher dispatcher, void *user_data)
 {
+    char admission = 0;
 #if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
     /* ADDRESS callbacks supplied by kernel embedders have no qualified stack
      * continuation. The integration profile therefore has no registration
      * route; the default dispatcher remains the fail-closed RC 127 stub. */
     if (dispatcher != NULL) return REXX_OS_IO_BACKEND_UNAVAILABLE;
 #endif
-    if (!guidexos_rexx_invocation_try_acquire()) return REXX_OS_IO_BUSY;
+    if (!guidexos_rexx_invocation_try_acquire(&admission)) return REXX_OS_IO_BUSY;
     s_address_dispatcher = dispatcher;
     s_address_dispatcher_user_data = dispatcher != NULL ? user_data : NULL;
-    guidexos_rexx_invocation_release();
+    (void)guidexos_rexx_invocation_release(&admission);
     return REXX_OS_IO_OK;
 }
 
