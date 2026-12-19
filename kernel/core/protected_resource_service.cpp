@@ -75,7 +75,8 @@ static void end_operation()
 static bool valid_caller(const Caller& caller)
 {
     if (caller.identity == 0u || caller.generation == 0u ||
-        caller.capability != Capability::S22R36ReadOnlyDiagnostic ||
+        (caller.capability != Capability::S22R36ReadOnlyDiagnostic &&
+         caller.capability != Capability::S22R39AuthenticatedElf) ||
         !caller.addressSpace || !caller.addressSpace->initialized ||
         caller.addressSpace->taskId != caller.identity) return false;
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
@@ -259,6 +260,31 @@ bool copy_to_user(const Caller& caller, uint64_t destination,
     return copy_user(caller, destination, const_cast<void*>(source), length, true);
 }
 
+int64_t diagnostic_write(const Caller& caller, uint64_t userBuffer, uint32_t length)
+{
+    using namespace amd64_protected_resource_syscall;
+    if (caller.capability != Capability::S22R39AuthenticatedElf || !valid_caller(caller))
+        return kPermissionDenied;
+    if (length == 0u || length > kMaximumDiagnosticBytes) return kInvalidArgument;
+    if (!begin_operation()) return kBusy;
+    uint8_t bytes[kMaximumDiagnosticBytes] = {};
+    int64_t result = kBadAddress;
+    if (copy_from_user(caller, userBuffer, bytes, length)) {
+        bool allowed = true;
+        for (uint32_t i = 0u; i < length; ++i)
+            if (!diagnostic_byte_allowed(bytes[i])) allowed = false;
+        if (allowed) {
+            for (uint32_t i = 0u; i < length; ++i)
+                serial::putc(static_cast<char>(bytes[i]));
+            result = length;
+        } else {
+            result = kInvalidArgument;
+        }
+    }
+    end_operation();
+    return result;
+}
+
 int64_t open(const Caller& caller, uint32_t resourceId)
 {
     if (!begin_operation()) return amd64_protected_resource_syscall::kBusy;
@@ -271,10 +297,20 @@ int64_t open(const Caller& caller, uint32_t resourceId)
 
     {
         uint32_t freeIndex = kMaximumHandles;
+        uint32_t taskHandles = 0u;
+        uint32_t totalHandles = 0u;
         for (uint32_t i = 0u; i < kMaximumHandles; ++i) {
-            if (!s_handles[i].open) { freeIndex = i; break; }
+            const HandleSlot& slot = s_handles[i];
+            if (!slot.open) {
+                if (freeIndex == kMaximumHandles) freeIndex = i;
+            } else {
+                ++totalHandles;
+                if (slot.ownerIdentity == caller.identity &&
+                    slot.ownerGeneration == caller.generation) ++taskHandles;
+            }
         }
-        if (freeIndex == kMaximumHandles ||
+        if (!amd64_protected_resource_syscall::handle_capacity_available(taskHandles, totalHandles) ||
+            freeIndex == kMaximumHandles ||
             s_nextHandleSequence > kHandleSequenceMask) {
             result = kTooManyOpenFiles;
             goto done;

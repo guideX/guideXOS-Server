@@ -106,5 +106,27 @@ int main()
                        kBadAddress == -14 && kNotImplemented == -38 &&
                        kMaximumReadBytes == 512u, 23)) return e;
 
+    frame = kernel::amd64_protected_task::UserExitFrame{};
+    frame.rax = kDiagnosticWrite;
+    frame.rdi = kAbiVersion;
+    frame.rdx = 0x00007F8000001000ull;
+    frame.rcx = kMaximumDiagnosticBytes;
+    if (int e = expect(decode_request(frame, &request), 25)) return e;
+    frame.rcx++;
+    if (int e = expect(!decode_request(frame, &request), 26)) return e;
+    frame.rcx = 1u;
+    frame.rsi = 1u;
+    if (int e = expect(!decode_request(frame, &request), 27)) return e;
+    frame.rsi = 0u;
+    frame.rdx = 0u;
+    if (int e = expect(!decode_request(frame, &request), 28)) return e;
+    if (int e = expect(handle_capacity_available(3u, 7u) &&
+                       !handle_capacity_available(4u, 4u) &&
+                       !handle_capacity_available(0u, 8u), 29)) return e;
+    if (int e = expect(diagnostic_byte_allowed('A') &&
+                       diagnostic_byte_allowed('\n') &&
+                       !diagnostic_byte_allowed(0x1bu) &&
+                       !diagnostic_byte_allowed(0u), 30)) return e;
+
     return 0;
 }

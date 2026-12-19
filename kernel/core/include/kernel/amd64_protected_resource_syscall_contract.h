@@ -11,6 +11,19 @@ static const uint64_t kExit = amd64_protected_task::kExitRequestOperation;
 static const uint64_t kResourceOpen = 0x1001u;
 static const uint64_t kResourceRead = 0x1002u;
 static const uint64_t kResourceClose = 0x1003u;
+static const uint64_t kDiagnosticWrite = 0x1004u;
+static const uint32_t kMaximumDiagnosticBytes = 128u;
+static const uint32_t kMaximumTaskHandles = 4u;
+
+inline bool handle_capacity_available(uint32_t taskHandles, uint32_t totalHandles)
+{
+    return taskHandles < kMaximumTaskHandles && totalHandles < 8u;
+}
+
+inline bool diagnostic_byte_allowed(uint8_t byte)
+{
+    return byte == '\n' || (byte >= 0x20u && byte <= 0x7eu);
+}
 static const uint32_t kPacManManifestResourceId = 1u;
 static const uint32_t kMaximumReadBytes = 512u;
 
@@ -55,6 +68,11 @@ inline bool decode_request(const amd64_protected_task::UserExitFrame& frame,
         return frame.rdi == kAbiVersion && frame.rsi != 0u &&
             frame.rdx != 0u && frame.rcx != 0u &&
             frame.rcx <= kMaximumReadBytes;
+    }
+    if (frame.rax == kDiagnosticWrite) {
+        return frame.rdi == kAbiVersion && frame.rsi == 0u &&
+            frame.rdx != 0u && frame.rcx != 0u &&
+            frame.rcx <= kMaximumDiagnosticBytes;
     }
     if (frame.rax == kResourceClose) {
         return frame.rdi == kAbiVersion && frame.rsi != 0u &&

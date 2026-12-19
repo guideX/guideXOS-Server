@@ -5341,19 +5341,27 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             slot ? slot->task.identity : s_task.identity,
             slot ? slot->task.generation : s_task.generation,
             slot ? &slot->task.addressSpace : &s_task.addressSpace,
+#if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+            slot && slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf ?
+                protected_resource_service::Capability::S22R39AuthenticatedElf :
+#endif
             resourceCaller ?
                 protected_resource_service::Capability::S22R36ReadOnlyDiagnostic :
                 protected_resource_service::Capability::None
         };
         using namespace amd64_protected_resource_syscall;
         const bool knownOperation = frame->rax == kResourceOpen ||
-            frame->rax == kResourceRead || frame->rax == kResourceClose;
+            frame->rax == kResourceRead || frame->rax == kResourceClose ||
+            frame->rax == kDiagnosticWrite;
         Request request{};
         int64_t result = kNotImplemented;
         if (knownOperation && !decode_request(*frame, &request)) {
             result = kInvalidArgument;
         } else if (knownOperation && !resourceCaller) {
             result = kPermissionDenied;
+        } else if (knownOperation && request.number == kDiagnosticWrite) {
+            result = protected_resource_service::diagnostic_write(
+                caller, request.userBuffer, static_cast<uint32_t>(request.length));
         } else if (knownOperation && request.number == kResourceOpen) {
             result = protected_resource_service::open(
                 caller, static_cast<uint32_t>(request.object));
