@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$RamdiskImage,
     [string]$OutputDirectory = (Join-Path ([IO.Path]::GetTempPath()) "guidexos_release_ramdisk_mount_test"),
-    [switch]$FatMountDiagnostics
+    [switch]$FatMountDiagnostics,
+    [string]$DiagnosticElf
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,6 +49,6 @@ Write-Host ("Building release ramdisk mount test with {0}" -f $compiler.Source)
 if ($LASTEXITCODE -ne 0) { throw "Release ramdisk mount test build failed with exit code $LASTEXITCODE." }
 
 Write-Host "Running production RAMDISK, FAT, and VFS sources against the supplied image."
-& $executable $imagePath
+if ($DiagnosticElf) { & $executable $imagePath $DiagnosticElf } else { & $executable $imagePath }
 if ($LASTEXITCODE -ne 0) { throw "Release ramdisk mount test failed with exit code $LASTEXITCODE." }
 Write-Host "Release ramdisk mount test PASS."

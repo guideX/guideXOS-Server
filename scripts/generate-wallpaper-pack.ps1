@@ -6,7 +6,8 @@ param(
     [switch]$SmokeCaFixture,
     [string]$ImageViewerRuntimeSmokePath,
     [string]$NativePackageDir,
-    [string[]]$NativePackageDirs
+    [string[]]$NativePackageDirs,
+    [string]$DiagnosticElfPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -745,6 +746,11 @@ function Write-Fat32Image([string]$ImagePath, [string]$WallpaperDir, [array]$Fil
                 $hasConfigNavigator = $true
                 break
             }
+            '^Diagnostics$' {
+                if ($relativePath -ne 'Diagnostics/APP.ELF') { throw 'Unexpected diagnostic payload' }
+                if ($appDirectories -notcontains 'Diagnostics') { $appDirectories += 'Diagnostics' }
+                break
+            }
             '^Apps$' {
                 $hasApps = $true
                 if ($appDirectories -notcontains 'Apps') { $appDirectories += 'Apps' }
@@ -808,7 +814,7 @@ function Write-Fat32Image([string]$ImagePath, [string]$WallpaperDir, [array]$Fil
         $configNavigatorCluster = $nextCluster++
         $fat[$configNavigatorCluster] = 0x0FFFFFFF
     }
-    if ($hasApps) {
+    if ($appDirectories.Count -gt 0) {
         $appDirectoryClusters = @{}
         foreach ($appDirectory in ($appDirectories | Sort-Object { ($_ -split '/').Length })) {
             $cluster = $nextCluster++
@@ -896,6 +902,9 @@ function Write-Fat32Image([string]$ImagePath, [string]$WallpaperDir, [array]$Fil
         if ($null -ne $configCluster) {
             Add-DirectoryRecord $rootEntries "config" (Get-ShortName "config" $usedRoot) 0x10 $configCluster 0
         }
+        if ($appDirectoryClusters.ContainsKey('Diagnostics')) {
+            Add-DirectoryRecord $rootEntries "Diagnostics" (Get-ShortName "Diagnostics" $usedRoot) 0x10 $appDirectoryClusters['Diagnostics'] 0
+        }
         if ($hasApps) {
             Add-DirectoryRecord $rootEntries "Apps" (Get-ShortName "Apps" $usedRoot) 0x10 $appDirectoryClusters['Apps'] 0
         }
@@ -926,7 +935,7 @@ function Write-Fat32Image([string]$ImagePath, [string]$WallpaperDir, [array]$Fil
             }
         }
         foreach ($appDirectory in ($appDirectories | Sort-Object { ($_ -split '/').Length })) {
-            if ($appDirectory -eq 'Apps') { continue }
+            if ($appDirectory -eq 'Apps' -or $appDirectory -eq 'Diagnostics') { continue }
             $separator = $appDirectory.LastIndexOf('/')
             $parent = $appDirectory.Substring(0, $separator)
             $name = $appDirectory.Substring($separator + 1)
@@ -935,7 +944,7 @@ function Write-Fat32Image([string]$ImagePath, [string]$WallpaperDir, [array]$Fil
         }
 
         foreach ($record in $fileRecords) {
-            if ($record.Directory -like 'Apps/*') {
+            if ($record.Directory -like 'Apps/*' -or $record.Directory -eq 'Diagnostics') {
                 Add-DirectoryRecord $appDirectoryEntries[$record.Directory] $record.Name `
                     (Get-ShortName $record.Name $appDirectoryUsed[$record.Directory]) 0x20 $record.Cluster $record.Size
                 continue
@@ -1468,6 +1477,19 @@ $imageViewerSmokeFixtureTarget = Join-Path $wallpaperDir "ivsmoke.png"
 Copy-Item -LiteralPath $imageViewerSmokeFixtureSource -Destination $imageViewerSmokeFixtureTarget -Force
 $staged += Get-Item $imageViewerSmokeFixtureTarget
 Write-Host "      staged Image Viewer smoke PNG fixture at /system/wall/ivsmoke.png" -ForegroundColor Yellow
+
+# Diagnostic payload is deliberately outside /Apps and absent unless explicitly supplied.
+if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
+    $source = (Resolve-Path -LiteralPath $DiagnosticElfPath).Path
+    if ((Get-Item -LiteralPath $source).Length -ne 8196 -or
+        (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne 'CE063354DCD4F89FC285DD956F2DFABDF49C03B9685AF789920BC0FF8788E840') {
+        throw 'S22R37 diagnostic ELF identity mismatch'
+    }
+    $target = Join-Path $OutputDir 'Diagnostics\APP.ELF'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+    Copy-Item -LiteralPath $source -Destination $target -Force
+    $staged += Get-Item -LiteralPath $target
+}
 
 $totalBytes = ($staged | Measure-Object -Property Length -Sum).Sum
 $minimumMB = [Math]::Ceiling(($totalBytes + (4MB)) / 1MB)

@@ -32,7 +32,7 @@ void check(bool condition, const char* label)
 
 int main(int argc, char** argv)
 {
-    if (argc != 2) {
+    if (argc != 2 && argc != 3) {
         std::cerr << "Usage: release_ramdisk_mount_test <ramdisk.img>\n";
         return 2;
     }
@@ -125,6 +125,21 @@ int main(int argc, char** argv)
               manifestText.find("com.guidexos.pacman") != std::string::npos,
           "PacMan manifest is fully readable with its expected package identity");
 
+    if (argc == 3) {
+        std::ifstream expectedFile(argv[2], std::ios::binary);
+        std::vector<uint8_t> expected((std::istreambuf_iterator<char>(expectedFile)), {});
+        std::vector<uint8_t> actual(expected.size());
+        kernel::vfs::FileInfo info{};
+        check(expected.size() == 8196, "expected S22R37 fixture size");
+        check(kernel::vfs::mount_index_for_path("/Diagnostics/APP.ELF") == rootMount,
+              "diagnostic executable resolves to read-only root");
+        check(kernel::vfs::stat("/Diagnostics/APP.ELF", &info) == kernel::vfs::VFS_OK &&
+              info.type == kernel::vfs::FILE_TYPE_REGULAR && info.size == expected.size(),
+              "diagnostic executable has expected type and size");
+        int32_t got = kernel::vfs::read_file("/Diagnostics/APP.ELF", actual.data(), actual.size());
+        check(got == static_cast<int32_t>(expected.size()) && actual == expected,
+              "packaged diagnostic executable matches independent ELF bytes");
+    }
     std::cout << "checks=" << g_checks << " failures=" << g_failures << "\n";
     return g_failures == 0 ? 0 : 1;
 }

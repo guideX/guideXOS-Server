@@ -1,3 +1,6 @@
+#if defined(GXOS_ENABLE_S22R37_PROTECTED_ELF_DIAGNOSTIC)
+#include "include/kernel/protected_elf_loader.h"
+#endif
 #include "include/kernel/native_elf_baremetal.h"
 #include "include/kernel/native_elf_fault.h"
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
@@ -722,6 +725,41 @@ static security::SourceState current_source_state() {
         block::device_generation(mount->blockDevIndex) == mount->blockDeviceGeneration;
     return state;
 }
+
+#if defined(GXOS_ENABLE_S22R37_PROTECTED_ELF_DIAGNOSTIC)
+bool read_s22r37_image_internal(uint8_t* destination, size_t capacity) {
+    using namespace kernel::protected_elf;
+    if (!destination || capacity < kFileBytes) return false;
+    const security::SourceState before = current_source_state();
+    if (!security::source_allowed(before) ||
+        vfs::mount_index_for_path(kPath) != before.mountIndex) return false;
+    vfs::FileInfo info{};
+    if (vfs::stat(kPath, &info) != vfs::VFS_OK ||
+        info.type != vfs::FILE_TYPE_REGULAR || info.size != kFileBytes) return false;
+    uint8_t handle = vfs::open(kPath, vfs::OPEN_READ);
+    if (handle == 0xFFu) return false;
+    bool okay = vfs::file_size(handle) == static_cast<int64_t>(kFileBytes);
+    size_t total = 0;
+    while (okay && total < kFileBytes) {
+        uint32_t amount = static_cast<uint32_t>(kFileBytes - total);
+        if (amount > 512u) amount = 512u;
+        int32_t got = vfs::read(handle, destination + total, amount);
+        if (got <= 0 || static_cast<uint32_t>(got) > amount) okay = false;
+        else total += static_cast<uint32_t>(got);
+    }
+    vfs::close(handle);
+    uint8_t digest[32]{};
+    okay = okay && total == kFileBytes &&
+        security::same_source(before, current_source_state()) &&
+        vfs::mount_index_for_path(kPath) == before.mountIndex &&
+        compute_sha256(destination, static_cast<uint32_t>(total), digest) &&
+        identity_matches(total, digest);
+    if (!okay) {
+        for (size_t i=0; i<kFileBytes; ++i) destination[i] = 0;
+    }
+    return okay;
+}
+#endif
 
 static const char* source_reject_reason(const security::SourceState& source) {
     if (!source.mountPresent) return "apps-mount-missing";
@@ -2944,3 +2982,9 @@ void audio_set_kernel_physical_base(uint64_t) {}
 
 } // namespace native_elf
 } // namespace kernel
+
+#if defined(GXOS_ENABLE_S22R37_PROTECTED_ELF_DIAGNOSTIC) && defined(ARCH_AMD64) && defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+namespace kernel { namespace protected_elf {
+bool read_s22r37_image(uint8_t* p, size_t n) { return native_elf::read_s22r37_image_internal(p,n); }
+} }
+#endif

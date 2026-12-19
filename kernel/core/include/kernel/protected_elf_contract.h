@@ -1,0 +1,77 @@
+#pragma once
+#include <stdint.h>
+#include <stddef.h>
+
+namespace kernel { namespace protected_elf {
+static const uint64_t kCode = 0x00007f8000000000ull;
+static const uint64_t kData = kCode + 0x1000;
+static const uint64_t kGuard = kCode + 0x2000;
+static const uint64_t kStack = kCode + 0x3000;
+static const uint64_t kPage = 4096;
+static const size_t kMaxFile = 16384;
+static const char kPath[] = "/Diagnostics/APP.ELF";
+static const size_t kFileBytes = 8196;
+static const uint8_t kDigest[32] = {0xce,0x06,0x33,0x54,0xdc,0xd4,0xf8,0x9f,0xc2,0x85,0xdd,0x95,0x6f,0x2d,0xfa,0xbd,0xf4,0x9c,0x03,0xb9,0x68,0x5a,0xf7,0x89,0x92,0x0b,0xc0,0xff,0x87,0x88,0xe8,0x40};
+struct Segment { uint64_t offset, address, fileBytes, memoryBytes; };
+struct LoadPlan { uint64_t entry; Segment code, data; };
+enum class Error { Ok, Header, Unsupported, Bounds, Segment, Entry, Identity };
+
+inline uint64_t little(const uint8_t* p, unsigned n) {
+    uint64_t v = 0;
+    for (unsigned i = 0; i < n; ++i) v |= uint64_t(p[i]) << (8*i);
+    return v;
+}
+inline bool extent(uint64_t off, uint64_t len, uint64_t limit) {
+    return off <= limit && len <= limit - off;
+}
+inline bool identity_matches(size_t bytes, const uint8_t* digest) {
+    if (bytes != kFileBytes || !digest) return false;
+    uint8_t diff = 0;
+    for (unsigned i = 0; i < 32; ++i) diff |= digest[i] ^ kDigest[i];
+    return diff == 0;
+}
+// Accept only the two fixed load pages emitted by the diagnostic linker.
+// Section tables are absent in this format. No interpreter, dynamic, TLS,
+// stack, relocation or other program headers are accepted.
+inline Error plan(const uint8_t* p, size_t size, LoadPlan* out) {
+    if (!out) return Error::Header;
+    *out = LoadPlan{};
+    if (!p || size < 64 || size > kMaxFile || p[0]!=0x7f || p[1]!='E' ||
+        p[2]!='L' || p[3]!='F' || p[4]!=2 || p[5]!=1 || p[6]!=1 ||
+        p[7]!=0 || p[8]!=0 || little(p+16,2)!=2 || little(p+18,2)!=62 ||
+        little(p+20,4)!=1 || little(p+52,2)!=64)
+        return Error::Header;
+    if (little(p+40,8)!=0 || little(p+48,4)!=0 ||
+        little(p+58,2)!=0 || little(p+60,2)!=0 || little(p+62,2)!=0 ||
+        little(p+54,2)!=56 || little(p+56,2)!=2) return Error::Unsupported;
+    uint64_t phoff = little(p+32,8);
+    if (phoff < 64 || !extent(phoff,112,size)) return Error::Bounds;
+    LoadPlan result{};
+    bool haveCode = false, haveData = false;
+    uint64_t fileStart[2]{}, fileEnd[2]{};
+    for (unsigned i=0; i<2; ++i) {
+        const uint8_t* h = p + phoff + i*56;
+        if (little(h,4)!=1) return Error::Unsupported;
+        uint64_t flags=little(h+4,4), off=little(h+8,8), va=little(h+16,8);
+        uint64_t fs=little(h+32,8), ms=little(h+40,8), align=little(h+48,8);
+        if (!extent(off,fs,size) || off < phoff+112) return Error::Bounds;
+        if (!fs || fs > ms || ms > kPage || align != kPage ||
+            (off & (kPage-1)) != (va & (kPage-1)) ||
+            (va & (kPage-1)) != 0) return Error::Segment;
+        Segment seg{off,va,fs,ms};
+        if (flags==5 && va==kCode && !haveCode) {
+            result.code=seg; haveCode=true;
+        } else if (flags==6 && va==kData && !haveData) {
+            result.data=seg; haveData=true;
+        } else return Error::Segment;
+        fileStart[i]=off; fileEnd[i]=off+fs;
+    }
+    if (!haveCode || !haveData ||
+        (fileStart[0]<fileEnd[1] && fileStart[1]<fileEnd[0])) return Error::Segment;
+    result.entry=little(p+24,8);
+    if (result.entry < kCode || result.entry-kCode >= result.code.fileBytes)
+        return Error::Entry;
+    *out=result;
+    return Error::Ok;
+}
+} }

@@ -207,10 +207,21 @@ function Build-WallpaperRuntimeImage {
         $stagedRamdisk = Join-Path $runtimeStageRoot 'ramdisk.img'
         New-Item -ItemType Directory -Path $runtimeStageRoot -Force | Out-Null
         $nativePackageDirs = @($ReleaseProfileContract.PackageNames | ForEach-Object { Join-Path $ESPDir ("Apps\" + $_) })
+        $diagnosticElfArgs = @{}
+        if (-not [string]::IsNullOrWhiteSpace($env:GXOS_S22R37_DIAGNOSTIC_ELF)) {
+            if ($env:S22R37_PROTECTED_ELF_DIAGNOSTIC -ne '1' -or
+                $ReleaseProfile -ne 'ServerV03PublicPreviewPacManOnly' -or
+                $env:EXTRA_CFLAGS -notmatch 'GXOS_S22R36_DIAGNOSTIC_BUILD') {
+                throw 'S22R37 payload requires the explicit S22R37 and S22R36 Public Preview diagnostic build'
+            }
+            $diagnosticElfArgs.DiagnosticElfPath = $env:GXOS_S22R37_DIAGNOSTIC_ELF
+        } elseif ($env:S22R37_PROTECTED_ELF_DIAGNOSTIC -eq '1') {
+            throw 'S22R37 diagnostic build requires GXOS_S22R37_DIAGNOSTIC_ELF'
+        }
         if ($smokeCaFixture) {
-            & $WallpaperPackScript -InputDir (Join-Path $RootDir "assets\Backgrounds") -OutputDir $wallpaperOutputDir -OutputImage $stagedRamdisk -NativePackageDirs $nativePackageDirs -SmokeCaFixture
+            & $WallpaperPackScript -InputDir (Join-Path $RootDir "assets\Backgrounds") -OutputDir $wallpaperOutputDir -OutputImage $stagedRamdisk -NativePackageDirs $nativePackageDirs @diagnosticElfArgs -SmokeCaFixture
         } else {
-            & $WallpaperPackScript -InputDir (Join-Path $RootDir "assets\Backgrounds") -OutputDir $wallpaperOutputDir -OutputImage $stagedRamdisk -NativePackageDirs $nativePackageDirs
+            & $WallpaperPackScript -InputDir (Join-Path $RootDir "assets\Backgrounds") -OutputDir $wallpaperOutputDir -OutputImage $stagedRamdisk -NativePackageDirs $nativePackageDirs @diagnosticElfArgs
         }
         if (!(Test-Path -LiteralPath $stagedRamdisk -PathType Leaf) -or (Get-Item -LiteralPath $stagedRamdisk).Length -le 0) {
             Fail-Build 'wallpaper runtime packer reported completion but produced no ramdisk image.' 'ramdisk'

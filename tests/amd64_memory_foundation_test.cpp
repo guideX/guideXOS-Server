@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cassert>
 #include <cstdlib>
+#include "../kernel/core/include/kernel/protected_elf_loader.h"
 
 #include "../kernel/core/include/kernel/amd64_exception_contract.h"
 #include "../kernel/core/include/kernel/boot_page_table_validation.h"
@@ -718,7 +719,67 @@ extern "C" void gxos_amd64_enter_user(uint64_t entry, uint64_t rsp)
     s_inDispatch = false;
 }
 
-int main()
+static void test_protected_elf(const char* path, uint32_t* failures)
+{
+    using namespace kernel::protected_elf;
+    const AddressSpacePlatform platform = make_platform();
+    FILE* file = std::fopen(path, "rb");
+    if (!file) { expect(false,"open ELF fixture",failures); return; }
+    static uint8_t bytes[kFileBytes];
+    size_t count=std::fread(bytes,1,sizeof(bytes),file);
+    std::fclose(file);
+    expect(count==sizeof(bytes),"read ELF fixture",failures);
+    if (count!=sizeof(bytes)) return;
+    LoadPlan layout{};
+    expect(plan(bytes,count,&layout)==Error::Ok,"parse ELF",failures);
+    FrameAccounting baseline{}, after{};
+    get_frame_accounting(&baseline);
+    Image image{};
+    expect(map_image(&image,bytes,count,700u,kKernelBase,platform),"map ELF",failures);
+    if (image.space.initialized) {
+        const FrameKind kinds[]={FrameKind::TaskPrivateCode,FrameKind::TaskPrivateData,
+                                 FrameKind::TaskPrivateStack};
+        const uint64_t addresses[]={kCode,kData,kStack};
+        const Segment segments[]={layout.code,layout.data,Segment{}};
+        for (unsigned i=0;i<3;++i) {
+            MappingPermissions mapping{};
+            bool found=query_task_mapping(&image.space,addresses[i],&mapping,platform)==AddressSpaceStatus::Ok;
+            expect(found,"query mapped page",failures);
+            if (!found) continue;
+            const uint8_t* page=static_cast<const uint8_t*>(
+                task_frame_pointer(mapping.pagePhysicalAddress,kinds[i],700u));
+            expect(page!=nullptr,"owned frame",failures);
+            if (!page) continue;
+            bool matches=true;
+            for (size_t n=0;n<kPage;++n) {
+                uint8_t expected=n<segments[i].fileBytes ? bytes[segments[i].offset+n] : 0;
+                if (page[n]!=expected) matches=false;
+            }
+            expect(matches,"file bytes and zero BSS/stack",failures);
+        }
+        expect(release_image(&image,platform),"release image",failures);
+        expect(release_image(&image,platform),"idempotent release",failures);
+    }
+    get_frame_accounting(&after);
+    expect(accounting_equal(baseline,after),"image frame baseline",failures);
+    uint64_t held[kArenaPages]{};
+    unsigned heldCount=0;
+    while (heldCount<kArenaPages &&
+           allocate_task_frame(FrameKind::TaskPrivateData,701u,&held[heldCount])==FrameStatus::Ok)
+        ++heldCount;
+    for (unsigned i=0;i<5 && heldCount;++i)
+        (void)release_task_frame(held[--heldCount],FrameKind::TaskPrivateData,701u);
+    FrameAccounting limited{};
+    get_frame_accounting(&limited);
+    expect(!map_image(&image,bytes,count,700u,kKernelBase,platform),"partial allocation failure",failures);
+    get_frame_accounting(&after);
+    expect(accounting_equal(limited,after) && !image.space.initialized,"partial rollback",failures);
+    while (heldCount) (void)release_task_frame(held[--heldCount],FrameKind::TaskPrivateData,701u);
+    get_frame_accounting(&after);
+    expect(accounting_equal(baseline,after),"exhaustion frame baseline",failures);
+}
+
+int main(int argc, char** argv)
 {
     uint32_t failures = 0u;
     set_descriptor(&s_memoryMap[0], 0u, 0u, 256u); // Reserved low memory.
@@ -731,6 +792,7 @@ int main()
     test_invalid_boot_maps(&failures);
     if (failures == 0u) test_frames(&failures);
     if (failures == 0u) test_address_spaces(&failures);
+    if (failures == 0u && argc == 2) test_protected_elf(argv[1], &failures);
     if (failures == 0u) {
         test_protected_task_lifecycle();
         std::printf("PASS: bounded frame ownership, rollback, effective AMD64 permissions, shared kernel mappings, and repeated teardown\n");
