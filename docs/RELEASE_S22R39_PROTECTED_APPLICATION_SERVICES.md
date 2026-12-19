@@ -3,7 +3,7 @@
 ## Scope and status
 
 General protected Native ELF readiness remains unqualified. The existing
-S22R38 authenticated diagnostic remains the only ELF admission path. The
+S22R38 authenticated diagnostic mechanism remains the only ELF admission path. The
 Public Preview profile keeps diagnostics off by default. Production PacMan
 and the application callback contracts are unchanged.
 
@@ -44,3 +44,28 @@ The user-copy contract assumes one CPU, interrupts disabled during the
 service and no concurrent mapping teardown. Qualification must cover actual
 CPL3 execution, quota enforcement, cross-task rejection and lifecycle
 cleanup on the exact built ISO.
+
+## Service fixture
+
+The independent S22R39 NASM/ELF fixture is built by
+`scripts/test-s22r39-protected-services.ps1 -OutputDirectory <directory>`.
+It pins SHA-256
+`2652755e4850d781fe18d09a18cfb0230b10ad8b4564bfd18db635438f102d6e`.
+The image tests bounded output, invalid pointers and lengths, unknown
+resources, the four-handle quota, stale handles and live cross-task token
+rejection. The existing read/compare/close workload checks the authorized
+resource. Two separately mapped instances run under the existing scheduler.
+The diagnostic hook exchanges tokens through private BSS and acknowledges a
+verified rejection before either task closes its handle.
+
+Select the fixture with the Public Preview profile, the S22R36 and S22R38
+diagnostic build flags, and `-DGXOS_S22R39_SERVICE_FIXTURE` in
+`EXTRA_CFLAGS`. Supply the built ELF through
+`GXOS_S22R37_DIAGNOSTIC_ELF` and set
+`S22R37_PROTECTED_ELF_DIAGNOSTIC=1`. The S22R39 image identity and instruction
+offsets are selected only with the S22R38 execution gate enabled. The default
+S22R38 image remains supported. The S22R38 lifecycle harness supplies the
+fault and cancellation triggers and checks frame and handle accounting.
+
+Guest results and exact ISO hashes are recorded in the external qualification
+inventory. The diagnostic fixture does not enable general application launch.

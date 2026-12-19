@@ -1481,8 +1481,13 @@ Write-Host "      staged Image Viewer smoke PNG fixture at /system/wall/ivsmoke.
 # Diagnostic payload is deliberately outside /Apps and absent unless explicitly supplied.
 if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $source = (Resolve-Path -LiteralPath $DiagnosticElfPath).Path
+    $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    $diagnosticHashes = @(
+        'CE063354DCD4F89FC285DD956F2DFABDF49C03B9685AF789920BC0FF8788E840',
+        '2652755E4850D781FE18D09A18CFB0230B10AD8B4564BFD18DB635438F102D6E'
+    )
     if ((Get-Item -LiteralPath $source).Length -ne 8196 -or
-        (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne 'CE063354DCD4F89FC285DD956F2DFABDF49C03B9685AF789920BC0FF8788E840') {
+        $diagnosticHash -notin $diagnosticHashes) {
         throw 'S22R37 diagnostic ELF identity mismatch'
     }
     $target = Join-Path $OutputDir 'Diagnostics\APP.ELF'

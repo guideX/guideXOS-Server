@@ -5349,6 +5349,26 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
                 protected_resource_service::Capability::S22R36ReadOnlyDiagnostic :
                 protected_resource_service::Capability::None
         };
+#if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+        // The pinned two-task fixture exchanges live tokens through private
+        // BSS. This hook is absent from normal and S22R38 builds.
+        const auto publishPeer = [&](uint64_t token, bool acknowledge) {
+            if (!slot || slot->task.diagnosticKind != DiagnosticKind::AuthenticatedElf ||
+                (slot != &s_s22r32Tasks[0] && slot != &s_s22r32Tasks[1])) return;
+            S22R32TaskSlot& peer = slot == &s_s22r32Tasks[0] ? s_s22r32Tasks[1] : s_s22r32Tasks[0];
+            if (peer.task.diagnosticKind != DiagnosticKind::AuthenticatedElf) return;
+            uint64_t* ownData = static_cast<uint64_t*>(memory::task_frame_pointer(
+                slot->task.dataFrame, memory::FrameKind::TaskPrivateData, slot->task.identity));
+            uint64_t* peerData = static_cast<uint64_t*>(memory::task_frame_pointer(
+                peer.task.dataFrame, memory::FrameKind::TaskPrivateData, peer.task.identity));
+            if (!ownData || !peerData) s22r32_scheduler_fail("service-fixture-peer", nullptr);
+            if (acknowledge) {
+                if (ownData[96] == token && token != 0u) peerData[97] = 1u;
+            } else if (peerData[96] == 0u) {
+                peerData[96] = token;
+            }
+        };
+#endif
         using namespace amd64_protected_resource_syscall;
         const bool knownOperation = frame->rax == kResourceOpen ||
             frame->rax == kResourceRead || frame->rax == kResourceClose ||
@@ -5366,6 +5386,9 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             result = protected_resource_service::open(
                 caller, static_cast<uint32_t>(request.object));
             if (result >= 0) {
+#if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+                publishPeer(static_cast<uint64_t>(result), false);
+#endif
                 ++s_s22r36OpenCount;
                 if (!s_s22r36ResourceLifecycleActive &&
                     slot == &s_s22r32Tasks[0] &&
@@ -5397,7 +5420,12 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
                 caller, request.object, request.userBuffer,
                 static_cast<uint32_t>(request.length));
             if (result >= 0) ++s_s22r36ReadCount;
-            if (result == kPermissionDenied) ++s_s22r36CrossOwnerRejectCount;
+            if (result == kPermissionDenied) {
+                ++s_s22r36CrossOwnerRejectCount;
+#if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+                publishPeer(request.object, true);
+#endif
+            }
         } else if (knownOperation && request.number == kResourceClose) {
             result = protected_resource_service::close(caller, request.object);
             if (result == 0) ++s_s22r36CloseCount;

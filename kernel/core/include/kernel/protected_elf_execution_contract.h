@@ -3,8 +3,13 @@
 #include "amd64_protected_task_contract.h"
 
 namespace kernel { namespace protected_elf {
+#if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+static const size_t kExitInstructionOffset = 0xdbu;
+static const size_t kGuardReadInstructionOffset = 0x95u;
+#else
 static const size_t kExitInstructionOffset = 0xd6u;
 static const size_t kGuardReadInstructionOffset = 0x90u;
+#endif
 static const size_t kResultOffset = 16u;
 
 // These offsets describe only the SHA-256-pinned S22R37 fixture.
