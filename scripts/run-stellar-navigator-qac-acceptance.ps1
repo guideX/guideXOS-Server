@@ -843,7 +843,7 @@ function Send-OwnedGuestMouseClick([int]$RelativeY = 16, [int]$HoldMilliseconds 
     $entry = [ordered]@{
         timestamp = (Get-Date -Format o)
         input = 'PS/2 mouse'
-        relativeMove = [ordered]@{ axis = 'y'; value = $RelativeY }
+        relativeMove = [ordered]@{ axis = 'y'; value = $RelativeY; x = $RelativeX }
         button = 'left'
         pressRelease = $true
         holdMilliseconds = $HoldMilliseconds
@@ -854,6 +854,56 @@ function Send-OwnedGuestMouseClick([int]$RelativeY = 16, [int]$HoldMilliseconds 
     }
     $entry | ConvertTo-Json -Compress -Depth 8 | Add-Content -LiteralPath (Join-Path $script:RunRoot 'guest-input-events.jsonl') -Encoding utf8
     return $entry
+}
+
+function Get-OwnedViewerCursor([string]$Name) {
+    for ($probeIndex = 0; $probeIndex -lt 4; $probeIndex++) {
+        $shotName = if ($probeIndex -eq 0) { $Name } else { $Name.Replace('.ppm', "-probe$probeIndex.ppm") }
+        $shot = Save-Screenshot $shotName
+        if (-not $shot.captured) { throw 'CURSOR_GEOMETRY: screenshot unavailable.' }
+        $output = & python (Join-Path $PSScriptRoot 'stellar-navigator-cursor.py') $shot.path 2>$null
+        if ($LASTEXITCODE -eq 0) { return ($output | ConvertFrom-Json) }
+        # Request a cursor redraw, then measure the resulting position.
+        [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
+        $probe = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @((New-QmpMouseRelativeEvent 'x' 1)) }
+        if ($probe.PSObject.Properties.Name -notcontains 'return') { throw 'HOST_INJECTION: cursor probe rejected.' }
+        Start-Sleep -Milliseconds 300
+    }
+    throw 'CURSOR_GEOMETRY: cursor or Reset panel could not be verified.'
+}
+
+function Move-OwnedViewerCursorToReset {
+    # A keyboard redraw can erase the front-buffer cursor until the next move.
+    [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
+    $probe = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @((New-QmpMouseRelativeEvent 'x' 1)) }
+    if ($probe.PSObject.Properties.Name -notcontains 'return') { throw 'HOST_INJECTION: cursor probe rejected.' }
+    Start-Sleep -Milliseconds 300
+    $initial = Get-OwnedViewerCursor 'mouse-reset-before-move.ppm'
+    $current = $initial
+    $moves = @()
+    for ($attempt = 0; $attempt -lt 4; $attempt++) {
+        $tx = [int]($current.reset.left + $current.reset.right) / 2
+        $ty = [int]($current.reset.top + $current.reset.bottom) / 2
+        if ($current.x -ge $current.reset.left -and $current.x -lt $current.reset.right -and
+            $current.y -ge $current.reset.top -and $current.y -lt $current.reset.bottom) {
+            return [ordered]@{ initial = $initial; final = $current; moves = $moves; stageD = 'cursor inside verified rendered Reset bounds' }
+        }
+        foreach ($axis in @('x', 'y')) {
+            $delta = if ($axis -eq 'x') { [int]($tx - $current.x) } else { [int]($ty - $current.y) }
+            while ($delta -ne 0) {
+                $step = [Math]::Max(-32, [Math]::Min(32, $delta))
+                [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
+                $response = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @((New-QmpMouseRelativeEvent $axis $step)) }
+                if ($response.PSObject.Properties.Name -notcontains 'return') { throw 'HOST_INJECTION: relative move rejected.' }
+                $moves += [ordered]@{ axis = $axis; value = $step; acknowledged = $true }
+                Start-Sleep -Milliseconds 180
+                $delta -= $step
+            }
+        }
+        Start-Sleep -Milliseconds 300
+        $current = Get-OwnedViewerCursor ("mouse-reset-move-{0}.ppm" -f $attempt)
+    }
+    throw 'GUEST_POINTER: cursor did not reach the verified Reset bounds.'
 }
 
 function Send-OwnedGuestText([string]$Text) {
@@ -951,7 +1001,7 @@ function Test-ResetInputPathContract {
     $mouseReset = $mouse.Success -and $mouse.Value -match 'gx_rect_contains\(kResetButton,.*?\)\s*return\s+apply_reset\(data\);'
     $keyboardReset = $keyboard.Success -and $keyboard.Value -match "event\.param1\s*==\s*'r'\s*\|\|\s*event\.param1\s*==\s*'R'\)\s*return\s+apply_reset\(data\);"
     $recalculateAndDraw = [regex]::IsMatch($mainSource,
-        '(?s)handle_mouse_action\(event,\s*&data\)\s*\|\|\s*handle_key_action\(event,\s*&data\)\)\s*\{\s*recalculate\(app,\s*&data\);.*?draw_content\(app,\s*window,\s*data\)')
+        '(?s)handle_mouse_action\(event,\s*&data\)\s*\|\|\s*handle_key_action\(event,\s*&data\)\)\s*\{.*?const bool resetAction.*?gx_rect_contains\(kResetButton,.*?if \(resetAction \|\| dayAction\) recalculate\(app,\s*&data\);.*?draw_content\(app,\s*window,\s*data\)')
     if (-not ($sharedReset -and $mouseReset -and $keyboardReset -and $recalculateAndDraw)) {
         throw 'Reset UI source contract failed: both input routes must share reset, recalculate, and redraw.'
     }
@@ -2128,6 +2178,17 @@ try {
         [void](Send-OwnedGuestKey 'm' 120)
         [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'focus before reset' -StartIndex $modeStart)
     }
+    if ($ViewerR3) {
+        $focusBackStart = $capture.Snapshot().Length
+        $focusBackInput = Send-OwnedGuestKey 'down' 120
+        $focusBack = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'focus backward day' -StartIndex $focusBackStart
+        $focusBackResult = Get-VerifiedGuestEphemeris $focusBack 301 0.0 @(-27858348.86743948, 132094664.32014929, 57342550.79915141)
+        $focusForwardStart = $capture.Snapshot().Length
+        $focusForwardInput = Send-OwnedGuestKey 'up' 120
+        $focusForward = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'focus forward day' -StartIndex $focusForwardStart
+        $focusForwardResult = Get-VerifiedGuestEphemeris $focusForward 301 86400.0 @(-30365675.15358944, 131588312.03236857, 57121047.22411914)
+        $overall.checks.focusEpochNavigation = [ordered]@{ passed = $true; backwardInput = $focusBackInput; forwardInput = $focusForwardInput; backward = $focusBackResult.comparison; forward = $focusForwardResult.comparison; screenshot = (Save-Screenshot 'stellar-navigator-focus-moon-plus-day.ppm') }
+    }
     $resetStartIndex = $capture.Snapshot().Length
     $resetInjection = Send-OwnedGuestKey 'r' 120
     $resetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Earth geocenter target_naif=399 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'reset target to Earth geocenter and epoch to ET/TDB zero' -StartIndex $resetStartIndex
@@ -2142,8 +2203,15 @@ try {
     $mouseResetEpochStartIndex = $capture.Snapshot().Length
     [void](Send-OwnedGuestKey 'up' 120)
     [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'prepare non-default epoch for mouse Reset' -StartIndex $mouseResetEpochStartIndex)
+    if ($ViewerR3) {
+        $mouseFocusStart = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'm' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'focus before mouse Reset' -StartIndex $mouseFocusStart)
+    }
     $mouseResetStartIndex = $capture.Snapshot().Length
-    $mouseResetInjection = if ($ViewerR3) { Send-OwnedGuestMouseClick -111 120 -44 } else { Send-OwnedGuestMouseClick 16 120 }
+    $mouseGeometry = if ($ViewerR3) { Move-OwnedViewerCursorToReset } else { $null }
+    if ($ViewerR3) { $overall.checks.mouseGeometry = $mouseGeometry }
+    $mouseResetInjection = if ($ViewerR3) { Send-OwnedGuestMouseClick 0 120 0 } else { Send-OwnedGuestMouseClick 16 120 }
     if (-not ($mouseResetInjection.qmpMoveAcknowledged -and $mouseResetInjection.qmpDownAcknowledged -and $mouseResetInjection.qmpUpAcknowledged)) { throw 'QMP did not acknowledge all PS/2 mouse movement and button transitions.' }
     $mouseDownPattern = Get-NativeMouseActionPattern $firstWindowTitle 'down'
     $mouseUpPattern = Get-NativeMouseActionPattern $firstWindowTitle 'up'
@@ -2173,7 +2241,9 @@ try {
             ' center_naif=' + $targetCase.centerId + ' origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km='
         $targetText = Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern $targetPattern) -Seconds 8 -Description ("interactive selection of $($targetCase.body) (NAIF $($targetCase.target)) at ET/TDB zero") -StartIndex $targetStartIndex
         $verifiedTarget = Get-VerifiedGuestEphemeris $targetText $targetCase.target 0.0 $targetCase.reference
-        $selectedTargetChecks += [ordered]@{ body = $targetCase.body; targetNaifId = $targetCase.target; center = $targetCase.center; centerNaifId = $targetCase.centerId; input = $targetInjection; numericalComparison = $verifiedTarget.comparison }
+        $targetShot = if ($ViewerR3) { Save-Screenshot ("stellar-navigator-target-{0}.ppm" -f $targetCase.target) } else { $null }
+        if ($ViewerR3 -and -not $targetShot.captured) { throw 'Target selection screenshot missing.' }
+        $selectedTargetChecks += [ordered]@{ body = $targetCase.body; targetNaifId = $targetCase.target; center = $targetCase.center; centerNaifId = $targetCase.centerId; input = $targetInjection; numericalComparison = $verifiedTarget.comparison; screenshot = $targetShot }
     }
     $uniqueTargetNaifIds = @(Get-UniqueGuestTargetNaifIds $selectedTargetChecks)
     if ($uniqueTargetNaifIds.Count -ne 6) { throw 'Guest target selection did not cover all six unique supported NAIF identifiers.' }
