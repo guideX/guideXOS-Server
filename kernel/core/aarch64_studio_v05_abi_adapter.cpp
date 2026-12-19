@@ -125,14 +125,22 @@ struct V05AdapterState {
     gui_render::HostBinding* renderBinding;
     UserMemoryRange userMemory;
     studio_v05::gx_app_context context;
-    studio_v05::gx_host_calls host;
+    struct HostTable {
+        studio_v05::gx_host_calls prefix;
+        gx_studio_lookup_v1 lookup;
+    } host;
+    studio_async::Services services;
     uint32_t active;
     uint32_t observedEventMask;
     uint32_t observedKeyEventCount;
 };
 
-static_assert(sizeof(V05AdapterState::host) == 464,
-              "Adapter state must contain one complete v0.5 table");
+static_assert(sizeof(V05AdapterState::HostTable::prefix) == 464, "v0.5 prefix size");
+static_assert(offsetof(V05AdapterState::HostTable, lookup) == 464, "v0.6 lookup offset");
+static_assert(sizeof(V05AdapterState::HostTable) == 472, "v0.6 host size");
+static_assert(alignof(gx_host_calls) == 8, "original host alignment");
+static_assert(alignof(studio_v05::gx_host_calls) == 8, "v0.5 host alignment");
+static_assert(alignof(V05AdapterState::HostTable) == 8, "v0.6 host alignment");
 
 static V05AdapterState* s_activeAdapter = nullptr;
 
@@ -286,7 +294,7 @@ static V05AdapterState* state_for(studio_v05::gx_app_context* context)
     /* Compare before dereferencing: callers may pass an arbitrary context. */
     if (!adapter || context != &adapter->context || adapter->active == 0) return nullptr;
     return context->size == sizeof(*context) && context->apiVersion == 0 &&
-        context->host == &adapter->host && context->userData == adapter ? adapter : nullptr;
+        context->host == &adapter->host.prefix && context->userData == adapter ? adapter : nullptr;
 }
 
 static studio_v05::gx_result GX_CALL host_log(studio_v05::gx_app_context* context,
@@ -1080,39 +1088,112 @@ static studio_v05::gx_result GX_CALL host_bare_run_release(
         adapter->aarch64Context, handle));
 }
 
+static int32_t GX_STUDIO_CALL extension_build_identity(void* context, uint64_t handle,
+    const char* project, gx_studio_build_identity_v1* output)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    char bounded[96];
+    if (!adapter || !adapter->services.owner || !adapter->services.build_identity ||
+        !app_object(adapter, output) || output->size < sizeof(*output) ||
+        output->version != GX_STUDIO_BUILD_IDENTITY_VERSION ||
+        !copy_app_string(adapter, project, bounded, sizeof(bounded)))
+        return GX_ERROR_INVALID_ARGUMENT;
+    return adapter->services.build_identity(adapter->services.owner, handle, bounded, output);
+}
+
+static int32_t GX_STUDIO_CALL extension_submit(void* context,
+    const gx_studio_build_identity_v1* identity, uint64_t* request)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    if (!adapter || !app_object(adapter, request) || !app_object(adapter, identity))
+        return GX_ERROR_INVALID_ARGUMENT;
+    *request = 0;
+    return GX_ERROR_UNSUPPORTED;
+}
+
+static int32_t GX_STUDIO_CALL extension_query(void* context, uint64_t request,
+    gx_studio_async_result_v1* output)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    if (!adapter || !adapter->services.query || !app_object(adapter, output))
+        return GX_ERROR_INVALID_ARGUMENT;
+    return adapter->services.query(adapter->services.owner, request, output);
+}
+
+static int32_t GX_STUDIO_CALL extension_cancel(void* context, uint64_t request)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    return adapter && adapter->services.cancel ?
+        adapter->services.cancel(adapter->services.owner, request) : GX_ERROR_INVALID_ARGUMENT;
+}
+
+static int32_t GX_STUDIO_CALL extension_reap(void* context, uint64_t request)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    return adapter && adapter->services.reap ?
+        adapter->services.reap(adapter->services.owner, request) : GX_ERROR_INVALID_ARGUMENT;
+}
+
+static int32_t GX_STUDIO_CALL extension_release(void* context, uint64_t request)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    return adapter && adapter->services.release ?
+        adapter->services.release(adapter->services.owner, request) : GX_ERROR_INVALID_ARGUMENT;
+}
+
+static const gx_studio_extension_v1 kExtension = {
+    sizeof(gx_studio_extension_v1), GX_STUDIO_EXTENSION_VERSION,
+    GX_STUDIO_CAP_BUILD_IDENTITY | GX_STUDIO_CAP_ASYNC_RECORDS,
+    extension_build_identity, extension_submit, extension_query,
+    extension_cancel, extension_reap, extension_release
+};
+
+static int32_t GX_STUDIO_CALL lookup_extension(void* context, uint32_t id,
+    uint32_t version, uint32_t minimum, const void** output)
+{
+    auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    if (!adapter || !app_object(adapter, output)) return GX_ERROR_INVALID_ARGUMENT;
+    *output = nullptr;
+    if (!adapter->services.owner || id != GX_STUDIO_EXTENSION_ID ||
+        version != GX_STUDIO_EXTENSION_VERSION || minimum > sizeof(kExtension))
+        return GX_ERROR_UNSUPPORTED;
+    *output = &kExtension;
+    return GX_OK;
+}
+
 static void initialize_table(V05AdapterState* adapter)
 {
     adapter->host = {};
-    adapter->host.size = sizeof(adapter->host);
-    adapter->host.version = 0;
-    adapter->host.log = host_log;
-    adapter->host.get_api_version = host_get_api_version;
-    adapter->host.request_window = host_request_window;
-    adapter->host.draw_text = host_draw_text;
-    adapter->host.draw_rect = host_draw_rect;
-    adapter->host.poll_event = host_poll_event;
-    adapter->host.exit = host_exit;
-    adapter->host.request_window_ex = host_request_window_ex;
-    adapter->host.native_window_destroy = host_native_window_destroy;
-    adapter->host.bare_metal_build_project_start = host_bare_build_start;
-    adapter->host.bare_metal_build_project_poll = host_bare_build_poll;
-    adapter->host.bare_metal_build_project_release = host_bare_build_release;
-    adapter->host.bare_metal_file_stat = host_bare_file_stat;
-    adapter->host.bare_metal_file_read_workspace = host_bare_file_read;
-    adapter->host.bare_metal_file_list = host_bare_file_list;
-    adapter->host.bare_metal_file_write_all = host_bare_file_write;
-    adapter->host.bare_metal_file_create_directory = host_bare_file_create_directory;
-    adapter->host.bare_metal_file_remove = host_bare_file_remove;
-    adapter->host.bare_metal_development_run_prepare = host_bare_run_prepare;
-    adapter->host.bare_metal_development_run_start = host_bare_run_start;
-    adapter->host.bare_metal_development_run_poll = host_bare_run_poll;
-    adapter->host.bare_metal_development_run_request_close = host_bare_run_request_close;
-    adapter->host.bare_metal_development_run_release = host_bare_run_release;
+    adapter->host.prefix.size = sizeof(adapter->host.prefix);
+    adapter->host.prefix.version = 0;
+    adapter->host.prefix.log = host_log;
+    adapter->host.prefix.get_api_version = host_get_api_version;
+    adapter->host.prefix.request_window = host_request_window;
+    adapter->host.prefix.draw_text = host_draw_text;
+    adapter->host.prefix.draw_rect = host_draw_rect;
+    adapter->host.prefix.poll_event = host_poll_event;
+    adapter->host.prefix.exit = host_exit;
+    adapter->host.prefix.request_window_ex = host_request_window_ex;
+    adapter->host.prefix.native_window_destroy = host_native_window_destroy;
+    adapter->host.prefix.bare_metal_build_project_start = host_bare_build_start;
+    adapter->host.prefix.bare_metal_build_project_poll = host_bare_build_poll;
+    adapter->host.prefix.bare_metal_build_project_release = host_bare_build_release;
+    adapter->host.prefix.bare_metal_file_stat = host_bare_file_stat;
+    adapter->host.prefix.bare_metal_file_read_workspace = host_bare_file_read;
+    adapter->host.prefix.bare_metal_file_list = host_bare_file_list;
+    adapter->host.prefix.bare_metal_file_write_all = host_bare_file_write;
+    adapter->host.prefix.bare_metal_file_create_directory = host_bare_file_create_directory;
+    adapter->host.prefix.bare_metal_file_remove = host_bare_file_remove;
+    adapter->host.prefix.bare_metal_development_run_prepare = host_bare_run_prepare;
+    adapter->host.prefix.bare_metal_development_run_start = host_bare_run_start;
+    adapter->host.prefix.bare_metal_development_run_poll = host_bare_run_poll;
+    adapter->host.prefix.bare_metal_development_run_request_close = host_bare_run_request_close;
+    adapter->host.prefix.bare_metal_development_run_release = host_bare_run_release;
     /* Deliberately absent: hosted filesystem/Build/Run, wait-for-close,
      * native-window create/set/run, debugger, activation and Build cancel. */
     adapter->context.size = sizeof(adapter->context);
     adapter->context.apiVersion = 0;
-    adapter->context.host = &adapter->host;
+    adapter->context.host = &adapter->host.prefix;
     adapter->context.userData = adapter;
 }
 
@@ -1122,7 +1203,7 @@ Profile profile_from_identity(const char* identity)
 {
     if (!identity) return Profile::Unknown;
     uint32_t i = 0;
-    while (identity[i] && i < 64u) ++i;
+    while (i < 64u && identity[i]) ++i;
     if (i == 64u) return Profile::Unknown;
     const char* aarch64 = GX_ABI_NAME;
     uint32_t j = 0;
@@ -1131,6 +1212,9 @@ Profile profile_from_identity(const char* identity)
     j = 0;
     while (kV05StudioAbiIdentity[j] && identity[j] == kV05StudioAbiIdentity[j]) ++j;
     if (kV05StudioAbiIdentity[j] == '\0' && identity[j] == '\0') return Profile::StudioV05_464;
+    j = 0;
+    while (GX_STUDIO_V06_ABI_ID[j] && identity[j] == GX_STUDIO_V06_ABI_ID[j]) ++j;
+    if (GX_STUDIO_V06_ABI_ID[j] == '\0' && identity[j] == '\0') return Profile::StudioV06_472;
     return Profile::Unknown;
 }
 
@@ -1142,7 +1226,7 @@ bool identity_supported(const char* identity)
 V05Adapter* create_v05_adapter(gx_app_context* aarch64Context,
                                gx_host_calls* aarch64Host,
                                gui_render::HostBinding* renderBinding,
-                               const UserMemoryRange& userMemory)
+                               const UserMemoryRange& userMemory, const studio_async::Services* services)
 {
     if (!aarch64Context || !aarch64Host || !renderBinding || s_activeAdapter ||
         aarch64Context->host != aarch64Host || !gui_render::binding_valid(renderBinding, aarch64Context) ||
@@ -1155,6 +1239,20 @@ V05Adapter* create_v05_adapter(gx_app_context* aarch64Context,
     adapter->userMemory = userMemory;
     adapter->active = 1;
     initialize_table(adapter);
+    if (services) {
+        if (!services->owner || !services->build_identity || !services->query ||
+            !services->cancel || !services->reap || !services->release) {
+            delete adapter;
+            return nullptr;
+        }
+        adapter->services = *services;
+        adapter->host.prefix.size = sizeof(adapter->host);
+        adapter->host.prefix.version = GX_STUDIO_HOST_VERSION;
+        adapter->host.lookup = lookup_extension;
+        // Legacy Run callbacks are unavailable to v0.6 consumers.
+        adapter->host.prefix.bare_metal_development_run_prepare = nullptr;
+        adapter->host.prefix.bare_metal_development_run_start = nullptr;
+    }
     s_activeAdapter = adapter;
     return reinterpret_cast<V05Adapter*>(adapter);
 }
@@ -1168,7 +1266,7 @@ void* v05_context(V05Adapter* opaque)
 void* v05_host_table(V05Adapter* opaque)
 {
     V05AdapterState* adapter = reinterpret_cast<V05AdapterState*>(opaque);
-    return adapter && adapter->active ? &adapter->host : nullptr;
+    return adapter && adapter->active ? &adapter->host.prefix : nullptr;
 }
 
 void deactivate_v05_adapter(V05Adapter* opaque)

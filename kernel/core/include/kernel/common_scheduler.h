@@ -61,6 +61,7 @@ enum ExecutionResultKind : uint8_t {
 };
 
 struct Task {
+    uint64_t incarnation;
     uint32_t id;
     const char* name;
     kernel::arch::thread_entry_t entry;
@@ -121,6 +122,9 @@ struct Stats {
     uint64_t wakes;
 };
 
+using task_exit_observer = void (*)(uint64_t incarnation);
+void set_task_exit_observer(task_exit_observer observer);
+uint32_t retry_deferred_stack_releases();
 bool initialize(const Config& config);
 Task* create_task(uint32_t id, const char* name, kernel::arch::thread_entry_t entry,
                   void* argument, bool enabled);

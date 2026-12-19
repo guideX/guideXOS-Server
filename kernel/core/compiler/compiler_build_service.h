@@ -4,6 +4,7 @@
 
 #include "guidexos/build.h"
 #include <stdint.h>
+#include "guidexos/studio_extensions_v1.h"
 
 namespace kernel {
 namespace compiler {
@@ -30,6 +31,8 @@ gx_result start_for_owner(const gx_build_request* request, gx_build_handle* outH
                           uint64_t owner_identity);
 gx_result poll(gx_build_handle handle, gx_build_snapshot* outSnapshot);
 gx_result release(gx_build_handle handle);
+gx_result poll_for_owner(uint64_t owner, gx_build_handle handle, gx_build_snapshot* output);
+gx_result release_for_owner(uint64_t owner, gx_build_handle handle);
 // Reads the latest immutable, VFS-readback Build snapshot. All supplied
 // fields must match exactly, including the generation. The returned bytes are
 // kernel-owned and remain stable until the next Build invocation starts.
@@ -45,6 +48,9 @@ bool retain_artifact(uint64_t owner_identity, gx_build_handle build_handle,
                      const char* project_id, uint64_t* token,
                      OwnedArtifactView* output);
 bool release_artifact(uint64_t owner_identity, uint64_t token);
+bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
+                    gx_studio_build_identity_v1* output);
+void abandon_owner(uint64_t owner);
 // Return the FAT-backed VFS path used to store a logical ELF artifact. Long
 // logical names are mapped to a deterministic 8.3 basename; short names pass
 // through unchanged.

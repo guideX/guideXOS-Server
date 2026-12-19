@@ -311,6 +311,33 @@ int main()
                owned.ownerIdentity == kBuildOwnerIdentity && owned.el0IntegerProfileValid &&
                owned.artifactSize == 4108 && std::strlen(owned.sourceSha256) == 64,
                "successful Build binds the exact owned ARM64 artifact and source revision")) return 29;
+    gx_studio_build_identity_v1 studio{};
+    studio.size = sizeof(studio);
+    studio.version = GX_STUDIO_BUILD_IDENTITY_VERSION;
+    if (!check(kernel::compiler::BareMetalBuildService::build_identity(
+                   kBuildOwnerIdentity, result.handle, "com.example.buildservice", &studio) &&
+               studio.owner == kBuildOwnerIdentity && studio.build_handle == result.handle &&
+               studio.generation == owned.buildGeneration && studio.artifact_size == owned.artifactSize &&
+               std::strcmp(studio.source_sha256, owned.sourceSha256) == 0 &&
+               std::strcmp(studio.artifact_sha256, owned.artifactSha256) == 0,
+               "versioned identity copies the exact successful Build transaction")) return 43;
+    gx_studio_build_identity_v1 rejected{};
+    rejected.size = sizeof(rejected) - 1;
+    rejected.version = GX_STUDIO_BUILD_IDENTITY_VERSION;
+    if (!check(!kernel::compiler::BareMetalBuildService::build_identity(
+                   kBuildOwnerIdentity, result.handle, "com.example.buildservice", &rejected),
+               "short identity output is rejected")) return 44;
+    rejected.size = sizeof(rejected);
+    if (!check(!kernel::compiler::BareMetalBuildService::build_identity(
+                   kBuildOwnerIdentity + 1, result.handle, "com.example.buildservice", &rejected) &&
+               !kernel::compiler::BareMetalBuildService::build_identity(
+                   kBuildOwnerIdentity, result.handle + 1, "com.example.buildservice", &rejected) &&
+               !kernel::compiler::BareMetalBuildService::build_identity(
+                   kBuildOwnerIdentity, result.handle, "com.other.project", &rejected),
+               "identity rejects wrong owner, handle and project")) return 45;
+    if (!check(kernel::compiler::BareMetalBuildService::poll_for_owner(
+                   kBuildOwnerIdentity + 1, result.handle, &result) != GX_OK,
+               "Build polling checks the owner")) return 46;
     OwnedArtifactView mismatch = {};
     if (!check(!kernel::compiler::BareMetalBuildService::current_artifact(
                    kBuildOwnerIdentity, result.handle + 1, "com.example.buildservice",
@@ -458,6 +485,9 @@ int main()
                has_output(syntax, "error: line") && !exists("/Workspace/build/bin/arm64/app.elf") &&
                !exists("/Workspace/build/bin/amd64/app.elf"),
                "syntax error propagates diagnostics and removes stale build outputs")) return 9;
+    if (!check(!kernel::compiler::BareMetalBuildService::build_identity(
+                   kBuildOwnerIdentity, result.handle, "com.example.buildservice", &studio),
+               "failed Build invalidates the versioned identity")) return 47;
     if (!check(!kernel::compiler::BareMetalBuildService::current_artifact(
                    kBuildOwnerIdentity, replaced.handle, "com.example.buildservice",
                    replaced.artifactPath, replaced.artifactSize, "arm64",

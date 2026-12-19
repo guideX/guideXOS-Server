@@ -669,8 +669,9 @@ static bool arm64_parse_package(const char* directory, Arm64Package* package)
     }
     bool abiSupported = arm64_equal(package->abi, GX_ABI_NAME);
 #if defined(GXOS_AARCH64_PHASE12)
-    abiSupported = abiSupported || studio_abi::profile_from_identity(package->abi) ==
-        studio_abi::Profile::StudioV05_464;
+    const auto studioProfile = studio_abi::profile_from_identity(package->abi);
+    abiSupported = abiSupported || studioProfile == studio_abi::Profile::StudioV05_464 ||
+        studioProfile == studio_abi::Profile::StudioV06_472;
 #endif
     if (!selected || !arm64_equal(package->entryPoint, "gx_main") || !abiSupported ||
         !arm64_json(s_arm64Manifest, "\"runtime\"", runtime, sizeof(runtime)) ||
@@ -1408,6 +1409,7 @@ struct Phase9Runtime {
     Arm64Runtime loader;
     application::ApplicationRuntime common;
     Phase9GuiOwner* owner;
+    uint64_t studioOwner;
     volatile uint32_t closeDispatchInProgress;
     gui_render::HostBinding hostRenderBinding;
 #if defined(GXOS_AARCH64_PHASE12)
@@ -1997,7 +1999,12 @@ void Phase9GuiOwner::onWindowClose()
     const int index = m_closingWindow >= 0 ? m_closingWindow : focused_window_index();
     if (index >= 0 && index < static_cast<int>(kPhase9MaxWindows)) {
         m_closeSeen = true;
-        if (m_windowCount == 1) m_runtime->common.begin_closing();
+        if (m_windowCount == 1) {
+            m_runtime->common.begin_closing();
+#if defined(GXOS_AARCH64_PHASE12)
+            if (m_runtime->studioOwner) studio_async::close_owner(m_runtime->studioOwner);
+#endif
+        }
         queue(GX_EVENT_WINDOW_CLOSE, m_windowHandles[index], 0, 0, 0, true);
     }
 }
@@ -2177,23 +2184,39 @@ static gx_result GX_CALL phase11_build_start(gx_app_context* context, const gx_b
 {
     Phase9Runtime* owner = phase9_runtime(context);
     if (!owner) return GX_ERROR_INVALID_ARGUMENT;
+#if defined(GXOS_AARCH64_PHASE12)
+    if (owner->studioOwner && !studio_async::owner_current(owner->studioOwner))
+        return GX_ERROR_PERMISSION_DENIED;
+#endif
     phase9_vfs_enter();
     const gx_result result = kernel::compiler::BareMetalBuildService::start_for_owner(
-        request, output, reinterpret_cast<uintptr_t>(owner));
+        request, output, owner->studioOwner ? owner->studioOwner : reinterpret_cast<uintptr_t>(owner));
     phase9_vfs_exit();
     return result;
 }
 
 static gx_result GX_CALL phase11_build_poll(gx_app_context* context, gx_build_handle handle, gx_build_snapshot* output)
 {
-    if (!phase9_runtime(context)) return GX_ERROR_INVALID_ARGUMENT;
-    return kernel::compiler::BareMetalBuildService::poll(handle, output);
+    Phase9Runtime* owner = phase9_runtime(context);
+    if (!owner) return GX_ERROR_INVALID_ARGUMENT;
+#if defined(GXOS_AARCH64_PHASE12)
+    if (owner->studioOwner && !studio_async::owner_current(owner->studioOwner))
+        return GX_ERROR_PERMISSION_DENIED;
+#endif
+    return kernel::compiler::BareMetalBuildService::poll_for_owner(
+        owner->studioOwner ? owner->studioOwner : reinterpret_cast<uintptr_t>(owner), handle, output);
 }
 
 static gx_result GX_CALL phase11_build_release(gx_app_context* context, gx_build_handle handle)
 {
-    if (!phase9_runtime(context)) return GX_ERROR_INVALID_ARGUMENT;
-    return kernel::compiler::BareMetalBuildService::release(handle);
+    Phase9Runtime* owner = phase9_runtime(context);
+    if (!owner) return GX_ERROR_INVALID_ARGUMENT;
+#if defined(GXOS_AARCH64_PHASE12)
+    if (owner->studioOwner && !studio_async::owner_current(owner->studioOwner))
+        return GX_ERROR_PERMISSION_DENIED;
+#endif
+    return kernel::compiler::BareMetalBuildService::release_for_owner(
+        owner->studioOwner ? owner->studioOwner : reinterpret_cast<uintptr_t>(owner), handle);
 }
 
 #if defined(GXOS_AARCH64_PHASE12)
@@ -2614,27 +2637,43 @@ static bool phase9_load_and_run(Phase9Runtime* runtime)
     runtime->common.transition(application::LifecycleState::Running);
     void* applicationContext = &runtime->loader.context;
 #if defined(GXOS_AARCH64_PHASE12)
-    if (runtime->loader.package && studio_abi::profile_from_identity(runtime->loader.package->abi) ==
-            studio_abi::Profile::StudioV05_464) {
+    const auto studioProfile = runtime->loader.package ?
+        studio_abi::profile_from_identity(runtime->loader.package->abi) : studio_abi::Profile::Unknown;
+    if (studioProfile == studio_abi::Profile::StudioV05_464 ||
+        studioProfile == studio_abi::Profile::StudioV06_472) {
         const studio_abi::UserMemoryRange userMemory = {
             runtime->loader.imageBase, runtime->loader.imageBytes,
             runtime->loader.stackBase, runtime->loader.stackBytes
         };
-        runtime->studioV05Adapter = studio_abi::create_v05_adapter(
-            &runtime->loader.context, &runtime->loader.host, &runtime->hostRenderBinding, userMemory);
+        studio_async::Services services{};
+        const studio_async::Services* selectedServices = nullptr;
+        if (studioProfile == studio_abi::Profile::StudioV06_472) {
+            runtime->studioOwner = studio_async::open_owner();
+            if (runtime->studioOwner) {
+                services = { runtime->studioOwner, studio_async::build_identity,
+                    studio_async::query, studio_async::cancel, studio_async::reap, studio_async::release };
+                selectedServices = &services;
+            }
+        }
+        runtime->studioV05Adapter = studioProfile == studio_abi::Profile::StudioV06_472 && !selectedServices ?
+            nullptr : studio_abi::create_v05_adapter(
+                &runtime->loader.context, &runtime->loader.host, &runtime->hostRenderBinding,
+                userMemory, selectedServices);
         applicationContext = studio_abi::v05_context(runtime->studioV05Adapter);
         if (applicationContext) {
-            arm64_print("[guideXOS] ABI adapter selected: guidexos-c-abi-v1-studio-v05-464\n");
+            arm64_print(studioProfile == studio_abi::Profile::StudioV06_472 ?
+                "[guideXOS] ABI adapter selected: Studio v0.6\n" :
+                "[guideXOS] ABI adapter selected: Studio v0.5\n");
         } else {
-            arm64_print("[guideXOS] ABI adapter creation failed: Studio v0.5\n");
+            arm64_print("[guideXOS] ABI adapter creation failed: Studio\n");
         }
     }
 #endif
     gx_result result = GX_ERROR_UNSUPPORTED;
     if (applicationContext) {
 #if defined(GXOS_AARCH64_PHASE12)
-        if (runtime->loader.package && studio_abi::profile_from_identity(runtime->loader.package->abi) ==
-                studio_abi::Profile::StudioV05_464)
+        if (studioProfile == studio_abi::Profile::StudioV05_464 ||
+            studioProfile == studio_abi::Profile::StudioV06_472)
             arm64_print("[guideXOS] Studio NativeElf entry dispatch: gx_main\n");
 #endif
         result = gxos_native_call_on_stack(runtime->loader.entryAddress, applicationContext,
@@ -2646,6 +2685,11 @@ static bool phase9_load_and_run(Phase9Runtime* runtime)
         arm64_print("[guideXOS] NativeElf GUI cleanup: close dispatch unwound\n");
     }
 #if defined(GXOS_AARCH64_PHASE12)
+    if (runtime->studioOwner) {
+        studio_async::close_owner(runtime->studioOwner);
+        studio_async::maintenance();
+        runtime->studioOwner = 0;
+    }
     if (runtime->studioV05Adapter)
         studio_abi::deactivate_v05_adapter(runtime->studioV05Adapter);
 #endif

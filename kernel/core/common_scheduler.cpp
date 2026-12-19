@@ -34,6 +34,24 @@ static bool s_cooperative_complete = false;
 static bool s_preemptive_complete = false;
 static bool s_failed = false;
 static Stats s_stats{};
+static uint64_t s_next_incarnation = 1;
+static task_exit_observer s_exit_observer = nullptr;
+struct DeferredStackRelease { uint64_t base, pages; page_release_fn release; };
+static DeferredStackRelease s_deferred_stacks[kMaxTasks]{};
+struct SchedulerIrqGuard {
+    kernel::arch::interrupt_state_t state;
+    SchedulerIrqGuard() : state(kernel::arch::irq_save()) {}
+    ~SchedulerIrqGuard() { kernel::arch::irq_restore(state); }
+};
+static void release_or_defer_stack(uint64_t base, uint64_t pages)
+{
+    if (!s_config.release_pages || s_config.release_pages(base, pages)) return;
+    // create_task reserves capacity before allocating and holds the IRQ guard.
+    for (auto& pending : s_deferred_stacks) if (!pending.base) {
+        pending = {base, pages, s_config.release_pages};
+        return;
+    }
+}
 static void zero_bytes(void* destination, uint64_t size)
 {
     uint8_t* bytes = static_cast<uint8_t*>(destination);
@@ -174,10 +192,28 @@ bool initialize(const Config& config)
     return true;
 }
 
+void set_task_exit_observer(task_exit_observer observer) { s_exit_observer = observer; }
+uint32_t retry_deferred_stack_releases()
+{
+    SchedulerIrqGuard guard;
+    uint32_t released = 0;
+    for (auto& pending : s_deferred_stacks)
+        if (pending.base && pending.release && pending.release(pending.base, pending.pages)) {
+            pending = {};
+            ++released;
+        }
+    return released;
+}
+
 Task* create_task(uint32_t id, const char* name, kernel::arch::thread_entry_t entry,
                   void* argument, bool enabled)
 {
-    if (s_task_count >= kMaxTasks || entry == 0) return 0;
+    SchedulerIrqGuard guard;
+    (void)retry_deferred_stack_releases();
+    bool release_capacity = false;
+    for (const auto& pending : s_deferred_stacks) if (!pending.base) release_capacity = true;
+    if (!release_capacity) return 0;
+    if (s_task_count >= kMaxTasks || entry == 0 || !s_next_incarnation || s_next_incarnation == UINT64_MAX) return 0;
 
     if (s_config.stack_pages > UINT64_MAX / UINT64_C(0x1000)) return 0;
     uint64_t stack_size = 0;
@@ -195,7 +231,7 @@ Task* create_task(uint32_t id, const char* name, kernel::arch::thread_entry_t en
     s_config.allocate_pages(s_config.stack_pages, &stack_base);
     if (stack_base == 0) return 0;
     if ((stack_base & UINT64_C(0xfff)) != 0) {
-        if (s_config.release_pages) s_config.release_pages(stack_base, s_config.stack_pages);
+        release_or_defer_stack(stack_base, s_config.stack_pages);
         return 0;
     }
     uint64_t stack_end = 0;
@@ -203,18 +239,19 @@ Task* create_task(uint32_t id, const char* name, kernel::arch::thread_entry_t en
         stack_end < UINT64_C(0x10) ||
         !gxos_scheduler_stack_layout_valid(stack_base, stack_size,
                                            stack_end - UINT64_C(0x10))) {
-        if (s_config.release_pages) s_config.release_pages(stack_base, s_config.stack_pages);
+        release_or_defer_stack(stack_base, s_config.stack_pages);
         return 0;
     }
     for (uint32_t i = 0; i < s_task_slots; ++i) {
         if (s_tasks[i].state == TASK_UNUSED) continue;
         if (stack_ranges_overlap(stack_base, stack_size,
                                  s_tasks[i].stack_base, s_tasks[i].stack_size)) {
-            if (s_config.release_pages) s_config.release_pages(stack_base, s_config.stack_pages);
+            release_or_defer_stack(stack_base, s_config.stack_pages);
             return 0;
         }
     }
 
+    task->incarnation = s_next_incarnation++;
     task->id = id;
     task->name = name;
     task->entry = entry;
@@ -228,7 +265,7 @@ Task* create_task(uint32_t id, const char* name, kernel::arch::thread_entry_t en
                                                task->entry, task->argument);
     if (!task->context) {
         zero_bytes(task, sizeof(*task));
-        if (s_config.release_pages) s_config.release_pages(stack_base, s_config.stack_pages);
+        release_or_defer_stack(stack_base, s_config.stack_pages);
         return 0;
     }
     volatile uint64_t* low = reinterpret_cast<volatile uint64_t*>(
@@ -245,7 +282,8 @@ Task* create_task(uint32_t id, const char* name, kernel::arch::thread_entry_t en
 
 bool reset_task(Task* task, kernel::arch::thread_entry_t entry, void* argument, bool enabled)
 {
-    if (!is_real_task(task) || entry == 0 || !task_stack_valid(task)) {
+    if (!is_real_task(task) || entry == 0 || !task_stack_valid(task) ||
+        !s_next_incarnation || s_next_incarnation == UINT64_MAX) {
         mark_failure();
         return false;
     }
@@ -257,6 +295,9 @@ bool reset_task(Task* task, kernel::arch::thread_entry_t entry, void* argument, 
         mark_failure();
         return false;
     }
+    if (s_exit_observer && task->execution_kind == EXECUTION_KERNEL)
+        s_exit_observer(task->incarnation);
+    task->incarnation = s_next_incarnation++;
     zero_bytes(task->interrupt_context, sizeof(task->interrupt_context));
     task->interrupt_context_valid = 0;
     task->enabled = enabled ? 1 : 0;
@@ -671,6 +712,8 @@ void return_to_bootstrap()
 void thread_exit()
 {
     if (is_real_task(s_current)) {
+        if (s_exit_observer && s_current->execution_kind == EXECUTION_KERNEL)
+            s_exit_observer(s_current->incarnation);
         s_current->state = TASK_FINISHED;
         s_current->enabled = 0;
         if (s_current->execution_kind == EXECUTION_EL0_CHILD &&

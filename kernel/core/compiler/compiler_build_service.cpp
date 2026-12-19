@@ -24,6 +24,8 @@ static const uint32_t kMaxArtifactBytes = COMPILER_MAX_OUTPUT_BYTES;
 
 struct BuildJob {
     bool used;
+    bool building;
+    bool abandoned;
     gx_build_handle handle;
     uint64_t ownerIdentity;
     gx_build_snapshot snapshot;
@@ -34,6 +36,7 @@ struct OwnedArtifactSnapshot {
     uint8_t el0IntegerProfileValid;
     uint8_t reserved[6];
     uint64_t generation;
+    gx_build_handle buildHandle;
     uint64_t ownerIdentity;
     uint64_t size;
     uint64_t packageGeneration;
@@ -738,6 +741,7 @@ static bool build(const gx_build_request* request)
     if (resolvedFirst == CompilerTarget::Arm64) {
         s_ownedArtifact.size = primaryInfo.size;
         s_ownedArtifact.generation = s_job.handle;
+        s_ownedArtifact.buildHandle = s_job.handle;
         s_ownedArtifact.ownerIdentity = s_job.ownerIdentity;
         copy(s_ownedArtifact.projectId, sizeof(s_ownedArtifact.projectId), request->projectId);
         copy(s_ownedArtifact.artifactPath, sizeof(s_ownedArtifact.artifactPath), request->expectedArtifact);
@@ -811,7 +815,15 @@ gx_result start_for_owner(const gx_build_request* request, gx_build_handle* outH
     s_job.ownerIdentity = owner_identity;
     clear_snapshot(&s_job.snapshot, s_job.handle);
     *outHandle = s_job.handle;
+    s_job.building = true;
     const bool okay = build(request);
+    s_job.building = false;
+    if (s_job.abandoned) {
+        s_ownedArtifact = {};
+        s_job = {};
+        *outHandle = 0;
+        return GX_ERROR_PERMISSION_DENIED;
+    }
     serial::puts(okay ? "BareMetalBuild: PASS\n" : "BareMetalBuild: FAIL\n");
     if (okay) {
         serial::puts("BareMetalBuild: artifact=");
@@ -847,6 +859,56 @@ gx_result release(gx_build_handle handle)
     return GX_OK;
 }
 
+gx_result poll_for_owner(uint64_t owner, gx_build_handle handle, gx_build_snapshot* output)
+{
+    if (!owner || !s_job.used || s_job.ownerIdentity != owner) return GX_ERROR_PERMISSION_DENIED;
+    return poll(handle, output);
+}
+
+gx_result release_for_owner(uint64_t owner, gx_build_handle handle)
+{
+    if (!owner || !s_job.used || s_job.ownerIdentity != owner) return GX_ERROR_PERMISSION_DENIED;
+    return release(handle);
+}
+
+bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
+                    gx_studio_build_identity_v1* output)
+{
+    if (!output || output->size < sizeof(*output) ||
+        output->version != GX_STUDIO_BUILD_IDENTITY_VERSION) return false;
+    if (!owner || !handle || !project || !s_ownedArtifact.valid ||
+        s_ownedArtifact.ownerIdentity != owner || s_ownedArtifact.buildHandle != handle ||
+        !equal(s_ownedArtifact.projectId, project)) return false;
+    gx_studio_build_identity_v1 value{};
+    value.size = sizeof(value);
+    value.version = GX_STUDIO_BUILD_IDENTITY_VERSION;
+    value.owner = owner;
+    value.build_handle = s_ownedArtifact.buildHandle;
+    value.generation = s_ownedArtifact.generation;
+    value.artifact_size = s_ownedArtifact.size;
+    value.package_generation = s_ownedArtifact.packageGeneration;
+    copy(value.project_id, sizeof(value.project_id), s_ownedArtifact.projectId);
+    copy(value.artifact_path, sizeof(value.artifact_path), s_ownedArtifact.artifactPath);
+    copy(value.package_path, sizeof(value.package_path), s_ownedArtifact.packagePath);
+    copy(value.architecture, sizeof(value.architecture), s_ownedArtifact.architecture);
+    if (length(s_ownedArtifact.abi, sizeof(s_ownedArtifact.abi)) >= sizeof(value.abi)) return false;
+    copy(value.abi, sizeof(value.abi), s_ownedArtifact.abi);
+    copy(value.source_sha256, sizeof(value.source_sha256), s_ownedArtifact.sourceSha256);
+    copy(value.artifact_sha256, sizeof(value.artifact_sha256), s_ownedArtifact.artifactSha256);
+    *output = value;
+    return true;
+}
+
+void abandon_owner(uint64_t owner)
+{
+    if (!owner) return;
+    if (s_job.used && s_job.ownerIdentity == owner) {
+        if (s_job.building) s_job.abandoned = true;
+        else s_job = {};
+    }
+    if (s_ownedArtifact.valid && s_ownedArtifact.ownerIdentity == owner) s_ownedArtifact = {};
+}
+
 static void artifact_view(const OwnedArtifactSnapshot& snapshot, OwnedArtifactView* output)
 {
     *output = {};
@@ -872,7 +934,7 @@ bool retain_artifact(uint64_t owner_identity, gx_build_handle build_handle,
     if (output) *output = {};
     if (!token || !output || !owner_identity || !build_handle || !project_id ||
         !s_ownedArtifact.valid || s_ownedArtifact.ownerIdentity != owner_identity ||
-        s_ownedArtifact.generation != build_handle ||
+        s_ownedArtifact.buildHandle != build_handle ||
         !equal(s_ownedArtifact.projectId, project_id) ||
         !s_nextRetainedToken || s_nextRetainedToken == UINT64_MAX) return false;
     for (uint32_t i = 0; i < 4; ++i) {

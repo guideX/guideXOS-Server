@@ -143,7 +143,7 @@ $kernelFlags = @(
 $kernelObjects = @()
 $kernelSourceIndex = 0
 $kernelSourcesForBuild = @($kernelSources)
-if ($Phase12Proof) { $kernelSourcesForBuild += 'kernel\core\aarch64_studio_v05_abi_adapter.cpp' }
+if ($Phase12Proof) { $kernelSourcesForBuild += @('kernel\core\aarch64_studio_v05_abi_adapter.cpp','kernel\core\aarch64_studio_async.cpp') }
 Write-Host '[2/12] Compiling common runtime, graphics, and ARM64 sources...' -ForegroundColor Yellow
 foreach ($relative in $kernelSourcesForBuild) {
     $source = Join-Path $repoRoot $relative

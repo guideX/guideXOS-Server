@@ -35,6 +35,7 @@ Write-Host '[1/2] Building production-backed AArch64 EL0 structural controls...'
     '-iquote' (Join-Path $repoRoot 'kernel\core\include') `
     '-iquote' (Join-Path $repoRoot 'sdk\include') `
     '-iquote' $repoRoot $source $implementation $runtime $studioElf $scheduler `
+    (Join-Path $repoRoot 'kernel\core\aarch64_studio_async.cpp') `
     (Join-Path $repoRoot 'kernel\core\compiler\elf_writer.cpp') `
     (Join-Path $repoRoot 'kernel\core\compiler\compiler_target.cpp') `
     (Join-Path $repoRoot 'kernel\core\native_architecture.cpp') `

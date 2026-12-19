@@ -1,6 +1,9 @@
 #include <stdint.h>
 
 #include "phase2_gic.h"
+#if defined(GXOS_AARCH64_PHASE12)
+#include "../../core/include/kernel/aarch64_studio_async.h"
+#endif
 
 #if defined(GXOS_AARCH64_PHASE6)
 #include "../../../aarch64/phase6/phase6_contract.h"
@@ -1885,6 +1888,9 @@ static void graphics_task(void*)
     g_graphics_in_progress = 0;
     phase6_maybe_arm_completion();
     for (;;) {
+#if defined(GXOS_AARCH64_PHASE12)
+        kernel::studio_async::maintenance();
+#endif
         kernel::native_elf::phase9_vfs_enter();
         kernel::desktop::cooperative_yield();
         kernel::native_elf::phase9_vfs_exit();

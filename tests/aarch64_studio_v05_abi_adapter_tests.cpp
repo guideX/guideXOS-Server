@@ -718,6 +718,50 @@ int main()
     CHECK(second == nullptr);
     kernel::studio_abi::destroy_v05_adapter(recreated);
 
-    std::printf("aarch64StudioV05AdapterChecks=%u/%u\n", g_checks - g_failures, g_checks);
+    const unsigned v05Checks = g_checks;
+    const unsigned v05Failures = g_failures;
+    using namespace kernel::studio_async;
+    CHECK(kernel::studio_abi::profile_from_identity(GX_STUDIO_V06_ABI_ID) ==
+          kernel::studio_abi::Profile::StudioV06_472);
+    Services services{};
+    services.owner = 17;
+    services.build_identity = +[](uint64_t owner, uint64_t handle, const char* project,
+                                 gx_studio_build_identity_v1* output) -> int32_t {
+        if (owner != 17 || handle != 42 || strcmp(project, "project")) return GX_ERROR_INVALID_ARGUMENT;
+        output->owner = owner; output->build_handle = handle; return GX_OK;
+    };
+    services.query = +[](uint64_t, uint64_t, gx_studio_async_result_v1*) -> int32_t { return GX_ERROR_UNSUPPORTED; };
+    services.cancel = +[](uint64_t, uint64_t) -> int32_t { return GX_ERROR_UNSUPPORTED; };
+    services.reap = services.cancel; services.release = services.cancel;
+    auto* v06 = kernel::studio_abi::create_v05_adapter(&h.context, &h.host, &h.binding, memory, &services);
+    CHECK(v06 != nullptr);
+    struct Host06 { studio_v05::gx_host_calls prefix; gx_studio_lookup_v1 lookup; };
+    static_assert(sizeof(Host06) == 472 && offsetof(Host06, lookup) == 464, "v0.6 layout");
+    auto* c06 = static_cast<studio_v05::gx_app_context*>(kernel::studio_abi::v05_context(v06));
+    auto* h06 = static_cast<Host06*>(kernel::studio_abi::v05_host_table(v06));
+    CHECK(c06 && h06 && c06->host == &h06->prefix);
+    CHECK(h06->prefix.size == 472 && h06->prefix.version == GX_STUDIO_HOST_VERSION && h06->lookup);
+    CHECK(!h06->prefix.bare_metal_development_run_start && !h06->prefix.bare_metal_development_run_prepare);
+    const void* found = nullptr;
+    CHECK(h06->lookup(c06, GX_STUDIO_EXTENSION_ID, 1, sizeof(gx_studio_extension_v1), &found) == GX_OK && found);
+    auto* extension = static_cast<const gx_studio_extension_v1*>(found);
+    CHECK(extension && extension->size == sizeof(*extension) && extension->version == 1);
+    CHECK(h06->lookup(c06, GX_STUDIO_EXTENSION_ID, 2, sizeof(*extension), &found) == GX_ERROR_UNSUPPORTED && !found);
+    CHECK(h06->lookup(c06, GX_STUDIO_EXTENSION_ID + 1, 1, sizeof(*extension), &found) == GX_ERROR_UNSUPPORTED && !found);
+    CHECK(h06->lookup(c06, GX_STUDIO_EXTENSION_ID, 1, sizeof(*extension) + 1, &found) == GX_ERROR_UNSUPPORTED && !found);
+    CHECK(h06->lookup(nullptr, GX_STUDIO_EXTENSION_ID, 1, 0, &found) == GX_ERROR_INVALID_ARGUMENT);
+    CHECK(h06->lookup(c06, GX_STUDIO_EXTENSION_ID, 1, sizeof(*extension), &found) == GX_OK);
+    char project[] = "project";
+    gx_studio_build_identity_v1 identity{};
+    identity.size = sizeof(identity); identity.version = 1;
+    CHECK(extension->build_identity(c06, 42, project, &identity) == GX_OK && identity.owner == 17 && identity.build_handle == 42);
+    uint64_t request = UINT64_MAX;
+    CHECK(extension->submit(c06, &identity, &request) == GX_ERROR_UNSUPPORTED && request == 0);
+    kernel::studio_abi::deactivate_v05_adapter(v06);
+    CHECK(h06->lookup(c06, GX_STUDIO_EXTENSION_ID, 1, 0, &found) == GX_ERROR_INVALID_ARGUMENT);
+    kernel::studio_abi::destroy_v05_adapter(v06);
+    std::printf("aarch64StudioV06DiscoveryChecks=%u/%u\n", (g_checks - v05Checks) - (g_failures - v05Failures), g_checks - v05Checks);
+
+    std::printf("aarch64StudioV05AdapterChecks=%u/%u\n", v05Checks - v05Failures, v05Checks);
     return g_failures == 0 ? 0 : 1;
 }

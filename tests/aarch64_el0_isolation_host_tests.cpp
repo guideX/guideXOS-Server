@@ -7,6 +7,7 @@
 #include "kernel/arch/arm64/phase3_timer.h"
 #include "kernel/core/include/kernel/common_physical_allocator.h"
 #include "kernel/core/include/kernel/common_scheduler.h"
+#include "kernel/core/include/kernel/aarch64_studio_async.h"
 #include "kernel/arch/arm64/studio_elf_image.h"
 #include "kernel/core/compiler/elf_writer.h"
 #include "kernel/core/compiler/compiler_build_service.h"
@@ -25,6 +26,8 @@ static uint64_t g_assertions = 0;
 static uint64_t g_failures = 0;
 static int g_allocations_before_failure = -1;
 static bool g_fail_next_release = false;
+static bool g_fail_context_init = false;
+static bool g_fail_scheduler_release = false;
 static uint64_t g_host_counter = 0;
 static uint64_t g_timer_start_count = 0;
 static bool g_host_irq_enabled = false;
@@ -614,6 +617,83 @@ static void test_compiler_elf_task_preparation(kernel::scheduler::Task* owner)
            "hosted retained Build child cancels and releases on exactly one reap");
 }
 
+static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
+{
+    using namespace kernel::studio_async;
+    uint8_t elf[16384]{};
+    uint32_t size = 0;
+    expect(make_compiler_elf(42, elf, sizeof(elf), &size), "hosted compiler emits async fixture");
+    uint64_t owner = open_owner();
+    expect(owner && owner_current(owner) && !open_owner(), "issue one owner per task incarnation");
+    set_test_owned_artifact(elf, size, owner, 777, 1);
+    gx_studio_build_identity_v1 identity{};
+    identity.size = sizeof(identity); identity.version = 1;
+    expect(build_identity(owner, 777, "com.example.runsafe4a", &identity) == GX_OK &&
+           identity.owner == owner && identity.build_handle == 777 && identity.generation == 777,
+           "hosted Build stand-in returns transaction identity");
+    uint64_t request = 0;
+    const uint64_t before_failure = kernel::memory::allocated_pages();
+    g_fail_context_init = true;
+    g_fail_scheduler_release = true;
+    expect(prepare(owner, &identity, 10000, &request) != GX_OK && !request &&
+           !g_fail_context_init && !g_fail_scheduler_release,
+           "partial scheduler construction retains a failed stack release");
+    expect(kernel::scheduler::retry_deferred_stack_releases() == 1 &&
+           kernel::scheduler::retry_deferred_stack_releases() == 0 &&
+           kernel::memory::allocated_pages() == before_failure,
+           "deferred scheduler stack and partial address space release exactly once");
+    auto forged = identity;
+    forged.artifact_path[0] ^= 1;
+    expect(prepare(owner, &forged, 10000, &request) != GX_OK && !request,
+           "async preparation rejects substituted paths");
+    expect(prepare(owner + 1, &identity, 10000, &request) != GX_OK && !request,
+           "async preparation rejects foreign owners");
+    expect(prepare(owner, &identity, 10000, &request) == GX_OK && request,
+           "kernel prepares an owned request without starting a child");
+    gx_studio_async_result_v1 result{};
+    result.size = sizeof(result); result.version = 1;
+    expect(query(owner, request, &result) == GX_OK && result.state == GX_STUDIO_CREATED &&
+           result.request_id == request && result.execution_id && result.execution_id != request &&
+           result.result_kind == 0, "request and execution IDs are distinct and no exit is fabricated");
+    expect(query(owner + 1, request, &result) != GX_OK && release(owner, request) != GX_OK,
+           "foreign query and premature release are rejected");
+    expect(cancel(owner, request) == GX_OK && query(owner, request, &result) == GX_OK &&
+           result.state == GX_STUDIO_CANCELLED && result.result_kind == kernel::scheduler::EXECUTION_RESULT_CANCEL &&
+           reap(owner, request) == GX_OK && reap(owner, request) != GX_OK &&
+           release(owner, request) == GX_OK && release(owner, request) != GX_OK,
+           "cancel, observe, reap and release exactly once");
+    expect(prepare(owner, &identity, 10000, &request) == GX_OK &&
+           query(owner, request, &result) == GX_OK, "prepare a hosted start-failure fixture");
+    kernel::scheduler::set_phase(kernel::scheduler::PHASE_IDLE);
+    bool started = phase2_el0_task_start(result.execution_id, task->id) != 0;
+    kernel::scheduler::set_phase(kernel::scheduler::PHASE_SCHEDULED);
+    expect(!started && query(owner, request, &result) == GX_OK &&
+           result.state == GX_STUDIO_START_FAILED &&
+           result.result_kind == kernel::scheduler::EXECUTION_RESULT_START_FAILURE &&
+           result.result_value == 0 && reap(owner, request) == GX_OK && release(owner, request) == GX_OK,
+           "hosted scheduler start failure is observed and reaped without an exit result");
+    const uint64_t pages = kernel::memory::allocated_pages();
+    expect(prepare(owner, &identity, 10000, &request) == GX_OK,
+           "prepare a child owned by a departing Studio");
+    const uint64_t incarnation = task->incarnation;
+    task->incarnation++;
+    expect(!owner_current(owner) && query(owner, request, &result) != GX_OK,
+           "reused task slot cannot access the previous application owner");
+    task->incarnation = incarnation;
+    task_exited(incarnation);
+    expect(!owner_current(owner) && query(owner, request, &result) != GX_OK,
+           "unexpected task death closes the owner");
+    g_fail_next_release = true;
+    maintenance();
+    maintenance();
+    expect(kernel::memory::allocated_pages() == pages && !owner_current(owner),
+           "owner death retries cleanup and reclaims child pages");
+    uint64_t next = open_owner();
+    expect(next && next != owner, "reopened Studio receives a fresh owner identity");
+    close_owner(next); maintenance(); maintenance();
+    std::puts("Studio async scheduler results are hosted simulations.");
+}
+
 static void test_context_and_svc_exit()
 {
     reset_fake_memory();
@@ -872,6 +952,7 @@ static void allocate_scheduler_pages(uint64_t pages, uint64_t* base)
 
 static bool release_scheduler_pages(uint64_t base, uint64_t pages)
 {
+    if (g_fail_scheduler_release) { g_fail_scheduler_release = false; return false; }
     if (pages != 2) return false;
     for (uint32_t i = 0; i < 16; ++i) {
         if (reinterpret_cast<uint64_t>(g_scheduler_stacks[i]) != base ||
@@ -919,6 +1000,7 @@ static void test_scheduled_el0_runtime_host_simulation()
     expect(phase2_el0_task_runtime_ready(),
            "EL0 runtime reports its timer and scheduler dependencies ready");
     test_compiler_elf_task_preparation(owner);
+    test_studio_async_host_simulation(owner);
 
     uint64_t finite_id = 0;
     uint64_t loop_id = 0;
@@ -1206,6 +1288,28 @@ static void test_scheduled_el0_runtime_host_simulation()
 
 namespace kernel { namespace compiler { namespace BareMetalBuildService {
 // Hosted stand-in for the Build service; the service has its own production-backed tests.
+bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
+                    gx_studio_build_identity_v1* output)
+{
+    if (!output || output->size < sizeof(*output) || output->version != 1 || !project ||
+        owner != g_testOwnedArtifact.ownerIdentity || handle != g_testOwnedArtifact.buildGeneration ||
+        std::strcmp(project, g_testOwnedArtifact.projectId)) return false;
+    gx_studio_build_identity_v1 value{};
+    value.size = sizeof(value); value.version = 1;
+    value.owner = owner; value.build_handle = handle; value.generation = handle;
+    value.artifact_size = g_testOwnedArtifact.artifactSize;
+    value.package_generation = g_testOwnedArtifact.packageGeneration;
+    std::snprintf(value.project_id, sizeof(value.project_id), "%s", project);
+    std::snprintf(value.artifact_path, sizeof(value.artifact_path), "%s", g_testOwnedArtifact.artifactPath);
+    std::snprintf(value.package_path, sizeof(value.package_path), "%s", g_testOwnedArtifact.packagePath);
+    std::snprintf(value.architecture, sizeof(value.architecture), "%s", g_testOwnedArtifact.architecture);
+    std::snprintf(value.abi, sizeof(value.abi), "%s", g_testOwnedArtifact.abi);
+    std::snprintf(value.source_sha256, sizeof(value.source_sha256), "%s", g_testOwnedArtifact.sourceSha256);
+    std::snprintf(value.artifact_sha256, sizeof(value.artifact_sha256), "%s", g_testOwnedArtifact.artifactSha256);
+    *output = value;
+    return true;
+}
+void abandon_owner(uint64_t) {} // Retained snapshot release remains observable in this simulation.
 static uint64_t test_retained_token;
 static uint64_t test_next_token = 1;
 bool retain_artifact(uint64_t owner, gx_build_handle handle, const char* project,
@@ -1351,6 +1455,7 @@ const char* interface_name() { return "host-simulated-arm64"; }
 void* context_init(uint64_t stack_base, uint64_t stack_size,
                    thread_entry_t entry, void* argument)
 {
+    if (g_fail_context_init) { g_fail_context_init = false; return nullptr; }
     if (!entry || g_scheduler_context_count >= 32) return nullptr;
     SchedulerMockContext* context = &g_scheduler_contexts[g_scheduler_context_count++];
     context->stack_base = stack_base;

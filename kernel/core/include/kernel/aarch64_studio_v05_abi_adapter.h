@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "aarch64_gui_render.h"
+#include "aarch64_studio_async.h"
 
 namespace kernel {
 namespace studio_abi {
@@ -21,6 +22,7 @@ static constexpr gx_result kV05FileStatMountUnavailableBridge = static_cast<gx_r
 enum class Profile : uint8_t {
     Aarch64400 = 0,
     StudioV05_464 = 1,
+    StudioV06_472 = 2,
     Unknown = 255
 };
 
@@ -41,7 +43,8 @@ struct V05Adapter;
 V05Adapter* create_v05_adapter(gx_app_context* aarch64Context,
                                gx_host_calls* aarch64Host,
                                gui_render::HostBinding* renderBinding,
-                               const UserMemoryRange& userMemory);
+                               const UserMemoryRange& userMemory,
+                               const studio_async::Services* services = nullptr);
 void* v05_context(V05Adapter* adapter);
 void* v05_host_table(V05Adapter* adapter);
 void deactivate_v05_adapter(V05Adapter* adapter);
