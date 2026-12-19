@@ -1,37 +1,91 @@
-# RECOVERY2 Studio v0.6 — initial inventory
+# AARCH64 RECOVERY2 — Studio v0.6 reconstruction
 
-Status: incomplete. No Studio v0.6 implementation is claimed. This document records the starting audit, not hosted readiness or a completed reconstruction.
+## Result
 
-## Repository and search
+Outcome — STUDIO_V06_RECONSTRUCTED_HOSTED_READY. Public Studio Run remains disabled. The implementation is reconstructed from the recovered source and engineering evidence. The historical Studio async commit has not been recovered, and no byte-identical restoration is claimed.
 
-The separate worktree `D:/dev/guideXOSServer_AARCH64_STUDIO_RECOVERY` and branch `recovery/aarch64-studio-v06` start at `8644489b70a08a90ff3d5916a5bb1e7b07476df3`. The primary branch `recovery/aarch64-nvme-20261204` has no configured upstream; `8644489b` is the child of `0633c79bd36df7fe2401c377f0eef50d747edeed`, itself a child of `d22400cdeceb097c45dee6a97c2203a1e559fac3` (origin/AARCH64_SUPPORT). The primary tracked and untracked working tree was clean. Ignored `out/` recovery candidates, fixtures and logs exist and must be preserved. Before this work there was one registered worktree.
+## Repository and provenance
 
-The historical `9730ff80aae52dbd43c627071ab5807a19da67b4` is not a local object or reflog reference. A filename search under D:/dev did not find the specified async headers or contract documents. A live GitHub API branch list did not show the historical branch; its commit endpoint returned HTTP 422. Local remote-tracking refs are available but are not a fresh fetch. The historical work is not represented as recovered or byte-identical. The RUNSAFE4-B, RUNSAFE3-B and RUNSAFE4-A checkpoint objects are reported as present in RECOVERY1; this audit did not restore any missing original commit. The separate Studio checkout is clean at `058c83fe1ae270a103eadc7caca961328e8abe2a`; it has not been changed.
+The primary worktree is D:/dev/guideXOSServer_AARCH64 on recovery/aarch64-nvme-20261204 at 8644489b70a08a90ff3d5916a5bb1e7b07476df3. Its parent is 0633c79bd36df7fe2401c377f0eef50d747edeed, whose parent is d22400cdeceb097c45dee6a97c2203a1e559fac3. The reported source HEAD 0633c79b is the parent of the actual recovery HEAD 8644489b. The primary branch has no upstream. Origin is git@github.com:guideX/guideXOS-Server.git. Local remote-tracking refs include origin/AARCH64_SUPPORT at d22400c and origin/v0.5_DEVELOPER_STUDIO at 801b4763.
 
-## Source inventory before implementation
+The primary tree was clean. Its ignored out/ directory contains the preserved recovery candidates and hosted controls. The original registered worktree and the separate reconstruction worktree are listed by git worktree list. The server reconstruction branch is recovery/aarch64-studio-v06 at D:/dev/guideXOSServer_AARCH64_STUDIO_RECOVERY. The Studio consumer uses a separate worktree at D:/dev/DeveloperStudio_AARCH64_STUDIO_RECOVERY on the same branch name in its own repository. The original Studio checkout remains at 058c83fe and the v0.5 SDK checkout remains at 801b4763, both clean.
 
-* `kernel/core/aarch64_studio_v05_abi_adapter.cpp` asserts the original 400-byte and Studio v0.5 464-byte layouts and converts Build and Run records. No v0.6 table or extension negotiation has been reconstructed.
-* `kernel/core/compiler/compiler_build_service.cpp` implements the resident Build service and captures immutable readback bytes with project, owner, generation, package, architecture, ABI, size and hashes. Generation is set from the actual Build job handle. `current_artifact` validates supplied fields, but the single static snapshot is cleared at the next Build start and its returned bytes are only stable until then. This is not retained ownership for an asynchronous child across subsequent Builds. Owner identity issuance and propagation into the Studio consumer require further audit.
-* `kernel/arch/arm64/phase2_el0_runtime.cpp` contains scheduler-backed EL0 create, start, query, cancel and reap operations and checks current task ownership. This is existing runtime functionality, not the missing GUI-independent async request contract. Partial construction cleanup, owner death and slot-reuse behavior require a dedicated production-backed audit before integration.
-* `kernel/core/include/kernel/aarch64_studio_run_gate.h` and `kernel/core/native_elf_baremetal_arm64.inc` reject public Studio child execution. Studio is a trusted EL1 NativeElf application; isolated compiler-generated children have separate EL0 address spaces. Host function pointers must not be passed to those children.
-* The separate Studio consumer remains v0.5. Its v0.6 negotiation and authentic identity flow are not implemented. Original, v0.5 and proposed v0.6 sizes are 400, 464 and 472 bytes respectively; the proposed extension offset is 464 and historical identity size is 720. The last two are historical requirements, not validated structures in this branch.
+The local object checks found the five checkpoints 88bedfe1, 873dde6a, d22400cd, fa530862 and d0feb820. The original 9730ff80aae52dbd43c627071ab5807a19da67b4 object and codex/aarch64-studio-run-contract branch were absent from local refs and reflogs. A targeted D:/dev filename search found no historical async headers or the requested R0/R1R2/R1R3/R1R4 documents. A read-only GitHub branch listing did not contain the branch and the commit endpoint returned HTTP 422. Existing local remote-tracking refs were inspected without changing the primary refs. The historical commit was not recreated.
 
-## Fresh hosted checks
+## Inventory before implementation
 
-On the reconstruction worktree, `test-aarch64-studio-v05-adapter.ps1` with the pinned Studio and SDK checkouts passed 181/181; `test-aarch64-studio-run-gate.ps1` passed its prepare, start, loader and no-synthetic-exit checks. `test-aarch64-runsafe4a-host.ps1` passed the Build-service and ELF loader controls, including 254 EL0 hosted structural/scheduler assertions. The scheduler results are simulations, not native execution. No new v0.6 tests, full regression suite, kernel/EFI build or Studio package build were run in this worktree. Earlier RECOVERY1 results are historical and are documented separately.
+The initial source inventory was committed in 6425cfb9 before the integration changes. The original 400-byte host table and 464-byte Studio v0.5 table already existed with adapter controls. Studio v0.5 provided Build and fail-closed Run handling. The resident compiler produced ARM64 artifacts with immutable readback and SHA-256. RUNSAFE3 supplied scheduled EL0 task creation, cancellation, result reporting and reaping. RUNSAFE4 supplied the restricted ELF validator and isolated loader. The legacy NativeElf path ran trusted applications at EL1. The existing snapshot was cleared on a subsequent Build, and Studio lacked a kernel-issued owner, retained asynchronous snapshot ownership and versioned extension discovery. Partial construction cleanup and task-slot reuse needed additional protection.
 
-## Preservation and remaining work
+## Reconstructed contracts
 
-The primary candidate manifest `out/aarch64-runsafe4b-native-recovery1-20261204-03/candidate-manifest.json` was read and its SHA-256 matched `3da57f3c8e02d74bb230dc88addb9a9932327d9b616acb877b32ef0b3962bc27`. It was not rebuilt or modified. No QAC admission or QEMU launch occurred; native qualification remains 0/3.
+The SDK header studio_extensions_v1.h defines an explicit v0.6 identity and a 720-byte, 8-byte-aligned, pointer-free Build identity. The adapter asserts the original 400-byte and v0.5 464-byte tables, the 472-byte v0.6 table, 8-byte alignment and extension lookup at offset 464. The v0.5 prefix retains its original layout and identity. Extension discovery checks the requested ID, version and minimum size. The v0.6 consumer checks the host version and size before accessing lookup, then checks extension size, version, capabilities and required callbacks. It falls back to normal v0.5 Build behavior when v0.6 is unavailable. It stores the authentic identity before releasing the Build handle and clears it on failure.
 
-The next Studio milestone is to design and test retained snapshot ownership and failed-construction cleanup against the existing scheduler, then implement separately versioned ABI negotiation and the consumer, with owner close/death and retry tests. Public Run must remain disabled. Full hosted and freestanding controls, separate native qualification, review of both repositories and explicit later branch integration remain necessary. This audit does not establish compatibility of the proposed v0.6 ABI and does not establish the historical failed-construction repair.
+The resident Build service records the exact handle at successful transaction completion. Identity includes owner, project, generation, handle, target architecture, package identity, artifact size and source and artifact hashes. Failed and subsequent Builds invalidate the current runnable generation. Preparation compares the complete identity against the kernel record and passes the explicit Build handle to snapshot retention. The retained bytes remain kernel-owned through reap. Cross-owner, cross-project, stale and substituted identities are rejected. A hosted test deliberately uses different handle and generation values.
 
-## Retained snapshots and construction cleanup
+Kernel-owned async records issue distinct request and execution IDs. The internal preparation path uses the existing RUNSAFE3 scheduler and RUNSAFE4 isolated ELF loader. Query, cancel, reap and release are owner checked. A failed scheduler start is represented as START_FAILED with the scheduler failure kind. A created record has no synthetic exit result. The public extension submit callback returns unsupported and clears its output. There is no public start callback or synchronous execution path.
 
-The Build service now supports four retained kernel copies. Acquisition requires the current successful Build handle, owner and project. Tokens are monotonically issued and release checks ownership. A new Build still invalidates the current runnable generation, including when compilation fails. Existing retained copies remain stable until release.
+A kernel-issued application owner is bound to a scheduler task ID and incarnation. Normal window close and unexpected task exit close the owner. Kernel maintenance cancels and reaps children independently of the GUI, retries deferred cleanup and releases retained snapshots. Failed construction keeps the kernel cleanup record until partially allocated task, address-space and snapshot resources are released. Deferred scheduler stack releases are retried. Duplicate cleanup and stale task identities are rejected.
 
-The new internal Studio preparation entry requires the Build owner to match the scheduler owner and retains the snapshot through child reap. Failed construction transfers cleanup ownership to a kernel record before allocating resources. If task or page release fails, the record remains occupied and retries through the cleanup service or the next allocation. The existing diagnostic entry retains its separate Build identity convention.
+Studio remains a trusted EL1 NativeElf application. The host extension contains privileged function pointers and is restricted to that trusted application. Compiler-generated children use separate EL0 address spaces and receive no Studio host table or privileged callbacks. The isolated path remains separate from the legacy privileged loader.
 
-Production Build-service hosted checks passed, including retention across rebuild and failure, cross-owner rejection and duplicate release. EL0 hosted structural and scheduler simulation passed 257 assertions, including injected allocation and release failure, deferred retry, cancellation and duplicate reap. The Studio Run gate passed. Phase 4 and Phase 12 freestanding builds passed, including kernel, EFI and pinned Studio v0.5 package. No native execution was performed.
+## Validation
 
-Remaining integration includes mapping the GUI application owner to a stable scheduler identity, wiring normal close and unexpected task death to cancellation and deferred cleanup, and providing versioned v0.6 discovery and consumer support. The current Studio Build adapter uses the runtime address as its owner identity, so the new preparation entry cannot yet accept its Builds. The cleanup retry service is not yet wired to periodic maintenance. Public Run remains disabled. The RUNSAFE4-B candidate remains pinned in the primary worktree with qualification at 0/3. The Phase 12 output is a separate reconstruction build and carries no native qualification.
+The hosted Build-service controls passed with production compiler output and immutable snapshot checks. The ELF and lifecycle suite passed 278 assertions. Its scheduler, interrupt and exception behavior is a hosted simulation. It does not establish native execution or hardware isolation. The adapter passed 181 v0.5 checks and 15 v0.6 discovery checks. The Studio consumer passed 12 checks. Historical counts of 221, 18, 37, 45 and 286 were comparison points and were not used as pass targets.
+
+Phase 2 passed 51 assertions. Phase 3 scheduler and Phase 4 allocator, VFS, scheduler and interrupt controls passed. Phase 9 NativeElf compatibility and lifecycle controls passed. Phase 10 ELF validation and resolver controls passed during the freestanding build. Phase 11 compiler and cross-architecture build passed. Phase 12 kernel and EFI linking and Studio v0.6 ARM64 package staging passed. Native ABI layout, native filesystem contract, GICv3 hosted controls with 62 assertions, RUNSAFE2 isolation, RUNSAFE3 lifecycle, RUNSAFE4 loader and identity, and the Studio Run fail-closed gate passed. Studio hosted controls ran in the staged source build. Existing compiler warnings remain visible in the logs.
+
+The reproducible host-only entry point is scripts/build-aarch64-recovery2-studio.ps1. Supply the separate clean Studio checkout and revision, pinned v0.5 SDK checkout and a new output directory under out/. It archives the Studio revision, regenerates debugger fixtures with normalized debug paths, builds kernel and EFI, builds the ARM64 Studio package and stages a separate ramdisk. The output manifest records source revisions and artifact hashes. The Studio implementation commits are cca5d028 and 45c2b038. The latter identifies the default ARM64 v0.5 package explicitly. The server implementation commits are e64afd6e and e7479251. Commit 2ce5211f expands the hosted owner-close and runnable-child death checks. Commit e7479251 passes the exact Build handle through the loader boundary. The final hosted build evidence is under out/recovery2-host-release. The RUNSAFE4-A controls are under out/recovery2-handle-final-runsafe4a, and the expanded lifecycle controls are under out/recovery2-owner-verified. The staged build used 2ce5211f and Studio 45c2b038. A separate default ARM64 Studio build passed with the v0.5 manifest identity in out/recovery2-studio-v05-final. The full hosted Studio controls ran in the v0.6 staging build.
+
+## Candidate preservation
+
+The primary candidate aarch64-runsafe4b-native-recovery1-20261204-03 was read for verification only. Its manifest SHA-256 remains 3da57f3c8e02d74bb230dc88addb9a9932327d9b616acb877b32ef0b3962bc27. The EFI, kernel, ramdisk, Studio ELF and Studio manifest hashes also match RECOVERY1. No candidate files were rebuilt, overwritten, relabeled or merged. The native qualification count remains 0/3. No QAC admission was requested and no QEMU was launched.
+
+## Differences and remaining work
+
+The historical implementation is unavailable. The extension IDs, layouts beyond the specified sizes, bounded record capacities and API details are reconstructed choices. The hosted tests exercise production code where possible and use a simulated Build backend for the scheduler integration. Native owner death, scheduling, EL0 permission enforcement and GUI behavior remain unqualified.
+
+The next ARM64 milestone is separately authorized native qualification of the unchanged RUNSAFE4-B candidate, which remains at 0/3. The reconstructed Studio needs its own reviewed integration of the server and consumer commits, a fresh candidate and separate native tests for Build identity, owner close/death, deferred cleanup and isolated execution. Public Run must remain disabled until a later explicitly authorized milestone. No push or merge was performed.
+
+The final host build manifest records kernel SHA-256 bea5958473d4be37ae2d6dfc504ed66eb5c98082ce70daa712f652afb2aec732, EFI SHA-256 1605c55a4d7c0c7b0589bd181e28d2e32f7ef9da31a6aeb23695c237ff7bfe42 and staged ramdisk SHA-256 62c4f0e02e716dc2615bce3db7cb826ed1176e87c768d7e9bd40926259a74987. The staged Studio ELF SHA-256 is f2174091b20e240c3a5d10a2d8ca8d192cdfc82303680ccdabf925062844da1f. The ELF hash is also recorded in the Studio build log.
+
+## Changed files and integration
+
+Server changes cover the Studio ABI adapter and SDK extension header, the async service, Build service, EL0 runtime, scheduler and NativeElf owner lifecycle. The build and hosted test scripts and the adapter, Build-service and EL0 test sources were updated. The separate Studio commit changes build.ps1, the Build model, main.cpp, the two consumer contract headers and the consumer test. The v0.5 SDK and primary worktree remain unchanged.
+
+Review both repository commits together before any later integration. The shared extension header must match across repositories, and the v0.6 Studio manifest must accompany its matching kernel. Retain the v0.5 package and RUNSAFE4-B candidate independently. A fresh native candidate and explicit admission are required for a later qualification.
+
+### File list
+
+Server files changed from the recovered starting HEAD
+
+- docs/aarch64/AARCH64_RECOVERY2_STUDIO_V06_RECONSTRUCTION.md
+- kernel/arch/arm64/phase2_el0.h
+- kernel/arch/arm64/phase2_el0_runtime.cpp
+- kernel/arch/arm64/phase4_main.cpp
+- kernel/core/aarch64_studio_async.cpp
+- kernel/core/aarch64_studio_v05_abi_adapter.cpp
+- kernel/core/common_scheduler.cpp
+- kernel/core/compiler/compiler_build_service.cpp
+- kernel/core/compiler/compiler_build_service.h
+- kernel/core/include/kernel/aarch64_studio_async.h
+- kernel/core/include/kernel/aarch64_studio_v05_abi_adapter.h
+- kernel/core/include/kernel/common_scheduler.h
+- kernel/core/native_elf_baremetal.cpp
+- kernel/core/native_elf_baremetal_arm64.inc
+- scripts/build-aarch64-phase10.ps1
+- scripts/build-aarch64-recovery2-studio.ps1
+- scripts/test-aarch64-el0-host.ps1
+- sdk/include/guidexos/studio_extensions_v1.h
+- tests/aarch64_el0_isolation_host_tests.cpp
+- tests/aarch64_studio_v05_abi_adapter_tests.cpp
+- tests/compiler_build_service_host_test.cpp
+
+Studio files changed from 058c83fe
+
+- build.ps1
+- src/developer_studio_build.cpp
+- src/developer_studio_build.h
+- src/main.cpp
+- src/studio_extensions_v1.h
+- src/studio_v06_consumer.h
+- tests/studio_v06_consumer_test.cpp
