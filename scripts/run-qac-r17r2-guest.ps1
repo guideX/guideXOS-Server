@@ -8,6 +8,7 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'input3d-qac-policy.ps1')
 $root = Split-Path -Parent $PSScriptRoot
 $qac = 'D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
 $qemu = 'C:\Program Files\qemu\qemu-system-x86_64.exe'
@@ -42,19 +43,18 @@ function Send-Qmp([string]$Command) {
         Add-Content $qmpLog ("UTC={0:o} {1}" -f [DateTime]::UtcNow, $line)
         $response = $line | ConvertFrom-Json
         if ($response.PSObject.Properties.Name -contains 'error') { throw $line }
-        if ($response.PSObject.Properties.Name -contains 'return') { return }
+        if ($response.PSObject.Properties.Name -contains 'return') {
+            if ($Command -eq 'query-name') { return $response.return }
+            return
+        }
     }
-}
-$pre = Get-Census (Join-Path $run 'preflight.log')
-if ($pre -notmatch 'Coordinator: Online' -or $pre -notmatch 'QEMU processes:\s*0 \(0 foreign\)' -or
-    $pre -notmatch 'Reservations: 0' -or $pre -notmatch 'Queued reservations: 0') {
-    throw 'QAC is not idle; guest not launched'
 }
 Copy-Item $vars (Join-Path $run 'vars.fd')
 $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
 $listener.Start()
 $port = $listener.LocalEndpoint.Port
 $listener.Stop()
+$guestName = 'gxos-r17r2-' + [guid]::NewGuid().ToString('N')
 $serial = Join-Path $run 'serial.log'
 $qmpLog = Join-Path $run 'qmp.log'
 $machine = 'q35,usb=off'
@@ -70,13 +70,22 @@ if ($Scenario -in 'ControlledEdu','Ram') {
     $arguments = @($arguments | Where-Object { $_ -ne '-nodefaults' })
     $arguments += @('-device','qemu-xhci,id=xhci','-device','intel-iommu')
 }
-$all = @('run','--project','guideXOSServer','--mode','acceptance','--',$qemu) + $arguments
+$arguments += @('-name', $guestName)
+$readCensus = {
+    param($command)
+    $output = & $qac $command 2>&1
+    $code = $LASTEXITCODE
+    $output | Out-String | Add-Content (Join-Path $run 'preflight.log')
+    [PSCustomObject]@{ ExitCode = $code; Text = ($output | Out-String) }
+}
+$plan = New-Input3dQacPlan -QacPath $qac -QemuPath $qemu -GuestArguments $arguments -ReadCensus $readCensus
+$all = $plan.Arguments
 $all | ConvertTo-Json | Set-Content (Join-Path $run 'arguments.json')
 $quoted = $all | ForEach-Object { '"' + $_.Replace('"','\"') + '"' }
-$process = $null; $client = $null; $reader = $null; $writer = $null
-$boot = $false; $blocked = $false; $quit = $false; $failure = $null; $serialText = ''
+$process = $null; $client = $null; $reader = $null; $writer = $null; $childEvidence = $null
+$boot = $false; $blocked = $false; $quit = $false; $endpointVerified = $false; $failure = $null; $serialText = ''
 try {
-    $process = Start-Process $qac -ArgumentList ($quoted -join ' ') -PassThru -WindowStyle Hidden `
+    $process = Start-Process $plan.FilePath -ArgumentList ($quoted -join ' ') -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $run 'qac.stdout.log') -RedirectStandardError (Join-Path $run 'qac.stderr.log')
     $deadline = [DateTime]::UtcNow.AddSeconds(60)
     while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited -and $null -eq $client) {
@@ -90,6 +99,16 @@ try {
     $writer = [IO.StreamWriter]::new($stream); $writer.AutoFlush = $true
     Add-Content $qmpLog $reader.ReadLine()
     Send-Qmp 'qmp_capabilities'
+    $identity = Send-Qmp 'query-name'
+    if ($identity.name -ne $guestName) { throw 'QMP endpoint identity mismatch' }
+    $childLog = Join-Path $run 'qac.stderr.log'
+    $childEvidence = Get-Input3dQacChildEvidence ([string](Get-Content $childLog -Raw))
+    $listenerOwner = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop |
+        Where-Object LocalAddress -eq '127.0.0.1' | Select-Object -ExpandProperty OwningProcess -Unique)
+    if ($null -eq $childEvidence -or $listenerOwner.Count -ne 1 -or $listenerOwner[0] -ne $childEvidence.ProcessId) {
+        throw 'QMP listener is not the QAC registered child'
+    }
+    $endpointVerified = $true
     Send-Qmp 'query-pci'
     Send-Qmp 'query-blockstats'
     $deadline = [DateTime]::UtcNow.AddSeconds(180)
@@ -114,9 +133,12 @@ try {
     Send-Qmp 'query-blockstats'
     Send-Qmp 'quit'; $quit = $true
     if (-not $process.WaitForExit(30000)) { throw 'QAC did not finish after QMP quit' }
+    if (-not (Test-Input3dQacRelease ([string](Get-Content $childLog -Raw)) $childEvidence $process.ExitCode)) {
+        throw 'QAC child exit or reservation release was not verified'
+    }
 } catch { $failure = $_.ToString() + ' at ' + $_.ScriptStackTrace }
 finally {
-    if ($null -ne $writer -and -not $quit) {
+    if ($null -ne $writer -and $endpointVerified -and -not $quit) {
         try { Send-Qmp 'quit'; $quit = $true } catch { }
     }
     if ($null -ne $process -and $quit) { $null = $process.WaitForExit(30000) }

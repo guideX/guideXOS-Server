@@ -1956,3 +1956,11 @@ unverified. Gate E blocks live VT-d programming. R14 remains fail-closed
 and PHYSICAL_BOOT_HOLD remains in force. See
 [the R17R2 qualification report](INPUT3D_R17R2_QUALIFICATION.md) for
 the census, build, QAC evidence and remaining work.
+
+## INPUT3D-R17R3 — Execution safety and ownership architecture
+
+Outcome **R17R3_OWNERSHIP_ARCHITECTURE_PARTIAL**. Static ISO verification
+no longer launches guests. The coordinated ownership design and hosted
+evidence model preserve fail-closed DMA policy. Gate E and physical boot
+remain blocked. See the [qualification report](INPUT3D_R17R3_QUALIFICATION.md)
+and [ownership architecture](INPUT3D_IOMMU_OWNERSHIP_ARCHITECTURE.md).

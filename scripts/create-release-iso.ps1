@@ -583,7 +583,7 @@ try {
     $readme = Get-Item -LiteralPath $readmePath
     $isoExpectedPath = Join-Path $WorkDirectory 'iso-expected.json'
     [IO.File]::WriteAllText($isoExpectedPath, (Get-IsoExpectedRecords $fatImage $readme $bootImageIsoPath | ConvertTo-Json -Depth 5) + "`n", $utf8NoBom)
-    $isoTemp = Join-Path $WorkDirectory 'artifact.iso'
+    $isoTemp = Join-Path $WorkDirectory $isoName
     $isoReportPath = Join-Path $WorkDirectory 'iso-report.json'
     if ($IsoBackend -eq 'PyCdlib') {
         $isoArgs = @(
@@ -692,6 +692,11 @@ try {
     $manifestTemp = Join-Path $WorkDirectory $manifestName
     [IO.File]::WriteAllText($manifestTemp, ($manifest | ConvertTo-Json -Depth 12) + "`n", $utf8NoBom)
 
+    if ($ModernInputDiagnostics -and $SkipPciAudioForInput3D) {
+        # Verify the staged artifact before publishing. This entry point is static only.
+        & (Join-Path $PSScriptRoot 'test-release-iso.ps1') -IsoPath $isoTemp -ManifestPath $manifestTemp
+    }
+
     $publishedPaths = @()
     $backups = @()
     try {
@@ -737,7 +742,7 @@ try {
     Write-Host ''
     Write-Host 'Verify the checksum:' -ForegroundColor Cyan
     Write-Host ("  `$expected = (Get-Content -LiteralPath '" + $finalSha + "').Split()[0]; `$actual = (Get-FileHash -LiteralPath '" + $finalIso + "' -Algorithm SHA256).Hash; if (`$expected -ne `$actual) { throw 'SHA-256 mismatch' } else { 'SHA-256 OK' }")
-    Write-Host 'Test the exact ISO in QEMU:' -ForegroundColor Cyan
+    Write-Host 'Verify the exact ISO statically:' -ForegroundColor Cyan
     Write-Host ("  .\scripts\test-release-iso.ps1 -IsoPath '.\dist\$isoName'")
 } finally {
     if ($null -ne $WorkDirectory -and (Test-Path -LiteralPath $WorkDirectory -PathType Container) -and (Test-UnderRoot $WorkDirectory $ReleaseWorkRoot)) {
