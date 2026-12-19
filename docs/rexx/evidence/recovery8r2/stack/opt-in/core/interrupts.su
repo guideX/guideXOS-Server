@@ -1,0 +1,7 @@
+core/interrupts.cpp:459:6:void kernel::interrupts::eoi(uint8_t)	64	static
+core/interrupts.cpp:521:17:void kernel::interrupts::irq_dispatch(uint32_t)	128	static
+core/interrupts.cpp:1074:6:void kernel::interrupts::init()	112	static
+core/interrupts.cpp:1142:6:void kernel::interrupts::register_irq(uint8_t, irq_handler_t)	144	static
+core/interrupts.cpp:1162:6:bool kernel::interrupts::set_user_entry_stack(uint64_t, uint64_t)	8	static
+core/interrupts.cpp:1184:6:bool kernel::interrupts::user_selectors_valid()	8	static
+core/interrupts.cpp:1193:6:bool kernel::interrupts::user_exit_gate_valid()	8	static

@@ -1,0 +1,8 @@
+PASS: Microsoft x64 voluntary context entry, stack alignment, shadow space, repeated switches, and 8 nonvolatile GPRs
+LIMIT: hosted ABI/context test only; no timer preemption, CPL3, FPU state, or guest scheduling claim
+TEST_EXE=D:\gx-r8r2-evidence\context\amd64_context_switch_test.exe
+TEST_EXE_SHA256=4d213065226d8be1595ae6e7bf4d973708c280ec908d6198385605da25877d60
+CONTEXT_OBJECT=D:\gx-r8r2-evidence\context\context_switch_asm.obj
+CONTEXT_OBJECT_SHA256=0eb323e5776072a246c6fb77621fc0b29062cd7c62702c937618f9f634696b61
+PROBE_OBJECT=D:\gx-r8r2-evidence\context\context_switch_probe.obj
+PROBE_OBJECT_SHA256=317944188f8deaf4fe29a785b5f293e0b7afdb7534ace4145b68137adf4467bf

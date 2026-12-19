@@ -1,0 +1,37 @@
+graph: { title: "core/ps2keyboard.cpp"
+node: { title: "core/ps2keyboard.cpp:_ZN6kernel11ps2keyboardL14modifier_stateEv" label: "uint32_t kernel::ps2keyboard::modifier_state()\ncore/ps2keyboard.cpp:48:17\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard4initEv" label: "void kernel::ps2keyboard::init()\ncore/ps2keyboard.cpp:177:6\n80 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd643inbEt" label: "uint8_t kernel::arch::amd64::inb(uint16_t)\narch/amd64/include/arch/amd64.h:21:9" shape : ellipse }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+node: { title: "_ZN6kernel4arch5amd644outbEth" label: "void kernel::arch::amd64::outb(uint16_t, uint8_t)\narch/amd64/include/arch/amd64.h:22:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/ps2keyboard.cpp:184:18" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/ps2keyboard.cpp:183:21" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel11ps2keyboard11irq_handlerEv" label: "void kernel::ps2keyboard::irq_handler()\ncore/ps2keyboard.cpp:212:6\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/ps2keyboard.cpp:214:31" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/ps2keyboard.cpp:220:33" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard11irq_handlerEv" targetname: "core/ps2keyboard.cpp:_ZN6kernel11ps2keyboardL14modifier_stateEv" label: "core/ps2keyboard.cpp:59:46" }
+edge: { sourcename: "_ZN6kernel11ps2keyboard11irq_handlerEv" targetname: "core/ps2keyboard.cpp:_ZN6kernel11ps2keyboardL14modifier_stateEv" label: "core/ps2keyboard.cpp:355:44" }
+node: { title: "_ZN6kernel11ps2keyboard7has_keyEv" label: "bool kernel::ps2keyboard::has_key()\ncore/ps2keyboard.cpp:363:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard7get_keyEv" label: "uint32_t kernel::ps2keyboard::get_key()\ncore/ps2keyboard.cpp:368:10\n32 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard22get_key_with_modifiersEPj" label: "uint32_t kernel::ps2keyboard::get_key_with_modifiers(uint32_t*)\ncore/ps2keyboard.cpp:383:10\n32 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard9has_eventEv" label: "bool kernel::ps2keyboard::has_event()\ncore/ps2keyboard.cpp:401:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard9get_eventEPNS0_8KeyEventE" label: "bool kernel::ps2keyboard::get_event(KeyEvent*)\ncore/ps2keyboard.cpp:406:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard5clearEv" label: "void kernel::ps2keyboard::clear()\ncore/ps2keyboard.cpp:414:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard12is_ctrl_downEv" label: "bool kernel::ps2keyboard::is_ctrl_down()\ncore/ps2keyboard.cpp:427:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard13is_shift_downEv" label: "bool kernel::ps2keyboard::is_shift_down()\ncore/ps2keyboard.cpp:432:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard11is_alt_downEv" label: "bool kernel::ps2keyboard::is_alt_down()\ncore/ps2keyboard.cpp:437:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard16is_left_alt_downEv" label: "bool kernel::ps2keyboard::is_left_alt_down()\ncore/ps2keyboard.cpp:442:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard17is_right_alt_downEv" label: "bool kernel::ps2keyboard::is_right_alt_down()\ncore/ps2keyboard.cpp:447:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard10is_f4_downEv" label: "bool kernel::ps2keyboard::is_f4_down()\ncore/ps2keyboard.cpp:452:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard29was_alt_f4_shortcut_candidateEv" label: "bool kernel::ps2keyboard::was_alt_f4_shortcut_candidate()\ncore/ps2keyboard.cpp:457:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard22last_key_alt_left_downEv" label: "bool kernel::ps2keyboard::last_key_alt_left_down()\ncore/ps2keyboard.cpp:462:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel11ps2keyboard23last_key_alt_right_downEv" label: "bool kernel::ps2keyboard::last_key_alt_right_down()\ncore/ps2keyboard.cpp:467:6\n8 bytes (static)" }
+node: { title: "core/ps2keyboard.cpp:_GLOBAL__sub_I__ZN6kernel11ps2keyboard4initEv" label: "cpp)\ncore/ps2keyboard.cpp:494:1\n8 bytes (static)" }
+}

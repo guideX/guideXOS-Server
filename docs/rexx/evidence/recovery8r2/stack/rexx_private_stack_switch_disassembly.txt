@@ -1,0 +1,29 @@
+
+D:\gx-r8r2\kernel\build\recovery8r2-optin\obj\arch\rexx_private_stack.o:     file format pe-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <gxos_amd64_rexx_call_on_private_stack>:
+   0:	48 f7 c1 0f 00 00 00 	test   $0xf,%rcx
+   7:	75 2b                	jne    34 <gxos_amd64_rexx_call_on_private_stack.invalid>
+   9:	48 85 c9             	test   %rcx,%rcx
+   c:	74 26                	je     34 <gxos_amd64_rexx_call_on_private_stack.invalid>
+   e:	48 85 d2             	test   %rdx,%rdx
+  11:	74 21                	je     34 <gxos_amd64_rexx_call_on_private_stack.invalid>
+  13:	41 54                	push   %r12
+  15:	49 89 e4             	mov    %rsp,%r12
+  18:	49 89 ca             	mov    %rcx,%r10
+  1b:	49 89 d3             	mov    %rdx,%r11
+  1e:	4c 89 c0             	mov    %r8,%rax
+  21:	4c 89 d4             	mov    %r10,%rsp
+  24:	48 83 ec 20          	sub    $0x20,%rsp
+  28:	48 89 c1             	mov    %rax,%rcx
+  2b:	41 ff d3             	call   *%r11
+  2e:	4c 89 e4             	mov    %r12,%rsp
+  31:	41 5c                	pop    %r12
+  33:	c3                   	ret
+
+0000000000000034 <gxos_amd64_rexx_call_on_private_stack.invalid>:
+  34:	b8 ff ff ff ff       	mov    $0xffffffff,%eax
+  39:	c3                   	ret

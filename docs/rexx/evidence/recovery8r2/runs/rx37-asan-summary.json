@@ -1,0 +1,11 @@
+{
+    "Kind":  "Address",
+    "Compiler":  "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\bin\\HostX64\\x64\\cl.exe",
+    "CompilerVersion":  "Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for x64",
+    "EvidenceDir":  "D:\\gx-rx37-r8r2\\build\\rexx\\rx37\\sanitizer-address-373d12662e734208a395c21c106f6adc\\logs",
+    "BuildDir":  "D:\\gx-rx37-r8r2\\build\\rexx\\rx37\\sanitizer-address-373d12662e734208a395c21c106f6adc\\bin",
+    "RunDir":  "D:\\gx-rx37-r8r2\\build\\rexx\\rx37\\sanitizer-address-373d12662e734208a395c21c106f6adc",
+    "DurableEvidence":  "D:\\gx-rx37-r8r2\\docs\\rexx\\evidence\\rx37\\sanitizer-address-373d12662e734208a395c21c106f6adc",
+    "InstallationPath":  "C:\\Program Files\\Microsoft Visual Studio\\18\\Community",
+    "VCToolsVersion":  "14.52.37025"
+}

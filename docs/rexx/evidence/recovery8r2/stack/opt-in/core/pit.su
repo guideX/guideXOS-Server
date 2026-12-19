@@ -1,0 +1,4 @@
+core/pit.cpp:32:6:void kernel::pit::init(uint32_t)	144	static
+core/pit.cpp:55:6:void kernel::pit::irq_handler()	128	static
+core/pit.cpp:70:10:uint64_t kernel::pit::ticks()	8	static
+core/pit.cpp:75:6:bool kernel::pit::heartbeat_seen()	8	static

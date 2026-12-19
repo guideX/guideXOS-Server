@@ -1,0 +1,247 @@
+graph: { title: "D:/gx-r8r2/rexx_vm.c"
+node: { title: "D:/gx-r8r2/rexx_vm.c:vm_data_stack_deallocate" label: "vm_data_stack_deallocate\nD:/gx-r8r2/rexx_vm.c:673:13\n8 bytes (static)" }
+node: { title: "guidexos_rexx_free" label: "guidexos_rexx_free\ncore/include/stdlib.h:11:6" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:vm_data_stack_deallocate" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:676:5" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:vm_data_stack_allocate" label: "vm_data_stack_allocate\nD:/gx-r8r2/rexx_vm.c:667:14\n8 bytes (static)" }
+node: { title: "guidexos_rexx_malloc" label: "guidexos_rexx_malloc\ncore/include/stdlib.h:9:7" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:vm_data_stack_allocate" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:670:12" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:copy_name" label: "copy_name\nD:/gx-r8r2/rexx_vm.c:459:14\n48 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:copy_name" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:465:20" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" label: "resolved_name_append\nD:/gx-r8r2/rexx_vm.c:992:21\n64 bytes (static)" }
+node: { title: "memcpy" label: "memcpy\ncore/include/string.h:13:7" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" targetname: "memcpy" label: "D:/gx-r8r2/rexx_vm.c:1005:13" }
+node: { title: "guidexos_rexx_realloc" label: "guidexos_rexx_realloc\ncore/include/stdlib.h:12:7" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" targetname: "guidexos_rexx_realloc" label: "D:/gx-r8r2/rexx_vm.c:1020:21" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" targetname: "memcpy" label: "D:/gx-r8r2/rexx_vm.c:1025:9" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:environment_find_expose" label: "environment_find_expose\nD:/gx-r8r2/rexx_vm.c:869:22\n32 bytes (static)" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" label: "environment_free.part.0\nD:/gx-r8r2/rexx_vm.c:843:13\n96 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:849:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+node: { title: "memset" label: "memset\ncore/include/string.h:14:7" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:853:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:854:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:860:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:861:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:864:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:865:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:866:5" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:environment_has_variable" label: "environment_has_variable\nD:/gx-r8r2/rexx_vm.c:2980:12\n128 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_has_variable" targetname: "D:/gx-r8r2/rexx_vm.c:environment_find_expose" label: "D:/gx-r8r2/rexx_vm.c:2985:28" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" label: "rexx_vm_free.part.0\nD:/gx-r8r2/rexx_vm.c:1471:6\n112 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1487:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1494:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1495:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1496:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:490:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:499:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_free.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1504:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1505:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1506:5" }
+node: { title: "rexx_bytecode_chunk_free" label: "rexx_bytecode_chunk_free\nD:/gx-r8r2/rexx_compiler.h:291:6" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "rexx_bytecode_chunk_free" label: "D:/gx-r8r2/rexx_vm.c:1512:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1513:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1516:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1517:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1518:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1519:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1520:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:490:9" }
+node: { title: "rexx_data_stack_destroy" label: "rexx_data_stack_destroy\nD:/gx-r8r2/rexx_data_stack.h:60:6" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "rexx_data_stack_destroy" label: "D:/gx-r8r2/rexx_vm.c:1522:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1523:5" }
+node: { title: "rexx_vm_clock_read_for_clause" label: "rexx_vm_clock_read_for_clause\nD:/gx-r8r2/rexx_vm.c:409:14\n48 bytes (static)" }
+edge: { sourcename: "rexx_vm_clock_read_for_clause" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:414:5" }
+node: { title: "rexx_value_clear" label: "rexx_value_clear\nD:/gx-r8r2/rexx_vm.c:572:6\n64 bytes (static)" }
+edge: { sourcename: "rexx_value_clear" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_value_clear" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+node: { title: "rexx_value_set_number" label: "rexx_value_set_number\nD:/gx-r8r2/rexx_vm.c:579:14\n64 bytes (static)" }
+node: { title: "rexx_numeric_is_finite" label: "rexx_numeric_is_finite\nD:/gx-r8r2/rexx_numeric.h:104:5" shape : ellipse }
+edge: { sourcename: "rexx_value_set_number" targetname: "rexx_numeric_is_finite" label: "D:/gx-r8r2/rexx_vm.c:581:27" }
+edge: { sourcename: "rexx_value_set_number" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_value_set_number" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+node: { title: "rexx_value_set_boolean" label: "rexx_value_set_boolean\nD:/gx-r8r2/rexx_vm.c:588:14\n64 bytes (static)" }
+edge: { sourcename: "rexx_value_set_boolean" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_value_set_boolean" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+node: { title: "rexx_value_set_string" label: "rexx_value_set_string\nD:/gx-r8r2/rexx_vm.c:597:14\n80 bytes (static)" }
+edge: { sourcename: "rexx_value_set_string" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:602:20" }
+edge: { sourcename: "rexx_value_set_string" targetname: "memcpy" label: "D:/gx-r8r2/rexx_vm.c:604:22" }
+edge: { sourcename: "rexx_value_set_string" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_value_set_string" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" label: "rexx_value_copy.part.0\nD:/gx-r8r2/rexx_vm.c:632:14\n64 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "rexx_numeric_is_finite" label: "D:/gx-r8r2/rexx_vm.c:581:27" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" targetname: "rexx_value_set_string" label: "D:/gx-r8r2/rexx_vm.c:647:16" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" label: "table_set.part.0\nD:/gx-r8r2/rexx_vm.c:682:21\n176 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:693:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "D:/gx-r8r2/rexx_vm.c:copy_name" label: "D:/gx-r8r2/rexx_vm.c:707:11" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:718:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_realloc" label: "D:/gx-r8r2/rexx_vm.c:722:32" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:724:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" label: "environment_set_resolved\nD:/gx-r8r2/rexx_vm.c:1211:21\n192 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "D:/gx-r8r2/rexx_vm.c:environment_find_expose" label: "D:/gx-r8r2/rexx_vm.c:1215:28" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "D:/gx-r8r2/rexx_vm.c:copy_name" label: "D:/gx-r8r2/rexx_vm.c:764:12" }
+node: { title: "guidexos_rexx_calloc" label: "guidexos_rexx_calloc\ncore/include/stdlib.h:10:7" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_calloc" label: "D:/gx-r8r2/rexx_vm.c:765:39" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "D:/gx-r8r2/rexx_vm.c:copy_name" label: "D:/gx-r8r2/rexx_vm.c:766:31" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:768:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:769:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:772:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:775:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:776:9" }
+node: { title: "memcmp" label: "memcmp\ncore/include/string.h:16:5" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "memcmp" label: "D:/gx-r8r2/rexx_vm.c:782:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "memcmp" label: "D:/gx-r8r2/rexx_vm.c:783:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:786:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:787:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:793:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:794:9" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:804:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:805:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_realloc" label: "D:/gx-r8r2/rexx_vm.c:809:36" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:811:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:812:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" targetname: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" label: "environment_load.isra\nD:/gx-r8r2/rexx_vm.c:2891:21\n176 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_find_expose" label: "D:/gx-r8r2/rexx_vm.c:2897:28" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_find_expose" label: "D:/gx-r8r2/rexx_vm.c:2897:28" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_find_expose" label: "D:/gx-r8r2/rexx_vm.c:2897:28" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" targetname: "rexx_value_set_string" label: "D:/gx-r8r2/rexx_vm.c:2948:12" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" label: "resolve_expose_name.constprop\nD:/gx-r8r2/rexx_vm.c:1033:21\n288 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" label: "D:/gx-r8r2/rexx_vm.c:1050:18" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1053:13" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" label: "D:/gx-r8r2/rexx_vm.c:1057:18" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:copy_name" label: "D:/gx-r8r2/rexx_vm.c:1079:42" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" label: "D:/gx-r8r2/rexx_vm.c:1091:30" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1103:21" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:2725:22" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:2725:22" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:2725:22" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:2725:22" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "rexx_numeric_is_finite" label: "D:/gx-r8r2/rexx_vm.c:2716:14" }
+node: { title: "rexx_numeric_format" label: "rexx_numeric_format\nD:/gx-r8r2/rexx_numeric.h:100:5" shape : ellipse }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "rexx_numeric_format" label: "D:/gx-r8r2/rexx_vm.c:2717:19" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:2725:22" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "memcpy" label: "D:/gx-r8r2/rexx_vm.c:2727:21" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1103:21" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1108:21" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" label: "D:/gx-r8r2/rexx_vm.c:1105:34" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1108:21" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" label: "D:/gx-r8r2/rexx_vm.c:1111:30" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:resolved_name_append" label: "D:/gx-r8r2/rexx_vm.c:1118:22" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1132:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1103:21" }
+node: { title: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" label: "environment_set.constprop\nD:/gx-r8r2/rexx_vm.c:1233:21\n112 bytes (static)" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" label: "D:/gx-r8r2/rexx_vm.c:1242:16" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" label: "D:/gx-r8r2/rexx_vm.c:1245:14" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" targetname: "D:/gx-r8r2/rexx_vm.c:environment_set_resolved" label: "D:/gx-r8r2/rexx_vm.c:1248:18" }
+edge: { sourcename: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1253:5" }
+node: { title: "rexx_value_allocate_string" label: "rexx_value_allocate_string\nD:/gx-r8r2/rexx_vm.c:613:14\n80 bytes (static)" }
+edge: { sourcename: "rexx_value_allocate_string" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:621:21" }
+edge: { sourcename: "rexx_value_allocate_string" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_value_allocate_string" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+node: { title: "rexx_value_copy" label: "rexx_value_copy\nD:/gx-r8r2/rexx_vm.c:632:14\n8 bytes (static)" }
+edge: { sourcename: "rexx_value_copy" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_value_copy.part.0" }
+node: { title: "rexx_vm_init" label: "rexx_vm_init\nD:/gx-r8r2/rexx_vm.c:1403:14\n80 bytes (static)" }
+edge: { sourcename: "rexx_vm_init" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1406:5" }
+node: { title: "rexx_data_stack_init" label: "rexx_data_stack_init\nD:/gx-r8r2/rexx_data_stack.h:57:21" shape : ellipse }
+edge: { sourcename: "rexx_vm_init" targetname: "rexx_data_stack_init" label: "D:/gx-r8r2/rexx_vm.c:1407:9" }
+edge: { sourcename: "rexx_vm_init" targetname: "guidexos_rexx_calloc" label: "D:/gx-r8r2/rexx_vm.c:1415:30" }
+edge: { sourcename: "rexx_vm_init" targetname: "guidexos_rexx_calloc" label: "D:/gx-r8r2/rexx_vm.c:833:59" }
+edge: { sourcename: "rexx_vm_init" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" }
+node: { title: "rexx_vm_set_instruction_budget" label: "rexx_vm_set_instruction_budget\nD:/gx-r8r2/rexx_vm.c:1442:14\n8 bytes (static)" }
+node: { title: "rexx_vm_set_argument_string" label: "rexx_vm_set_argument_string\nD:/gx-r8r2/rexx_vm.c:1450:14\n64 bytes (static)" }
+edge: { sourcename: "rexx_vm_set_argument_string" targetname: "guidexos_rexx_malloc" label: "D:/gx-r8r2/rexx_vm.c:1460:20" }
+edge: { sourcename: "rexx_vm_set_argument_string" targetname: "memcpy" label: "D:/gx-r8r2/rexx_vm.c:1463:23" }
+edge: { sourcename: "rexx_vm_set_argument_string" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:1465:5" }
+node: { title: "rexx_vm_free" label: "rexx_vm_free\nD:/gx-r8r2/rexx_vm.c:1471:6\n8 bytes (static)" }
+edge: { sourcename: "rexx_vm_free" targetname: "D:/gx-r8r2/rexx_vm.c:rexx_vm_free.part.0" }
+node: { title: "rexx_vm_set_command_dispatcher" label: "rexx_vm_set_command_dispatcher\nD:/gx-r8r2/rexx_vm.c:1526:6\n8 bytes (static)" }
+node: { title: "rexx_vm_set_address_dispatcher" label: "rexx_vm_set_address_dispatcher\nD:/gx-r8r2/rexx_vm.c:1542:6\n8 bytes (static)" }
+node: { title: "rexx_vm_set_output_writer" label: "rexx_vm_set_output_writer\nD:/gx-r8r2/rexx_vm.c:1558:6\n8 bytes (static)" }
+node: { title: "rexx_vm_set_output_capability_reader" label: "rexx_vm_set_output_capability_reader\nD:/gx-r8r2/rexx_vm.c:1581:14\n8 bytes (static)" }
+node: { title: "rexx_vm_get_output_capability" label: "rexx_vm_get_output_capability\nD:/gx-r8r2/rexx_vm.c:1681:35\n64 bytes (static)" }
+edge: { sourcename: "rexx_vm_get_output_capability" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1602:5" }
+node: { title: "rexx_vm_set_clock_reader" label: "rexx_vm_set_clock_reader\nD:/gx-r8r2/rexx_vm.c:1731:6\n8 bytes (static)" }
+edge: { sourcename: "rexx_vm_set_clock_reader" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1741:5" }
+node: { title: "rexx_vm_set_input_reader" label: "rexx_vm_set_input_reader\nD:/gx-r8r2/rexx_vm.c:1749:14\n8 bytes (static)" }
+node: { title: "rexx_vm_set_byte_stream_provider" label: "rexx_vm_set_byte_stream_provider\nD:/gx-r8r2/rexx_vm.c:1763:14\n48 bytes (static)" }
+edge: { sourcename: "rexx_vm_set_byte_stream_provider" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1777:5" }
+edge: { sourcename: "rexx_vm_set_byte_stream_provider" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1782:9" }
+node: { title: "rexx_vm_query_byte_stream_status" label: "rexx_vm_query_byte_stream_status\nD:/gx-r8r2/rexx_vm.c:1971:14\n96 bytes (static)" }
+edge: { sourcename: "rexx_vm_query_byte_stream_status" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:1978:5" }
+edge: { sourcename: "rexx_vm_query_byte_stream_status" targetname: "memcmp" label: "D:/gx-r8r2/rexx_vm.c:1993:14" }
+node: { title: "rexx_vm_resolve_byte_stream_status" label: "rexx_vm_resolve_byte_stream_status\nD:/gx-r8r2/rexx_vm.c:2061:14\n80 bytes (static)" }
+edge: { sourcename: "rexx_vm_resolve_byte_stream_status" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:2072:5" }
+node: { title: "rexx_vm_charin" label: "rexx_vm_charin\nD:/gx-r8r2/rexx_vm.c:2173:14\n48 bytes (static)" }
+edge: { sourcename: "rexx_vm_charin" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_vm_charin" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+node: { title: "rexx_vm_guidexos_command_stub" label: "rexx_vm_guidexos_command_stub\nD:/gx-r8r2/rexx_vm.c:2367:9\n8 bytes (static)" }
+node: { title: "rexx_vm_get_address_environment" label: "rexx_vm_get_address_environment\nD:/gx-r8r2/rexx_vm.c:2387:14\n8 bytes (static)" }
+node: { title: "rexx_vm_set_local" label: "rexx_vm_set_local\nD:/gx-r8r2/rexx_vm.c:2580:14\n64 bytes (static)" }
+edge: { sourcename: "rexx_vm_set_local" targetname: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" label: "D:/gx-r8r2/rexx_vm.c:2585:14" }
+node: { title: "rexx_vm_set_global" label: "rexx_vm_set_global\nD:/gx-r8r2/rexx_vm.c:2592:14\n64 bytes (static)" }
+edge: { sourcename: "rexx_vm_set_global" targetname: "D:/gx-r8r2/rexx_vm.c:table_set.part.0" }
+node: { title: "rexx_vm_symbol_is_initialized" label: "rexx_vm_symbol_is_initialized\nD:/gx-r8r2/rexx_vm.c:3044:14\n96 bytes (static)" }
+edge: { sourcename: "rexx_vm_symbol_is_initialized" targetname: "D:/gx-r8r2/rexx_vm.c:environment_has_variable" label: "D:/gx-r8r2/rexx_vm.c:3066:20" }
+edge: { sourcename: "rexx_vm_symbol_is_initialized" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:3068:5" }
+edge: { sourcename: "rexx_vm_symbol_is_initialized" targetname: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" label: "D:/gx-r8r2/rexx_vm.c:3060:18" }
+node: { title: "rexx_vm_value_access" label: "rexx_vm_value_access\nD:/gx-r8r2/rexx_vm.c:3119:14\n128 bytes (static)" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "D:/gx-r8r2/rexx_vm.c:copy_name" label: "D:/gx-r8r2/rexx_vm.c:3139:22" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" label: "D:/gx-r8r2/rexx_vm.c:2960:16" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "D:/gx-r8r2/rexx_vm.c:environment_load.isra.0" label: "D:/gx-r8r2/rexx_vm.c:2972:18" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:2976:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:2976:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:3156:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:3156:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "D:/gx-r8r2/rexx_vm.c:environment_set.constprop.0" label: "D:/gx-r8r2/rexx_vm.c:3151:18" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:3156:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:3156:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "guidexos_rexx_free" label: "D:/gx-r8r2/rexx_vm.c:575:43" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "memset" label: "D:/gx-r8r2/rexx_vm.c:576:5" }
+edge: { sourcename: "rexx_vm_value_access" targetname: "D:/gx-r8r2/rexx_vm.c:resolve_expose_name.constprop.0" label: "D:/gx-r8r2/rexx_vm.c:2963:14" }
+node: { title: "rexx_vm_execute" label: "rexx_vm_execute\nD:/gx-r8r2/rexx_vm.c:5933:14\n8 bytes (static)" }
+node: { title: "rexx_vm_status_name" label: "rexx_vm_status_name\nD:/gx-r8r2/rexx_vm.c:6637:13\n8 bytes (static)" }
+}

@@ -1,0 +1,29 @@
+core/cxx_runtime.cpp:430:17:void {anonymous}::merge_with_next(KernelHeapBlock*)	8	static
+core/cxx_runtime.cpp:440:11:void* {anonymous}::kernel_alloc(size_t)	8	static
+core/cxx_runtime.cpp:152:6:void gxos_kernel_text_guard_set_context(const char*, const char*)	8	static
+core/cxx_runtime.cpp:169:5:int __cxa_atexit(void (*)(void*), void*, void*)	8	static
+core/cxx_runtime.cpp:176:5:int atexit(void (*)())	8	static
+core/cxx_runtime.cpp:186:6:void __cxa_pure_virtual()	80	static
+core/cxx_runtime.cpp:199:5:int __cxa_guard_acquire(uint64_t*)	8	static
+core/cxx_runtime.cpp:205:6:void __cxa_guard_release(uint64_t*)	8	static
+core/cxx_runtime.cpp:210:6:void __cxa_guard_abort(uint64_t*)	8	static
+core/cxx_runtime.cpp:219:7:void* memcpy(void*, const void*, size_t)	8	static
+core/cxx_runtime.cpp:235:7:void* memset(void*, int, size_t)	8	static
+core/cxx_runtime.cpp:250:7:void* memmove(void*, const void*, size_t)	8	static
+core/cxx_runtime.cpp:273:5:int memcmp(const void*, const void*, size_t)	8	static
+core/cxx_runtime.cpp:285:8:size_t strlen(const char*)	8	static
+core/cxx_runtime.cpp:295:5:int strcmp(const char*, const char*)	8	static
+core/cxx_runtime.cpp:307:5:int strncmp(const char*, const char*, size_t)	8	static
+core/cxx_runtime.cpp:322:7:char* strchr(const char*, int)	8	static
+core/cxx_runtime.cpp:333:7:char* strrchr(const char*, int)	8	static
+core/cxx_runtime.cpp:346:7:char* strstr(const char*, const char*)	8	static
+core/cxx_runtime.cpp:500:7:void* operator new(size_t)	8	static
+core/cxx_runtime.cpp:505:7:void* operator new [](size_t)	8	static
+core/cxx_runtime.cpp:510:6:void operator delete(void*)	48	static
+core/cxx_runtime.cpp:515:6:void operator delete [](void*)	48	static
+core/cxx_runtime.cpp:520:6:void operator delete(void*, size_t)	48	static
+core/cxx_runtime.cpp:525:6:void operator delete [](void*, size_t)	48	static
+core/cxx_runtime.cpp:530:19:size_t gxos_kernel_heap_total_bytes()	8	static
+core/cxx_runtime.cpp:535:19:size_t gxos_kernel_heap_used_bytes()	8	static
+core/cxx_runtime.cpp:547:19:size_t gxos_kernel_heap_free_bytes()	8	static
+core/cxx_runtime.cpp:559:19:size_t gxos_kernel_heap_largest_free_bytes()	8	static

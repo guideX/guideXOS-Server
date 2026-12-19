@@ -1,0 +1,427 @@
+{
+  "opt_in": {
+    "rexx/core/guarded_supervisor_stack": {
+      "frame_records": 8,
+      "call_graph_edge_records": 53,
+      "indirect_edge_records": 23,
+      "unique_indirect_locations": [
+        "core/guarded_supervisor_stack.cpp:162:34",
+        "core/guarded_supervisor_stack.cpp:163:46",
+        "core/guarded_supervisor_stack.cpp:174:36",
+        "core/guarded_supervisor_stack.cpp:309:46",
+        "core/guarded_supervisor_stack.cpp:323:37",
+        "core/guarded_supervisor_stack.cpp:38:65",
+        "core/guarded_supervisor_stack.cpp:39:53",
+        "core/guarded_supervisor_stack.cpp:59:36",
+        "core/guarded_supervisor_stack.cpp:81:37"
+      ],
+      "largest_frame": {
+        "function": "core/guarded_supervisor_stack.cpp:86:13:bool kernel::memory::{anonymous}::free_unmapped_frames(uint32_t)",
+        "bytes": 128,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_alloc": {
+      "frame_records": 6,
+      "call_graph_edge_records": 9,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "../kernel/shell/rexx_alloc.cpp:77:18:void* guidexos_rexx_calloc(size_t, size_t)",
+        "bytes": 64,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_builtin": {
+      "frame_records": 92,
+      "call_graph_edge_records": 395,
+      "indirect_edge_records": 2,
+      "unique_indirect_locations": [
+        "D:/gx-r8r2/rexx_builtin.c:4685:18",
+        "D:/gx-r8r2/rexx_builtin.c:4688:18"
+      ],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_builtin.c:2223:21:rexx_builtin_random.part.0",
+        "bytes": 2272,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_cli": {
+      "frame_records": 5,
+      "call_graph_edge_records": 0,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_cli.c:521:5:guide_rexx_main_with_stream_provider",
+        "bytes": 8,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_compiler": {
+      "frame_records": 18,
+      "call_graph_edge_records": 205,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_compiler.c:1604:27:rexx_compiler_compile_impl.constprop",
+        "bytes": 6352,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_data_stack": {
+      "frame_records": 9,
+      "call_graph_edge_records": 10,
+      "indirect_edge_records": 3,
+      "unique_indirect_locations": [
+        "D:/gx-r8r2/rexx_data_stack.c:150:9",
+        "D:/gx-r8r2/rexx_data_stack.c:48:33",
+        "D:/gx-r8r2/rexx_data_stack.c:76:33"
+      ],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_data_stack.c:35:6:rexx_data_stack_destroy",
+        "bytes": 80,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_invocation_gate": {
+      "frame_records": 2,
+      "call_graph_edge_records": 0,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "../kernel/shell/rexx_invocation_gate.cpp:14:16:int guidexos_rexx_invocation_try_acquire(const void*)",
+        "bytes": 8,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_lexer": {
+      "frame_records": 9,
+      "call_graph_edge_records": 6,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_lexer.c:608:11:rexx_lexer_next_token",
+        "bytes": 144,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_numeric": {
+      "frame_records": 24,
+      "call_graph_edge_records": 56,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_numeric.c:635:19:rexx_decimal_multiply",
+        "bytes": 6368,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_os_io": {
+      "frame_records": 12,
+      "call_graph_edge_records": 25,
+      "indirect_edge_records": 8,
+      "unique_indirect_locations": [
+        "D:/gx-r8r2/rexx_os_io.c:284:14",
+        "D:/gx-r8r2/rexx_os_io.c:287:19",
+        "D:/gx-r8r2/rexx_os_io.c:295:14",
+        "D:/gx-r8r2/rexx_os_io.c:317:18",
+        "D:/gx-r8r2/rexx_os_io.c:331:20",
+        "D:/gx-r8r2/rexx_os_io.c:413:12"
+      ],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_os_io.c:253:16:rexx_os_read_file_ex",
+        "bytes": 160,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_output": {
+      "frame_records": 5,
+      "call_graph_edge_records": 4,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_output.c:206:5:rexx_output_format",
+        "bytes": 608,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_parser": {
+      "frame_records": 24,
+      "call_graph_edge_records": 310,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_parser.c:2369:23:rexx_parser_parse_clause",
+        "bytes": 352,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_private_stack": {
+      "frame_records": 4,
+      "call_graph_edge_records": 0,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "../kernel/shell/rexx_private_stack.cpp:20:16:int rexx_compile_consume_permit(uint64_t, RexxCompileOperation)",
+        "bytes": 8,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_shell_cmd": {
+      "frame_records": 5,
+      "call_graph_edge_records": 10,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "../kernel/shell/rexx_shell_cmd.cpp:394:25:kernel::shell::RexxShellTokenizeStatus kernel::shell::shell_cmd_rexx_line(const char*, int*)",
+        "bytes": 128,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_vfs_bridge": {
+      "frame_records": 4,
+      "call_graph_edge_records": 6,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "../kernel/shell/rexx_vfs_bridge.cpp:8:20:int32_t guidexos_rexx_vfs_open(const char*, uint8_t*)",
+        "bytes": 320,
+        "kind": "static"
+      }
+    },
+    "rexx/rexx_vm": {
+      "frame_records": 44,
+      "call_graph_edge_records": 189,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "D:/gx-r8r2/rexx_vm.c:1033:21:resolve_expose_name.constprop",
+        "bytes": 288,
+        "kind": "static"
+      }
+    },
+    "core/amd64_memory_foundation": {
+      "frame_records": 14,
+      "call_graph_edge_records": 61,
+      "indirect_edge_records": 2,
+      "unique_indirect_locations": [
+        "core/include/kernel/boot_page_table_validation.h:61:57"
+      ],
+      "largest_frame": {
+        "function": "core/amd64_memory_foundation.cpp:199:6:bool kernel::memory::initialize_amd64_task_memory(const guideXOS::BootInfo*)",
+        "bytes": 320,
+        "kind": "static"
+      }
+    },
+    "core/arch": {
+      "frame_records": 0,
+      "call_graph_edge_records": 0,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": null
+    },
+    "core/cxx_runtime": {
+      "frame_records": 29,
+      "call_graph_edge_records": 14,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "core/cxx_runtime.cpp:186:6:void __cxa_pure_virtual()",
+        "bytes": 80,
+        "kind": "static"
+      }
+    },
+    "core/interrupts": {
+      "frame_records": 7,
+      "call_graph_edge_records": 110,
+      "indirect_edge_records": 1,
+      "unique_indirect_locations": [
+        "core/interrupts.cpp:541:31"
+      ],
+      "largest_frame": {
+        "function": "core/interrupts.cpp:1142:6:void kernel::interrupts::register_irq(uint8_t, irq_handler_t)",
+        "bytes": 144,
+        "kind": "static"
+      }
+    },
+    "core/native_elf_baremetal": {
+      "frame_records": 72,
+      "call_graph_edge_records": 1680,
+      "indirect_edge_records": 1,
+      "unique_indirect_locations": [
+        "core/include/kernel/kernel_app.h:209:58"
+      ],
+      "largest_frame": {
+        "function": "core/native_elf_baremetal.cpp:1146:6:void kernel::native_elf::discover()",
+        "bytes": 1120,
+        "kind": "static"
+      }
+    },
+    "core/physical_frame_owner": {
+      "frame_records": 11,
+      "call_graph_edge_records": 21,
+      "indirect_edge_records": 21,
+      "unique_indirect_locations": [
+        "core/physical_frame_owner.cpp:241:44",
+        "core/physical_frame_owner.cpp:243:43",
+        "core/physical_frame_owner.cpp:281:51",
+        "core/physical_frame_owner.cpp:375:47",
+        "core/physical_frame_owner.cpp:411:47",
+        "core/physical_frame_owner.cpp:42:54",
+        "core/physical_frame_owner.cpp:48:47"
+      ],
+      "largest_frame": {
+        "function": "core/physical_frame_owner.cpp:176:13:kernel::memory::FrameStatus kernel::memory::initialize_frame_owner(const FrameOwnerConfig&)",
+        "bytes": 128,
+        "kind": "static"
+      }
+    },
+    "core/protected_task": {
+      "frame_records": 11,
+      "call_graph_edge_records": 62,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "core/protected_task.cpp:1097:21:uint32_t kernel::protected_task::gxos_amd64_record_user_fault(const kernel::amd64_exception::NormalizedFrame*, uint64_t, uint64_t)",
+        "bytes": 272,
+        "kind": "static"
+      }
+    },
+    "core/pit": {
+      "frame_records": 4,
+      "call_graph_edge_records": 29,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "core/pit.cpp:32:6:void kernel::pit::init(uint32_t)",
+        "bytes": 144,
+        "kind": "static"
+      }
+    },
+    "core/ps2keyboard": {
+      "frame_records": 19,
+      "call_graph_edge_records": 14,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "core/ps2keyboard.cpp:177:6:void kernel::ps2keyboard::init()",
+        "bytes": 80,
+        "kind": "static"
+      }
+    },
+    "core/ps2mouse": {
+      "frame_records": 10,
+      "call_graph_edge_records": 174,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "core/ps2mouse.cpp:230:6:void kernel::ps2mouse::irq_handler()",
+        "bytes": 192,
+        "kind": "static"
+      }
+    },
+    "core/system_service_bridge": {
+      "frame_records": 16,
+      "call_graph_edge_records": 394,
+      "indirect_edge_records": 3,
+      "unique_indirect_locations": [
+        "../system_service_dispatcher.h:117:82",
+        "../system_service_dispatcher.h:133:42",
+        "../system_service_dispatcher.h:146:42"
+      ],
+      "largest_frame": {
+        "function": "../system_service_protocol.h:617:13:bool gxos::system_service::decodeStorageSnapshot(const uint8_t*, size_t, gxos::settings_inventory::StorageSnapshot*)",
+        "bytes": 4832,
+        "kind": "static"
+      }
+    }
+  },
+  "hosted_qualification": {
+    "rexx_alloc": {
+      "frame_records": 8,
+      "call_graph_edge_records": 10,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "kernel/shell/rexx_alloc.cpp:77:18:void* guidexos_rexx_calloc(size_t, size_t)",
+        "bytes": 64,
+        "kind": "static"
+      }
+    },
+    "rexx_compiler": {
+      "frame_records": 18,
+      "call_graph_edge_records": 161,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "rexx_compiler.c:1604:27:rexx_compiler_compile_impl.constprop",
+        "bytes": 6432,
+        "kind": "static"
+      }
+    },
+    "rexx_invocation_gate": {
+      "frame_records": 2,
+      "call_graph_edge_records": 0,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "kernel/shell/rexx_invocation_gate.cpp:14:16:int guidexos_rexx_invocation_try_acquire(const void*)",
+        "bytes": 8,
+        "kind": "static"
+      }
+    },
+    "rexx_lexer": {
+      "frame_records": 9,
+      "call_graph_edge_records": 6,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "rexx_lexer.c:608:11:rexx_lexer_next_token",
+        "bytes": 144,
+        "kind": "static"
+      }
+    },
+    "rexx_os_io": {
+      "frame_records": 12,
+      "call_graph_edge_records": 25,
+      "indirect_edge_records": 8,
+      "unique_indirect_locations": [
+        "rexx_os_io.c:284:14",
+        "rexx_os_io.c:287:19",
+        "rexx_os_io.c:295:14",
+        "rexx_os_io.c:317:18",
+        "rexx_os_io.c:331:20",
+        "rexx_os_io.c:413:12"
+      ],
+      "largest_frame": {
+        "function": "rexx_os_io.c:253:16:rexx_os_read_file_ex",
+        "bytes": 160,
+        "kind": "static"
+      }
+    },
+    "rexx_parser": {
+      "frame_records": 24,
+      "call_graph_edge_records": 310,
+      "indirect_edge_records": 0,
+      "unique_indirect_locations": [],
+      "largest_frame": {
+        "function": "rexx_parser.c:2369:23:rexx_parser_parse_clause",
+        "bytes": 320,
+        "kind": "static"
+      }
+    },
+    "rexx_private_stack": {
+      "frame_records": 7,
+      "call_graph_edge_records": 18,
+      "indirect_edge_records": 1,
+      "unique_indirect_locations": [
+        "kernel/shell/rexx_private_stack.cpp:119:29"
+      ],
+      "largest_frame": {
+        "function": "kernel/shell/rexx_private_stack.cpp:376:16:int32_t kernel::shell::{anonymous}::qualify_compile(void*, uintptr_t, uintptr_t)",
+        "bytes": 464,
+        "kind": "static"
+      }
+    }
+  }
+}

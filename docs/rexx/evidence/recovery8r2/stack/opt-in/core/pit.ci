@@ -1,0 +1,37 @@
+graph: { title: "core/pit.cpp"
+node: { title: "_ZN6kernel3pit4initEj" label: "void kernel::pit::init(uint32_t)\ncore/pit.cpp:32:6\n144 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd644outbEth" label: "void kernel::arch::amd64::outb(uint16_t, uint8_t)\narch/amd64/include/arch/amd64.h:22:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/pit.cpp:41:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/pit.cpp:42:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/pit.cpp:43:15" }
+node: { title: "_ZN6kernel4arch5amd643inbEt" label: "uint8_t kernel::arch::amd64::inb(uint16_t)\narch/amd64/include/arch/amd64.h:21:9" shape : ellipse }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit4initEj" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3pit11irq_handlerEv" label: "void kernel::pit::irq_handler()\ncore/pit.cpp:55:6\n128 bytes (static)" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel3pit11irq_handlerEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel3pit5ticksEv" label: "uint64_t kernel::pit::ticks()\ncore/pit.cpp:70:10\n8 bytes (static)" }
+node: { title: "_ZN6kernel3pit14heartbeat_seenEv" label: "bool kernel::pit::heartbeat_seen()\ncore/pit.cpp:75:6\n8 bytes (static)" }
+}

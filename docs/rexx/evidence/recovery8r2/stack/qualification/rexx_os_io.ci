@@ -1,0 +1,49 @@
+graph: { title: "rexx_os_io.c"
+node: { title: "rexx_os_io.c:rexx_os_native_open" label: "rexx_os_native_open\nrexx_os_io.c:34:23\n64 bytes (static)" }
+node: { title: "guidexos_rexx_vfs_open" label: "guidexos_rexx_vfs_open\nrexx_os_io.h:110:9" shape : ellipse }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_open" targetname: "guidexos_rexx_vfs_open" label: "rexx_os_io.c:48:14" }
+node: { title: "guidexos_rexx_malloc" label: "guidexos_rexx_malloc\nC:/mingw64/x86_64-w64-mingw32/include/stdlib.h:457:17" shape : ellipse }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_open" targetname: "guidexos_rexx_malloc" label: "rexx_os_io.c:53:44" }
+node: { title: "guidexos_rexx_vfs_close" label: "guidexos_rexx_vfs_close\nrexx_os_io.h:115:9" shape : ellipse }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_open" targetname: "guidexos_rexx_vfs_close" label: "rexx_os_io.c:55:15" }
+node: { title: "rexx_os_io.c:rexx_os_native_close" label: "rexx_os_native_close\nrexx_os_io.c:105:23\n64 bytes (static)" }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_close" targetname: "guidexos_rexx_vfs_close" label: "rexx_os_io.c:114:14" }
+node: { title: "guidexos_rexx_free" label: "guidexos_rexx_free\nC:/mingw64/x86_64-w64-mingw32/include/stdlib.h:456:16" shape : ellipse }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_close" targetname: "guidexos_rexx_free" label: "rexx_os_io.c:115:5" }
+node: { title: "rexx_os_io.c:rexx_os_native_read" label: "rexx_os_native_read\nrexx_os_io.c:82:23\n48 bytes (static)" }
+node: { title: "guidexos_rexx_vfs_read" label: "guidexos_rexx_vfs_read\nrexx_os_io.h:112:9" shape : ellipse }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_read" targetname: "guidexos_rexx_vfs_read" label: "rexx_os_io.c:97:13" }
+node: { title: "rexx_os_io.c:rexx_os_native_size" label: "rexx_os_native_size\nrexx_os_io.c:63:23\n48 bytes (static)" }
+node: { title: "guidexos_rexx_vfs_size" label: "guidexos_rexx_vfs_size\nrexx_os_io.h:111:9" shape : ellipse }
+edge: { sourcename: "rexx_os_io.c:rexx_os_native_size" targetname: "guidexos_rexx_vfs_size" label: "rexx_os_io.c:74:12" }
+node: { title: "rexx_os_set_vfs_operations" label: "rexx_os_set_vfs_operations\nrexx_os_io.c:220:16\n64 bytes (static)" }
+node: { title: "guidexos_rexx_invocation_try_acquire" label: "guidexos_rexx_invocation_try_acquire\nkernel/shell/rexx_invocation_gate.h:13:5" shape : ellipse }
+edge: { sourcename: "rexx_os_set_vfs_operations" targetname: "guidexos_rexx_invocation_try_acquire" label: "rexx_os_io.c:236:10" }
+node: { title: "memset" label: "memset\nC:/mingw64/x86_64-w64-mingw32/include/string.h:53:18" shape : ellipse }
+edge: { sourcename: "rexx_os_set_vfs_operations" targetname: "memset" label: "rexx_os_io.c:239:9" }
+node: { title: "guidexos_rexx_invocation_release" label: "guidexos_rexx_invocation_release\nkernel/shell/rexx_invocation_gate.h:17:5" shape : ellipse }
+edge: { sourcename: "rexx_os_set_vfs_operations" targetname: "guidexos_rexx_invocation_release" label: "rexx_os_io.c:242:15" }
+node: { title: "rexx_os_read_file_ex" label: "rexx_os_read_file_ex\nrexx_os_io.c:253:16\n160 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "rexx_os_io.c:284:14" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "rexx_os_io.c:287:19" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "rexx_os_io.c:295:14" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "guidexos_rexx_malloc" label: "rexx_os_io.c:305:22" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "rexx_os_io.c:317:18" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "rexx_os_io.c:331:20" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "guidexos_rexx_free" label: "rexx_os_io.c:336:9" }
+edge: { sourcename: "rexx_os_read_file_ex" targetname: "__indirect_call" label: "rexx_os_io.c:331:20" }
+node: { title: "rexx_os_read_file" label: "rexx_os_read_file\nrexx_os_io.c:345:7\n64 bytes (static)" }
+edge: { sourcename: "rexx_os_read_file" targetname: "rexx_os_read_file_ex" label: "rexx_os_io.c:353:9" }
+edge: { sourcename: "rexx_os_read_file" targetname: "rexx_os_read_file_ex" label: "rexx_os_io.c:353:9" }
+node: { title: "rexx_os_free_file" label: "rexx_os_free_file\nrexx_os_io.c:362:6\n8 bytes (static)" }
+edge: { sourcename: "rexx_os_free_file" targetname: "guidexos_rexx_free" label: "rexx_os_io.c:364:5" }
+node: { title: "rexx_os_io_status_name" label: "rexx_os_io_status_name\nrexx_os_io.c:367:13\n8 bytes (static)" }
+node: { title: "rexx_os_set_address_dispatcher" label: "rexx_os_set_address_dispatcher\nrexx_os_io.c:384:16\n80 bytes (static)" }
+edge: { sourcename: "rexx_os_set_address_dispatcher" targetname: "guidexos_rexx_invocation_try_acquire" label: "rexx_os_io.c:394:10" }
+edge: { sourcename: "rexx_os_set_address_dispatcher" targetname: "guidexos_rexx_invocation_release" label: "rexx_os_io.c:397:11" }
+node: { title: "rexx_os_dispatch_address" label: "rexx_os_dispatch_address\nrexx_os_io.c:401:9\n64 bytes (static)" }
+edge: { sourcename: "rexx_os_dispatch_address" targetname: "__indirect_call" label: "rexx_os_io.c:413:12" }
+node: { title: "rexx_os_vm_address_dispatcher" label: "rexx_os_vm_address_dispatcher\nrexx_os_io.c:418:9\n8 bytes (static)" }
+edge: { sourcename: "rexx_os_vm_address_dispatcher" targetname: "__indirect_call" label: "rexx_os_io.c:413:12" }
+}

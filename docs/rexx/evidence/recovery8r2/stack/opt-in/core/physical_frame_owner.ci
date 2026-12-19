@@ -1,0 +1,35 @@
+graph: { title: "core/physical_frame_owner.cpp"
+node: { title: "_ZN6kernel6memory22initialize_frame_ownerERKNS0_16FrameOwnerConfigE" label: "kernel::memory::FrameStatus kernel::memory::initialize_frame_owner(const FrameOwnerConfig&)\ncore/physical_frame_owner.cpp:176:13\n128 bytes (static)" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "_ZN6kernel6memory22initialize_frame_ownerERKNS0_16FrameOwnerConfigE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:241:44" }
+edge: { sourcename: "_ZN6kernel6memory22initialize_frame_ownerERKNS0_16FrameOwnerConfigE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:243:43" }
+node: { title: "_ZN6kernel6memory23frame_owner_initializedEv" label: "bool kernel::memory::frame_owner_initialized()\ncore/physical_frame_owner.cpp:262:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel6memory19allocate_task_frameENS0_9FrameKindEjPy" label: "kernel::memory::FrameStatus kernel::memory::allocate_task_frame(FrameKind, uint32_t, uint64_t*)\ncore/physical_frame_owner.cpp:267:13\n112 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory19allocate_task_frameENS0_9FrameKindEjPy" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory19allocate_task_frameENS0_9FrameKindEjPy" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:281:51" }
+edge: { sourcename: "_ZN6kernel6memory19allocate_task_frameENS0_9FrameKindEjPy" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory19reserve_frame_rangeEyyNS0_9FrameKindE" label: "kernel::memory::FrameStatus kernel::memory::reserve_frame_range(uint64_t, uint64_t, FrameKind)\ncore/physical_frame_owner.cpp:295:13\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory19reserve_frame_rangeEyyNS0_9FrameKindE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory19reserve_frame_rangeEyyNS0_9FrameKindE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE" label: "kernel::memory::FrameStatus kernel::memory::query_frame(uint64_t, FrameInfo*)\ncore/physical_frame_owner.cpp:324:13\n48 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory24transfer_frame_ownershipEyNS0_9FrameKindES1_j" label: "kernel::memory::FrameStatus kernel::memory::transfer_frame_ownership(uint64_t, FrameKind, FrameKind, uint32_t)\ncore/physical_frame_owner.cpp:341:13\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory24transfer_frame_ownershipEyNS0_9FrameKindES1_j" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory24transfer_frame_ownershipEyNS0_9FrameKindES1_j" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory18release_task_frameEyNS0_9FrameKindEj" label: "kernel::memory::FrameStatus kernel::memory::release_task_frame(uint64_t, FrameKind, uint32_t)\ncore/physical_frame_owner.cpp:361:13\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory18release_task_frameEyNS0_9FrameKindEj" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory18release_task_frameEyNS0_9FrameKindEj" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:375:47" }
+edge: { sourcename: "_ZN6kernel6memory18release_task_frameEyNS0_9FrameKindEj" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory21set_task_frame_mappedEyNS0_9FrameKindEjb" label: "kernel::memory::FrameStatus kernel::memory::set_task_frame_mapped(uint64_t, FrameKind, uint32_t, bool)\ncore/physical_frame_owner.cpp:384:13\n96 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory21set_task_frame_mappedEyNS0_9FrameKindEjb" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory21set_task_frame_mappedEyNS0_9FrameKindEjb" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory18task_frame_pointerEyNS0_9FrameKindEj" label: "void* kernel::memory::task_frame_pointer(uint64_t, FrameKind, uint32_t)\ncore/physical_frame_owner.cpp:403:7\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory18task_frame_pointerEyNS0_9FrameKindEj" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory18task_frame_pointerEyNS0_9FrameKindEj" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:411:47" }
+edge: { sourcename: "_ZN6kernel6memory18task_frame_pointerEyNS0_9FrameKindEj" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory20get_frame_accountingEPNS0_15FrameAccountingE" label: "void kernel::memory::get_frame_accounting(FrameAccounting*)\ncore/physical_frame_owner.cpp:416:6\n80 bytes (static)" }
+edge: { sourcename: "_ZN6kernel6memory20get_frame_accountingEPNS0_15FrameAccountingE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:42:54" }
+edge: { sourcename: "_ZN6kernel6memory20get_frame_accountingEPNS0_15FrameAccountingE" targetname: "__indirect_call" label: "core/physical_frame_owner.cpp:48:47" }
+node: { title: "_ZN6kernel6memory17frame_status_nameENS0_11FrameStatusE" label: "const char* kernel::memory::frame_status_name(FrameStatus)\ncore/physical_frame_owner.cpp:441:13\n8 bytes (static)" }
+}
