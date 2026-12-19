@@ -1438,6 +1438,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         
         // Main kernel loop â€” poll input and redraw cursor
         while (1) {
+            kernel::desktop::service_shutdown_request();
             uint64_t workStartTicks = kernel::pit::ticks();
 
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)
@@ -1527,6 +1528,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                 }
             }
 
+            kernel::desktop::service_shutdown_request();
             kernel::desktop::tick();
 
             // MC6: sustain the bare-metal audio pump on the desktop cadence
@@ -1779,6 +1781,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                     kernel::arch::sparc::zs::mouse_y(),
                     kernel::arch::sparc::zs::mouse_buttons());
             }
+            kernel::desktop::service_shutdown_request();
             kernel::desktop::tick();
             kernel::arch::halt();
         }
@@ -1816,6 +1819,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                     kernel::arch::sparc64::zs::mouse_y(),
                     kernel::arch::sparc64::zs::mouse_buttons());
             }
+            kernel::desktop::service_shutdown_request();
             kernel::desktop::tick();
             kernel::arch::halt();
         }
@@ -1844,6 +1848,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     // Enable interrupts and idle
     kernel::interrupts::init();
     while (1) {
+        kernel::desktop::service_shutdown_request();
         kernel::desktop::tick();
         kernel::arch::halt();
     }
@@ -1901,6 +1906,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     // Enable interrupts and idle
     kernel::interrupts::init();
     while (1) {
+        kernel::desktop::service_shutdown_request();
         kernel::desktop::tick();
         kernel::arch::halt();
     }
@@ -1910,6 +1916,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     kernel::desktop_capabilities::log_current(false, false);
     kernel::interrupts::init();
     while (1) {
+        kernel::desktop::service_shutdown_request();
         kernel::desktop::tick();
         kernel::arch::halt();
     }

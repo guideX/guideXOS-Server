@@ -278,6 +278,11 @@ int64_t file_size(uint8_t handle);
 // Flush file buffers.
 Status flush(uint8_t handle);
 
+// Shutdown is serviced only at the outer kernel loop safe point.
+block::Status shutdown_quiesce();
+block::Status shutdown_sync_filesystems();
+block::Status shutdown_flush_devices();
+
 // Get file handle info.
 const FileHandle* get_handle(uint8_t handle);
 

@@ -60,6 +60,9 @@ void open_font6_proof_surface();
 // Also updates IPC, running apps, and taskbar
 void tick();
 
+// Call only from the outer kernel loop after synchronous callbacks unwind.
+void service_shutdown_request();
+
 // Bare-metal CPU telemetry helpers fed by the main loop.
 void record_cpu_busy_ticks(uint64_t tickCount);
 void record_cpu_idle_ticks(uint64_t tickCount);

@@ -184,6 +184,15 @@ block::Status write_sectors(uint8_t driverIndex,
 }
 
 // ================================================================
+// RAM writes complete by copying to volatile memory. This boundary provides
+// no power-loss persistence.
+static block::Status flush_memory(uint8_t index)
+{
+    if (index >= MAX_RAMDISKS || !s_disks[index].active || !s_disks[index].data)
+        return block::BLOCK_ERR_INVALID;
+    return block::BLOCK_OK;
+}
+
 // Public API implementation
 // ================================================================
 
@@ -261,7 +270,7 @@ uint8_t create(size_t sizeBytes, const char* name)
     ++s_diskCount;
     
     // Register with block device layer
-    block::BlockDevice bdev;
+    block::BlockDevice bdev{};
     bdev.active = true;
     bdev.type = block::BDEV_USB_MASS; // Reuse type since there's no BDEV_RAMDISK
     bdev.driverIndex = index;
@@ -270,6 +279,7 @@ uint8_t create(size_t sizeBytes, const char* name)
     strcopy(bdev.name, disk.name, sizeof(bdev.name));
     bdev.readFn = read_sectors;
     bdev.writeFn = write_sectors;
+    bdev.flushFn = flush_memory;
     
     block::register_device(bdev);
     
@@ -334,7 +344,7 @@ uint8_t create_at(void* memory, size_t sizeBytes, const char* name)
     ++s_diskCount;
     
     // Register with block device layer
-    block::BlockDevice bdev;
+    block::BlockDevice bdev{};
     bdev.active = true;
     bdev.type = block::BDEV_USB_MASS;
     bdev.driverIndex = index;
@@ -343,6 +353,7 @@ uint8_t create_at(void* memory, size_t sizeBytes, const char* name)
     strcopy(bdev.name, disk.name, sizeof(bdev.name));
     bdev.readFn = read_sectors;
     bdev.writeFn = write_sectors;
+    bdev.flushFn = flush_memory;
     
     block::register_device(bdev);
     
@@ -404,7 +415,7 @@ uint8_t create_readonly_at(const void* memory, size_t sizeBytes, const char* nam
 
     ++s_diskCount;
 
-    block::BlockDevice bdev;
+    block::BlockDevice bdev{};
     bdev.active = true;
     bdev.type = block::BDEV_USB_MASS;
     bdev.driverIndex = index;

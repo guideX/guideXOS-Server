@@ -414,6 +414,10 @@ FileWriteStatus update_file_size_path_status(uint8_t volumeIndex,
 // Persist all completed writes for a mounted FAT volume.
 bool flush(uint8_t volumeIndex, block::Status* outBlockStatus = nullptr);
 
+// FAT writes data and directory/FAT metadata synchronously to sectors.
+// Validate the volume at the shutdown boundary before the device flush.
+block::Status sync_metadata(uint8_t volumeIndex);
+
 // Create a new empty 8.3 directory in an existing directory.
 bool create_directory_path(uint8_t volumeIndex, const char* path);
 DirectoryCreateStatus create_directory_path_status(uint8_t volumeIndex,

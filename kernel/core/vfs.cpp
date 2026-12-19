@@ -8,6 +8,7 @@
 
 #include "include/kernel/vfs.h"
 #include "include/kernel/block_device.h"
+#include "include/kernel/shutdown_barrier.h"
 #include "include/kernel/fs_fat.h"
 #include "include/kernel/fs_ext4.h"
 
@@ -22,6 +23,7 @@ namespace vfs {
 // Internal state
 // ================================================================
 
+static shutdown::MutationGate s_mutations;
 static MountPoint   s_mounts[VFS_MAX_MOUNTS];
 static FileHandle   s_files[VFS_MAX_OPEN_FILES];
 static DirIterator  s_dirs[VFS_MAX_OPEN_FILES];
@@ -391,6 +393,8 @@ uint8_t mount_partition(const char* path, uint8_t blockDevIndex, uint8_t partiti
 
 uint8_t mount_type(const char* path, uint8_t blockDevIndex, FSType fsType)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return 0xFF;
     if (!s_initialized) {
         init();
     }
@@ -486,6 +490,8 @@ uint8_t mount_type(const char* path, uint8_t blockDevIndex, FSType fsType)
 
 uint8_t mount_alias(const char* path, const char* sourcePath)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return 0xFF;
     if (!s_initialized) {
         init();
     }
@@ -565,6 +571,8 @@ uint8_t mount_alias(const char* path, const char* sourcePath)
 
 Status unmount(const char* path)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!path) return VFS_ERR_INVALID;
     
     for (uint8_t i = 0; i < VFS_MAX_MOUNTS; ++i) {
@@ -796,6 +804,8 @@ void join_path(const char* base, const char* name, char* output, size_t outputSi
 
 uint8_t open(const char* path, uint16_t flags)
 {
+    shutdown::MutationScope mutation(s_mutations, (flags & (OPEN_WRITE | OPEN_CREATE)) != 0);
+    if (!mutation.ok()) return 0xFF;
     if (!path) return 0xFF;
     
     MountPoint* mount = find_mount_for_path(path);
@@ -944,7 +954,8 @@ Status close(uint8_t handle)
     // Close via filesystem driver
     MountPoint* mount = &s_mounts[fh.mountIndex];
 
-    if ((fh.flags & OPEN_WRITE) && mount->fsType == FS_TYPE_FAT32) {
+    if ((fh.flags & OPEN_WRITE) &&
+        (mount->fsType == FS_TYPE_FAT32 || mount->fsType == FS_TYPE_EXFAT)) {
         block::Status blockStatus = block::BLOCK_OK;
         if (!fs_fat::flush(mount->fsVolumeIndex, &blockStatus)) {
             flushStatus = blockStatus == block::BLOCK_ERR_TIMEOUT
@@ -1005,6 +1016,8 @@ int32_t read(uint8_t handle, void* buffer, uint32_t size)
 
 int32_t write(uint8_t handle, const void* buffer, uint32_t size)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (handle >= VFS_MAX_OPEN_FILES) return VFS_ERR_INVALID;
     if (!s_files[handle].open) return VFS_ERR_INVALID;
     if (!buffer || size == 0) return VFS_ERR_INVALID;
@@ -1115,12 +1128,64 @@ int64_t file_size(uint8_t handle)
     return static_cast<int64_t>(s_files[handle].size);
 }
 
+block::Status shutdown_quiesce()
+{
+    if (!s_mutations.freeze()) return block::BLOCK_ERR_NOT_READY;
+    block::quiesce_writes();
+    return block::BLOCK_OK;
+}
+
+static block::Status shutdown_mount_status(const MountPoint& mount)
+{
+    if (!mount.blockDeviceGeneration ||
+        block::device_generation(mount.blockDevIndex) != mount.blockDeviceGeneration)
+        return block::BLOCK_ERR_NOT_READY;
+    if (mount.fsType != FS_TYPE_FAT32 && mount.fsType != FS_TYPE_EXFAT)
+        return block::BLOCK_ERR_UNSUPPORTED;
+    const fs_fat::FATVolume* vol = fs_fat::get_volume(mount.fsVolumeIndex);
+    if (!vol || vol->blockDevIndex != mount.blockDevIndex)
+        return block::BLOCK_ERR_NOT_READY;
+    return block::write_error(mount.blockDevIndex);
+}
+
+block::Status shutdown_sync_filesystems()
+{
+    if (!s_mutations.isFrozen()) return block::BLOCK_ERR_NOT_READY;
+    for (uint8_t i = 0; i < VFS_MAX_MOUNTS; ++i) {
+        const MountPoint& mount = s_mounts[i];
+        if (!mount.active || mount.readOnly) continue;
+        block::Status status = shutdown_mount_status(mount);
+        if (status != block::BLOCK_OK) return status;
+        status = fs_fat::sync_metadata(mount.fsVolumeIndex);
+        if (status != block::BLOCK_OK) return status;
+    }
+    return block::BLOCK_OK;
+}
+
+block::Status shutdown_flush_devices()
+{
+    if (!s_mutations.isFrozen()) return block::BLOCK_ERR_NOT_READY;
+    bool flushed[block::MAX_BLOCK_DEVICES] = {};
+    for (uint8_t i = 0; i < VFS_MAX_MOUNTS; ++i) {
+        const MountPoint& mount = s_mounts[i];
+        if (!mount.active || mount.readOnly) continue;
+        block::Status status = shutdown_mount_status(mount);
+        if (status != block::BLOCK_OK) return status;
+        if (flushed[mount.blockDevIndex]) continue;
+        status = block::flush(mount.blockDevIndex);
+        if (status != block::BLOCK_OK) return status;
+        flushed[mount.blockDevIndex] = true;
+    }
+    return block::BLOCK_OK;
+}
+
 Status flush(uint8_t handle)
 {
     if (handle >= VFS_MAX_OPEN_FILES) return VFS_ERR_INVALID;
     if (!s_files[handle].open) return VFS_ERR_INVALID;
     MountPoint* mount = &s_mounts[s_files[handle].mountIndex];
-    if (mount->fsType != FS_TYPE_FAT32) return VFS_OK;
+    if (mount->fsType != FS_TYPE_FAT32 && mount->fsType != FS_TYPE_EXFAT)
+        return VFS_ERR_NOT_SUPPORTED;
     block::Status blockStatus = block::BLOCK_OK;
     return fs_fat::flush(mount->fsVolumeIndex, &blockStatus)
         ? VFS_OK
@@ -1281,6 +1346,8 @@ void closedir(uint8_t iterator)
 
 Status mkdir(const char* path)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!path) return VFS_ERR_INVALID;
 
     FileInfo existing{};
@@ -1362,6 +1429,8 @@ static Status status_for_fat_delete(bool succeeded)
 
 Status rmdir(const char* path)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!path) return VFS_ERR_INVALID;
 
     MountPoint* mount = find_mount_for_path(path);
@@ -1443,6 +1512,8 @@ Status stat(const char* path, FileInfo* info)
 
 Status unlink(const char* path)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!path) return VFS_ERR_INVALID;
 
     MountPoint* mount = find_mount_for_path(path);
@@ -1465,6 +1536,8 @@ Status unlink(const char* path)
 
 Status rename(const char* oldPath, const char* newPath)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!oldPath || !newPath) return VFS_ERR_INVALID;
 
     MountPoint* oldMount = find_mount_for_path(oldPath);
@@ -1505,6 +1578,8 @@ int32_t read_file(const char* path, void* buffer, uint32_t maxSize)
 
 int32_t write_file(const char* path, const void* buffer, uint32_t size)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!path || (!buffer && size != 0)) return VFS_ERR_INVALID;
 
     MountPoint* mount = find_mount_for_path(path);
@@ -1550,6 +1625,8 @@ int32_t write_file(const char* path, const void* buffer, uint32_t size)
 
 int32_t create_file(const char* path, const void* buffer, uint32_t size)
 {
+    shutdown::MutationScope mutation(s_mutations);
+    if (!mutation.ok()) return VFS_ERR_BUSY;
     if (!path || (!buffer && size != 0)) return VFS_ERR_INVALID;
 
     MountPoint* mount = find_mount_for_path(path);

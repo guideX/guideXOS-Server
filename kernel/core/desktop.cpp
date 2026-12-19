@@ -37,6 +37,7 @@
 #include "include/kernel/time.h"
 #include "include/kernel/ramdisk.h"
 #include "include/kernel/block_device.h"
+#include "include/kernel/shutdown_barrier.h"
 #if ARCH_HAS_PIC_8259
 #include "../../guideXOSBootLoader/guidexOSBootInfo.h"
 #endif
@@ -306,8 +307,17 @@ static inline void disable_interrupts()
 }
 #endif
 
-// Perform system shutdown (extern for shell access)
+static kernel::shutdown::Barrier s_shutdownBarrier;
+
+// Requests may arrive inside the cooperative desktop pump. Service them
+// after the outer kernel loop regains control and the writer stack unwinds.
 void perform_shutdown()
+{
+    if (s_shutdownBarrier.request())
+        kernel::serial::puts("[SHUTDOWN-BARRIER] requested\n");
+}
+
+static void power_off_after_sync()
 {
 #if defined(ARCH_X86) || defined(ARCH_AMD64)
     kernel::serial::puts("[SHUTDOWN] final reason=system-shutdown exitCode=0 caller=desktop expected=1 runtime=none app=none\n");
@@ -346,6 +356,50 @@ void perform_shutdown()
 #endif
     }
 #endif
+}
+
+struct ShutdownOps {
+    unsigned quiesce() { return kernel::vfs::shutdown_quiesce(); }
+    unsigned syncFilesystems() { return kernel::vfs::shutdown_sync_filesystems(); }
+    unsigned flushDevices() { return kernel::vfs::shutdown_flush_devices(); }
+    void mark(kernel::shutdown::Stage stage, unsigned status) {
+        using kernel::shutdown::Stage;
+        const char* name = "unknown";
+        switch (stage) {
+            case Stage::Requested: name = "requested"; break;
+            case Stage::Quiesced: name = "quiesced"; break;
+            case Stage::FilesystemsStarted: name = "filesystem-start"; break;
+            case Stage::FilesystemsComplete: name = "filesystem-complete"; break;
+            case Stage::DevicesStarted: name = "device-start"; break;
+            case Stage::DevicesComplete: name = "device-complete"; break;
+            case Stage::Accepted: name = "accepted"; break;
+            case Stage::Failed: name = "failed"; break;
+        }
+        kernel::serial::puts("[SHUTDOWN-BARRIER] ");
+        kernel::serial::puts(name);
+        kernel::serial::puts(" status=0x");
+        kernel::serial::put_hex8(static_cast<uint8_t>(status));
+        kernel::serial::puts("\n");
+    }
+};
+
+void kernel::desktop::service_shutdown_request()
+{
+    if (!s_shutdownBarrier.pending()) return;
+    ShutdownOps ops;
+    if (s_shutdownBarrier.run(ops)) {
+        kernel::serial::puts("[SHUTDOWN-BARRIER] power-off\n");
+        power_off_after_sync();
+    }
+    // Stop dispatching work after an uncertain flush. Never retry or power off.
+    kernel::serial::puts("[SHUTDOWN-BARRIER] stopped; storage synchronization failed\n");
+    for (;;) {
+#if defined(ARCH_X86) || defined(ARCH_AMD64)
+        halt_cpu();
+#else
+        kernel::arch::halt();
+#endif
+    }
 }
 
 // Perform system restart/reboot (extern for shell access)

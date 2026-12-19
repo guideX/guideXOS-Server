@@ -133,6 +133,9 @@ struct ATADevice {
     bool     isAHCI;              // true = AHCI port, false = PIO
     uint8_t  ahciPort;            // AHCI port number (if AHCI)
     uint64_t abar;                // AHCI Base Address (MMIO)
+    uint16_t commandSet83;        // IDENTIFY command-set support and validity
+    uint8_t  lastFlushStatus;
+    uint8_t  lastFlushError;
     bool     lba48;               // supports 48-bit LBA
     uint64_t totalSectors;
     uint32_t sectorSize;          // almost always 512

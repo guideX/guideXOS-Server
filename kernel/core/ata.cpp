@@ -12,6 +12,7 @@
 //
 
 #include "include/kernel/ata.h"
+#include "include/kernel/ata_flush_contract.h"
 #include "include/kernel/block_device.h"
 #include "include/kernel/arch.h"
 
@@ -128,16 +129,6 @@ static bool ata_wait_bsy(uint16_t ioBase, uint32_t timeout)
     for (uint32_t i = 0; i < timeout; ++i) {
         uint8_t st = arch::inb(static_cast<uint16_t>(ioBase + ATA_REG_STATUS));
         if (!(st & ATA_SR_BSY)) return true;
-    }
-    return false;
-}
-
-static bool ata_wait_command_idle(uint16_t ioBase, uint32_t timeout)
-{
-    for (uint32_t i = 0; i < timeout; ++i) {
-        uint8_t st = arch::inb(static_cast<uint16_t>(ioBase + ATA_REG_STATUS));
-        if (st & (ATA_SR_ERR | ATA_SR_DF)) return false;
-        if (!(st & (ATA_SR_BSY | ATA_SR_DRQ))) return true;
     }
     return false;
 }
@@ -332,11 +323,16 @@ static block::Status ata_pio_write(uint8_t devIdx,
                        ATA_CMD_WRITE_PIO);
         }
 
-        if (!ata_wait_drq(dev.ioBase, 500000)) {
+        const auto readStatus = [&dev]() {
+            return arch::inb(static_cast<uint16_t>(dev.ioBase + ATA_REG_STATUS));
+        };
+        delay_400ns(dev.ctrlBase);
+        const block::Status dataStatus = poll_pio_write(readStatus, true);
+        if (dataStatus != block::BLOCK_OK) {
 #if defined(GXOS_FONT11_QEMU_PROOF)
             font11r_log_ata_timeout("write-drq", curLBA, dev.ioBase);
 #endif
-            return block::BLOCK_ERR_TIMEOUT;
+            return dataStatus;
         }
 
         const uint16_t* wbuf = reinterpret_cast<const uint16_t*>(
@@ -345,17 +341,32 @@ static block::Status ata_pio_write(uint8_t devIdx,
             arch::outw(static_cast<uint16_t>(dev.ioBase + ATA_REG_DATA), wbuf[w]);
         }
         // Complete one PIO write command before programming the next sector.
-        if (!ata_wait_command_idle(dev.ioBase, 500000)) {
+        delay_400ns(dev.ctrlBase);
+        const block::Status completion = poll_pio_write(readStatus, false);
+        if (completion != block::BLOCK_OK) {
 #if defined(GXOS_FONT11_QEMU_PROOF)
             font11r_log_ata_timeout("write-complete", curLBA, dev.ioBase);
 #endif
-            return block::BLOCK_ERR_TIMEOUT;
+            return completion;
         }
 
     }
 
     return block::BLOCK_OK;
 }
+
+struct PioFlushPort {
+    ATADevice& dev;
+    uint8_t status() { return arch::inb(static_cast<uint16_t>(dev.ioBase + ATA_REG_STATUS)); }
+    uint8_t error() { return arch::inb(static_cast<uint16_t>(dev.ioBase + ATA_REG_ERROR)); }
+    void select(bool master) {
+        arch::outb(static_cast<uint16_t>(dev.ioBase + ATA_REG_DRIVE_HEAD), master ? 0xE0 : 0xF0);
+    }
+    void settle() { delay_400ns(dev.ctrlBase); }
+    void command(uint8_t value) {
+        arch::outb(static_cast<uint16_t>(dev.ioBase + ATA_REG_COMMAND), value);
+    }
+};
 
 // Cache flush is deliberately separate from a block write. FAT commits call
 // this after data and metadata are complete, instead of paying for a device
@@ -366,16 +377,18 @@ static block::Status ata_pio_flush(uint8_t devIdx)
         return block::BLOCK_ERR_INVALID;
 
     ATADevice& dev = s_devices[devIdx];
-    arch::outb(static_cast<uint16_t>(dev.ioBase + ATA_REG_COMMAND),
-               dev.lba48 ? ATA_CMD_CACHE_FLUSH_EXT : ATA_CMD_CACHE_FLUSH);
-    if (!ata_wait_bsy(dev.ioBase, 500000)) {
-#if defined(GXOS_FONT11_QEMU_PROOF)
-        font11r_log_ata_timeout("flush", 0u, dev.ioBase);
-#endif
-        return block::BLOCK_ERR_TIMEOUT;
+    PioFlushPort port{dev};
+    const block::Status result = flush_pio(port, dev.isMaster != 0, dev.commandSet83,
+                                           dev.lastFlushStatus, dev.lastFlushError);
+#if defined(__GNUC__) || defined(__clang__)
+    if (result != block::BLOCK_OK) {
+        serial::puts("[ATA-FLUSH] result=0x"); serial::put_hex8(static_cast<uint8_t>(result));
+        serial::puts(" status=0x"); serial::put_hex8(dev.lastFlushStatus);
+        serial::puts(" error=0x"); serial::put_hex8(dev.lastFlushError);
+        serial::puts("\n");
     }
-
-    return block::BLOCK_OK;
+#endif
+    return result;
 }
 
 // ================================================================
@@ -428,6 +441,7 @@ static void probe_channel(uint16_t ioBase, uint16_t ctrlBase,
         dev.sectorSize = 512;
 
         // LBA48 support: word 83 bit 10
+        dev.commandSet83 = id.commandSets83;
         dev.lba48 = (id.commandSets83 & (1 << 10)) != 0;
 
         if (dev.lba48) {

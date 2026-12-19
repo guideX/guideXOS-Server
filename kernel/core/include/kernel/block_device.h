@@ -60,9 +60,9 @@ typedef Status (*WriteSectorsFn)(uint8_t devIndex,
                                  uint32_t count,
                                  const void* buffer);
 
-// Persist completed writes in the device cache. Transports whose writes are
-// already durable may leave this callback null; the block layer then treats
-// synchronous write completion as the persistence boundary.
+// Complete the transport's documented persistence boundary. A missing
+// callback is unsupported. Volatile devices may explicitly complete their
+// memory-copy boundary without claiming nonvolatile persistence.
 typedef Status (*FlushFn)(uint8_t devIndex);
 
 // ================================================================
@@ -121,9 +121,11 @@ Status write_sectors(uint8_t devIndex,
                      uint32_t count,
                      const void* buffer);
 
-// Flush transport/device write caches. A transport without a flush callback
-// is considered synchronously durable.
+// Flush transport/device write caches. A missing callback is unsupported.
+// A prior failed write or flush remains latched for the device lifetime.
 Status flush(uint8_t devIndex);
+Status write_error(uint8_t devIndex);
+void quiesce_writes();
 
 } // namespace block
 } // namespace kernel

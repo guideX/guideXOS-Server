@@ -1423,6 +1423,18 @@ const FATVolume* get_volume(uint8_t volumeIndex)
     return &s_volumes[volumeIndex];
 }
 
+block::Status sync_metadata(uint8_t volumeIndex)
+{
+    if (volumeIndex >= MAX_FAT_VOLUMES || !s_volumes[volumeIndex].mounted)
+        return block::BLOCK_ERR_INVALID;
+    const FATVolume& vol = s_volumes[volumeIndex];
+    if (vol.type != FAT_TYPE_FAT16 && vol.type != FAT_TYPE_FAT32 && vol.type != FAT_TYPE_EXFAT)
+        return block::BLOCK_ERR_UNSUPPORTED;
+    // No deferred FAT data or metadata cache. Sector writes complete before
+    // the filesystem operation returns.
+    return block::write_error(vol.blockDevIndex);
+}
+
 bool flush(uint8_t volumeIndex, block::Status* outBlockStatus)
 {
     if (outBlockStatus) *outBlockStatus = block::BLOCK_OK;

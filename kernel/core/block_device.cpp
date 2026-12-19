@@ -19,6 +19,8 @@ namespace block {
 static BlockDevice s_devices[MAX_BLOCK_DEVICES];
 static uint8_t     s_deviceCount = 0;
 static uint64_t    s_deviceGenerations[MAX_BLOCK_DEVICES] = {};
+static Status      s_writeErrors[MAX_BLOCK_DEVICES] = {};
+static bool        s_writesQuiesced = false;
 
 static void advanceGeneration(uint8_t index)
 {
@@ -54,6 +56,8 @@ void init()
     }
     memzero(s_devices, sizeof(s_devices));
     s_deviceCount = 0;
+    s_writesQuiesced = false;
+    for (uint8_t i = 0; i < MAX_BLOCK_DEVICES; ++i) s_writeErrors[i] = BLOCK_OK;
 }
 
 uint8_t register_device(const BlockDevice& dev)
@@ -63,6 +67,7 @@ uint8_t register_device(const BlockDevice& dev)
             memcopy(&s_devices[i], &dev, sizeof(BlockDevice));
             s_devices[i].active = true;
             advanceGeneration(i);
+            s_writeErrors[i] = BLOCK_OK;
             ++s_deviceCount;
             return i;
         }
@@ -122,6 +127,7 @@ Status write_sectors(uint8_t devIndex,
 {
     if (devIndex >= MAX_BLOCK_DEVICES)  return BLOCK_ERR_INVALID;
     if (!s_devices[devIndex].active)    return BLOCK_ERR_INVALID;
+    if (s_writesQuiesced) return BLOCK_ERR_NOT_READY;
     if (!s_devices[devIndex].writeFn)   return BLOCK_ERR_UNSUPPORTED;
     if (!buffer || count == 0)          return BLOCK_ERR_INVALID;
     if (lba > s_devices[devIndex].totalSectors ||
@@ -129,16 +135,35 @@ Status write_sectors(uint8_t devIndex,
         return BLOCK_ERR_INVALID;
     }
 
-    return s_devices[devIndex].writeFn(
+    const Status result = s_devices[devIndex].writeFn(
         s_devices[devIndex].driverIndex, lba, count, buffer);
+    if (result != BLOCK_OK && s_writeErrors[devIndex] == BLOCK_OK)
+        s_writeErrors[devIndex] = result;
+    return result;
 }
 
 Status flush(uint8_t devIndex)
 {
     if (devIndex >= MAX_BLOCK_DEVICES) return BLOCK_ERR_INVALID;
     if (!s_devices[devIndex].active) return BLOCK_ERR_INVALID;
-    if (!s_devices[devIndex].flushFn) return BLOCK_OK;
-    return s_devices[devIndex].flushFn(s_devices[devIndex].driverIndex);
+    if (s_writeErrors[devIndex] != BLOCK_OK) return s_writeErrors[devIndex];
+    const Status result = s_devices[devIndex].flushFn
+        ? s_devices[devIndex].flushFn(s_devices[devIndex].driverIndex)
+        : BLOCK_ERR_UNSUPPORTED;
+    if (result != BLOCK_OK) s_writeErrors[devIndex] = result;
+    return result;
+}
+
+Status write_error(uint8_t devIndex)
+{
+    if (devIndex >= MAX_BLOCK_DEVICES || !s_devices[devIndex].active)
+        return BLOCK_ERR_INVALID;
+    return s_writeErrors[devIndex];
+}
+
+void quiesce_writes()
+{
+    s_writesQuiesced = true;
 }
 
 } // namespace block
