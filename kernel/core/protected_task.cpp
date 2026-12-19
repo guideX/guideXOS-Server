@@ -3296,7 +3296,8 @@ static void s22r32_scheduler_step(void* argument)
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
     if (currentIndex == 0u && current.task.diagnosticKind == DiagnosticKind::AuthenticatedElf &&
         s_elfScenario != ElfScenario::Normal && !s_elfHandoff && !s_elfFaultArmed &&
-        current.elfExitPending && s_s22r32Tasks[1].savedInterrupts != 0u &&
+        current.elfExitPending && s_s22r32Tasks[1].elfExitPending &&
+        s_s22r32Tasks[1].savedInterrupts != 0u &&
         s_s22r32Tasks[1].task.state == amd64_protected_task::TaskState::Ready &&
         amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, s22r32_handle_for(1u))) {
         const protected_resource_service::Caller caller{current.task.identity,
@@ -3436,12 +3437,21 @@ static void s22r32_scheduler_step(void* argument)
         const uint64_t* data = static_cast<const uint64_t*>(memory::task_frame_pointer(
             current.task.dataFrame, memory::FrameKind::TaskPrivateData,
             current.task.identity));
+#if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+        if (current.task.diagnosticKind == DiagnosticKind::AuthenticatedElf) {
+            serial::puts("[S22R38-RETIRE] task=0x"); serial::put_hex32(current.task.identity);
+            serial::puts(" generation=0x"); serial::put_hex32(current.task.generation);
+            serial::puts(" state=Exited off-user-stack=1\n");
+        } else
+#endif
+        {
         serial::puts("[S22R32-COMPLETE] task=0x"); serial::put_hex32(current.task.identity);
         serial::puts(" generation=0x"); serial::put_hex32(current.task.generation);
         serial::puts(" iterations=0x"); serial::put_hex64(data ? data[0] : 0u);
         serial::puts(" checksum=0x"); serial::put_hex64(data ? data[1] : 0u);
         serial::puts(" marker=0x"); serial::put_hex64(data ? data[2] : 0u);
         serial::puts(" decision=RETIRE-on-IRQ0\n");
+        }
     } else if (!transition_descriptor(current.task,
                                       amd64_protected_task::TaskState::Ready)) {
         s22r32_scheduler_fail("running-to-ready-transition", context);
