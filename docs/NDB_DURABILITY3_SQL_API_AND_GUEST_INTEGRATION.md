@@ -189,10 +189,13 @@ cases. Its four-byte image is a verifier input, not a bootable disk.
 
 Read-only QAC census used
 `D:/dev/QAC_RECOVERY1_CLI/GuideXOS.QAC.Cli.exe status` and `list`.
-The coordinator was online with zero QEMU processes, reservations,
-managed sessions or queued requests. No reservation was requested,
-no guest launched and no QAC resource required release. No physical
-storage was accessed.
+The first census showed the coordinator online with zero QEMU processes
+or reservations. The final census showed one managed Server acceptance
+session and one QEMU process, owned by another session. The final
+status and list are retained in `qac-final-status.log` and
+`qac-final-list.log`. No reservation was requested, no guest launched
+and no phase-owned QAC resource required release. The other session
+was left unchanged. No physical storage operation was performed.
 
 | Gate | Result | Evidence |
 |---|---|---|
