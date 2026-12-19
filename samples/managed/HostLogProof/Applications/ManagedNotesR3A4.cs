@@ -21,6 +21,9 @@ public sealed partial class ManagedNotes
         GuideXosInputEvent input,
         GuideXosControlHostResult routeResult)
     {
+        // RECOVERY3-R3A5: the bounded caret-relative document line
+        // (ManagedNotesR3A5.cs); this R3A4 line is kept unchanged.
+        LogR3A5NotesDocument(host, input, routeResult);
         if (input.Kind is not (GuideXosInputKind.KeyChar or GuideXosInputKind.KeyDown) ||
             _r3a4InputEvidenceCount >= R3A4InputEvidenceLimit)
         {

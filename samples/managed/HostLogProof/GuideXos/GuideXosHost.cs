@@ -332,6 +332,25 @@ public sealed unsafe class GuideXosHost
         return true;
     }
 
+    // RECOVERY3-R3A5: every application callback (launch, input, action)
+    // starts with TryGetSurface. It used to allocate a fresh 64-byte
+    // GuideXosSurface each time; on the never-collected production arena that
+    // made every pointer and key callback retain 64 bytes for the life of the
+    // image (R3A4 guest: 12 pointer callbacks, 768 B). A surface carries only
+    // this host, the window handle and per-render clip/translation state, so
+    // one instance per window is equivalent. It is handed out reset to the
+    // state of a newly constructed surface, so no render state can leak from
+    // one callback into the next. Callbacks are serialized on the single
+    // managed thread and every caller obtains its surface at callback entry,
+    // never during a render. The cache is bounded: when it is full the oldest
+    // slot is replaced, so distinct windows cost at most one surface each per
+    // residency and nothing grows per event.
+    private const int SurfaceCacheCapacity = 8;
+    private readonly ulong[] _surfaceWindows = new ulong[SurfaceCacheCapacity];
+    private readonly GuideXosSurface[] _surfaces =
+        new GuideXosSurface[SurfaceCacheCapacity];
+    private int _surfaceReplaceIndex;
+
     public GuideXosResult TryGetSurface(ulong window, out GuideXosSurface surface)
     {
         surface = null;
@@ -339,7 +358,21 @@ public sealed unsafe class GuideXosHost
         {
             return GuideXosResult.CapabilityUnavailable;
         }
+        for (int index = 0; index < SurfaceCacheCapacity; index++)
+        {
+            if (_surfaceWindows[index] == window && _surfaces[index] != null)
+            {
+                surface = _surfaces[index];
+                surface.ResetRenderState();
+                return GuideXosResult.Success;
+            }
+        }
+
         surface = new GuideXosSurface(this, window);
+        int slot = _surfaceReplaceIndex;
+        _surfaceReplaceIndex = (slot + 1) % SurfaceCacheCapacity;
+        _surfaceWindows[slot] = window;
+        _surfaces[slot] = surface;
         return GuideXosResult.Success;
     }
 

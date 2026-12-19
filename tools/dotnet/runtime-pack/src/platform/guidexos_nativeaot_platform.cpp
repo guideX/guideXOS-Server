@@ -33372,8 +33372,14 @@ void persistentSerialPutHex64(uintptr_t value) {
 // Lines are emitted for the first kHeapTelemetryAlwaysReport points and then
 // only when consumed changes, up to kHeapTelemetryLineLimit lines; fail-fast
 // always reports.
+// RECOVERY3-R3A5: once callbacks stop growing the arena, change-driven lines
+// stop too, so an unchanged arena also reports every
+// kHeapTelemetryHeartbeatPoints telemetry points (enters + returns). This
+// gives later callbacks an actual reading; it is still bounded by the line
+// limit and still never allocates.
 constexpr uint32_t kHeapTelemetryLineLimit = 256u;
 constexpr uint32_t kHeapTelemetryAlwaysReport = 4u;
+constexpr uint32_t kHeapTelemetryHeartbeatPoints = 16u;
 uint32_t g_heapTelemetryLines = 0u;
 uint32_t g_heapTelemetrySuppressed = 0u;
 uint32_t g_heapTelemetryEnters = 0u;
@@ -33404,8 +33410,12 @@ void guideXosHeapTelemetryEmit(const char* phase, unsigned char* block,
     }
     if (!force) {
         const bool changed = consumed != g_heapTelemetryLastConsumed;
+        const bool heartbeat =
+            (g_heapTelemetryEnters + g_heapTelemetryReturns) %
+                kHeapTelemetryHeartbeatPoints == 0u;
         if (g_heapTelemetryLines >= kHeapTelemetryLineLimit ||
-            (!changed && g_heapTelemetryLines >= kHeapTelemetryAlwaysReport)) {
+            (!changed && !heartbeat &&
+             g_heapTelemetryLines >= kHeapTelemetryAlwaysReport)) {
             ++g_heapTelemetrySuppressed;
             return;
         }

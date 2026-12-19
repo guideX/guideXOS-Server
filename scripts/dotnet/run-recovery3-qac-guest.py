@@ -18,7 +18,15 @@ Optional (RECOVERY3-R3A4) "interaction": {"clientX", "clientY",
    "focusMarker", "text", "keyTimeoutSeconds"} focuses a managed window with
    one PS/2 click and types text after the required markers and before the
    stability window. Every step waits for guest serial evidence; a QMP
-   acknowledgment alone is never accepted."""
+   acknowledgment alone is never accepted.
+RECOVERY3-R3A5 adds to "interaction": "keyEvidence": "r3a5-document" (wait for
+   Notes' caret-relative R3A5-NOTES-DOC line per key; the R3A4 line exceeds the
+   host log bound on the Notes fixture document), "pointerQuietSeconds", and
+   "pointerExercise": {"moves", "dx"} (bounded back-and-forth moves inside the
+   client area after typing, for per-event arena accounting). Pointer settling
+   now requires the final report of each correction move to be its expected
+   end position (recovery3_pointer.py); otherwise the run fails without a
+   click."""
 
 import hashlib
 import json
@@ -30,6 +38,9 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import recovery3_pointer as rp  # noqa: E402
 
 DEFAULT_FAILURE_MARKERS = (
     "[PageFault]", "[GPF]", "[CPU-FATAL]", "[TLB] Unhandled",
@@ -227,8 +238,6 @@ def safe_quit():
         note("host-qmp-quit-error", str(exc))
 
 
-QCODES = {" ": "spc"}
-QCODES.update({c: c for c in "abcdefghijklmnopqrstuvwxyz0123456789"})
 interaction_summary = None
 
 
@@ -241,13 +250,8 @@ def input_events(events):
 
 
 def rel_move(dx, dy):
-    events = []
-    for axis, delta in (("x", dx), ("y", dy)):
-        while delta != 0:
-            step = max(-40, min(40, delta))
-            events.append({"type": "rel", "data": {"axis": axis, "value": step}})
-            delta -= step
-    input_events(events)
+    input_events([{"type": "rel", "data": {"axis": axis, "value": step}}
+                  for axis, step in rp.split_steps(dx, dy)])
 
 
 def wait_serial(label, pattern, after, timeout):
@@ -266,30 +270,37 @@ def wait_serial(label, pattern, after, timeout):
     raise TimeoutError(f"bounded deadline waiting for {label}: {pattern!r}")
 
 
-POINTER = r"^\[C138-NATIVE-INPUT\] kind=pointer-move x=([0-9A-Fa-f]+) y=([0-9A-Fa-f]+) result=PASS"
+POINTER = rp.POINTER
 
 
-def wait_pointer_settled(label, after, timeout, quiet=1.0):
-    """Return the LAST pointer report once reports stop arriving.
+def wait_pointer_settled(label, after, timeout, quiet=1.0, expected=None):
+    """Return the settled guest pointer position for one move.
 
     A relative move is split into steps of at most 40 units, and the kernel
     reports every step that lands in the client area, so the first report
     after a move is an intermediate position (the R3A4 guest run read it and
-    steered the pointer out of the window). Wait for the first report, then
-    keep reading until no new report arrives for `quiet` seconds."""
-    _, found = wait_serial(label, POINTER, after, timeout)
-    regex = re.compile(POINTER, re.MULTILINE)
-    last, count, quiet_until = found, 1, time.monotonic() + quiet
+    steered the pointer out of the window). Reports before `after` belong to
+    earlier moves and are ignored. The move has settled when the last report
+    is the expected end (when known) and no new report has arrived for
+    `quiet` seconds. If the deadline passes first, or the final report never
+    arrives, recovery3_pointer.PointerError is raised and nothing is clicked."""
     until = time.monotonic() + timeout
-    while time.monotonic() < quiet_until:
-        require(time.monotonic() < until, f"pointer reports did not settle for {label}")
+    seen, quiet_until = 0, None
+    while time.monotonic() < until:
         text = serial_text()
         check_failures(text)
-        matches = list(regex.finditer(text, after))
-        if len(matches) > count:
-            last, count, quiet_until = matches[-1], len(matches), time.monotonic() + quiet
+        require(qac_process.poll() is None, f"QAC run exited before {label}: {qac_process.returncode}")
+        reports = rp.pointer_reports(text, after)
+        if len(reports) != seen:
+            seen, quiet_until = len(reports), time.monotonic() + quiet
+        state, last = rp.settle_state(reports, expected)
+        if state == "final" and time.monotonic() >= quiet_until:
+            milestones[label] = {"atUtc": utc_now(), "serialBytes": len(text)}
+            note(label, f"{last[0]},{last[1]} reports={len(reports)}")
+            return last, len(reports)
         time.sleep(0.1)
-    return (int(last.group(1), 16), int(last.group(2), 16)), count
+    rp.settled_position(rp.pointer_reports(serial_text(), after), expected)
+    raise rp.PointerError(f"pointer reports did not settle for {label}")
 
 
 def ppm_diff(first, second):
@@ -325,8 +336,10 @@ def run_interaction(spec):
     global interaction_summary
     text = spec["text"]
     for character in text:
-        require(character in QCODES, f"interaction text has an unsupported character {character!r}")
+        require(character in rp.QCODES, f"interaction text has an unsupported character {character!r}")
     key_timeout = int(spec.get("keyTimeoutSeconds", 20))
+    quiet = float(spec.get("pointerQuietSeconds", 1.0))
+    document_evidence = spec.get("keyEvidence") == "r3a5-document"
     target = (int(spec["clientX"]), int(spec["clientY"]))
     summary = {"text": text, "target": list(target), "pointerReports": []}
     interaction_summary = summary
@@ -335,17 +348,20 @@ def run_interaction(spec):
     # managed window's client coordinates; later moves are exact deltas.
     start = len(serial_text())
     rel_move(1, 1)
-    cursor, reports = wait_pointer_settled("interaction-pointer-calibrated", start, 20)
+    cursor, reports = wait_pointer_settled("interaction-pointer-calibrated", start, 20, quiet)
     summary["pointerReports"].append({"settled": list(cursor), "reports": reports})
-    for _attempt in range(6):
-        if abs(cursor[0] - target[0]) <= 2 and abs(cursor[1] - target[1]) <= 2:
+    for _attempt in range(3):
+        if rp.within(cursor, target):
             break
+        dx, dy = rp.plan_move(cursor, target)
+        expected = (cursor[0] + dx, cursor[1] + dy)
         start = len(serial_text())
-        rel_move(target[0] - cursor[0], target[1] - cursor[1])
-        cursor, reports = wait_pointer_settled("interaction-pointer-moved", start, 20)
-        summary["pointerReports"].append({"settled": list(cursor), "reports": reports})
-    require(abs(cursor[0] - target[0]) <= 2 and abs(cursor[1] - target[1]) <= 2,
-            f"pointer did not reach the client target {target}: {cursor}")
+        rel_move(dx, dy)
+        cursor, reports = wait_pointer_settled("interaction-pointer-moved", start, 20, quiet, expected)
+        summary["pointerReports"].append({"move": [dx, dy], "expected": list(expected),
+                                          "settled": list(cursor), "reports": reports})
+    # Never click unless the guest's own settled report is on the target.
+    require(rp.within(cursor, target), f"pointer did not reach the client target {target}: {cursor}")
     start = len(serial_text())
     input_events([{"type": "btn", "data": {"button": "left", "down": True}},
                   {"type": "btn", "data": {"button": "left", "down": False}}])
@@ -355,21 +371,36 @@ def run_interaction(spec):
     summary["keys"] = []
     for index, character in enumerate(text):
         start = len(serial_text())
-        code = QCODES[character]
-        input_events([{"type": "key", "data": {"down": True, "key": {"type": "qcode", "data": code}}},
-                      {"type": "key", "data": {"down": False, "key": {"type": "qcode", "data": code}}}])
+        input_events(rp.key_events(character))
         _, kernel = wait_serial(f"interaction-key-{index}-delivered",
                                 r"^\[C116-NATIVE-INPUT\] kind=key-char value=%08X shift=[0-9A-F]{8} result=PASS" % ord(character),
                                 start, key_timeout)
-        _, editor = wait_serial(f"interaction-key-{index}-notes",
-                                r"^\[C102-MANAGED-OUTPUT\] R3A4-NOTES-INPUT seq=\d+ kind=key-char value=%d route=\S+ .*$" % ord(character),
-                                start, key_timeout)
-        summary["keys"].append({"character": character, "qcode": code, "kernel": kernel.group(0).strip(),
-                                "notes": editor.group(0).strip()})
+        if document_evidence:
+            pattern = rp.document_evidence_pattern(character)
+        else:
+            pattern = r"^\[C102-MANAGED-OUTPUT\] R3A4-NOTES-INPUT seq=\d+ kind=key-char value=%d route=\S+ .*$" % ord(character)
+        _, editor = wait_serial(f"interaction-key-{index}-notes", pattern, start, key_timeout)
+        summary["keys"].append({"character": character, "events": len(rp.key_events(character)),
+                                "kernel": kernel.group(0).strip(), "notes": editor.group(0).strip()})
     time.sleep(1.0)
     qmp("human-monitor-command", {"command-line": f'screendump "{(out / "after-typing.ppm").as_posix()}"'})
     summary["screenDiff"] = ppm_diff(out / "before-typing.ppm", out / "after-typing.ppm")
-    note("interaction-complete", json.dumps(summary["screenDiff"]))
+    note("interaction-typed", json.dumps(summary["screenDiff"]))
+    exercise = spec.get("pointerExercise")
+    if exercise:
+        # Bounded back-and-forth moves inside the document area; each must
+        # settle on its expected end. Used only for arena accounting.
+        moves, step = int(exercise["moves"]), int(exercise["dx"])
+        require(0 < moves <= 32 and 0 < step <= rp.STEP, "pointerExercise is out of bounds")
+        summary["exercise"] = []
+        for index in range(moves):
+            dx = step if index % 2 == 0 else -step
+            expected = (cursor[0] + dx, cursor[1])
+            start = len(serial_text())
+            rel_move(dx, 0)
+            cursor, reports = wait_pointer_settled(f"interaction-exercise-{index}", start, 20, quiet, expected)
+            summary["exercise"].append(list(cursor))
+    note("interaction-complete")
 
 qemu_args = [
     "-accel", "tcg", "-machine", "pc", "-smp", "1", "-m", "1024M",

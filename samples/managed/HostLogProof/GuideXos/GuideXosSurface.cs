@@ -68,6 +68,22 @@ public sealed unsafe class GuideXosSurface
         _translationY = state.TranslationY;
     }
 
+    // RECOVERY3-R3A5: restores the state of a newly constructed surface; used
+    // when GuideXosHost hands out its per-window surface for a new callback.
+    internal void ResetRenderState()
+    {
+        _clipEnabled = false;
+        _clipX = 0;
+        _clipY = 0;
+        _clipWidth = 0;
+        _clipHeight = 0;
+        _translationX = 0;
+        _translationY = 0;
+#if GUIDEXOS_PROOF_CONTROL
+        C171RenderTrace = false;
+#endif
+    }
+
     internal void SetRenderClip(int x, int y, int width, int height)
     {
         _clipEnabled = width > 0 && height > 0;

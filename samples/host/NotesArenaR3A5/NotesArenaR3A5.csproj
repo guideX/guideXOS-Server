@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RECOVERY3-R3A5: hosted per-callback managed allocation accounting for the
+       ordinary production Notes. Drives the real ManagedMain entry (through an
+       unmanaged function pointer, as the kernel does) with a stub native host
+       table, using the production managed feature set of
+       scripts/dotnet/build-c188-production-nativeaot.ps1 (C160 composite,
+       C166 ordinary build, C155-C163, R3A4 Notes input evidence). It measures
+       managed bytes per launch/pointer/keyboard callback; it does not model
+       the NativeAOT arena itself, which only guest telemetry measures. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>NotesArenaR3A5Host</AssemblyName>
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\managed\HostLogProof\HostLogProof.csproj"
+      AdditionalProperties="HostLogProofMode=C160Composite;HostLogProofHostTest=true;HostLogProofProductionApplication=true;HostLogProofC155ManagedNotesSession=true;HostLogProofC156ControlModifierShortcuts=true;HostLogProofC157ManagedNotesNewDocument=true;HostLogProofC158ManagedCalculator=true;HostLogProofC161ManagedTaskManager=true;HostLogProofC162ManagedTaskManagerClose=true;HostLogProofC163ManagedFileExplorer=true;HostLogProofC166OrdinaryBuild=true;HostLogProofR3A4NotesInputEvidence=true" />
+  </ItemGroup>
+</Project>
