@@ -15,7 +15,7 @@ Executable authorization must pin the exact file bytes and read-only RAMDISK sou
 
 Outcome `S22R37_ELF_FOUNDATION_ADVANCED`. This is a fixed diagnostic foundation. The ELF has not entered CPL3. No launch service or guest acceptance is enabled.
 
-The NASM source is assembled as ELF64 and linked by a small fixture-specific linker. It resolves only PC32 relocations in the single object, reads the two addresses from layout.ld, and emits a sectionless ET_EXEC with two PT_LOAD headers. The build normalizes the embedded expected resource to its pinned CRLF byte identity. No PE executable is used. The linked application computes 42 + 7, writes BSS, reads resource 1 in chunks, compares every byte, closes the handle and issues EXIT with the existing magic in RDI. The result is stored in private BSS.
+The NASM source is assembled as ELF64 and linked by LLVM LLD using layout.ld. LLVM objcopy removes the section table from the resulting ET_EXEC, leaving two PT_LOAD headers. The independent linker output was verified byte-identical to the initial fixture. The build normalizes the embedded expected resource to its pinned CRLF byte identity. No PE executable is used. The linked application computes 42 + 7, writes BSS, reads resource 1 in chunks, compares every byte, closes the handle and issues EXIT with the existing magic in RDI. The result is stored in private BSS.
 
 The pinned file is /Diagnostics/APP.ELF, 8196 bytes, SHA-256 `ce063354dcd4f89fc285dd956f2dfabdf49c03b9685af789920bc0ff8788e840`. The diagnostic source reader checks the exact path, regular-file size, read-only release RAMDISK root and device generation before and after bounded reads, then verifies SHA-256. The RAMDISK packer accepts the pinned file only when explicitly supplied. The build wrapper requires the diagnostic profile and flag. The file is outside /Apps. The trusted PacMan loader and authorization remain unchanged.
 
@@ -39,7 +39,7 @@ The mapper is not connected to task registration or the privilege transition. Th
 
 ## Reproduction
 
-Run `scripts/test-s22r37-protected-elf.ps1 -OutputDirectory <artifact-directory>` with NASM, Python and g++ available. The fixture linker and build script are under tests/fixtures/s22r37. Run `scripts/run-release-ramdisk-mount-test.ps1 -RamdiskImage <image> -DiagnosticElf <APP.ELF> -OutputDirectory <test-directory>` for the packaged source check.
+Run `scripts/test-s22r37-protected-elf.ps1 -OutputDirectory <artifact-directory>` with NASM, Python and g++ available. The linker script and build script are under tests/fixtures/s22r37. LLVM ld.lld and llvm-objcopy are required. Run `scripts/run-release-ramdisk-mount-test.ps1 -RamdiskImage <image> -DiagnosticElf <APP.ELF> -OutputDirectory <test-directory>` for the packaged source check.
 
 ## S22R38 prerequisites
 
