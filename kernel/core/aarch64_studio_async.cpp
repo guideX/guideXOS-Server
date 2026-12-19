@@ -152,7 +152,8 @@ int32_t prepare(uint64_t owner, const gx_studio_build_identity_v1* identity,
         authentic.source_sha256, authentic.artifact_sha256
     };
     uint64_t execution = 0;
-    if (!phase2_el0_task_prepare_studio_build_for_owner(&native, o->task_id, budget_us, &execution))
+    if (!phase2_el0_task_prepare_studio_build_for_owner(
+            &native, authentic.build_handle, o->task_id, budget_us, &execution))
         return GX_ERROR_FAILED;
     slot->id = next_request++;
     slot->owner = owner;

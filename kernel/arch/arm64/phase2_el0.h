@@ -268,7 +268,7 @@ uint8_t phase2_el0_task_reap(uint64_t execution_id, uint64_t owner_id);
 // record and its original scheduler owner ID. Returns true after full reap.
 uint8_t phase2_el0_task_abandon(uint64_t execution_id, uint64_t scheduler_owner_id);
 uint8_t phase2_el0_task_prepare_studio_build_for_owner(
-    const gxos_aarch64_studio_build_identity* identity, uint64_t scheduler_owner_id,
+    const gxos_aarch64_studio_build_identity* identity, uint64_t build_handle, uint64_t scheduler_owner_id,
     uint64_t budget_microseconds, uint64_t* execution_id);
 uint32_t phase2_el0_retry_construction_cleanup();
 uint8_t phase2_el0_task_create_fixture(uint64_t fixture_kind,

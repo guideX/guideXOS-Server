@@ -659,11 +659,11 @@ extern "C" uint8_t phase2_el0_task_prepare_studio_build(
 
 // The Studio owner is kernel-issued independently of the scheduler task ID.
 extern "C" uint8_t phase2_el0_task_prepare_studio_build_for_owner(
-    const gxos_aarch64_studio_build_identity* identity, uint64_t scheduler_owner_id,
+    const gxos_aarch64_studio_build_identity* identity, uint64_t build_handle, uint64_t scheduler_owner_id,
     uint64_t budget_microseconds, uint64_t* execution_id)
 {
     if (execution_id) *execution_id = 0;
-    if (!execution_id || !identity || !identity->owner_identity || !identity->source_sha256) return 0;
+    if (!execution_id || !identity || !build_handle || !identity->owner_identity || !identity->source_sha256) return 0;
     InterruptGuard guard;
     kernel::compiler::BareMetalBuildService::OwnedArtifactView artifact{};
     if (!kernel::compiler::BareMetalBuildService::current_artifact(
@@ -674,7 +674,7 @@ extern "C" uint8_t phase2_el0_task_prepare_studio_build_for_owner(
         !exact_text(identity->source_sha256, artifact.sourceSha256)) return 0;
     uint64_t token = 0;
     if (!kernel::compiler::BareMetalBuildService::retain_artifact(
-            identity->owner_identity, identity->build_generation, identity->project_id,
+            identity->owner_identity, build_handle, identity->project_id,
             &token, &artifact)) return 0;
     const uint8_t created = create_studio_elf_record(artifact.bytes, artifact.artifactSize,
         scheduler_owner_id, budget_microseconds, execution_id, &token, identity->owner_identity);

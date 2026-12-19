@@ -37,6 +37,7 @@ static uint32_t g_scheduler_context_count = 0;
 static uint64_t g_scheduler_switch_count = 0;
 static uint64_t g_interrupt_frame[40];
 static kernel::compiler::BareMetalBuildService::OwnedArtifactView g_testOwnedArtifact{};
+static uint64_t g_testBuildHandle;
 
 static void expect(bool condition, const char* label);
 static void allocate_scheduler_pages(uint64_t pages, uint64_t* base);
@@ -626,10 +627,11 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
     uint64_t owner = open_owner();
     expect(owner && owner_current(owner) && !open_owner(), "issue one owner per task incarnation");
     set_test_owned_artifact(elf, size, owner, 777, 1);
+    g_testBuildHandle = 779;
     gx_studio_build_identity_v1 identity{};
     identity.size = sizeof(identity); identity.version = 1;
-    expect(build_identity(owner, 777, "com.example.runsafe4a", &identity) == GX_OK &&
-           identity.owner == owner && identity.build_handle == 777 && identity.generation == 777,
+    expect(build_identity(owner, 779, "com.example.runsafe4a", &identity) == GX_OK &&
+           identity.owner == owner && identity.build_handle == 779 && identity.generation == 777,
            "hosted Build stand-in returns transaction identity");
     uint64_t request = 0;
     const uint64_t before_failure = kernel::memory::allocated_pages();
@@ -691,6 +693,7 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
     uint64_t next = open_owner();
     expect(next && next != owner, "reopened Studio receives a fresh owner identity");
     close_owner(next); maintenance(); maintenance();
+    g_testBuildHandle = 0;
     std::puts("Studio async scheduler results are hosted simulations.");
 }
 
@@ -1292,11 +1295,12 @@ bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
                     gx_studio_build_identity_v1* output)
 {
     if (!output || output->size < sizeof(*output) || output->version != 1 || !project ||
-        owner != g_testOwnedArtifact.ownerIdentity || handle != g_testOwnedArtifact.buildGeneration ||
+        owner != g_testOwnedArtifact.ownerIdentity ||
+        handle != (g_testBuildHandle ? g_testBuildHandle : g_testOwnedArtifact.buildGeneration) ||
         std::strcmp(project, g_testOwnedArtifact.projectId)) return false;
     gx_studio_build_identity_v1 value{};
     value.size = sizeof(value); value.version = 1;
-    value.owner = owner; value.build_handle = handle; value.generation = handle;
+    value.owner = owner; value.build_handle = handle; value.generation = g_testOwnedArtifact.buildGeneration;
     value.artifact_size = g_testOwnedArtifact.artifactSize;
     value.package_generation = g_testOwnedArtifact.packageGeneration;
     std::snprintf(value.project_id, sizeof(value.project_id), "%s", project);
@@ -1316,7 +1320,8 @@ bool retain_artifact(uint64_t owner, gx_build_handle handle, const char* project
                      uint64_t* token, OwnedArtifactView* output)
 {
     if (!token || !output || !project || test_retained_token || !owner ||
-        owner != g_testOwnedArtifact.ownerIdentity || handle != g_testOwnedArtifact.buildGeneration ||
+        owner != g_testOwnedArtifact.ownerIdentity ||
+        handle != (g_testBuildHandle ? g_testBuildHandle : g_testOwnedArtifact.buildGeneration) ||
         std::strcmp(project, g_testOwnedArtifact.projectId) != 0) return false;
     *token = test_retained_token = test_next_token++;
     *output = g_testOwnedArtifact;
