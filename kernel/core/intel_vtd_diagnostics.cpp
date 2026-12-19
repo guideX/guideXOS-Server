@@ -25,12 +25,18 @@ static intel_dmar::RegisterSnapshot s_registersByUnit[intel_dmar::MAX_DRHD_UNITS
 static bool s_pathValid[modern_input_diagnostics::MAX_CONTROLLERS] = {};
 static bool s_unitInspected[intel_dmar::MAX_DRHD_UNITS] = {};
 static bool pci_function_present(uint8_t bus, uint8_t device, uint8_t function);
+static bool build_pci_path(uint16_t segment, uint8_t bus, uint8_t device,
+                           uint8_t function, intel_dmar::PciPath* out);
 
 // Read-only segment-zero census. This is evidence of conflicts, never proof
 // of exclusive ownership: bridges, other segments and outstanding DMA require
 // additional platform evidence before a remapping root can be replaced.
 static void log_requester_census()
 {
+  for (unsigned pass = 0; pass < 2; ++pass) {
+    serial::puts("[VTD-R17R1] BEGIN pass=");
+    serial::put_hex8(static_cast<uint8_t>(pass));
+    serial::puts(" segment=0000 non-atomic\n");
     uint32_t present = 0, masters = 0;
     for (unsigned bus = 0; bus < 256; ++bus) {
         for (unsigned dev = 0; dev < 32; ++dev) {
@@ -44,6 +50,34 @@ static void log_requester_census()
                 if (!pci_function_present(b, d, f)) continue;
                 ++present;
                 const uint16_t command = msi::pci_config_read16(b, d, f, 0x04);
+                const uint32_t identity = msi::pci_config_read32(b, d, f, 0);
+                const uint32_t cls = msi::pci_config_read32(b, d, f, 8);
+                const uint8_t header = msi::pci_config_read8(b, d, f, 0x0e);
+                intel_dmar::PciPath path = {};
+                const bool valid = build_pci_path(0, b, d, f, &path);
+                const auto route = intel_dmar::route_device(s_table, path);
+                serial::puts("[VTD-R17R1] bdf=0000:");
+                serial::put_hex8(b); serial::puts(":"); serial::put_hex8(d);
+                serial::puts("."); serial::put_hex8(f);
+                serial::puts(" id="); serial::put_hex32(identity);
+                serial::puts(" classrev="); serial::put_hex32(cls);
+                serial::puts(" header="); serial::put_hex8(header);
+                serial::puts(" command="); serial::put_hex16(command);
+                serial::puts(" bme="); serial::puts(command & 4 ? "1" : "0");
+                serial::puts(" rid="); serial::put_hex16(static_cast<uint16_t>(b << 8 | d << 3 | f));
+                serial::puts(" path=");
+                if (!valid) serial::puts("UNKNOWN");
+                else for (unsigned p = 0; p < path.count; ++p) {
+                    if (p) serial::puts("/");
+                    serial::put_hex8(path.entries[p].bus); serial::puts(":");
+                    serial::put_hex8(path.entries[p].device); serial::puts(".");
+                    serial::put_hex8(path.entries[p].function);
+                }
+                serial::puts(" drhd=");
+                if (route.unitIndex >= 0 && route.status == intel_dmar::RouteStatus::Resolved)
+                    serial::put_hex64(route.registerBase);
+                else serial::puts("UNKNOWN_OR_UNCOVERED");
+                serial::puts(" aliases=UNKNOWN owner=UNKNOWN activity=UNKNOWN quiescence=UNKNOWN\n");
                 if (!(command & 4)) continue;
                 ++masters;
                 serial::puts("[VTD-R16] BME observed 00:");
@@ -61,6 +95,9 @@ static void log_requester_census()
     serial::puts(" bus-masters=");
     serial::put_hex32(masters);
     serial::puts(" ownership=UNVERIFIED programming=DENIED\n");
+    serial::puts("[VTD-R17R1] END pass=");
+    serial::put_hex8(static_cast<uint8_t>(pass)); serial::puts("\n");
+  }
 }
 
 static const char* memory_map_check_name(dma_memory::MemoryMapCheck check)
