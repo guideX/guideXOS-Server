@@ -9,6 +9,7 @@ param(
     [switch]$SkipBuild,
     [switch]$ModernInputDiagnostics,
     [switch]$SkipPciAudioForInput3D,
+    [switch]$R17R2RamQualification,
     [switch]$RequireCleanWorktree,
     [switch]$Force,
     [switch]$BootstrapTools,
@@ -21,6 +22,9 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($R17R2RamQualification -and (-not $SkipBuild -or -not $ModernInputDiagnostics)) {
+    throw 'R17R2 RAM packaging requires a separately built diagnostic kernel and -SkipBuild.'
+}
 
 $ScriptRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
 $RepositoryRoot = (Resolve-Path -LiteralPath (Join-Path $ScriptRoot '..')).Path
@@ -499,6 +503,12 @@ try {
             Fail 'INPUT3D packaging requires ESP/kernel.elf from the canonical diagnostic build.'
         }
         $identity = Get-Content -LiteralPath $identityPath -Raw
+        if ($R17R2RamQualification -and $identity -notmatch '(?m)^input3dR17r2Ram=enabled\s*$') {
+            Fail 'R17R2 RAM packaging requires an explicitly identified RAM qualification kernel.'
+        }
+        if (-not $R17R2RamQualification -and $identity -match '(?m)^input3dR17r2Ram=enabled\s*$') {
+            Fail 'RAM qualification kernel requires -R17R2RamQualification.'
+        }
         $actualKernelHash = (Get-FileHash -LiteralPath $kernelPath -Algorithm SHA256).Hash.ToLowerInvariant()
         $expectedRevision = $sourceCommit.Substring(0, 12)
         $identityRevision = [regex]::Match($identity, '(?m)^sourceGitCommit=([0-9a-fA-F]{12,40})\s*$')
@@ -652,6 +662,7 @@ try {
         worktreeStatusAtPackagingStart = @($sourceStatusLines)
         diagnosticMode = $diagnosticMode
         pciAudioStartupBypass = [bool]$SkipPciAudioForInput3D
+        r17r2RamQualification = [bool]$R17R2RamQualification
         diagnosticCompileFlags = if ($ModernInputDiagnostics) {
             'GXOS_INPUT3D_DIAGNOSTICS=1' + $(if ($SkipPciAudioForInput3D) { ';GXOS_INPUT3D_SKIP_PCI_AUDIO=1' } else { '' })
         } else {
