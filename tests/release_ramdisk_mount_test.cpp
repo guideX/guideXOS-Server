@@ -125,7 +125,11 @@ int main(int argc, char** argv)
               manifestText.find("com.guidexos.pacman") != std::string::npos,
           "PacMan manifest is fully readable with its expected package identity");
 
-    if (argc == 3) {
+    if (argc == 3 && std::string(argv[2]) == "--absent") {
+        kernel::vfs::FileInfo info{};
+        check(kernel::vfs::stat("/Diagnostics/APP.ELF", &info) != kernel::vfs::VFS_OK,
+              "default image excludes S22R37 executable");
+    } else if (argc == 3) {
         std::ifstream expectedFile(argv[2], std::ios::binary);
         std::vector<uint8_t> expected((std::istreambuf_iterator<char>(expectedFile)), {});
         std::vector<uint8_t> actual(expected.size());
