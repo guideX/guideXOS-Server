@@ -2623,6 +2623,16 @@ RexxParserStatus rexx_parser_parse(RexxParser *parser,
 {
     RexxAstProgram *ast;
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /* No invocation is currently authorized to execute in this profile. */
+    if (program != NULL) *program = NULL;
+    if (parser != NULL) {
+        rexx_parser_set_error(parser, REXX_PARSER_STATUS_RESOURCE_LIMIT,
+                              &parser->current,
+                              rexx_parser_message_resource_limit);
+    }
+    return REXX_PARSER_STATUS_RESOURCE_LIMIT;
+#endif
     if (program != NULL) {
         *program = NULL;
     }

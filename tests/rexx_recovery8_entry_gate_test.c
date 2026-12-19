@@ -219,6 +219,12 @@ int main(void)
     RexxValue charin_result = REXX_VALUE_INIT;
     char *source = NULL;
     size_t source_size = 0u;
+    RexxLexer lexer;
+    RexxParser parser;
+    RexxAstProgram ast;
+    RexxAstProgram *parsed = &ast;
+    RexxBytecodeChunk *compiled = &chunk;
+    RexxCompilerError compiler_error;
 
     memset(&stream_provider, 0, sizeof(stream_provider));
     stream_provider.resolve = test_stream_resolve;
@@ -230,6 +236,19 @@ int main(void)
     vfs_operations.close = test_vfs_close;
     memset(&vm, 0, sizeof(vm));
     memset(&chunk, 0, sizeof(chunk));
+    memset(&ast, 0, sizeof(ast));
+    CHECK(rexx_lexer_init(&lexer, "say 1", 5u) == REXX_LEXER_STATUS_OK,
+          "lexer initializes for direct parser test");
+    CHECK(rexx_parser_init(&parser, &lexer) == REXX_PARSER_STATUS_OK,
+          "parser initializes for direct entry test");
+    CHECK(rexx_parser_parse(&parser, &parsed) == REXX_PARSER_STATUS_RESOURCE_LIMIT &&
+              parsed == NULL && parser.error.status == REXX_PARSER_STATUS_RESOURCE_LIMIT &&
+              parser.allocation_list == NULL,
+          "direct parser entry fails closed before AST allocation");
+    CHECK(rexx_compiler_compile(&ast, &compiled, &compiler_error) ==
+              REXX_COMPILER_STATUS_RESOURCE_LIMIT && compiled == NULL &&
+              compiler_error.status == REXX_COMPILER_STATUS_RESOURCE_LIMIT,
+          "direct compiler entry fails closed without a chunk");
 
     CHECK(guide_rexx_main(2, argv) == 127,
           "direct CLI entry returns RC 127");

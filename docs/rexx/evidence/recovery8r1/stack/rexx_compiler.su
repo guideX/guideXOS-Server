@@ -1,0 +1,3 @@
+rexx_compiler.c:1561:6:rexx_bytecode_chunk_free	80	static
+rexx_compiler.c:1593:20:rexx_compiler_compile	48	static
+rexx_compiler.c:1698:13:rexx_compiler_status_name	8	static

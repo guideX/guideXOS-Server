@@ -1,0 +1,45 @@
+graph: { title: "rexx_parser.c"
+node: { title: "rexx_parser.c:rexx_parser_free_expression.part.0" label: "rexx_parser_free_expression.part.0\nrexx_parser.c:2480:13\n80 bytes (static)" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_expression.part.0" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_expression.part.0" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_expression.part.0" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+node: { title: "free" label: "free\nC:/mingw64/x86_64-w64-mingw32/include/stdlib.h:456:16" shape : ellipse }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_expression.part.0" targetname: "free" label: "rexx_parser.c:290:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_expression.part.0" targetname: "free" label: "rexx_parser.c:290:9" }
+node: { title: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser_free_clause_list\nrexx_parser.c:2518:13\n112 bytes (static)" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "free" label: "rexx_parser.c:290:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "free" label: "rexx_parser.c:290:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "free" label: "rexx_parser.c:290:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "free" label: "rexx_parser.c:290:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser.c:2561:13" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser.c:2562:13" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser.c:2571:13" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_expression.part.0" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser.c:2496:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "free" label: "rexx_parser.c:290:9" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser.c:2576:13" }
+edge: { sourcename: "rexx_parser.c:rexx_parser_free_clause_list" targetname: "free" label: "rexx_parser.c:290:9" }
+node: { title: "rexx_parser_init" label: "rexx_parser_init\nrexx_parser.c:2591:18\n128 bytes (static)" }
+node: { title: "memset" label: "memset\nC:/mingw64/x86_64-w64-mingw32/include/string.h:53:18" shape : ellipse }
+edge: { sourcename: "rexx_parser_init" targetname: "memset" label: "rexx_parser.c:2596:5" }
+node: { title: "rexx_lexer_next_token" label: "rexx_lexer_next_token\nrexx_lexer.h:131:11" shape : ellipse }
+edge: { sourcename: "rexx_parser_init" targetname: "rexx_lexer_next_token" label: "rexx_parser.c:2612:23" }
+edge: { sourcename: "rexx_parser_init" targetname: "rexx_lexer_next_token" label: "rexx_parser.c:2613:25" }
+node: { title: "rexx_parser_parse" label: "rexx_parser_parse\nrexx_parser.c:2621:18\n8 bytes (static)" }
+node: { title: "rexx_parser_free_ast" label: "rexx_parser_free_ast\nrexx_parser.c:2687:6\n48 bytes (static)" }
+edge: { sourcename: "rexx_parser_free_ast" targetname: "rexx_parser.c:rexx_parser_free_clause_list" label: "rexx_parser.c:2692:5" }
+edge: { sourcename: "rexx_parser_free_ast" targetname: "free" label: "rexx_parser.c:290:9" }
+node: { title: "rexx_parser_get_error" label: "rexx_parser_get_error\nrexx_parser.c:2696:24\n8 bytes (static)" }
+}
