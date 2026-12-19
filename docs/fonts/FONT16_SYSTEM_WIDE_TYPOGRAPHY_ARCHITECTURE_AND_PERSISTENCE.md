@@ -1,5 +1,7 @@
 # FONT16 — typography architecture and persistence investigation
 
+FONT16R1 revalidated the candidate, media and host tests. Cross-process qualification remains blocked by the shutdown contract. See [FONT16R1](FONT16R1_CLEAN_SHUTDOWN_AND_PREFERENCE_PERSISTENCE.md) for the current audit and next steps.
+
 **Outcome: `FONT16_ARCHITECTURE_BLOCKED`.** This is a partial source audit, not a completed system-wide inventory or a cross-process persistence qualification. No production changes or guest execution were made. The remaining source, media, candidate, coordinator and guest work below is mandatory before acceptance. The accepted FONT15 minimum-size gate remains unchanged.
 
 ## Repository and preservation
