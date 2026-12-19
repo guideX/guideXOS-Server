@@ -45,6 +45,19 @@ static_assert(static_cast<uint32_t>(GX_NATIVE_SQL_KEY_TEXT) == GX_SQL_KEY_TEXT,
 static_assert(static_cast<uint32_t>(GX_NATIVE_SQL_INDEX_ROWS_EDGE64) ==
                   GX_SQL_INDEX_ROWS_EDGE64,
               "internal and public Edge64 index identities differ");
+static_assert(static_cast<uint32_t>(GX_NATIVE_SQL_INDEX_ROWS_EDGE32) ==
+                  GX_SQL_INDEX_ROWS_EDGE32,
+              "internal and public Edge32 index identities differ");
+// Catalog comparison metadata is published directly to the application.
+static_assert(static_cast<uint32_t>(GX_NATIVE_SQL_COMPARE_SIGNED_ASCENDING_NULLS_FIRST) ==
+                  GX_SQL_COMPARISON_SIGNED_ASCENDING_NULLS_FIRST &&
+              static_cast<uint32_t>(GX_NATIVE_SQL_COMPARE_BOOLEAN_ASCENDING_NULLS_FIRST) ==
+                  GX_SQL_COMPARISON_BOOLEAN_ASCENDING_NULLS_FIRST &&
+              static_cast<uint32_t>(GX_NATIVE_SQL_COMPARE_TEXT_BYTES_ASCENDING_NULLS_FIRST) ==
+                  GX_SQL_COMPARISON_TEXT_BYTES_ASCENDING_NULLS_FIRST &&
+              static_cast<uint32_t>(GX_NATIVE_SQL_COMPARE_SIGNED_ASCENDING_NO_NULLS) ==
+                  GX_SQL_COMPARISON_SIGNED_ASCENDING_NO_NULLS,
+              "internal and public comparison semantics differ");
 
 struct Principal {
     gx_app_context* context;

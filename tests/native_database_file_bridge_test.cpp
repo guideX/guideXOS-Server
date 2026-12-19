@@ -8,6 +8,12 @@
 #include <string>
 #include <vector>
 
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+#include "kernel/native_sql_file_adapter.h"
+#include "database_relational.h"
+#include "database_transaction.h"
+#endif
+
 #ifdef SEEK_SET
 #undef SEEK_SET
 #endif
@@ -37,6 +43,15 @@ int32_t g_removeResult = kernel::vfs::VFS_OK;
 bool g_shortRead = false;
 bool g_shortWrite = false;
 bool g_sizeFailure = false;
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+bool g_traceStorage = false;
+std::vector<std::string> g_storageEvents;
+void traceStorage(const char* operation, uint8_t handle) {
+    if (g_traceStorage && handle < 32 && g_handles[handle].open) {
+        g_storageEvents.push_back(std::string(operation) + ":" + g_handles[handle].path);
+    }
+}
+#endif
 uint32_t g_checks = 0;
 uint32_t g_failures = 0;
 
@@ -158,6 +173,9 @@ int32_t mockWrite(uint8_t handle, const void* buffer, uint32_t length) {
     if (handle >= 32 || !g_handles[handle].open || !g_handles[handle].writable || !buffer) {
         return kernel::vfs::VFS_ERR_INVALID;
     }
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+    traceStorage("write", handle);
+#endif
     std::vector<uint8_t>& bytes = g_files[g_handles[handle].path];
     size_t count = length;
     if (g_shortWrite && count > 0) --count;
@@ -192,11 +210,17 @@ int64_t mockFileSize(uint8_t handle) {
 }
 
 int32_t mockFlush(uint8_t handle) {
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+    traceStorage("flush", handle);
+#endif
     return handle < 32 && g_handles[handle].open ? g_flushResult
                                                  : kernel::vfs::VFS_ERR_INVALID;
 }
 
 int32_t mockTruncate(uint8_t handle, uint64_t size) {
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+    traceStorage("truncate", handle);
+#endif
     if (handle >= 32 || !g_handles[handle].open || !g_handles[handle].writable) {
         return kernel::vfs::VFS_ERR_INVALID;
     }
@@ -386,11 +410,100 @@ void testFileContract() {
     g_removeResult = kernel::vfs::VFS_OK;
 }
 
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+void testSqlFacadeOnNativeBridge() {
+    using namespace gxos::db;
+    const NativeDatabaseFileApi api = kernel::native_sql_file_adapter::fileApi();
+    NativeFileHandle handle = 42;
+    check(api.open("/db/sql.gxdb", 99, 0, &handle) == GX_DB_FILE_INVALID_ARGUMENT &&
+          handle == GX_DB_FILE_INVALID_HANDLE, "adapter rejects invalid mode");
+    check(api.open("/db/sql.gxdb", GX_DB_OPEN_READ_WRITE, 1, &handle) ==
+          GX_DB_FILE_INVALID_ARGUMENT, "adapter rejects ambiguous truncation");
+    check(api.open("/db/sql.gxdb", GX_DB_OPEN_CREATE, 2, &handle) ==
+          GX_DB_FILE_INVALID_ARGUMENT, "adapter rejects invalid boolean");
+    check(api.open("/db/sql.gxdb", GX_DB_OPEN_CREATE, 0, nullptr) ==
+          GX_DB_FILE_INVALID_ARGUMENT, "adapter rejects null output");
+
+    NativeDatabaseFileSystem fs(api);
+    std::unique_ptr<Database> db;
+    DbResult result = Database::create("/db/sql.gxdb", DatabaseCreateOptions(), db, &fs);
+    check(result.isOk() && db != nullptr, "SQL creates through native bridge");
+    if (!result.isOk() || !db) return;
+    std::unique_ptr<Transaction> tx;
+    result = db->beginTransaction(tx);
+    check(result.isOk() && tx != nullptr, "SQL begins transaction");
+    if (!result.isOk() || !tx) return;
+    TableDefinition table("Persisted");
+    table.columns.push_back(ColumnDefinition("Id", DbType::Int64, false));
+    uint32_t id = 0;
+    result = tx->createTable(table, id);
+    check(result.isOk(), "SQL stages catalog change");
+    if (!result.isOk()) return;
+    g_storageEvents.clear();
+    g_traceStorage = true;
+    result = tx->commit();
+    check(result.isOk(), "SQL commits through native bridge");
+    tx.reset();
+    check(db->close().isOk(), "SQL closes with explicit status");
+    g_traceStorage = false;
+    size_t walSync = g_storageEvents.size();
+    for (size_t i = 0; i < g_storageEvents.size(); ++i) {
+        std::printf("storage[%zu] %s\n", i, g_storageEvents[i].c_str());
+        if (g_storageEvents[i] == "flush:/db/SQL.GWL" && walSync == g_storageEvents.size()) {
+            walSync = i;
+        }
+    }
+    check(walSync < g_storageEvents.size(), "SQL commit requests WAL synchronization");
+    for (size_t i = 0; i < walSync; ++i) {
+        check(g_storageEvents[i] != "write:/db/SQL.GDB",
+              "database writes follow WAL synchronization");
+    }
+    size_t databaseSync = g_storageEvents.size();
+    size_t checkpoint = g_storageEvents.size();
+    for (size_t i = walSync; i < g_storageEvents.size(); ++i) {
+        if (g_storageEvents[i] == "flush:/db/SQL.GDB" &&
+            databaseSync == g_storageEvents.size()) databaseSync = i;
+        if (g_storageEvents[i] == "truncate:/db/SQL.GWL" &&
+            checkpoint == g_storageEvents.size()) checkpoint = i;
+    }
+    check(databaseSync < checkpoint && checkpoint < g_storageEvents.size(),
+          "database synchronization precedes WAL truncation on close");
+    db.reset();
+    result = Database::open("/db/sql.gxdb", DatabaseOpenOptions(), db, &fs);
+    check(result.isOk() && db != nullptr, "SQL reopens through native bridge");
+    if (!result.isOk() || !db) return;
+    TableDefinition actual;
+    check(db->describeTable("Persisted", actual).isOk() && actual.columns.size() == 1,
+          "SQL reads committed catalog after reopen");
+    result = db->beginTransaction(tx);
+    check(result.isOk() && tx != nullptr, "SQL begins failure-injection transaction");
+    if (result.isOk() && tx) {
+        TableDefinition failed("Failed");
+        failed.columns.push_back(ColumnDefinition("Id", DbType::Int64, false));
+        result = tx->createTable(failed, id);
+        check(result.isOk(), "SQL stages failure-injection change");
+        if (result.isOk()) {
+            g_flushResult = kernel::vfs::VFS_ERR_IO_TIMEOUT;
+            result = tx->commit();
+            g_flushResult = kernel::vfs::VFS_OK;
+            check(!result.isOk(), "WAL flush failure prevents successful SQL commit");
+        }
+        tx.reset();
+    }
+    (void)db->close();
+    db.reset();
+    for (const MockHandle& h : g_handles) check(!h.open, "native handle released");
+}
+#endif
+
 } // namespace
 
 int main() {
     testPathMapping();
     testFileContract();
+#if defined(GX_SQL_HOSTED_BRIDGE_TEST)
+    testSqlFacadeOnNativeBridge();
+#endif
     gx_db_file_bind_ops(nullptr);
     std::printf("native database file bridge: %u checks, %u failures\n",
                 g_checks, g_failures);
