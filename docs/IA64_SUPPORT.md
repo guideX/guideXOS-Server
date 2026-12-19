@@ -1,5 +1,7 @@
 # IA-64 Support: IA64-1 Architecture Audit and Build Foundation
 
+**IA64-RECOVERY3 — Outcome C, owner approval required.** Ubuntu startup timed out and now reports running; workloads are unknown. No termination or guest execution occurred. See [Recovery 3 assessment](IA64_RECOVERY3_WSL_AND_STATIC_QUALIFICATION.md).
+
 **IA64-RECOVERY2 — Outcome B, partial.** Host contracts pass (216 tests, 8 skipped). Ubuntu-24.04 lists as running but bounded shell inspection timed out. Pinned target tooling and a new standalone candidate remain unverified. No guest was run. See [Recovery 2 assessment](IA64_RECOVERY2_TOOLCHAIN_AND_STATIC_CANDIDATE.md).
 
 **Latest IA64-5AR13 status (2026-11-21): Outcome C — guest qualification blocked.** The exact r5 r2 ELF and manifest hashes match the statically accepted candidate, and the independent marker checker now validates raw two-word memory dumps at A's initial and both resumed checkpoints. Host validation passed 214 IA64 tests (206 passed, 8 skipped), including 57 cooperative-context, 31 debugger, and 10 marker evidence tests. WSL failed to start with `Wsl/Service/E_UNEXPECTED`, so no Ski process or guest ELF was launched and no marker or resume checkpoint was observed. The six-breakpoint plan passed host contract checks only. No kernel was built or run and nothing was pushed. See [IA64-5AR13 cooperative guest qualification](IA64-5AR13_COOPERATIVE_GUEST_QUALIFICATION.md) and the [evidence manifest](IA64-5AR13_EVIDENCE_MANIFEST.json).
