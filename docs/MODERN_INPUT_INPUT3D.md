@@ -1946,3 +1946,13 @@ ownership and quiescence contract, test device path, hardware programming,
 invalidations, mapped and denied DMA, fault correlation and revocation remain
 unqualified. No R17 ISO was built, and xHCI remains blocked. No physical
 hardware was programmed. Further R17 work is needed before considering R18.
+
+## INPUT3D-R17R2 — RAM qualification and ownership
+
+Outcome **R17R2_HANDOFF_FOUNDATION_PARTIAL**. The separately gated RAM
+profile booted twice with kernel storage initialization skipped. SATA
+remains present and firmware release and shared requester ownership remain
+unverified. Gate E blocks live VT-d programming. R14 remains fail-closed
+and PHYSICAL_BOOT_HOLD remains in force. See
+[the R17R2 qualification report](INPUT3D_R17R2_QUALIFICATION.md) for
+the census, build, QAC evidence and remaining work.
