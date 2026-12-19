@@ -1,0 +1,28 @@
+#pragma once
+#include "protected_elf_contract.h"
+#include "amd64_protected_task_contract.h"
+
+namespace kernel { namespace protected_elf {
+static const size_t kExitInstructionOffset = 0xd6u;
+static const size_t kGuardReadInstructionOffset = 0x90u;
+static const size_t kResultOffset = 16u;
+
+// These offsets describe only the SHA-256-pinned S22R37 fixture.
+inline bool valid_fixture_exit(const amd64_protected_task::UserExitFrame& frame,
+                               const uint8_t* code, uint64_t expectedRsp)
+{
+    return code && code[kExitInstructionOffset] == 0xcdu &&
+        code[kExitInstructionOffset + 1u] == 0x80u &&
+        amd64_protected_task::valid_exit_request(frame,
+            kCode + kExitInstructionOffset + 2u, expectedRsp, 0x202u);
+}
+inline bool valid_fixture_result(const uint8_t* data)
+{
+    return data && little(data, 4u) == 42u && little(data + kResultOffset, 4u) == 0u;
+}
+inline bool valid_guard_read_instruction(const uint8_t* code)
+{
+    return code && code[kGuardReadInstructionOffset] == 0xf3u &&
+        code[kGuardReadInstructionOffset + 1u] == 0xa6u;
+}
+} }

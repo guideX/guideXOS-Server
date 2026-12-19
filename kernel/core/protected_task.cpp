@@ -1,6 +1,7 @@
 #include "include/kernel/protected_task.h"
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 #include "include/kernel/protected_elf_loader.h"
+#include "include/kernel/protected_elf_execution_contract.h"
 extern "C" uint32_t gxos_s22r38_active = 0u;
 #endif
 #include "include/kernel/amd64_exception_contract.h"
@@ -2581,7 +2582,7 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
         s_task.dataFrame = data.physicalAddress & ~0xfffull;
         s_task.stackFrame = stack.physicalAddress & ~0xfffull;
         // The pinned fixture issues EXIT at offset 0xd6 and leaves its result at data+16.
-        s_task.expectedExitRip = protected_elf::kCode + 0xd8;
+        s_task.expectedExitRip = protected_elf::kCode + protected_elf::kExitInstructionOffset + 2u;
         slot->workloadLoopStartRip = slot->workloadLoopEndRip = 0u;
     } else
 #endif
@@ -3309,11 +3310,11 @@ static void s22r32_scheduler_step(void* argument)
         if (s_elfScenario == ElfScenario::Fault) {
             const uint8_t* code = static_cast<const uint8_t*>(memory::task_frame_pointer(
                 current.task.codeFrame, memory::FrameKind::TaskPrivateCode, current.task.identity));
-            if (!code || code[0x90] != 0xf3 || code[0x91] != 0xa6)
+            if (!protected_elf::valid_guard_read_instruction(code))
                 s22r32_scheduler_fail("elf-fault-instruction", context);
             // Exercise a real CPL3 read of the unmapped guard through the
             // authenticated fixture's REPE CMPSB instruction.
-            current.context.interrupt.rip = protected_elf::kCode + 0x90u;
+            current.context.interrupt.rip = protected_elf::kCode + protected_elf::kGuardReadInstructionOffset;
             current.context.interrupt.rsi = protected_elf::kGuard;
             current.context.interrupt.rdi = protected_elf::kData;
             current.context.interrupt.rcx = 1u;
@@ -5289,14 +5290,12 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             elfSlot->task.codeFrame, memory::FrameKind::TaskPrivateCode, elfSlot->task.identity));
         const uint8_t* data = static_cast<const uint8_t*>(memory::task_frame_pointer(
             elfSlot->task.dataFrame, memory::FrameKind::TaskPrivateData, elfSlot->task.identity));
-        if (!code || !data || frame->rip != elfSlot->task.expectedExitRip ||
-            code[0xd6] != 0xcd || code[0xd7] != 0x80 ||
-            frame->rdi != amd64_protected_task::kExitRequestMagic)
+        if (!data || frame->rip != elfSlot->task.expectedExitRip ||
+            !protected_elf::valid_fixture_exit(*frame, code, elfSlot->task.expectedUserRsp))
             s22r32_scheduler_fail("elf-exit-contract", nullptr);
         if (!elfSlot->elfExitPending) {
             elfSlot->elfExitPending = true;
-            elfSlot->elfResultValid = *reinterpret_cast<const uint32_t*>(data) == 42u &&
-                *reinterpret_cast<const uint32_t*>(data + 16u) == 0u;
+            elfSlot->elfResultValid = protected_elf::valid_fixture_result(data);
             serial::puts("[S22R38-EXIT] task=0x"); serial::put_hex32(elfSlot->task.identity);
             serial::puts(" generation=0x"); serial::put_hex32(elfSlot->task.generation);
             serial::puts(" CPL=3 RSP0=task-owned result=");
@@ -5670,7 +5669,7 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
             a.task.state != amd64_protected_task::TaskState::Running ||
             a.task.terminalStatus != TerminalStatus::None ||
             !amd64_exception::normalized_frame_valid(*frame) || frame->vector != 14u ||
-            frame->errorCode != 4u || frame->rip != protected_elf::kCode + 0x90u ||
+            frame->errorCode != 4u || frame->rip != protected_elf::kCode + protected_elf::kGuardReadInstructionOffset ||
             frame->rsi != protected_elf::kGuard || frame->rcx != 1u ||
             cr2 != protected_elf::kGuard ||
             !amd64_protected_resource_syscall::valid_entry_origin(
