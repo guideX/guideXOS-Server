@@ -201,6 +201,9 @@ static bool s_s22r36ResourceLifecycleActive = false;
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 enum class ElfScenario : uint8_t { Normal, Fault, Cancel };
 static ElfScenario s_elfScenario = ElfScenario::Normal;
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+static uint32_t s_pilotCrossRejectCount = 0u;
+#endif
 static bool s_elfFaultArmed = false;
 static bool s_elfHandoff = false;
 #endif
@@ -234,6 +237,9 @@ struct S22R32TaskSlot {
     bool elfExitPending;
     bool elfResultValid;
     uint32_t elfExitTicks;
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    uint64_t pilotHandle;
+#endif
 #endif
 };
 
@@ -4727,6 +4733,9 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 static bool run_s22r38_execution(ElfScenario scenario)
 {
     s_elfScenario = scenario;
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    s_pilotCrossRejectCount = 0u;
+#endif
     s_elfFaultArmed = false;
     s_elfHandoff = false;
     s_s22r33SurvivorResumeIssued = false;
@@ -4827,7 +4836,11 @@ static bool run_s22r38_execution(ElfScenario scenario)
     }
     memory::get_frame_accounting(&after);
     const bool clean = same_accounting(baseline, after) &&
-        protected_resource_service::open_handle_count() == 0u;
+        protected_resource_service::open_handle_count() == 0u
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+        && s_pilotCrossRejectCount != 0u
+#endif
+        ;
     serial::puts("[S22R38] execution="); serial::puts(completed && clean ? "PASS" : "FAIL");
     serial::puts(" cleanup="); serial::puts(clean ? "PASS" : "FAIL");
     serial::puts(" switches=0x"); serial::put_hex64(s_s22r32Counters.taskSwitches);
@@ -5410,6 +5423,21 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             result = protected_resource_service::open(
                 caller, static_cast<uint32_t>(request.object));
             if (result >= 0) {
+#if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+                if (slot && slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf) {
+                    slot->pilotHandle = static_cast<uint64_t>(result);
+                    S22R32TaskSlot& peer = slot == &s_s22r32Tasks[0] ?
+                        s_s22r32Tasks[1] : s_s22r32Tasks[0];
+                    if (peer.pilotHandle) {
+                        const int64_t rejected = protected_resource_service::read(caller,
+                            peer.pilotHandle, protected_elf::kData + 32u, 1u);
+                        if (rejected != amd64_protected_resource_syscall::kPermissionDenied)
+                            s22r32_scheduler_fail("pilot-cross-owner", nullptr);
+                        ++s_pilotCrossRejectCount;
+                        serial::puts("[S22R40] cross-owner=PASS\n");
+                    }
+                }
+#endif
 #if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
                 publishPeer(static_cast<uint64_t>(result), false);
 #endif
@@ -5452,7 +5480,13 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             }
         } else if (knownOperation && request.number == kResourceClose) {
             result = protected_resource_service::close(caller, request.object);
-            if (result == 0) ++s_s22r36CloseCount;
+            if (result == 0) {
+                ++s_s22r36CloseCount;
+#if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+                if (slot && slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf &&
+                    slot->pilotHandle == request.object) slot->pilotHandle = 0u;
+#endif
+            }
         }
         ++s_s22r36SyscallCount;
         serial::puts("[S22R36-SYSCALL] task=0x");
