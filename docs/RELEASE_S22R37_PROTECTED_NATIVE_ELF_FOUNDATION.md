@@ -31,9 +31,17 @@ The parser accepts exactly two page-aligned PT_LOAD entries, RX at the code addr
 * Diagnostic and default-off translation units compiled with freestanding AMD64 flags. Symbol inspection found the S22R37 source reader only in the diagnostic object and no S22R37 loader symbols in the default objects. A clean Public Preview build subsequently passed at 5ad0cccc5395b5bd5aaf738710fa36376394ac66. The release kernel symbol audit and a production VFS mount test confirmed no S22R37 symbols or payload. The release receipt is default-off-receipt.json in the artifact directory. The initial build failed because Git�s sh was on PATH while the Makefile expected cmd.exe. Removing that shell from the build process PATH corrected it. An initial absence test used the legacy ESP image; the release-profile image passed.
 * Compiler stack-usage output records 352 bytes for the source reader, 176 for the parser and 320 for map_image. These are individual frames. They exclude nested VFS, SHA-256, interrupts, saved registers and Microsoft x64 shadow space. No whole-chain bound has been established. Existing high-stack Settings/Display paths remain a separate risk.
 
+## Built artifacts
+
+The clean opt-in Public Preview build from 9d70de7df9c20583849f7df971fce35627991595 passed the kernel symbol audit. Its release-profile RAMDISK passed the 13-check production VFS test. The diagnostic source reader and mapper symbols are present in this build. No protected ELF launch is wired into boot.
+
+The independently verified ISO is `D:\CodexArtifacts\S22R37\S22R37-FOUNDATION-NOT-PUBLIC.iso`, SHA-256 `7a2620fe331ee2ff9f7b33c9c8de4c8558e4ec6779a086875b1cd8ccf93afeca`. The kernel SHA-256 is `22dc78fa51d76e79eb859082d09589763b32b70c20f9b05605c97401a68a1232` and RAMDISK SHA-256 is `62225c99c9da2f28885094e735bb4545aebfe733b871bd52f5f1453156c3ebe2`. The ISO was assembled with the repository FAT and ISO tools and carries an explicit diagnostic notice. Its boot catalog and image contents passed offline verification. See diagnostic-receipt.json and the verification reports.
+
+The clean default-off kernel SHA-256 is `b50608273e40e3da8dfd4b945703921af95267bc08e579fe3adb19ea0e74baa6` and RAMDISK SHA-256 is `27fc2310f78aa38d47a2813f07cbec829dd81cfa4211f90b28e28cb572feb578`. The release profile retained the pinned PacMan manifest and executable.
+
 ## Qualification boundaries
 
-Gate A has hosted ELF and RAMDISK evidence. Gates B–E lack managed-guest evidence. Gate F passed for the clean Public Preview build, including kernel symbol inspection and the release RAMDISK absence test. QAC 2.0 reported online with zero reservations and zero QEMU processes during inspection. No reservation or guest was launched.
+Gate A has hosted ELF, RAMDISK and offline ISO evidence. Gates B–E lack managed-guest evidence. Gate F passed for the clean Public Preview build, including kernel symbol inspection and the release RAMDISK absence test. QAC 2.0 reported online with zero reservations and zero QEMU processes during inspection. No reservation or guest was launched.
 
 The mapper is not connected to task registration or the privilege transition. The existing scheduler validates diagnostic payload instruction offsets and completion markers, and its exit path validates a fixed RIP and result layout. The ELF path needs a generation-bound task kind, a validated entry and exit contract, processor-state and RSP0 ownership, resource capability dispatch, and off-stack retirement. Fault and cancellation eligibility must be extended and tested without relaxing the existing checks. No ELF-backed fault or cancellation has been exercised.
 
