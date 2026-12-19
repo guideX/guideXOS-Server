@@ -429,7 +429,8 @@ void qualify_xhci_controllers()
 {
     modern_input_diagnostics::Snapshot snapshot = {};
     modern_input_diagnostics::copy_snapshot(&snapshot);
-    bool censusLogged = false;
+    // The controlled profile may have no xHCI controller.
+    if (s_table.drhdCount) log_requester_census();
 
     for (uint32_t i = 0u; i < snapshot.storedControllerCount; ++i) {
         const modern_input_diagnostics::ControllerSnapshot& controller =
@@ -478,10 +479,6 @@ void qualify_xhci_controllers()
         }
 
         const uint32_t unitIndex = static_cast<uint32_t>(route.unitIndex);
-        if (!censusLogged) {
-            log_requester_census();
-            censusLogged = true;
-        }
         if (!s_unitInspected[unitIndex]) {
             s_registersByUnit[unitIndex] = inspect_unit(s_table.drhd[unitIndex]);
             s_unitInspected[unitIndex] = true;

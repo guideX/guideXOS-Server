@@ -58,7 +58,7 @@ $arguments = @('-machine',$machine,'-drive',"if=pflash,format=raw,unit=0,readonl
     '-drive',"if=pflash,format=raw,unit=1,file=$run\vars.fd",
     '-drive',"if=none,id=cd,file=$iso,media=cdrom,readonly=on,format=raw",
     '-device','ide-cd,drive=cd,bootindex=1','-boot','order=d','-m','1024M',
-    '-nodefaults','-vga','none','-display','none','-monitor','none','-qmp',"tcp:127.0.0.1:$port,server=on,wait=off",
+    '-nodefaults','-vga','std','-display','none','-monitor','none','-qmp',"tcp:127.0.0.1:$port,server=on,wait=off",
     '-serial',"file:$serial",'-no-reboot')
 $arguments += @('-device','intel-iommu','-device','edu,id=edu0,addr=04.0')
 $all = @('run','--project','guideXOSServer','--mode','acceptance','--',$qemu) + $arguments
@@ -83,16 +83,25 @@ try {
     Send-Qmp 'qmp_capabilities'
     Send-Qmp 'query-pci'
     $deadline = [DateTime]::UtcNow.AddSeconds(180)
+    $seenMarkers = @{}
     while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
-        $serialText = if (Test-Path $serial) { Get-Content $serial -Raw } else { '' }
+        $serialText = ''
+        if (Test-Path $serial) { $serialText = [string](Get-Content $serial -Raw) }
+        foreach ($marker in 'BEGIN pass=00','END pass=00','BEGIN pass=01','END pass=01') {
+            if (-not $seenMarkers.ContainsKey($marker) -and $serialText -match [regex]::Escape("[VTD-R17R1] $marker")) {
+                $seenMarkers[$marker] = $true
+                Add-Content (Join-Path $run 'guest-markers.log') ("UTC={0:o} observed {1}" -f [DateTime]::UtcNow, $marker)
+            }
+        }
+        if ($serialText -match 'Failed to locate GOP') { break }
         if ($serialText -match '\[KERNEL\] Entering main loop') { $boot = $true; break }
         Start-Sleep -Milliseconds 250
     }
-    $blocked = $serialText -match '\[XHCI\] DMA blocked:'
+        $blocked = $serialText -match '\[XHCI\] DMA blocked:'
     Send-Qmp 'query-pci'
     Send-Qmp 'quit'; $quit = $true
     if (-not $process.WaitForExit(30000)) { throw 'QAC did not finish after QMP quit' }
-} catch { $failure = $_.Exception.Message }
+} catch { $failure = $_.ToString() + ' at ' + $_.ScriptStackTrace }
 finally {
     if ($null -ne $writer -and -not $quit) {
         try { Send-Qmp 'quit'; $quit = $true } catch { }
@@ -109,5 +118,6 @@ finally {
     $result
 }
 if ($failure -or -not $boot) { throw 'Guest qualification incomplete' }
+
 
 
