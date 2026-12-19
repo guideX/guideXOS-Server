@@ -1,0 +1,90 @@
+{
+  "abi_allowance_bytes_per_activation": 64,
+  "qualification": "CONDITIONAL_GRAPH_ONLY",
+  "report_sha256": {
+    "core/amd64_memory_foundation.ci": "e93d753e2cb7fbd97b64820a689c9417e763891ce25fb6310cfc5e55a5160fdc",
+    "core/arch.ci": "9ee0c5eb0e309272f06317188db4d434fc66ad01652a79b1d6a43004baa98799",
+    "core/cxx_runtime.ci": "c3ac0b400ef8cfdad9bb6b46f88f15591a641d4210e57bb01b35de55fab906fe",
+    "core/interrupts.ci": "8d158258919956837a4b889584cd32ba53459e3507f17bd4c8205c52a9083f2b",
+    "core/native_elf_baremetal.ci": "98fef914271fc9bd5dfede210b6587ca3679fb0c3c6f1195b5ac172af6815548",
+    "core/physical_frame_owner.ci": "cb5c9ac4357ccb88a005ed87fa0f0a20acd3cb76b15502f1a6c472bf761e756e",
+    "core/pit.ci": "ea561ed44afb4d503eb6bbb67e4e93579e8c585a4a76f7a92097b6fe68b4886a",
+    "core/protected_task.ci": "2f6af3f2ebe9d374389c1cb5e3bb75b68f2ae590e5706b8eee67dcfcbf77fa37",
+    "core/ps2keyboard.ci": "fb7eb4f48b2255bec187174dc1d2eb3eedcf8e0c491f0502e2ece135cbcf04b6",
+    "core/ps2mouse.ci": "cd392c144a4a317e6578c79cfd6fa2d5737b011881baa49e525bec24486697cf",
+    "core/system_service_bridge.ci": "c5a80c2865c9618f8b2097ad0296c00143ae51b453607836e25d5ddf6ef3318c",
+    "rexx/core/guarded_supervisor_stack.ci": "6ce24a6577a6176a5088a378fc73644890b1c29ab7793981fdb4040bf2f573b4",
+    "rexx/rexx_alloc.ci": "9f93c475b8b0ff27dabdd2a734ac8e1df74f2da271b14460c22929d6ee2c8a3d",
+    "rexx/rexx_builtin.ci": "d294871ecf93cc06cfc06adba9ec47a774e2b7fe81106721461156a8da687c2f",
+    "rexx/rexx_cli.ci": "a8d5784b1050999c286db2799fa0615a3d5ab59f33c13e1276aace87166c5620",
+    "rexx/rexx_compiler.ci": "5481d151888da630a371d7eb0767a98646cb92364d7a4581ca6c43f80f74e766",
+    "rexx/rexx_data_stack.ci": "65911dc94de6b3feef13e18a4fe1b84df1d3e1e36489cf79e3881deb3999ba8d",
+    "rexx/rexx_invocation_gate.ci": "1d2ebea789876e9383bff766b809b0a70d9b04b37d237dc28061e7dcc1ac73b2",
+    "rexx/rexx_lexer.ci": "f6a38df0f5041ea76175b3a4f71e2486e3ee64dd0729e4e934216d3fefa40f8d",
+    "rexx/rexx_numeric.ci": "2ca7ac5d737c2a67a29a6d83a4dc19723fa7cd948359e82cf773efbd8c59c3de",
+    "rexx/rexx_os_io.ci": "3e754ec30768cd06aaa8fb091d31114c1e8aea21121d4a320e7fea5cdcb9a8cd",
+    "rexx/rexx_output.ci": "b6f8430e1af649d50724b9da5234212adf68e1f213112d02ea7ab23c6d9c22ba",
+    "rexx/rexx_parser.ci": "e77d2373b9eab984a18d7393885e6f8140fdd0b9abf4dba2b973be5ded3eb236",
+    "rexx/rexx_private_stack.ci": "7fdb5728ce1e183a6eeb0eb035b2c59aa42b8979b085390705e283e4fd9272d6",
+    "rexx/rexx_shell_cmd.ci": "3d092f7f5dab49ecf2ad24891696d110397599b00aaf733242c59199bce8d060",
+    "rexx/rexx_vfs_bridge.ci": "cbe3b84a177c8273223e6b15db4c4230ccb45103e6429075b98e01f92bab773d",
+    "rexx/rexx_vm.ci": "a0a5d7ff1675b10ae0b3634765310d04f90d40a90165ac9bf5d23868fd970a04"
+  },
+  "results": [
+    {
+      "conditional_bytes": null,
+      "cycles": [],
+      "issues": [
+        {
+          "unknown_or_nonstatic_frames": [
+            "_ZN6kernel14file_clipboard23trace_exception_contextEv",
+            "_ZN6kernel4arch5amd6418disable_interruptsEv",
+            "_ZN6kernel4arch5amd643inbEt",
+            "_ZN6kernel4arch5amd644haltEv",
+            "_ZN6kernel4arch5amd644outbEth",
+            "_ZN6kernel4arch5amd648read_cr2Ev",
+            "_ZN6kernel4arch5amd648read_cr3Ev",
+            "_ZN6kernel4arch5amd649write_cr3Ey",
+            "__indirect_call"
+          ]
+        }
+      ],
+      "reachable_nodes": 20,
+      "root": "gxos_native_exception_dispatch"
+    },
+    {
+      "conditional_bytes": null,
+      "cycles": [],
+      "issues": [
+        {
+          "unknown_or_nonstatic_frames": [
+            "_ZN6kernel4arch5amd643inbEt",
+            "_ZN6kernel4arch5amd644outbEth",
+            "__indirect_call"
+          ]
+        }
+      ],
+      "reachable_nodes": 4,
+      "root": "irq_dispatch"
+    }
+  ],
+  "reviewed_source_sha256": {
+    "kernel/arch/amd64/rexx_private_stack.asm": "926d0d310933c46a5e8fbd82cbd8eaffb58ececa61a79eeda3c09038f02b336f",
+    "kernel/core/cxx_runtime.cpp": "dbf82bc887280fb2647c58519e94312bb7f8b587218e1c5f32da768639e26947",
+    "kernel/core/include/kernel/amd64_recovery7_exception_entry.h": "71891472e01a4c03c94067d5e1de7cfffcbe917709ccfbc47fa267c0e3aeaa11",
+    "kernel/core/interrupts.cpp": "a2c2dbf976df090c2f7dd1ecf24522b65758083fb4a4ef4959a28ad6e748d7a9",
+    "kernel/core/native_elf_baremetal.cpp": "7e0fe4b76b9b5f6fa910b2919f5a50bfd53793ab88b07e0c034663eb4cc50b33",
+    "kernel/shell/rexx_alloc.cpp": "2a4296554b2a5d2e834c18ea9d3441a1022526138967497498063d4249522686",
+    "kernel/shell/rexx_compile_owner.h": "c642e6c05efbd5717e93579f0ea80bee596e40c4001b895331b671c1abedb844",
+    "kernel/shell/rexx_private_stack.cpp": "c4f5c5e8af2d08cf32f2178407b1626459f07fa89109e7758dc81ef902486112",
+    "rexx_compiler.c": "3a26d01ae9e5aa356da33c14ed860675d046159298fa293c5baa24119c2852c8",
+    "rexx_compiler.h": "dd01cd29d8994fc3ac8ffebf9f78e976d14ca626e59d95efcc7de9deb3619a6f",
+    "rexx_lexer.c": "6fb52027e67f7496e172cfaa919b594021288d334630d0329944ec1ac4357346",
+    "rexx_lexer.h": "d2bca1b777dc8f4fed8f4421962368be5b3cb14cc36a0bc0f9e6a95a8f338f2d",
+    "rexx_parser.c": "cc368301d148eb28679aac8d852fb7080a778150255ecccc76cf6644e4002fd6",
+    "rexx_parser.h": "3211cff39e274da24b3283da08a25c73c96e50bbfd38b98a6431bf9a22036c85",
+    "rexx_vm.c": "8434c4c06ef4fb2a9e6f2d899ca60878ae8bec698496d6ba843e702b5992ff61",
+    "rexx_vm.h": "ebc2645bee38e0307509727e0a8c3ed932a2305dea121184900868a7cfcd7ca2"
+  },
+  "schema": "guidexos.rexx.stack-audit.v1"
+}

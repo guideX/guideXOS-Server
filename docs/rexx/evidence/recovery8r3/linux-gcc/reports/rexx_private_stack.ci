@@ -1,0 +1,6 @@
+graph: { title: "kernel/shell/rexx_private_stack.cpp"
+node: { title: "rexx_compile_consume_permit" label: "int rexx_compile_consume_permit(uint64_t, RexxCompileOperation)\nkernel/shell/rexx_private_stack.cpp:20:16\n8 bytes (static)" }
+node: { title: "_ZN6kernel5shell33rexx_private_stack_capacity_bytesEv" label: "size_t kernel::shell::rexx_private_stack_capacity_bytes()\nkernel/shell/rexx_private_stack.cpp:145:8\n8 bytes (static)" }
+node: { title: "_ZN6kernel5shell30rexx_guard_page_address_activeEm" label: "bool kernel::shell::rexx_guard_page_address_active(uint64_t)\nkernel/shell/rexx_private_stack.cpp:151:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvmmES1_PiPm" label: "kernel::shell::RexxPrivateStackStatus kernel::shell::rexx_run_on_private_stack(RexxPrivateStackEntry, void*, int32_t*, size_t*)\nkernel/shell/rexx_private_stack.cpp:321:24\n8 bytes (static)" }
+}

@@ -1,0 +1,5 @@
+rexx_output.c:34:12:append_unsigned.constprop	64	static
+rexx_output.c:135:6:rexx_output_init	8	static
+rexx_output.c:144:5:rexx_output_write	8	static
+rexx_output.c:190:5:rexx_output_flush	8	static
+rexx_output.c:206:5:rexx_output_format	608	static

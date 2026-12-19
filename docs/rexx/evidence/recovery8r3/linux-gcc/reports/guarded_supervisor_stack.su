@@ -1,0 +1,8 @@
+kernel/core/guarded_supervisor_stack.cpp:42:13:bool kernel::memory::{anonymous}::valid_platform(const kernel::memory::AddressSpacePlatform&)	8	static
+kernel/core/guarded_supervisor_stack.cpp:75:13:bool kernel::memory::{anonymous}::invalidate_reservation(const kernel::memory::AddressSpacePlatform&)	64	static
+kernel/core/guarded_supervisor_stack.cpp:140:13:void kernel::memory::{anonymous}::leave_retryable(const kernel::memory::AddressSpacePlatform&)	48	static
+kernel/core/guarded_supervisor_stack.cpp:86:13:bool kernel::memory::{anonymous}::free_unmapped_frames(uint32_t)	128	static
+kernel/core/guarded_supervisor_stack.cpp:64:18:uint64_t* kernel::memory::{anonymous}::map_kernel_pdpt(uint64_t, const kernel::memory::AddressSpacePlatform&)	64	static
+kernel/core/guarded_supervisor_stack.cpp:149:20:kernel::memory::GuardedStackStatus kernel::memory::reserve_rexx_supervisor_stack(uint32_t, const AddressSpacePlatform&, GuardedSupervisorStack*)	144	static
+kernel/core/guarded_supervisor_stack.cpp:304:20:kernel::memory::GuardedStackStatus kernel::memory::release_rexx_supervisor_stack(GuardedSupervisorStack*, const AddressSpacePlatform&)	112	static
+kernel/core/guarded_supervisor_stack.cpp:383:13:const char* kernel::memory::guarded_stack_status_name(GuardedStackStatus)	8	static

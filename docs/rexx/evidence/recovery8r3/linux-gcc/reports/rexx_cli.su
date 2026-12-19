@@ -1,0 +1,5 @@
+rexx_cli.c:521:5:guide_rexx_main_with_stream_provider	8	static
+rexx_cli.c:533:5:guide_rexx_main_with_services	8	static
+rexx_cli.c:544:5:guide_rexx_main_with_address_dispatcher	8	static
+rexx_cli.c:562:5:guide_rexx_main_with_output	8	static
+rexx_cli.c:571:5:guide_rexx_main	8	static

@@ -1,0 +1,85 @@
+graph: { title: "rexx_numeric.c"
+node: { title: "rexx_numeric.c:decimal_big_divide_digit" label: "decimal_big_divide_digit\nrexx_numeric.c:735:26\n112 bytes (static)" }
+node: { title: "memmove" label: "memmove\nkernel/core/include/string.h:15:7" shape : ellipse }
+edge: { sourcename: "rexx_numeric.c:decimal_big_divide_digit" targetname: "memmove" label: "rexx_numeric.c:692:9" }
+node: { title: "rexx_numeric.c:decimal_ratio_digits" label: "decimal_ratio_digits\nrexx_numeric.c:765:26\n1200 bytes (static)" }
+edge: { sourcename: "rexx_numeric.c:decimal_ratio_digits" targetname: "rexx_numeric.c:decimal_big_divide_digit" label: "rexx_numeric.c:790:18" }
+node: { title: "memcpy" label: "memcpy\nkernel/core/include/string.h:13:7" shape : ellipse }
+edge: { sourcename: "rexx_numeric.c:decimal_ratio_digits" targetname: "memcpy" label: "rexx_numeric.c:806:9" }
+edge: { sourcename: "rexx_numeric.c:decimal_ratio_digits" targetname: "rexx_numeric.c:decimal_big_divide_digit" label: "rexx_numeric.c:817:22" }
+edge: { sourcename: "rexx_numeric.c:decimal_ratio_digits" targetname: "rexx_numeric.c:decimal_big_divide_digit" label: "rexx_numeric.c:840:22" }
+node: { title: "rexx_numeric.c:decimal_strip_trailing_zeroes.part.0" label: "decimal_strip_trailing_zeroes.part.0\nrexx_numeric.c:852:26\n8 bytes (static)" }
+node: { title: "rexx_numeric.c:decimal_from_work" label: "decimal_from_work\nrexx_numeric.c:498:26\n80 bytes (static)" }
+node: { title: "memset" label: "memset\nkernel/core/include/string.h:14:7" shape : ellipse }
+edge: { sourcename: "rexx_numeric.c:decimal_from_work" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_numeric.c:decimal_from_work" targetname: "memset" label: "rexx_numeric.c:520:5" }
+node: { title: "rexx_numeric_parse" label: "rexx_numeric_parse\nrexx_numeric.c:74:19\n80 bytes (static)" }
+node: { title: "rexx_numeric_format" label: "rexx_numeric_format\nrexx_numeric.c:206:5\n112 bytes (static)" }
+node: { title: "rexx_numeric_is_finite" label: "rexx_numeric_is_finite\nrexx_numeric.c:308:5\n32 bytes (static)" }
+node: { title: "rexx_numeric_is_integral" label: "rexx_numeric_is_integral\nrexx_numeric.c:313:5\n32 bytes (static)" }
+node: { title: "rexx_decimal_parse" label: "rexx_decimal_parse\nrexx_numeric.c:369:19\n624 bytes (static)" }
+edge: { sourcename: "rexx_decimal_parse" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_parse" targetname: "memset" label: "rexx_numeric.c:441:5" }
+edge: { sourcename: "rexx_decimal_parse" targetname: "memcpy" label: "rexx_numeric.c:442:5" }
+node: { title: "rexx_decimal_round" label: "rexx_decimal_round\nrexx_numeric.c:450:19\n8 bytes (static)" }
+node: { title: "rexx_decimal_compare" label: "rexx_decimal_compare\nrexx_numeric.c:479:5\n24 bytes (static)" }
+node: { title: "rexx_decimal_add" label: "rexx_decimal_add\nrexx_numeric.c:546:19\n5344 bytes (static)" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_decimal_round" label: "rexx_numeric.c:566:44" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_decimal_round" label: "rexx_numeric.c:567:44" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_decimal_round" label: "rexx_numeric.c:573:16" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "rexx_numeric.c:581:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "rexx_numeric.c:587:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "rexx_numeric.c:592:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memcpy" label: "rexx_numeric.c:610:56" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memcpy" label: "rexx_numeric.c:610:86" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memcpy" label: "rexx_numeric.c:610:114" }
+edge: { sourcename: "rexx_decimal_add" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_add" targetname: "rexx_numeric.c:decimal_from_work" label: "rexx_numeric.c:620:12" }
+node: { title: "rexx_numeric.c:rexx_decimal_subtract.part.0" label: "rexx_decimal_subtract.part.0\nrexx_numeric.c:623:19\n608 bytes (static)" }
+edge: { sourcename: "rexx_numeric.c:rexx_decimal_subtract.part.0" targetname: "rexx_decimal_add" label: "rexx_numeric.c:632:12" }
+node: { title: "rexx_decimal_subtract" label: "rexx_decimal_subtract\nrexx_numeric.c:623:19\n8 bytes (static)" }
+edge: { sourcename: "rexx_decimal_subtract" targetname: "rexx_numeric.c:rexx_decimal_subtract.part.0" }
+node: { title: "rexx_decimal_multiply" label: "rexx_decimal_multiply\nrexx_numeric.c:635:19\n6352 bytes (static)" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "memset" label: "rexx_numeric.c:657:5" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "memset" label: "rexx_numeric.c:658:5" }
+edge: { sourcename: "rexx_decimal_multiply" targetname: "rexx_numeric.c:decimal_from_work" label: "rexx_numeric.c:675:12" }
+node: { title: "rexx_numeric.c:decimal_integer_operation" label: "decimal_integer_operation\nrexx_numeric.c:917:26\n3392 bytes (static)" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "rexx_numeric.c:decimal_ratio_digits" label: "rexx_numeric.c:945:14" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "rexx_numeric.c:decimal_ratio_digits" label: "rexx_numeric.c:961:14" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "rexx_numeric.c:966:9" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "memset" label: "rexx_numeric.c:970:5" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "memcpy" label: "rexx_numeric.c:971:5" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "rexx_decimal_multiply" label: "rexx_numeric.c:989:22" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "rexx_decimal_add" label: "rexx_numeric.c:632:12" }
+edge: { sourcename: "rexx_numeric.c:decimal_integer_operation" targetname: "rexx_decimal_multiply" label: "rexx_numeric.c:989:22" }
+node: { title: "rexx_decimal_divide" label: "rexx_decimal_divide\nrexx_numeric.c:869:19\n1728 bytes (static)" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "rexx_numeric.c:decimal_ratio_digits" label: "rexx_numeric.c:895:14" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "memset" label: "rexx_numeric.c:904:5" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "memcpy" label: "rexx_numeric.c:905:5" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "rexx_decimal_round" label: "rexx_numeric.c:911:45" }
+edge: { sourcename: "rexx_decimal_divide" targetname: "rexx_numeric.c:decimal_strip_trailing_zeroes.part.0" }
+node: { title: "rexx_decimal_integer_divide" label: "rexx_decimal_integer_divide\nrexx_numeric.c:1004:19\n64 bytes (static)" }
+edge: { sourcename: "rexx_decimal_integer_divide" targetname: "rexx_numeric.c:decimal_integer_operation" label: "rexx_numeric.c:1010:12" }
+node: { title: "rexx_decimal_remainder" label: "rexx_decimal_remainder\nrexx_numeric.c:1014:19\n608 bytes (static)" }
+edge: { sourcename: "rexx_decimal_remainder" targetname: "rexx_numeric.c:decimal_integer_operation" label: "rexx_numeric.c:1022:12" }
+node: { title: "rexx_decimal_power" label: "rexx_decimal_power\nrexx_numeric.c:1087:19\n2288 bytes (static)" }
+edge: { sourcename: "rexx_decimal_power" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_multiply" label: "rexx_numeric.c:1084:12" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_multiply" label: "rexx_numeric.c:1084:12" }
+edge: { sourcename: "rexx_decimal_power" targetname: "memset" label: "rexx_numeric.c:342:5" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_divide" label: "rexx_numeric.c:1148:18" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_decimal_round" label: "rexx_numeric.c:1155:18" }
+edge: { sourcename: "rexx_decimal_power" targetname: "rexx_numeric.c:decimal_strip_trailing_zeroes.part.0" }
+node: { title: "rexx_decimal_to_uint32" label: "rexx_decimal_to_uint32\nrexx_numeric.c:1162:19\n32 bytes (static)" }
+node: { title: "rexx_decimal_to_int32" label: "rexx_decimal_to_int32\nrexx_numeric.c:1193:19\n608 bytes (static)" }
+edge: { sourcename: "rexx_decimal_to_int32" targetname: "rexx_decimal_to_uint32" label: "rexx_numeric.c:1202:14" }
+edge: { sourcename: "rexx_decimal_to_int32" targetname: "rexx_decimal_to_uint32" label: "rexx_numeric.c:1202:14" }
+node: { title: "rexx_decimal_format_with_form" label: "rexx_decimal_format_with_form\nrexx_numeric.c:1235:5\n64 bytes (static)" }
+node: { title: "rexx_decimal_format" label: "rexx_decimal_format\nrexx_numeric.c:1318:5\n64 bytes (static)" }
+edge: { sourcename: "rexx_decimal_format" targetname: "rexx_decimal_format_with_form" label: "rexx_numeric.c:1321:12" }
+}

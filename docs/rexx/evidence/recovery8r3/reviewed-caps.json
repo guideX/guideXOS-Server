@@ -1,0 +1,34 @@
+{
+  "description": "Per-active-frame caps include one rejected activation. Review source guards and call paths before changing.",
+  "source_sha256": {
+    "rexx_parser.c": "cc368301d148eb28679aac8d852fb7080a778150255ecccc76cf6644e4002fd6",
+    "rexx_parser.h": "3211cff39e274da24b3283da08a25c73c96e50bbfd38b98a6431bf9a22036c85",
+    "rexx_compiler.c": "3a26d01ae9e5aa356da33c14ed860675d046159298fa293c5baa24119c2852c8",
+    "rexx_compiler.h": "dd01cd29d8994fc3ac8ffebf9f78e976d14ca626e59d95efcc7de9deb3619a6f",
+    "kernel/shell/rexx_private_stack.cpp": "c4f5c5e8af2d08cf32f2178407b1626459f07fa89109e7758dc81ef902486112",
+    "kernel/arch/amd64/rexx_private_stack.asm": "926d0d310933c46a5e8fbd82cbd8eaffb58ececa61a79eeda3c09038f02b336f",
+    "rexx_lexer.c": "6fb52027e67f7496e172cfaa919b594021288d334630d0329944ec1ac4357346",
+    "rexx_lexer.h": "d2bca1b777dc8f4fed8f4421962368be5b3cb14cc36a0bc0f9e6a95a8f338f2d",
+    "kernel/shell/rexx_alloc.cpp": "2a4296554b2a5d2e834c18ea9d3441a1022526138967497498063d4249522686",
+    "kernel/core/cxx_runtime.cpp": "dbf82bc887280fb2647c58519e94312bb7f8b587218e1c5f32da768639e26947",
+    "kernel/shell/rexx_compile_owner.h": "c642e6c05efbd5717e93579f0ea80bee596e40c4001b895331b671c1abedb844",
+    "rexx_vm.c": "8434c4c06ef4fb2a9e6f2d899ca60878ae8bec698496d6ba843e702b5992ff61",
+    "rexx_vm.h": "ebc2645bee38e0307509727e0a8c3ed932a2305dea121184900868a7cfcd7ca2",
+    "kernel/core/interrupts.cpp": "a2c2dbf976df090c2f7dd1ecf24522b65758083fb4a4ef4959a28ad6e748d7a9",
+    "kernel/core/native_elf_baremetal.cpp": "7e0fe4b76b9b5f6fa910b2919f5a50bfd53793ab88b07e0c034663eb4cc50b33",
+    "kernel/core/include/kernel/amd64_recovery7_exception_entry.h": "71891472e01a4c03c94067d5e1de7cfffcbe917709ccfbc47fa267c0e3aeaa11"
+  },
+  "active_frame_caps": {
+    "rexx_parser_parse_clause": 129,
+    "rexx_parser_parse_expression_internal": 129,
+    "rexx_compiler_compile_expression": 129,
+    "rexx_compiler_compile_clause_list": 129
+  },
+  "roots": [
+    "rexx_parser_parse_owned",
+    "rexx_compiler_compile_owned",
+    "rexx_parser_dispose_owned",
+    "rexx_lexer_init"
+  ],
+  "abi_allowance_bytes_per_activation": 64
+}

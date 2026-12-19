@@ -1,0 +1,41 @@
+{
+  "schema": "guidexos.rexx.recovery8r3.scorecard.v1",
+  "outcome": "B_PARTIAL",
+  "baseline": "2b147175935a45edd1c29d268a1b0f4ec2c7f6bd",
+  "production": {
+    "execution": "DISABLED",
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "normal_stack_bytes": 1048576,
+    "certified_normal_bound_bytes": null,
+    "certified_margin_bytes": null,
+    "emergency_stack_bytes_each": 16384,
+    "emergency_bound": "UNRESOLVED",
+    "native_exception_delivery": "NOT_RUN"
+  },
+  "analysis": {
+    "preserved_win64_frontend_conditional_bytes": {
+      "parse_owned": 137568,
+      "compile_owned": 90128,
+      "dispose_owned": 384,
+      "lexer_init": 72
+    },
+    "fresh_linux_ms_abi_comparison": "PASS_20_UNITS_NOT_MINGW",
+    "abi_allowance_per_activation": 64,
+    "production_launcher_and_enabled_vm": "NOT_QUALIFIED",
+    "tool_tests_passed": 5
+  },
+  "regressions": {
+    "entry_gate_checks": 33,
+    "hosted_compile_smoke": "PASS",
+    "asan_compile_smoke": "PASS_LEAK_DETECTION_DISABLED",
+    "ubsan_compile_smoke": "PASS",
+    "hosted_memory_exception_task_timer_native_policy": "PASS",
+    "full_win64_ownership_and_stack_switch": "NOT_RUN",
+    "full_rx37_cli_sanitizers": "BASELINE_ONLY",
+    "production_pe_elf": "BLOCKED_MISSING_MBEDTLS_MINGW_NASM",
+    "default_off_symbols": "NOT_RUN"
+  },
+  "guest": "NOT_RUN",
+  "mainline": "UNMODIFIED"
+}

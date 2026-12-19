@@ -1,0 +1,7 @@
+graph: { title: "rexx_cli.c"
+node: { title: "guide_rexx_main_with_stream_provider" label: "guide_rexx_main_with_stream_provider\nrexx_cli.c:521:5\n8 bytes (static)" }
+node: { title: "guide_rexx_main_with_services" label: "guide_rexx_main_with_services\nrexx_cli.c:533:5\n8 bytes (static)" }
+node: { title: "guide_rexx_main_with_address_dispatcher" label: "guide_rexx_main_with_address_dispatcher\nrexx_cli.c:544:5\n8 bytes (static)" }
+node: { title: "guide_rexx_main_with_output" label: "guide_rexx_main_with_output\nrexx_cli.c:562:5\n8 bytes (static)" }
+node: { title: "guide_rexx_main" label: "guide_rexx_main\nrexx_cli.c:571:5\n8 bytes (static)" }
+}

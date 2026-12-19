@@ -1,0 +1,11 @@
+graph: { title: "rexx_output.c"
+node: { title: "rexx_output.c:append_unsigned.constprop.0" label: "append_unsigned.constprop\nrexx_output.c:34:12\n64 bytes (static)" }
+node: { title: "rexx_output_init" label: "rexx_output_init\nrexx_output.c:135:6\n8 bytes (static)" }
+node: { title: "rexx_output_write" label: "rexx_output_write\nrexx_output.c:144:5\n8 bytes (static)" }
+node: { title: "rexx_output_flush" label: "rexx_output_flush\nrexx_output.c:190:5\n8 bytes (static)" }
+node: { title: "rexx_output_format" label: "rexx_output_format\nrexx_output.c:206:5\n608 bytes (static)" }
+edge: { sourcename: "rexx_output_format" targetname: "rexx_output.c:append_unsigned.constprop.0" label: "rexx_output.c:65:12" }
+edge: { sourcename: "rexx_output_format" targetname: "rexx_output.c:append_unsigned.constprop.0" label: "rexx_output.c:116:30" }
+edge: { sourcename: "rexx_output_format" targetname: "rexx_output.c:append_unsigned.constprop.0" label: "rexx_output.c:119:33" }
+edge: { sourcename: "rexx_output_format" targetname: "rexx_output.c:append_unsigned.constprop.0" label: "rexx_output.c:122:29" }
+}

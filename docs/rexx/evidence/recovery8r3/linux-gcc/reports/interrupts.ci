@@ -1,0 +1,123 @@
+graph: { title: "kernel/core/interrupts.cpp"
+node: { title: "_ZN6kernel10interrupts3eoiEh" label: "void kernel::interrupts::eoi(uint8_t)\nkernel/core/interrupts.cpp:459:6\n48 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd644outbEth" label: "void kernel::arch::amd64::outb(uint16_t, uint8_t)\nkernel/arch/amd64/include/arch/amd64.h:22:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel10interrupts3eoiEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:462:19" }
+edge: { sourcename: "_ZN6kernel10interrupts3eoiEh" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:464:15" }
+node: { title: "irq_dispatch" label: "void kernel::interrupts::irq_dispatch(uint32_t)\nkernel/core/interrupts.cpp:521:17\n112 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd643inbEt" label: "uint8_t kernel::arch::amd64::inb(uint16_t)\nkernel/arch/amd64/include/arch/amd64.h:21:9" shape : ellipse }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+node: { title: "__indirect_call" label: "Indirect Call Placeholder" shape : ellipse }
+edge: { sourcename: "irq_dispatch" targetname: "__indirect_call" label: "kernel/core/interrupts.cpp:541:31" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:462:19" }
+edge: { sourcename: "irq_dispatch" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:464:15" }
+node: { title: "_ZN6kernel10interrupts4initEv" label: "void kernel::interrupts::init()\nkernel/core/interrupts.cpp:1074:6\n112 bytes (static)" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:428:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:429:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:430:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:431:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:432:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:433:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:434:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:435:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:423:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:438:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:439:15" }
+node: { title: "_ZN6kernel4arch5amd6417enable_interruptsEv" label: "void kernel::arch::amd64::enable_interrupts()\nkernel/arch/amd64/include/arch/amd64.h:17:6" shape : ellipse }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd6417enable_interruptsEv" label: "kernel/core/interrupts.cpp:1132:28" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:1136:31" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:1138:31" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts4initEv" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel10interrupts12register_irqEhPFvvE" label: "void kernel::interrupts::register_irq(uint8_t, irq_handler_t)\nkernel/core/interrupts.cpp:1142:6\n128 bytes (static)" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:445:33" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:447:19" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:449:34" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:451:19" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:453:34" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/interrupts.cpp:455:19" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:1155:35" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/interrupts.cpp:1157:35" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd643inbEt" label: "kernel/core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "_ZN6kernel10interrupts12register_irqEhPFvvE" targetname: "_ZN6kernel4arch5amd644outbEth" label: "kernel/core/include/kernel/serial_debug.h:46:15" }
+node: { title: "_ZN6kernel10interrupts20set_user_entry_stackEmm" label: "bool kernel::interrupts::set_user_entry_stack(uint64_t, uint64_t)\nkernel/core/interrupts.cpp:1162:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel10interrupts20user_selectors_validEv" label: "bool kernel::interrupts::user_selectors_valid()\nkernel/core/interrupts.cpp:1184:6\n8 bytes (static)" }
+node: { title: "_ZN6kernel10interrupts20user_exit_gate_validEv" label: "bool kernel::interrupts::user_exit_gate_valid()\nkernel/core/interrupts.cpp:1193:6\n8 bytes (static)" }
+}
