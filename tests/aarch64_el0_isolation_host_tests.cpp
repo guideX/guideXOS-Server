@@ -23,6 +23,8 @@ static bool g_page_allocated[kArenaPages];
 static uint64_t g_current_root = kPhysicalBase;
 static uint64_t g_assertions = 0;
 static uint64_t g_failures = 0;
+static int g_allocations_before_failure = -1;
+static bool g_fail_next_release = false;
 static uint64_t g_host_counter = 0;
 static uint64_t g_timer_start_count = 0;
 static bool g_host_irq_enabled = false;
@@ -590,6 +592,26 @@ static void test_compiler_elf_task_preparation(kernel::scheduler::Task* owner)
            result.result_kind == kernel::scheduler::EXECUTION_RESULT_CANCEL &&
            phase2_el0_task_reap(execution43, owner->id),
            "43 artifact cancellation is distinct and preserves no synthetic exit result");
+    identity42.owner_identity = owner->id;
+    set_test_owned_artifact(elf42, size42, owner->id, identity42.build_generation, 1);
+    const uint64_t before_failure = kernel::memory::allocated_pages();
+    g_allocations_before_failure = 2;
+    g_fail_next_release = true;
+    uint64_t failed_id = UINT64_MAX;
+    const bool prepared = phase2_el0_task_prepare_studio_build(&identity42, owner->id, 10000, &failed_id);
+    g_allocations_before_failure = -1;
+    expect(!prepared && failed_id == 0 && !g_fail_next_release,
+           "hosted partial construction reports failure when cleanup release fails");
+    expect(phase2_el0_retry_construction_cleanup() == 1 &&
+           phase2_el0_retry_construction_cleanup() == 0 &&
+           kernel::memory::allocated_pages() == before_failure,
+           "hosted deferred cleanup retries once and releases all partial pages");
+    uint64_t retained_id = 0;
+    expect(phase2_el0_task_prepare_studio_build(&identity42, owner->id, 10000, &retained_id) &&
+           phase2_el0_task_cancel(retained_id, owner->id) &&
+           phase2_el0_task_reap(retained_id, owner->id) &&
+           !phase2_el0_task_reap(retained_id, owner->id),
+           "hosted retained Build child cancels and releases on exactly one reap");
 }
 
 static void test_context_and_svc_exit()
@@ -1183,6 +1205,25 @@ static void test_scheduled_el0_runtime_host_simulation()
 } // namespace
 
 namespace kernel { namespace compiler { namespace BareMetalBuildService {
+// Hosted stand-in for the Build service; the service has its own production-backed tests.
+static uint64_t test_retained_token;
+static uint64_t test_next_token = 1;
+bool retain_artifact(uint64_t owner, gx_build_handle handle, const char* project,
+                     uint64_t* token, OwnedArtifactView* output)
+{
+    if (!token || !output || !project || test_retained_token || !owner ||
+        owner != g_testOwnedArtifact.ownerIdentity || handle != g_testOwnedArtifact.buildGeneration ||
+        std::strcmp(project, g_testOwnedArtifact.projectId) != 0) return false;
+    *token = test_retained_token = test_next_token++;
+    *output = g_testOwnedArtifact;
+    return true;
+}
+bool release_artifact(uint64_t owner, uint64_t token)
+{
+    if (!token || token != test_retained_token || owner != g_testOwnedArtifact.ownerIdentity) return false;
+    test_retained_token = 0;
+    return true;
+}
 bool current_artifact(uint64_t owner_identity, uint64_t build_generation,
                       const char* project_id, const char* artifact_path,
                       uint64_t artifact_size, const char* architecture,
@@ -1220,6 +1261,8 @@ namespace memory {
 
 bool allocate_pages(uint64_t pages, uint64_t* base)
 {
+    if (g_allocations_before_failure == 0) return false;
+    if (g_allocations_before_failure > 0) --g_allocations_before_failure;
     if (!base || pages == 0 || pages > kArenaPages) return false;
     for (uint32_t i = 2; i + pages <= kArenaPages; ++i) {
         bool available = true;
@@ -1235,6 +1278,10 @@ bool allocate_pages(uint64_t pages, uint64_t* base)
 bool allocate_pages_at(uint64_t, uint64_t) { return false; }
 bool release_pages(uint64_t base, uint64_t pages)
 {
+    if (g_fail_next_release) {
+        g_fail_next_release = false;
+        return false;
+    }
     if (base < kPhysicalBase || (base & 0xfff) || pages == 0) return false;
     const uint64_t first = (base - kPhysicalBase) / 4096;
     if (first + pages > kArenaPages) return false;

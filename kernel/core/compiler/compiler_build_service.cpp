@@ -50,6 +50,10 @@ struct OwnedArtifactSnapshot {
 static BuildJob s_job = {};
 static gx_build_handle s_nextHandle = 1;
 static OwnedArtifactSnapshot s_ownedArtifact = {};
+// Retained copies are independent of the replaceable current Build result.
+static OwnedArtifactSnapshot s_retainedArtifacts[4] = {};
+static uint64_t s_retainedTokens[4] = {};
+static uint64_t s_nextRetainedToken = 1;
 static char s_projectText[kMaxText + 1] = {};
 static char s_manifestText[kMaxText + 1] = {};
 static uint8_t s_artifactBytes[kMaxArtifactBytes] = {};
@@ -841,6 +845,58 @@ gx_result release(gx_build_handle handle)
     if (!s_job.used || handle == 0 || handle != s_job.handle) return GX_ERROR_INVALID_ARGUMENT;
     s_job = {};
     return GX_OK;
+}
+
+static void artifact_view(const OwnedArtifactSnapshot& snapshot, OwnedArtifactView* output)
+{
+    *output = {};
+    output->buildGeneration = snapshot.generation;
+    output->ownerIdentity = snapshot.ownerIdentity;
+    output->artifactSize = snapshot.size;
+    output->packageGeneration = snapshot.packageGeneration;
+    output->el0IntegerProfileValid = snapshot.el0IntegerProfileValid;
+    output->bytes = snapshot.bytes;
+    copy(output->projectId, sizeof(output->projectId), snapshot.projectId);
+    copy(output->artifactPath, sizeof(output->artifactPath), snapshot.artifactPath);
+    copy(output->packagePath, sizeof(output->packagePath), snapshot.packagePath);
+    copy(output->architecture, sizeof(output->architecture), snapshot.architecture);
+    copy(output->abi, sizeof(output->abi), snapshot.abi);
+    copy(output->sourceSha256, sizeof(output->sourceSha256), snapshot.sourceSha256);
+    copy(output->artifactSha256, sizeof(output->artifactSha256), snapshot.artifactSha256);
+}
+
+bool retain_artifact(uint64_t owner_identity, gx_build_handle build_handle,
+                     const char* project_id, uint64_t* token, OwnedArtifactView* output)
+{
+    if (token) *token = 0;
+    if (output) *output = {};
+    if (!token || !output || !owner_identity || !build_handle || !project_id ||
+        !s_ownedArtifact.valid || s_ownedArtifact.ownerIdentity != owner_identity ||
+        s_ownedArtifact.generation != build_handle ||
+        !equal(s_ownedArtifact.projectId, project_id) ||
+        !s_nextRetainedToken || s_nextRetainedToken == UINT64_MAX) return false;
+    for (uint32_t i = 0; i < 4; ++i) {
+        if (s_retainedTokens[i]) continue;
+        s_retainedArtifacts[i] = s_ownedArtifact;
+        s_retainedTokens[i] = s_nextRetainedToken++;
+        *token = s_retainedTokens[i];
+        artifact_view(s_retainedArtifacts[i], output);
+        return true;
+    }
+    return false;
+}
+
+bool release_artifact(uint64_t owner_identity, uint64_t token)
+{
+    if (!owner_identity || !token) return false;
+    for (uint32_t i = 0; i < 4; ++i) {
+        if (s_retainedTokens[i] != token ||
+            s_retainedArtifacts[i].ownerIdentity != owner_identity) continue;
+        s_retainedArtifacts[i] = {};
+        s_retainedTokens[i] = 0;
+        return true;
+    }
+    return false;
 }
 
 bool current_artifact(uint64_t owner_identity, uint64_t build_generation,

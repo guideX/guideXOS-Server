@@ -39,6 +39,12 @@ bool current_artifact(uint64_t owner_identity, uint64_t build_generation,
                       const char* abi, const char* package_path,
                       uint64_t package_generation, const char* artifact_sha256,
                       OwnedArtifactView* output);
+// Retain only the current successful Build, using its kernel-issued handle.
+// The returned token owns a bounded kernel copy until released by the owner.
+bool retain_artifact(uint64_t owner_identity, gx_build_handle build_handle,
+                     const char* project_id, uint64_t* token,
+                     OwnedArtifactView* output);
+bool release_artifact(uint64_t owner_identity, uint64_t token);
 // Return the FAT-backed VFS path used to store a logical ELF artifact. Long
 // logical names are mapped to a deterministic 8.3 basename; short names pass
 // through unchanged.

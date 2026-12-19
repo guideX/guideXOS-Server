@@ -368,6 +368,16 @@ int main()
     arm->second.bytes = immutableBytes;
     if (!check(vfsSubstitutionIsolated,
                "post-validation VFS replacement cannot change kernel-owned execution bytes")) return 33;
+    uint64_t retainedToken = 0;
+    uint64_t rejectedToken = 0;
+    OwnedArtifactView retained = {};
+    if (!check(!kernel::compiler::BareMetalBuildService::retain_artifact(
+                   kBuildOwnerIdentity + 1, result.handle, "com.example.buildservice", &retainedToken, &retained) &&
+               !kernel::compiler::BareMetalBuildService::retain_artifact(
+                   kBuildOwnerIdentity, result.handle, "com.other.project", &retainedToken, &retained) &&
+               kernel::compiler::BareMetalBuildService::retain_artifact(
+                   kBuildOwnerIdentity, result.handle, "com.example.buildservice", &retainedToken, &retained) && retainedToken,
+               "retention binds the exact successful Build to its owner and project")) return 40;
 
     // Canonical logical files remain readable when present without aliases.
     const std::string projectBytes = text("/Workspace/GUIDEXOS.PJT");
@@ -454,6 +464,15 @@ int main()
                    "guidexos-c-abi-v1", replaced.packagePath, replaced.packageGeneration,
                    replaced.artifactSha256, &mismatch),
                "failed Build invalidates the previously runnable generation")) return 35;
+    if (!check(retained.bytes && retained.artifactSize == immutableBytes.size() &&
+               std::memcmp(retained.bytes, immutableBytes.data(), immutableBytes.size()) == 0 &&
+               !kernel::compiler::BareMetalBuildService::retain_artifact(
+                   kBuildOwnerIdentity, result.handle, "com.example.buildservice", &rejectedToken, &mismatch),
+               "retained bytes survive rebuild and failure while stale acquisition is rejected")) return 41;
+    if (!check(!kernel::compiler::BareMetalBuildService::release_artifact(kBuildOwnerIdentity + 1, retainedToken) &&
+               kernel::compiler::BareMetalBuildService::release_artifact(kBuildOwnerIdentity, retainedToken) &&
+               !kernel::compiler::BareMetalBuildService::release_artifact(kBuildOwnerIdentity, retainedToken),
+               "retained snapshot releases exactly once by its owner")) return 42;
     if (!check(exists("/Apps/TestPkg/bin/arm64/app.elf"), "failed rebuild preserves previous published package")) return 10;
 
     const char* projectMissingSource = "{\"projectId\":\"com.example.buildservice\",\"projectKind\":\"native-gui-application\",\"abi\":\"guidexos-c-abi-v1\",\"sourceRoot\":\"src\",\"sourceEntry\":\"missing.c\",\"outputName\":\"app\",\"packageRoot\":\"/Apps/TestPkg\"}";

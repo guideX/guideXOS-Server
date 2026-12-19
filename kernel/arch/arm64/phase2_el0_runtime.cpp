@@ -36,9 +36,11 @@ struct RuntimeRecord {
     uint64_t final_state;
     uint64_t final_result_kind;
     uint64_t final_result;
+    uint64_t retained_build_token;
     uint8_t in_use;
     uint8_t resources_cleaned;
-    uint8_t reserved[6];
+    uint8_t construction_cleanup_pending;
+    uint8_t reserved[5];
 };
 
 static RuntimeRecord g_records[kRuntimeCapacity]{};
@@ -132,9 +134,40 @@ static RuntimeRecord* find_record(uint64_t execution_id, uint64_t owner_id)
     return nullptr;
 }
 
+// A failed construction still owns every allocation until both releases succeed.
+// Keep the slot occupied during retries, even though no execution ID was returned.
+static bool retry_construction_cleanup(RuntimeRecord* record)
+{
+    if (!record->construction_cleanup_pending) return false;
+    if (record->task) {
+        if (!kernel::scheduler::discard_unstarted_task(record->task)) return false;
+        record->task = nullptr;
+    }
+    if (record->space.state != GXOS_AARCH64_EL0_SPACE_EMPTY &&
+        record->space.state != GXOS_AARCH64_EL0_SPACE_CLEANED) {
+        if (record->space.state != GXOS_AARCH64_EL0_SPACE_CLEANING)
+            record->space.state = GXOS_AARCH64_EL0_SPACE_TERMINAL;
+        if (!phase2_el0_cleanup(&record->space)) return false;
+    }
+    if (record->retained_build_token &&
+        !kernel::compiler::BareMetalBuildService::release_artifact(
+            record->parent_owner_id, record->retained_build_token)) return false;
+    zero_bytes(record, sizeof(*record));
+    return true;
+}
+
+static void abandon_construction(RuntimeRecord* record)
+{
+    record->in_use = 1;
+    record->construction_cleanup_pending = 1;
+    (void)retry_construction_cleanup(record);
+}
+
 static RuntimeRecord* allocate_record()
 {
     for (uint32_t i = 0; i < kRuntimeCapacity; ++i) {
+        if (g_records[i].construction_cleanup_pending)
+            (void)retry_construction_cleanup(&g_records[i]);
         if (!g_records[i].in_use ||
             g_records[i].final_state == kernel::scheduler::EXECUTION_REAPED) {
             zero_bytes(&g_records[i], sizeof(g_records[i]));
@@ -142,6 +175,16 @@ static RuntimeRecord* allocate_record()
         }
     }
     return nullptr;
+}
+
+extern "C" uint32_t phase2_el0_retry_construction_cleanup()
+{
+    InterruptGuard guard;
+    uint32_t cleaned = 0;
+    for (uint32_t i = 0; i < kRuntimeCapacity; ++i)
+        if (g_records[i].construction_cleanup_pending &&
+            retry_construction_cleanup(&g_records[i])) ++cleaned;
+    return cleaned;
 }
 
 static bool budget_to_counter_ticks(uint64_t budget_microseconds, uint64_t* ticks)
@@ -420,7 +463,7 @@ extern "C" uint8_t phase2_el0_task_create(
     record->parent_owner_id = owner_id;
     const uint64_t child_owner = record->execution_id;
     if (!phase2_el0_address_space_create(&record->space, child_owner)) {
-        zero_bytes(record, sizeof(*record));
+        abandon_construction(record);
         return 0;
     }
     const uint64_t code_va = GXOS_AARCH64_EL0_USER_BASE;
@@ -433,9 +476,7 @@ extern "C" uint8_t phase2_el0_task_create(
                                   kStackFlags, &stack_physical) ||
         !phase2_el0_copy_code(&record->space, child_owner, code_va,
                               trusted_image, image_size)) {
-        record->space.state = GXOS_AARCH64_EL0_SPACE_TERMINAL;
-        phase2_el0_cleanup(&record->space);
-        zero_bytes(record, sizeof(*record));
+        abandon_construction(record);
         return 0;
     }
     record->user_page_count = record->space.page_count;
@@ -448,9 +489,7 @@ extern "C" uint8_t phase2_el0_task_create(
     record->context.owner_id = child_owner;
     record->context.state = GXOS_AARCH64_EL0_CONTEXT_PREPARED;
     if (!phase2_el0_validate_context(&record->space, &record->context, child_owner)) {
-        record->space.state = GXOS_AARCH64_EL0_SPACE_TERMINAL;
-        phase2_el0_cleanup(&record->space);
-        zero_bytes(record, sizeof(*record));
+        abandon_construction(record);
         return 0;
     }
 
@@ -460,10 +499,7 @@ extern "C" uint8_t phase2_el0_task_create(
     if (!record->task || !kernel::scheduler::configure_el0_task(
             record->task, record->execution_id, owner_id, budget_ticks,
             &record->context, &record->space)) {
-        if (record->task) kernel::scheduler::discard_unstarted_task(record->task);
-        record->space.state = GXOS_AARCH64_EL0_SPACE_TERMINAL;
-        phase2_el0_cleanup(&record->space);
-        zero_bytes(record, sizeof(*record));
+        abandon_construction(record);
         return 0;
     }
     record->in_use = 1;
@@ -472,9 +508,9 @@ extern "C" uint8_t phase2_el0_task_create(
     return 1;
 }
 
-extern "C" uint8_t phase2_el0_task_create_studio_elf(
+static uint8_t create_studio_elf_record(
     const uint8_t* validated_elf, uint64_t elf_size, uint64_t owner_id,
-    uint64_t budget_microseconds, uint64_t* execution_id)
+    uint64_t budget_microseconds, uint64_t* execution_id, uint64_t* retained_token)
 {
     if (execution_id) *execution_id = 0;
     gxos_aarch64_studio_elf_image image{};
@@ -490,10 +526,14 @@ extern "C" uint8_t phase2_el0_task_create_studio_elf(
 
     record->execution_id = g_next_execution_id++;
     record->parent_owner_id = owner_id;
+    if (retained_token) {
+        record->retained_build_token = *retained_token;
+        *retained_token = 0;
+    }
     record->image_entry_point = image.entry_point;
     const uint64_t child_owner = record->execution_id;
     if (!phase2_el0_address_space_create(&record->space, child_owner)) {
-        zero_bytes(record, sizeof(*record));
+        abandon_construction(record);
         return 0;
     }
 
@@ -548,17 +588,19 @@ extern "C" uint8_t phase2_el0_task_create_studio_elf(
             record, owner_id, budget_ticks,
             GXOS_AARCH64_STUDIO_ELF_TRAMPOLINE_VA,
             stack_end, execution_id)) {
-        if (record->task) {
-            kernel::scheduler::discard_unstarted_task(record->task);
-            record->task = nullptr;
-        }
-        record->space.state = GXOS_AARCH64_EL0_SPACE_TERMINAL;
-        (void)phase2_el0_cleanup(&record->space);
-        zero_bytes(record, sizeof(*record));
+        abandon_construction(record);
         *execution_id = 0;
         return 0;
     }
     return 1;
+}
+
+extern "C" uint8_t phase2_el0_task_create_studio_elf(
+    const uint8_t* validated_elf, uint64_t elf_size, uint64_t owner_id,
+    uint64_t budget_microseconds, uint64_t* execution_id)
+{
+    return create_studio_elf_record(validated_elf, elf_size, owner_id,
+                                    budget_microseconds, execution_id, nullptr);
 }
 
 extern "C" uint8_t phase2_el0_task_create_studio_build(
@@ -578,12 +620,38 @@ extern "C" uint8_t phase2_el0_task_create_studio_build(
         !artifact.el0IntegerProfileValid || !artifact.bytes ||
         !exact_text(identity->source_sha256, artifact.sourceSha256)) return 0;
 
-    // Copy from the immutable kernel-owned Build snapshot into child-owned RX
-    // pages while the Build identity is still current. The child never reopens
-    // the VFS artifact path after this point.
     return phase2_el0_task_create_studio_elf(
         artifact.bytes, artifact.artifactSize, owner_id,
         budget_microseconds, execution_id);
+}
+
+// Studio preparation requires the Build owner to be the scheduler owner.
+// The kernel diagnostic entry above retains its separate qualification identity.
+extern "C" uint8_t phase2_el0_task_prepare_studio_build(
+    const gxos_aarch64_studio_build_identity* identity, uint64_t owner_id,
+    uint64_t budget_microseconds, uint64_t* execution_id)
+{
+    if (execution_id) *execution_id = 0;
+    if (!execution_id || !identity || identity->owner_identity != owner_id ||
+        !identity->source_sha256) return 0;
+    InterruptGuard guard;
+    kernel::compiler::BareMetalBuildService::OwnedArtifactView artifact{};
+    if (!kernel::compiler::BareMetalBuildService::current_artifact(
+            owner_id, identity->build_generation, identity->project_id,
+            identity->artifact_path, identity->artifact_size, identity->architecture,
+            identity->abi, identity->package_path, identity->package_generation,
+            identity->artifact_sha256, &artifact) || !artifact.el0IntegerProfileValid ||
+        !exact_text(identity->source_sha256, artifact.sourceSha256)) return 0;
+    uint64_t token = 0;
+    if (!kernel::compiler::BareMetalBuildService::retain_artifact(
+            owner_id, identity->build_generation, identity->project_id,
+            &token, &artifact)) return 0;
+    const uint8_t created = create_studio_elf_record(
+        artifact.bytes, artifact.artifactSize, owner_id, budget_microseconds, execution_id, &token);
+    if (token) {
+        (void)kernel::compiler::BareMetalBuildService::release_artifact(owner_id, token);
+    }
+    return created;
 }
 
 extern "C" uint8_t phase2_el0_task_start(uint64_t execution_id, uint64_t owner_id)
@@ -724,10 +792,17 @@ extern "C" uint8_t phase2_el0_task_reap(uint64_t execution_id, uint64_t owner_id
     InterruptGuard guard;
     if (!owner_is_current_kernel_task(owner_id)) return 0;
     RuntimeRecord* record = find_record(execution_id, owner_id);
-    if (!record || !record->task || !record->resources_cleaned) return 0;
-    if (record->task->execution_state < kernel::scheduler::EXECUTION_COMPLETED ||
-        !kernel::scheduler::reap_task(record->task)) return 0;
-    record->task = nullptr;
+    if (!record || !record->resources_cleaned) return 0;
+    if (record->task) {
+        if (record->task->execution_state < kernel::scheduler::EXECUTION_COMPLETED ||
+            !kernel::scheduler::reap_task(record->task)) return 0;
+        record->task = nullptr;
+    } else if (record->final_state == kernel::scheduler::EXECUTION_REAPED) return 0;
+    if (record->retained_build_token) {
+        if (!kernel::compiler::BareMetalBuildService::release_artifact(
+                owner_id, record->retained_build_token)) return 0;
+        record->retained_build_token = 0;
+    }
     record->final_state = kernel::scheduler::EXECUTION_REAPED;
     return 1;
 }
