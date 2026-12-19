@@ -23,6 +23,7 @@
 #include "sdk/include/guidexos/abi.h"
 #include "sdk/include/guidexos/app.h"
 #include "include/kernel/native_elf_security_policy.h"
+#include "include/kernel/native_elf_rebase.h"
 #if defined(__x86_64__)
 #include "include/kernel/amd64_guard_pages.h"
 #endif
@@ -1347,195 +1348,8 @@ static uint64_t align_up(uint64_t value) {
     return (value + kPageSize - 1u) & ~(static_cast<uint64_t>(kPageSize) - 1u);
 }
 
-static uint32_t read_u32(const uint8_t* bytes) {
-    return static_cast<uint32_t>(bytes[0]) |
-        (static_cast<uint32_t>(bytes[1]) << 8u) |
-        (static_cast<uint32_t>(bytes[2]) << 16u) |
-        (static_cast<uint32_t>(bytes[3]) << 24u);
-}
-
-static uint64_t read_u64(const uint8_t* bytes) {
-    uint64_t value = 0;
-    for (uint32_t byte = 0; byte < sizeof(uint64_t); ++byte) {
-        value |= static_cast<uint64_t>(bytes[byte]) << (byte * 8u);
-    }
-    return value;
-}
-
-static void write_u32(uint8_t* bytes, uint32_t value) {
-    for (uint32_t byte = 0; byte < sizeof(uint32_t); ++byte) {
-        bytes[byte] = static_cast<uint8_t>(value >> (byte * 8u));
-    }
-}
-
-static void write_u64(uint8_t* bytes, uint64_t value) {
-    for (uint32_t byte = 0; byte < sizeof(uint64_t); ++byte) {
-        bytes[byte] = static_cast<uint8_t>(value >> (byte * 8u));
-    }
-}
-
-static bool opcode_has_modrm(uint8_t opcode) {
-    switch (opcode) {
-        case 0x00u: case 0x01u: case 0x02u: case 0x03u:
-        case 0x08u: case 0x09u: case 0x0Au: case 0x0Bu:
-        case 0x10u: case 0x11u: case 0x12u: case 0x13u:
-        case 0x18u: case 0x19u: case 0x1Au: case 0x1Bu:
-        case 0x20u: case 0x21u: case 0x22u: case 0x23u:
-        case 0x28u: case 0x29u: case 0x2Au: case 0x2Bu:
-        case 0x30u: case 0x31u: case 0x32u: case 0x33u:
-        case 0x38u: case 0x39u: case 0x3Au: case 0x3Bu:
-        case 0x62u: case 0x63u: case 0x69u: case 0x6Bu:
-        case 0x80u: case 0x81u: case 0x82u: case 0x83u:
-        case 0x84u: case 0x85u: case 0x86u: case 0x87u:
-        case 0x88u: case 0x89u: case 0x8Au: case 0x8Bu:
-        case 0x8Cu: case 0x8Du: case 0x8Eu: case 0x8Fu:
-        case 0xC0u: case 0xC1u: case 0xC6u: case 0xC7u:
-        case 0xD0u: case 0xD1u: case 0xD2u: case 0xD3u:
-        case 0xD8u: case 0xD9u: case 0xDAu: case 0xDBu:
-        case 0xDCu: case 0xDDu: case 0xDEu: case 0xDFu:
-        case 0xF6u: case 0xF7u: case 0xFEu: case 0xFFu:
-            return true;
-        default:
-            return false;
-    }
-}
-
-static bool two_byte_opcode_has_modrm(uint8_t opcode) {
-    if ((opcode >= 0x10u && opcode <= 0x17u) ||
-        (opcode >= 0x28u && opcode <= 0x2Fu) ||
-        (opcode >= 0x40u && opcode <= 0x4Fu) ||
-        (opcode >= 0x50u && opcode <= 0x6Fu) ||
-        (opcode >= 0x70u && opcode <= 0x7Fu) ||
-        (opcode >= 0x90u && opcode <= 0x9Fu)) return true;
-    switch (opcode) {
-        case 0xA3u: case 0xA4u: case 0xA5u: case 0xABu: case 0xAFu:
-        case 0xB0u: case 0xB1u: case 0xB3u: case 0xB6u: case 0xB7u:
-        case 0xBAu: case 0xBBu: case 0xBCu: case 0xBDu: case 0xBEu: case 0xBFu:
-        case 0xC0u: case 0xC1u: case 0xC7u:
-        case 0xD0u: case 0xD1u: case 0xD2u: case 0xD3u:
-        case 0xE6u: case 0xE7u:
-            return true;
-        default:
-            return false;
-    }
-}
-
-static bool absolute_disp32_offset(const uint8_t* bytes, uint64_t offset, uint64_t end,
-                                   uint64_t* displacementOffset) {
-    uint64_t cursor = offset;
-    uint32_t prefixCount = 0;
-    while (cursor < end && prefixCount < 6u) {
-        const uint8_t prefix = bytes[cursor];
-        if (prefix == 0xF0u || prefix == 0xF2u || prefix == 0xF3u ||
-            prefix == 0x2Eu || prefix == 0x36u || prefix == 0x3Eu ||
-            prefix == 0x26u || prefix == 0x64u || prefix == 0x65u ||
-            prefix == 0x66u || prefix == 0x67u ||
-            (prefix >= 0x40u && prefix <= 0x4Fu)) {
-            ++cursor;
-            ++prefixCount;
-            continue;
-        }
-        break;
-    }
-    if (cursor >= end) return false;
-
-    const uint8_t opcode = bytes[cursor++];
-    if (opcode == 0x0Fu) {
-        if (cursor >= end) return false;
-        const uint8_t extended = bytes[cursor++];
-        if (extended == 0x38u || extended == 0x3Au) {
-            if (cursor >= end) return false;
-            ++cursor;
-        } else if (!two_byte_opcode_has_modrm(extended)) {
-            return false;
-        }
-    } else if (!opcode_has_modrm(opcode)) {
-        return false;
-    }
-
-    if (cursor + 6u > end) return false;
-    const uint8_t modrm = bytes[cursor];
-    // A mod=00, r/m=100 ModRM selects a SIB byte.  Base=101 means the
-    // following disp32 is absolute; the index may be none (0x25) or an
-    // indexed jump-table form such as 0xC5 ([rax*8 + disp32]).
-    if ((modrm & 0xC7u) != 0x04u || (bytes[cursor + 1u] & 0x07u) != 0x05u) return false;
-    *displacementOffset = cursor + 2u;
-    return true;
-}
-
-static bool rebase_absolute_disp32(Runtime* runtime, uint64_t minimum, uint64_t maximum,
-                                   uint64_t delta, uint64_t displacementOffset) {
-    const uint64_t value = read_u32(runtime->image + displacementOffset);
-    if (value < minimum || value >= maximum || value + delta > 0xFFFFFFFFull) return false;
-    write_u32(runtime->image + displacementOffset, static_cast<uint32_t>(value + delta));
-    return true;
-}
-
-static uint64_t rebase_static_absolute_words(Runtime* runtime, uint64_t minimum, uint64_t maximum,
-                                              uint64_t executableMinimum, uint64_t executableMaximum,
-                                              uint64_t writableMinimum, uint64_t writableMaximum,
-                                              uint64_t readOnlyMinimum, uint64_t readOnlyMaximum) {
-    // The production package is intentionally static ET_EXEC and has no
-    // dynamic relocation table.  Its small-model x86-64 code uses three
-    // forms of absolute address: aligned data pointers, movabs imm64 values,
-    // and SIB disp32 fields.  Rebase only those instruction encodings and
-    // aligned data words; RIP-relative code remains valid under one delta.
-    const uint64_t delta = reinterpret_cast<uintptr_t>(runtime->image) - minimum;
-    uint64_t count = 0;
-    const uint64_t executableStart = executableMinimum - minimum;
-    const uint64_t executableEnd = executableMaximum - minimum;
-
-    // REX.W + MOV r64, imm64 (48..4F B8..BF imm64).  The immediate begins at
-    // an intentionally unaligned offset in several gx_main call sites.
-    for (uint64_t offset = executableStart; offset + 10u <= executableEnd; ++offset) {
-        const uint8_t rex = runtime->image[offset];
-        const uint8_t opcode = runtime->image[offset + 1u];
-        if ((rex & 0xF8u) != 0x48u || opcode < 0xB8u || opcode > 0xBFu) continue;
-        const uint64_t value = read_u64(runtime->image + offset + 2u);
-        if (value < minimum || value >= maximum) continue;
-        write_u64(runtime->image + offset + 2u, value + delta);
-        ++count;
-    }
-
-    // Absolute disp32 memory operands use a no-base SIB (04/0C/14/... 25)
-    // after an optional x86 prefix and opcode.  This covers the static ELF's
-    // direct global loads/stores without treating arbitrary instruction words
-    // as pointers.
-    uint64_t lastDisplacementOffset = ~0ull;
-    for (uint64_t offset = executableStart; offset < executableEnd; ++offset) {
-        uint64_t displacementOffset = 0;
-        if (!absolute_disp32_offset(runtime->image, offset, executableEnd, &displacementOffset)) continue;
-        if (displacementOffset == lastDisplacementOffset) continue;
-        lastDisplacementOffset = displacementOffset;
-        if (rebase_absolute_disp32(runtime, minimum, maximum, delta, displacementOffset)) ++count;
-    }
-
-    // Static pointer tables are naturally eight-byte aligned in writable or
-    // read-only PT_LOAD data.  Do not scan executable bytes as arbitrary
-    // words: large code-model immediates and instruction operands can look
-    // like addresses and corrupt otherwise valid instructions.
-    if (writableMaximum > writableMinimum) {
-        const uint64_t writableStart = writableMinimum - minimum;
-        const uint64_t writableEnd = writableMaximum - minimum;
-        for (uint64_t offset = writableStart; offset + sizeof(uint64_t) <= writableEnd; offset += sizeof(uint64_t)) {
-            const uint64_t value = read_u64(runtime->image + offset);
-            if (value < minimum || value >= maximum) continue;
-            write_u64(runtime->image + offset, value + delta);
-            ++count;
-        }
-    }
-    if (readOnlyMaximum > readOnlyMinimum) {
-        const uint64_t readOnlyStart = readOnlyMinimum - minimum;
-        const uint64_t readOnlyEnd = readOnlyMaximum - minimum;
-        for (uint64_t offset = readOnlyStart; offset + sizeof(uint64_t) <= readOnlyEnd; offset += sizeof(uint64_t)) {
-            const uint64_t value = read_u64(runtime->image + offset);
-            if (value < minimum || value >= maximum) continue;
-            write_u64(runtime->image + offset, value + delta);
-            ++count;
-        }
-    }
-    return count;
-}
+// CPU7D4: the static rebase lives in kernel/native_elf_rebase.h (shared with the
+// hosted rebase test) and never rescans bytes an earlier rebase rewrote.
 
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 static bool reject_package_resource(const security::PackageFileIdentity& expected,
@@ -1815,6 +1629,16 @@ static bool load_image(Runtime* runtime) {
         log_runtime(runtime, "load FAIL=kernel-heap-image-allocation");
         return false;
     }
+    // CPU7D4: every rebased absolute (movabs imm64, SIB disp32) must fit in
+    // 32 bits. A disp32 rebase would otherwise be refused and leave the word
+    // pointing at the unrelocated image, and the build-time stack gate's
+    // model of the rewritten code bytes relies on the same bound.
+    if (reinterpret_cast<uintptr_t>(runtime->image) + imageBytes > 0x100000000ull) {
+        delete[] runtime->image;
+        runtime->image = nullptr;
+        log_runtime(runtime, "load FAIL=image-above-4gib");
+        return false;
+    }
     runtime->imageBytes = imageBytes;
     runtime->loadMinimum = minimum;
     runtime->loadMaximum = maximum;
@@ -1842,9 +1666,27 @@ static bool load_image(Runtime* runtime) {
         }
     }
 
-    const uint64_t rebasedWords = rebase_static_absolute_words(runtime, minimum, maximum,
-        executableMinimum, executableMaximum, writableMinimum, writableMaximum,
-        readOnlyMinimum, readOnlyMaximum);
+    rebase::Ranges ranges = {minimum, maximum, executableMinimum, executableMaximum,
+                             writableMinimum, writableMaximum, readOnlyMinimum, readOnlyMaximum};
+    const uint64_t rewrittenBitmapBytes = rebase::bitmap_bytes(ranges);
+    uint8_t* rewritten = new uint8_t[static_cast<uint32_t>(rewrittenBitmapBytes)];
+    if (!rewritten) {
+        delete[] runtime->image;
+        runtime->image = nullptr;
+        log_runtime(runtime, "load FAIL=rebase-bitmap-allocation");
+        return false;
+    }
+    for (uint64_t i = 0; i < rewrittenBitmapBytes; ++i) rewritten[i] = 0;
+    rebase::Stats rebaseStats = {};
+    const uint64_t rebasedWords = rebase::rebase_static_absolute_words(
+        runtime->image, ranges, reinterpret_cast<uintptr_t>(runtime->image) - minimum, rewritten, &rebaseStats);
+    delete[] rewritten;
+    if (rebaseStats.refused != 0) {
+        delete[] runtime->image;
+        runtime->image = nullptr;
+        log_runtime(runtime, "load FAIL=rebase-refused");
+        return false;
+    }
 
     serial::puts("[NATIVE-ELF] runtime="); serial::put_hex64(s_runtimeSequence);
     serial::puts(" load PASS format=ELF64 machine=amd64 segments=0x"); serial::put_hex32(loadCount);
@@ -1854,6 +1696,7 @@ static bool load_image(Runtime* runtime) {
     serial::puts(" maxVaddr=0x"); serial::put_hex64(maximum);
     serial::puts(" relocatedBase=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime->image));
     serial::puts(" rebasedAbsoluteWords=0x"); serial::put_hex64(rebasedWords);
+    serial::puts(" rebaseSkippedRewritten=0x"); serial::put_hex64(rebaseStats.skippedRewritten);
     serial::puts(" entry=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime->image + (header.entry - minimum)));
     serial::puts(" stack=app-owned\n");
     log_breadcrumb(runtime, "02 ELF_VALIDATED");
@@ -2717,12 +2560,13 @@ static void initialize_host_table(Runtime* runtime) {
 
 // CPU7D3: the runtime stack comes from the guarded slot (x86_64) and goes
 // back to it; never from the heap, never released while it is live.
+// CPU7D4: only a Guarded lease is accepted; a refused acquire fails the launch.
 static bool acquire_runtime_stack(Runtime* runtime) {
 #if defined(__x86_64__)
     using memory::guard_pages::RuntimeStackMode;
     const RuntimeStackMode mode =
         memory::guard_pages::runtime_stack_acquire(s_runtimeSequence, &runtime->stackLease);
-    if (mode != RuntimeStackMode::Guarded && mode != RuntimeStackMode::Unguarded) return false;
+    if (mode != RuntimeStackMode::Guarded) return false;
     if (runtime->stackLease.stackTop - runtime->stackLease.stackBase != kRuntimeStackBytes) {
         (void)memory::guard_pages::runtime_stack_release(&runtime->stackLease, 0u);
         return false;
@@ -2779,7 +2623,11 @@ static bool run_package(Package* package) {
         delete[] runtime.verifiedElf;
         runtime.image = nullptr;
         runtime.verifiedElf = nullptr;
+#if defined(__x86_64__)
+        log_runtime(&runtime, "launch FAIL=runtime-stack-guard-unavailable policy=fail-closed fallback=none");
+#else
         log_runtime(&runtime, "launch FAIL=app-stack-allocation");
+#endif
         return false;
     }
     serial::puts("[NATIVE-ELF] runtime="); serial::put_hex64(s_runtimeSequence);
@@ -2901,7 +2749,17 @@ gx_result GX_CALL gxos_cpu7d3_push_until_fault(gx_app_context*);
 gx_result GX_CALL gxos_cpu7d3_read_guard_entry(gx_app_context*);
 extern uint64_t gxos_cpu7d3_entry_rsp;
 extern uint64_t gxos_cpu7d3_read_target;
+gx_result GX_CALL gxos_cpu7d4_flags_entry(gx_app_context*);
+gx_result GX_CALL gxos_cpu7d4_flags_ud2_entry(gx_app_context*);
+gx_result gxos_cpu7d4_call_with_flags(gx_result (GX_CALL *entry)(gx_app_context*), gx_app_context* context,
+                                      uint8_t* stackTop, uint64_t flags);
+extern uint64_t gxos_cpu7d4_flags_inside;
+extern uint64_t gxos_cpu7d4_flags_after;
 }
+
+constexpr uint64_t kFlagsIf = 0x200u;
+constexpr uint64_t kFlagsDf = 0x400u;
+constexpr uint64_t kNoForcedFlags = ~0ull;
 
 [[noreturn]] static void runtime_stack_diag_fail(const char* what) {
     serial::puts("[CPU7D3-DIAG] FAIL "); serial::puts(what); serial::puts(" halted=1\n");
@@ -2920,8 +2778,10 @@ static void runtime_stack_diag_prepare(Runtime* runtime) {
 }
 
 // One guarded run of entry. Returns the trampoline result.
+// CPU7D4: forcedFlags (IF/DF bits) are installed by gxos_cpu7d4_call_with_flags
+// immediately around the trampoline; the caller's own RFLAGS are restored after.
 static gx_result runtime_stack_diag_run(Runtime* runtime, gx_result (GX_CALL *entry)(gx_app_context*),
-                                        const char* label) {
+                                        const char* label, uint64_t forcedFlags = kNoForcedFlags) {
     runtime_stack_diag_prepare(runtime);
     if (!acquire_runtime_stack(runtime)) runtime_stack_diag_fail("acquire-refused");
     if (runtime->stackLease.mode != memory::guard_pages::RuntimeStackMode::Guarded) {
@@ -2941,9 +2801,13 @@ static gx_result runtime_stack_diag_run(Runtime* runtime, gx_result (GX_CALL *en
     gxos_cpu7d3_entry_rsp = 0;
     uint64_t flagsBefore = 0, flagsAfter = 0;
     asm volatile("pushfq; popq %0" : "=r"(flagsBefore));
+    gxos_cpu7d4_flags_inside = 0;
+    gxos_cpu7d4_flags_after = 0;
     s_activeRuntime = runtime;
-    const gx_result result = gxos_native_call_on_stack(runtime->entry, &runtime->context,
-                                                       reinterpret_cast<uint8_t*>(top));
+    const gx_result result = forcedFlags == kNoForcedFlags
+        ? gxos_native_call_on_stack(runtime->entry, &runtime->context, reinterpret_cast<uint8_t*>(top))
+        : gxos_cpu7d4_call_with_flags(runtime->entry, &runtime->context, reinterpret_cast<uint8_t*>(top),
+                                      forcedFlags);
     s_activeRuntime = nullptr;
     asm volatile("pushfq; popq %0" : "=r"(flagsAfter));
     // Microsoft x64: the entry sees RSP = top - 32 (home space) - 8 (return address).
@@ -2956,6 +2820,14 @@ static gx_result runtime_stack_diag_run(Runtime* runtime, gx_result (GX_CALL *en
     serial::puts(" recovery-rsp=0x"); serial::put_hex64(gxos_native_fault_recovery_rsp);
     serial::puts(" if-before="); serial::puts((flagsBefore & 0x200u) ? "1" : "0");
     serial::puts(" if-after="); serial::puts((flagsAfter & 0x200u) ? "1" : "0");
+    if (forcedFlags != kNoForcedFlags) {
+        serial::puts(" forced-if="); serial::puts((forcedFlags & kFlagsIf) ? "1" : "0");
+        serial::puts(" forced-df="); serial::puts((forcedFlags & kFlagsDf) ? "1" : "0");
+        serial::puts(" app-if="); serial::puts((gxos_cpu7d4_flags_inside & kFlagsIf) ? "1" : "0");
+        serial::puts(" app-df="); serial::puts((gxos_cpu7d4_flags_inside & kFlagsDf) ? "1" : "0");
+        serial::puts(" return-if="); serial::puts((gxos_cpu7d4_flags_after & kFlagsIf) ? "1" : "0");
+        serial::puts(" return-df="); serial::puts((gxos_cpu7d4_flags_after & kFlagsDf) ? "1" : "0");
+    }
     serial::putc('\n');
     if ((flagsBefore & 0x600u) != (flagsAfter & 0x600u)) runtime_stack_diag_fail("caller-if-df-not-restored");
     if (gxos_cpu7d3_entry_rsp != expectedEntryRsp || ((gxos_cpu7d3_entry_rsp + 8u) & 15u) != 0u) {
@@ -2973,11 +2845,96 @@ static gx_result runtime_stack_diag_run(Runtime* runtime, gx_result (GX_CALL *en
     return result;
 }
 
+// CPU7D4: bounded wait for one PIT tick with interrupts enabled. Returns the
+// tick delta (0 when none arrived within the bound).
+static uint64_t runtime_stack_diag_timer_progress() {
+    const uint64_t start = pit::ticks();
+    for (uint32_t spin = 0; spin < 400000000u; ++spin) {
+        const uint64_t now = pit::ticks();
+        if (now != start) return now - start;
+        asm volatile("pause");
+    }
+    return 0u;
+}
+
 void run_runtime_stack_diagnostic() {
     const uint32_t mode = GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC;
     serial::puts("[CPU7D3-DIAG] start mode=0x"); serial::put_hex32(mode);
     serial::puts(" cpus=bsp-only\n");
     if (!memory::guard_pages::active()) runtime_stack_diag_fail("fixed-guards-inactive");
+
+    if (mode == 5u) {
+        // The slot planner was made to fail at boot (amd64_kernel_guard_pages.cpp).
+        // A launch must be refused; the boot and desktop continue.
+        Runtime runtime{};
+        runtime_stack_diag_prepare(&runtime);
+        const bool acquired = acquire_runtime_stack(&runtime);
+        serial::puts("[CPU7D4-DIAG] plan-failure acquire=");
+        serial::puts(acquired ? "GRANTED" : "refused");
+        serial::puts(" mode=0x"); serial::put_hex32(static_cast<uint32_t>(runtime.stackLease.mode));
+        serial::puts(" stack=0x"); serial::put_hex64(reinterpret_cast<uintptr_t>(runtime.stack));
+        serial::putc('\n');
+        if (acquired || runtime.stack != nullptr ||
+            runtime.stackLease.mode != memory::guard_pages::RuntimeStackMode::Refused) {
+            runtime_stack_diag_fail("plan-failure-not-refused");
+        }
+        serial::puts("[CPU7D4-DIAG] plan-failure=refused boot=continues\n");
+        return;
+    }
+
+    if (mode == 4u) {
+        uint64_t original = 0;
+        asm volatile("pushfq; popq %0" : "=r"(original));
+        if ((original & kFlagsIf) == 0u) runtime_stack_diag_fail("if-matrix-caller-if0");
+        struct Case { const char* label; uint64_t flags; bool fault; };
+        const Case cases[] = {
+            {"if1-normal", kFlagsIf, false},
+            {"if1-ud2-recovery", kFlagsIf, true},
+            {"if0-normal", 0u, false},
+            {"if0-ud2-recovery", 0u, true},
+            {"df1-if0-normal", kFlagsDf, false},
+            {"df1-if0-ud2-recovery", kFlagsDf, true},
+        };
+        uint32_t passed = 0;
+        for (const Case& c : cases) {
+            Runtime runtime{};
+            const uint64_t ticksBefore = pit::ticks();
+            const gx_result r = runtime_stack_diag_run(&runtime,
+                c.fault ? &gxos_cpu7d4_flags_ud2_entry : &gxos_cpu7d4_flags_entry, c.label, c.flags);
+            const uint64_t ticksDuring = pit::ticks() - ticksBefore;
+            uint64_t now = 0;
+            asm volatile("pushfq; popq %0" : "=r"(now));
+            if (c.fault) {
+                if (r != GX_ERROR_FAILED || !runtime.faulted || runtime.faultVector != 6u) {
+                    runtime_stack_diag_fail("if-matrix-recovery");
+                }
+            } else if (r != GX_OK || runtime.faulted) {
+                runtime_stack_diag_fail("if-matrix-normal");
+            }
+            // The application ran with the forced IF/DF and the trampoline
+            // returned with them on both paths; the caller's own IF is back.
+            if ((gxos_cpu7d4_flags_inside & (kFlagsIf | kFlagsDf)) != c.flags) runtime_stack_diag_fail("if-matrix-app-flags");
+            if ((gxos_cpu7d4_flags_after & (kFlagsIf | kFlagsDf)) != c.flags) runtime_stack_diag_fail("if-matrix-return-flags");
+            if ((now & (kFlagsIf | kFlagsDf)) != (original & (kFlagsIf | kFlagsDf))) runtime_stack_diag_fail("if-matrix-caller-flags");
+            uint64_t progress = 0;
+            if (c.flags & kFlagsIf) {
+                progress = runtime_stack_diag_timer_progress();
+                if (progress == 0u) runtime_stack_diag_fail("if-matrix-no-timer-progress");
+            }
+            serial::puts("[CPU7D4-DIAG] if-matrix case="); serial::puts(c.label);
+            serial::puts(" result=passed ticks-during=0x"); serial::put_hex64(ticksDuring);
+            serial::puts(" timer-progress=");
+            if (c.flags & kFlagsIf) { serial::puts("0x"); serial::put_hex64(progress); }
+            else serial::puts("not-required");
+            serial::putc('\n');
+            ++passed;
+        }
+        const uint64_t finalProgress = runtime_stack_diag_timer_progress();
+        if (finalProgress == 0u) runtime_stack_diag_fail("if-matrix-final-timer-progress");
+        serial::puts("[CPU7D4-DIAG] if-matrix=passed cases=0x"); serial::put_hex32(passed);
+        serial::puts(" caller-if=restored timer=progressing\n");
+        return;
+    }
 
     if (mode == 1u) {
         uint64_t peak[4] = {};

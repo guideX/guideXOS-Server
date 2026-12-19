@@ -35,6 +35,7 @@ Write-Host ""
 
 $RootDir = $PSScriptRoot
 Import-Module -Name (Join-Path $RootDir 'scripts\release-build-integrity.psm1') -Force
+Import-Module -Name (Join-Path $RootDir 'scripts\native-elf-stack-gate.psm1') -Force
 $ReleaseProfileContract = Get-ReleaseProfileContract -Profile $ReleaseProfile
 Write-Host "Release profile: $ReleaseProfile (Native ELF packages: $($ReleaseProfileContract.PackageNames -join ', '))" -ForegroundColor Cyan
 $DeveloperStudioSignedOffIdentity = Get-DeveloperStudioSignedOffIdentity
@@ -708,6 +709,41 @@ function Stage-AppModelPackages {
             Fail-Build "$($spec.Name) signed-off ELF size/hash changed; refusing to stage it" 'developerStudio'
         }
 
+        # CPU7D4: stack-guard compatibility gate on the exact bytes staged below
+        # (docs/CPU_IMPROVEMENTS_CPU7D4.md). It runs for every staged Native ELF in
+        # every profile and has no skip switch; a tool failure fails the build.
+        $stackGateReportDir = Join-Path $RootDir ("out\native-elf-stack-gate\" + $BuildId)
+        try {
+            $stackGate = Test-NativeElfStackCompatibility -ElfPath $elfPath -ReportDirectory $stackGateReportDir -RepositoryRoot $RootDir -Label $spec.Name
+        } catch {
+            Fail-Build "$($spec.Name) Native ELF stack gate could not inspect ${elfPath}: $($_.Exception.Message)" $stageIdentityName
+        }
+        if ($stackGate.Sha256 -ne $sourceElfHash) {
+            Fail-Build "$($spec.Name) ELF changed while the stack gate inspected it (gate $($stackGate.Sha256), package $sourceElfHash)" $stageIdentityName
+        }
+        $stackGateVerdict = 'passed'
+        if (!$stackGate.Passed) {
+            # The only accepted failure: the hash-pinned, prebuilt Phase 25
+            # DeveloperStudio ELF in the Development profile, and only for
+            # genuine frame-size findings. Its 25-87 KiB frames can step over
+            # the 16 KiB runtime-stack guard, so it is NOT guard-protected.
+            $onlyFrameFindings = @($stackGate.Findings | Where-Object { $_.Rule -ne 'stack-gap-limit' }).Count -eq 0
+            if ($ReleaseProfile -eq 'Development' -and $spec.Name -eq 'DeveloperStudio' -and
+                $spec.ExpectedElfHash -and $sourceElfHash -eq $spec.ExpectedElfHash -and $onlyFrameFindings) {
+                $stackGateVerdict = 'development-known-incompatible'
+                Write-Host "      WARNING: DeveloperStudio fails the Native ELF stack gate ($($stackGate.Findings.Count) frame(s) exceed the guard policy); staged for the Development profile only and NOT protected by the runtime-stack guard. Report: $($stackGate.ReportText)" -ForegroundColor Yellow
+            } else {
+                $first = @($stackGate.Findings | Select-Object -First 8 | ForEach-Object { $_.ToString() })
+                Fail-Build ("$($spec.Name) Native ELF stack gate FAILED (sha256 $($stackGate.Sha256), $($stackGate.Findings.Count) finding(s)): " +
+                    ($first -join ' | ') + " Report: $($stackGate.ReportText)") $stageIdentityName
+            }
+        }
+        Set-BuildIdentityValue "stackGate.$stageIdentityName" $stackGateVerdict
+        Set-BuildIdentityValue "stackGate.$stageIdentityName.sha256" $stackGate.Sha256.ToLowerInvariant()
+        Set-BuildIdentityValue "stackGate.$stageIdentityName.maxGap" ([string]$stackGate.MaxGapObserved)
+        Set-BuildIdentityValue "stackGate.$stageIdentityName.disassembler" ([string]$stackGate.DisassemblerVersion)
+        Write-Host "      $($spec.Name) Native ELF stack gate: $stackGateVerdict (max gap $($stackGate.MaxGapObserved) < $($stackGate.MaxGapBytes)); report $($stackGate.ReportText)" -ForegroundColor Cyan
+
         $stageRoot = Join-Path $appsRoot $spec.Name
         if (Test-Path -LiteralPath $stageRoot) {
             $resolvedAppsRoot = (Resolve-Path -LiteralPath $appsRoot).Path.TrimEnd('\')
@@ -744,6 +780,11 @@ function Stage-AppModelPackages {
         $sourceElfHashAfterCopy = (Get-FileHash -LiteralPath $elfPath -Algorithm SHA256).Hash
         if ($elfHash -ne $sourceElfHashAfterCopy -or $manifestHash -ne $sourceManifestHashAfterCopy) {
             Fail-Build "staged $($spec.Name) package hashes differ from the validated source package." $stageIdentityName
+        }
+        try {
+            Assert-NativeElfInspectedBytes -Path $stagedElf -Sha256 $stackGate.Sha256
+        } catch {
+            Fail-Build "staged $($spec.Name) ELF is not the stack-gate-inspected ELF: $($_.Exception.Message)" $stageIdentityName
         }
         Write-Host "      Staged /Apps/$($spec.Name) App Model package ($($actualFiles -join ', '))" -ForegroundColor Green
         Write-Host "      $($spec.Name) ELF bytes=$((Get-Item -LiteralPath $stagedElf).Length) sha256=$elfHash" -ForegroundColor Cyan

@@ -39,18 +39,19 @@ bool report_if_guard_hit(const char* via, uint64_t address, uint64_t rip, uint64
 // ---- CPU7D3: the Native ELF runtime stack slot (amd64_native_elf_stack.h).
 //
 // The slot is planned at the end of install_at_boot, only when the fixed
-// guards are active. Without them (no UEFI BootInfo, or a rejected CPU7D2
-// install) the runtime runs on the same slot unguarded and every launch says
-// so. With them, a launch whose guard cannot be installed and verified is
-// refused: there is no silent fallback to an unguarded stack.
-enum class RuntimeStackMode : uint8_t { None = 0, Guarded, Unguarded, Refused };
+// guards are active. CPU7D4: a Native ELF runs only on a guarded, verified
+// slot. Without one (no UEFI BootInfo, a rejected CPU7D2 install, a slot
+// planning failure, or a guard that cannot be installed and verified) the
+// acquire is Refused with a [CPU7D4] runtime-stack ... result=refused line and
+// the launch fails; there is no unguarded fallback in any build.
+enum class RuntimeStackMode : uint8_t { None = 0, Guarded, Refused };
 
 struct RuntimeStack {
     RuntimeStackMode mode;
     runtime_stack::Lease lease;   // Guarded only
     uint64_t owner;
     uint64_t generation;
-    uint64_t guardBase;           // 0 when Unguarded
+    uint64_t guardBase;           // 0 unless Guarded
     uint64_t guardEnd;
     uint64_t stackBase;
     uint64_t stackTop;

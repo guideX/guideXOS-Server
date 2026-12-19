@@ -76,8 +76,6 @@ struct RuntimeSlot {
     ProtectedRange foreign[kRuntimeForeignCount];
     ProtectedRange protectedRanges[kRuntimeProtectedCount];
     Policy policy;
-    bool unguardedBusy;
-    uint64_t unguardedGeneration;
 };
 
 struct State {
@@ -186,6 +184,7 @@ void report_inactive(const char* reason, const char* detail)
     kernel::serial::puts("[CPU7D2] guard-pages=inactive");
     put_ks("reason", reason);
     if (detail) put_ks("detail", detail);
+    put_ks("native-elf-launch", "refused");
     kernel::serial::puts("\n");
 }
 
@@ -289,12 +288,19 @@ void plan_runtime_slot(const LayoutInput& in)
     layout.stackTop = addr(gxos_native_runtime_stack_top);
     layout.foreign = f;
     layout.foreignCount = n;
+#if defined(GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC) && GXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC == 5
+    // CPU7D4 diagnostic lane only: declare the runtime stack itself foreign so
+    // the real planner rejects the slot, then let the boot and desktop go on.
+    if (n == kRuntimeForeignCount) f[n - 1u] = {layout.stackBase, layout.stackTop};
+    kernel::serial::puts("[CPU7D4-DIAG] simulate runtime-stack plan failure (foreign=stack)\n");
+#endif
     runtime_stack::PlanStatus planned = runtime_stack::PlanStatus::Ok;
     if (n != kRuntimeForeignCount ||
         runtime_stack::plan_slot(rt.slot, layout, planned) != runtime_stack::Result::Ok) {
-        rt.unavailableReason = "layout";
-        kernel::serial::puts("[CPU7D3] runtime-stack=unguarded reason=layout");
+        rt.unavailableReason = "slot-plan";
+        kernel::serial::puts("[CPU7D4] runtime-stack=unavailable reason=slot-plan");
         put_ks("detail", runtime_stack::plan_status_name(planned));
+        put_ks("native-elf-launch", "refused");
         kernel::serial::puts("\n");
         return;
     }
@@ -346,8 +352,7 @@ void put_runtime_line(const char* event, const RuntimeStack& s)
     kernel::serial::puts(event);
     put_kv("owner", s.owner);
     put_kv("generation", s.generation);
-    put_ks("guard", s.mode == RuntimeStackMode::Guarded ? "active"
-                    : s.mode == RuntimeStackMode::Unguarded ? "unavailable" : "refused");
+    put_ks("guard", s.mode == RuntimeStackMode::Guarded ? "active" : "refused");
     put_ks("slot", s_state.runtime.planned ? runtime_stack::slot_state_name(s_state.runtime.slot.state)
                                            : "unplanned");
 }
@@ -398,7 +403,7 @@ void install_at_boot()
         put_ks("guard", guard_name(r.failedHole / kGuardPages));
         put_kv("hole", s_state.plan.holes[r.failedHole]);
         put_kv("rolled-back", r.restored);
-        kernel::serial::puts(" restore=verified\n");
+        kernel::serial::puts(" restore=verified native-elf-launch=refused\n");
         return;
     }
 
@@ -504,25 +509,16 @@ RuntimeStackMode runtime_stack_acquire(uint64_t owner, RuntimeStack* out)
     *out = RuntimeStack{};
     out->owner = owner;
     if (!rt.planned) {
-        // No fixed guards on this boot (reported at boot): same slot, unguarded.
-        if (rt.unguardedBusy || owner == 0u) {
-            out->mode = RuntimeStackMode::Refused;
-            put_runtime_line("acquire", *out);
-            put_ks("result", "busy");
-            kernel::serial::puts("\n");
-            return out->mode;
-        }
-        rt.unguardedBusy = true;
-        out->mode = RuntimeStackMode::Unguarded;
-        out->generation = ++rt.unguardedGeneration;
-        out->stackBase = addr(gxos_native_runtime_stack_bottom);
-        out->stackTop = addr(gxos_native_runtime_stack_top);
-        zero_usable(out->stackBase, out->stackTop);
-        put_runtime_line("acquire", *out);
+        // CPU7D4: no guarded slot on this boot (reported at boot). Fail closed:
+        // a Native ELF never runs on an unguarded runtime stack.
+        out->mode = RuntimeStackMode::Refused;
+        kernel::serial::puts("[CPU7D4] runtime-stack acquire");
+        put_kv("owner", owner);
+        put_ks("result", "refused");
         put_ks("reason", s_state.active ? (rt.unavailableReason ? rt.unavailableReason : "unplanned")
                                         : "fixed-guards-inactive");
-        put_kv("stack", out->stackBase);
-        put_kv("stack-top", out->stackTop);
+        put_ks("fallback", "none");
+        put_ks("policy", "fail-closed");
         kernel::serial::puts("\n");
         return out->mode;
     }
@@ -563,7 +559,6 @@ RuntimeStackMode runtime_stack_acquire(uint64_t owner, RuntimeStack* out)
 uint64_t runtime_stack_enter(RuntimeStack* stack)
 {
     if (!stack) return 0u;
-    if (stack->mode == RuntimeStackMode::Unguarded) return stack->stackTop;
     if (stack->mode != RuntimeStackMode::Guarded) return 0u;
     uint64_t top = 0u;
     const runtime_stack::Result r = runtime_stack::enter(s_state.runtime.slot, stack->lease, top);
@@ -582,19 +577,6 @@ bool runtime_stack_release(RuntimeStack* stack, uint64_t recoveryRsp)
     if (!stack || stack->released) {
         kernel::serial::puts("[CPU7D3] runtime-stack release result=double-release\n");
         return false;
-    }
-    if (stack->mode == RuntimeStackMode::Unguarded) {
-        if (!rt.unguardedBusy || stack->generation != rt.unguardedGeneration) {
-            kernel::serial::puts("[CPU7D3] runtime-stack release result=stale-lease\n");
-            return false;
-        }
-        stack->peakBytes = usable_peak_bytes(stack->stackBase, stack->stackTop);
-        rt.unguardedBusy = false;
-        stack->released = true;
-        put_runtime_line("release", *stack);
-        put_kv("peak-bytes", stack->peakBytes);
-        kernel::serial::puts("\n");
-        return true;
     }
     if (stack->mode != RuntimeStackMode::Guarded) return false;
     stack->peakBytes = usable_peak_bytes(stack->stackBase, stack->stackTop);
@@ -619,13 +601,10 @@ bool runtime_stack_release(RuntimeStack* stack, uint64_t recoveryRsp)
 bool runtime_stack_owns(uint64_t address)
 {
     const RuntimeSlot& rt = s_state.runtime;
-    if (rt.planned) {
-        return (rt.slot.state == runtime_stack::SlotState::GuardActive ||
-                rt.slot.state == runtime_stack::SlotState::InUse) &&
-               address >= rt.slot.plan.guardBase && address <= rt.slot.plan.stackTop;
-    }
-    return rt.unguardedBusy && address >= addr(gxos_native_runtime_stack_bottom) &&
-           address <= addr(gxos_native_runtime_stack_top);
+    return rt.planned &&
+           (rt.slot.state == runtime_stack::SlotState::GuardActive ||
+            rt.slot.state == runtime_stack::SlotState::InUse) &&
+           address >= rt.slot.plan.guardBase && address <= rt.slot.plan.stackTop;
 }
 
 } // namespace guard_pages

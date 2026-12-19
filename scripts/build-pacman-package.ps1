@@ -212,8 +212,17 @@ Invoke-Native $lld $linkArguments "PacMan Native ELF link"
 $linkExitCode = $LASTEXITCODE
 Assert-File $builtElf "fresh PacMan Native ELF build output"
 
+# CPU7D4: the linked ELF must pass the Native ELF stack-guard compatibility
+# gate before it enters the package; the packaged copy must be those bytes.
+Import-Module -Name (Join-Path $PSScriptRoot 'native-elf-stack-gate.psm1') -Force
+Write-Host "      Running the Native ELF stack-guard compatibility gate" -ForegroundColor Cyan
+$stackGate = Assert-NativeElfStackCompatibility -ElfPath $builtElf -ReportDirectory $buildRoot `
+    -RepositoryRoot (Split-Path -Parent $PSScriptRoot) -Label 'pacman.elf'
+Write-Host "        stack gate PASS: max gap $($stackGate.MaxGapObserved) < $($stackGate.MaxGapBytes); report $($stackGate.ReportText)" -ForegroundColor Green
+
 New-Item -ItemType Directory -Path (Split-Path -Parent $outputElf), (Join-Path $OutputPackage "resources") -Force | Out-Null
 Copy-Item -LiteralPath $builtElf -Destination $outputElf -Force
+Assert-NativeElfInspectedBytes -Path $outputElf -Sha256 $stackGate.Sha256
 Copy-Item -LiteralPath (Join-Path $SourceRoot "app.json") -Destination (Join-Path $OutputPackage "app.json") -Force
 Copy-Item -LiteralPath (Join-Path $SourceRoot "resources\generated\level1.gximg") -Destination (Join-Path $OutputPackage "resources\level1.gximg") -Force
 Copy-Item -LiteralPath (Join-Path $SourceRoot "resources\generated\pacpics.gximg") -Destination (Join-Path $OutputPackage "resources\pacpics.gximg") -Force
@@ -272,6 +281,9 @@ if ($registration.AudioRequired) {
 }
 
 $elfHash = (Get-FileHash -LiteralPath $outputElf -Algorithm SHA256).Hash
+if ($elfHash -ne $stackGate.Sha256.ToUpperInvariant()) {
+    throw "Packaged PacMan ELF $elfHash is not the stack-gate-inspected ELF $($stackGate.Sha256)."
+}
 $manifestHash = (Get-FileHash -LiteralPath (Join-Path $OutputPackage "app.json") -Algorithm SHA256).Hash
 $audioResourceEvidence = @()
 if ($registration.AudioRequired) {
@@ -298,6 +310,18 @@ $evidence = [ordered]@{
     outputElf = $outputElf
     outputElfSha256 = $elfHash
     outputElfBytes = $bytes.Length
+    stackGate = [ordered]@{
+        verdict = 'PASS'
+        inspectedSha256 = $stackGate.Sha256
+        disassembler = $stackGate.Disassembler
+        disassemblerVersion = $stackGate.DisassemblerVersion
+        guardBytes = $stackGate.GuardBytes
+        maxGapBytes = $stackGate.MaxGapBytes
+        maxGapObserved = $stackGate.MaxGapObserved
+        largestSingleDescent = $stackGate.LargestSingleDescent
+        report = $stackGate.ReportText
+        reportJson = $stackGate.ReportJson
+    }
     entryPoint = "gx_main"
     undefinedSymbols = @($undefinedSymbols)
     audioRequired = [bool]$registration.AudioRequired

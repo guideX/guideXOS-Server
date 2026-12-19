@@ -155,8 +155,11 @@ endif
 # CPU7D3: opt-in Native ELF runtime stack diagnostic (1: guarded lifecycle +
 # ordinary recovered fault, continues boot; 2: runtime overflow -> #DF on IST3;
 # 3: runtime guard read -> classified #PF). TCG lanes only. Default off.
+# CPU7D4: 4: caller IF/DF preserved across normal return and ordinary fault
+# recovery (IF=1 with timer progress, IF=0, DF=1), continues boot; 5: simulated
+# runtime-stack slot plan failure, Native ELF launches refused, boot continues.
 RUNTIME_STACK_DIAGNOSTIC ?= 0
-ifneq ($(filter 1 2 3,$(RUNTIME_STACK_DIAGNOSTIC)),)
+ifneq ($(filter 1 2 3 4 5,$(RUNTIME_STACK_DIAGNOSTIC)),)
 CFLAGS += -DGXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC=$(RUNTIME_STACK_DIAGNOSTIC)
 endif
 endif
@@ -200,7 +203,7 @@ endif
 ifneq ($(ARCH),amd64)
 CORE_SOURCES := $(filter-out core/amd64_guard_page_diagnostic.cpp,$(CORE_SOURCES))
 endif
-ifeq ($(ARCH)$(filter 1 2 3,$(RUNTIME_STACK_DIAGNOSTIC)),amd64)
+ifeq ($(ARCH)$(filter 1 2 3 4 5,$(RUNTIME_STACK_DIAGNOSTIC)),amd64)
 ASM_SOURCES := $(filter-out arch/amd64/runtime_stack_diagnostic.asm,$(ASM_SOURCES))
 endif
 ifneq ($(BSP_APIC_BASE_PROBE_DIAGNOSTIC),1)
@@ -310,7 +313,7 @@ $(OBJ_DIR)/arch/%.o: arch/$(ARCH)/%.cpp
 
 ifeq ($(ARCH),amd64)
 # Recompile the affected entry points and relink when switching APIC profiles.
-BSP_APIC_STAMP := $(OBJ_DIR)/arch/.bsp-apic-config-$(if $(filter 1,$(BSP_APIC_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_XAPIC_ADMISSION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_PROBE_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(EXCEPTION_ENTRY_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(STACK_ISOLATION_DIAGNOSTIC)),$(STACK_ISOLATION_DIAGNOSTIC),0)$(if $(filter 1,$(PIC_ACK_DIAGNOSTIC)),1,0)$(if $(filter 1,$(PAGE_EDITOR_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(GUARD_PAGE_DIAGNOSTIC)),$(GUARD_PAGE_DIAGNOSTIC),0)$(if $(filter 1 2 3,$(RUNTIME_STACK_DIAGNOSTIC)),$(RUNTIME_STACK_DIAGNOSTIC),0)
+BSP_APIC_STAMP := $(OBJ_DIR)/arch/.bsp-apic-config-$(if $(filter 1,$(BSP_APIC_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_XAPIC_ADMISSION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_PROBE_DIAGNOSTIC)),1,0)$(if $(filter 1,$(BSP_APIC_BASE_GP_QUALIFICATION_DIAGNOSTIC)),1,0)$(if $(filter 1,$(EXCEPTION_ENTRY_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(STACK_ISOLATION_DIAGNOSTIC)),$(STACK_ISOLATION_DIAGNOSTIC),0)$(if $(filter 1,$(PIC_ACK_DIAGNOSTIC)),1,0)$(if $(filter 1,$(PAGE_EDITOR_DIAGNOSTIC)),1,0)$(if $(filter 1 2,$(GUARD_PAGE_DIAGNOSTIC)),$(GUARD_PAGE_DIAGNOSTIC),0)$(if $(filter 1 2 3 4 5,$(RUNTIME_STACK_DIAGNOSTIC)),$(RUNTIME_STACK_DIAGNOSTIC),0)
 $(OBJ_DIR)/core/native_elf_baremetal.o: $(BSP_APIC_STAMP)
 $(OBJ_DIR)/arch/per_cpu.o $(OBJ_DIR)/arch/bsp_apic.o $(OBJ_DIR)/arch/interrupt_stacks.o: $(BSP_APIC_STAMP)
 $(OBJ_DIR)/core/main.o $(OBJ_DIR)/core/interrupts.o: $(BSP_APIC_STAMP)
