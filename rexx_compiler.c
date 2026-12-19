@@ -1597,6 +1597,17 @@ RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
     RexxCompiler compiler;
     RexxBytecodeChunk *result;
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+    /* Until stack ownership is qualified, direct compilation is unsupported. */
+    (void)program;
+    if (chunk != NULL) *chunk = NULL;
+    if (error != NULL) {
+        memset(error, 0, sizeof(*error));
+        error->status = REXX_COMPILER_STATUS_RESOURCE_LIMIT;
+        error->message = rexx_compiler_message_resource_limit;
+    }
+    return REXX_COMPILER_STATUS_RESOURCE_LIMIT;
+#endif
     if (chunk == NULL) {
         if (error != NULL) {
             memset(error, 0, sizeof(*error));

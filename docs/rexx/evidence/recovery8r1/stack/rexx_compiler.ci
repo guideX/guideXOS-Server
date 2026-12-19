@@ -1,0 +1,18 @@
+graph: { title: "rexx_compiler.c"
+node: { title: "rexx_bytecode_chunk_free" label: "rexx_bytecode_chunk_free\nrexx_compiler.c:1561:6\n80 bytes (static)" }
+node: { title: "free" label: "free\nC:/mingw64/x86_64-w64-mingw32/include/stdlib.h:456:16" shape : ellipse }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1566:9" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1569:9" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1571:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1572:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1573:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1574:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1575:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1576:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1577:5" }
+edge: { sourcename: "rexx_bytecode_chunk_free" targetname: "free" label: "rexx_compiler.c:1578:5" }
+node: { title: "rexx_compiler_compile" label: "rexx_compiler_compile\nrexx_compiler.c:1593:20\n48 bytes (static)" }
+node: { title: "memset" label: "memset\nC:/mingw64/x86_64-w64-mingw32/include/string.h:53:18" shape : ellipse }
+edge: { sourcename: "rexx_compiler_compile" targetname: "memset" label: "rexx_compiler.c:1605:9" }
+node: { title: "rexx_compiler_status_name" label: "rexx_compiler_status_name\nrexx_compiler.c:1698:13\n8 bytes (static)" }
+}
