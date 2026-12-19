@@ -241,6 +241,7 @@ struct S22R32TaskSlot {
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
     uint64_t pilotHandle;
     protected_launch::Process process;
+    bool grantDenialChecked;
 #endif
 #endif
 };
@@ -3733,7 +3734,15 @@ static bool reap_s22r32_task(S22R32TaskSlot* slot,
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
     if (slot->process.state!=protected_launch::State::Empty) {
         slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation);
-        if (!protected_launch::finish_cleanup(slot->process)) return false;
+        if (!protected_launch::finish_cleanup(slot->process) ||
+            !protected_launch::finish_cleanup(slot->process)) return false;
+        protected_launch::Process check{};
+        protected_launch::ProcessId stale=slot->process.id;
+        stale.generation ^= 0x80000000u;
+        if (protected_launch::query(slot->process,stale,protected_launch::KernelOwner,&check) ||
+            protected_launch::request_cancel(slot->process,slot->process.id,protected_launch::KernelOwner))
+            return false;
+        serial::puts("[S22R41] stale-and-repeat-cleanup=PASS\n");
     }
 #endif
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
@@ -5508,6 +5517,19 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
         caller.handleLimit=slot ? slot->process.grant.limits.handles : 0u;
         caller.transferLimit=slot ? slot->process.grant.limits.transferBytes : 0u;
         caller.outputLimit=slot ? slot->process.grant.limits.outputBytes : 0u;
+        if (slot && caller.capability==protected_resource_service::Capability::S22R40ManifestViewer &&
+            !slot->grantDenialChecked && frame->rax==amd64_protected_resource_syscall::kResourceOpen) {
+            protected_resource_service::Caller denied=caller;
+            denied.grants=0u;
+            const uint32_t before=protected_resource_service::owned_handle_count(caller.identity,caller.generation);
+            if (protected_resource_service::open(denied,1u)!=amd64_protected_resource_syscall::kPermissionDenied ||
+                protected_resource_service::read(denied,0u,0u,1u)!=amd64_protected_resource_syscall::kPermissionDenied ||
+                protected_resource_service::diagnostic_write(denied,0u,1u)!=amd64_protected_resource_syscall::kPermissionDenied ||
+                before!=protected_resource_service::owned_handle_count(caller.identity,caller.generation))
+                s22r32_scheduler_fail("launch-grant-denial",nullptr);
+            slot->grantDenialChecked=true;
+            serial::puts("[S22R41] undeclared-services=PASS\n");
+        }
 #endif
 #if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
         // The pinned two-task fixture exchanges live tokens through private
