@@ -80,6 +80,9 @@ void discover();
 // Launch a discovered package by display name, id, package directory, or the
 // short PacMan compatibility label.  Returns only after the app exits.
 bool launch(const char* appName);
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+bool protected_snapshot_digest(const uint8_t* bytes, uint32_t length, uint8_t digest[32]);
+#endif
 
 // Whether a supported external NativeElf package was discovered.
 bool is_available(const char* appName);

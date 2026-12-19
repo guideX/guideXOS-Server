@@ -2877,6 +2877,12 @@ static bool run_package(Package* package) {
     return result == GX_OK;
 }
 
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+bool protected_snapshot_digest(const uint8_t* bytes, uint32_t length, uint8_t digest[32]) {
+    return compute_sha256(bytes, length, digest);
+}
+#endif
+
 bool launch(const char* appName) {
     if (s_launchInProgress) return false;
 #if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)

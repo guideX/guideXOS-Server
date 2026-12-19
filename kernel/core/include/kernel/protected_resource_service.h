@@ -22,6 +22,10 @@ struct Caller {
     uint32_t generation;
     memory::TaskAddressSpace* addressSpace;
     Capability capability;
+    uint32_t grants;
+    uint32_t handleLimit;
+    uint32_t transferLimit;
+    uint32_t outputLimit;
 };
 
 // These bounded copies require the CPL3 int-gate dispatch context: one vCPU,
@@ -43,6 +47,7 @@ int64_t close(const Caller& caller, uint64_t handle);
 // from every terminal lifecycle path, including fault and forced cancellation.
 bool close_task(uint32_t identity, uint32_t generation);
 uint32_t open_handle_count();
+uint32_t owned_handle_count(uint32_t identity, uint32_t generation);
 
 // Kernel-only prediction used to seed the isolated two-task diagnostic. It
 // exposes no pointer and returns zero unless the table can allocate now.

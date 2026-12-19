@@ -7,6 +7,7 @@
 #include "include/kernel/amd64_protected_resource_syscall_contract.h"
 #include "include/kernel/amd64_protected_task_contract.h"
 #include "include/kernel/arch.h"
+#include "include/kernel/protected_launch_policy.h"
 #include "include/kernel/physical_frame_owner.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/vfs.h"
@@ -101,6 +102,11 @@ static bool supported_user_frame(uint64_t pagePhysicalAddress,
 static bool validate_user_range(const Caller& caller, uint64_t address,
                                 uint32_t length, bool writeAccess)
 {
+    if (caller.capability == Capability::S22R40ManifestViewer &&
+        (!(caller.grants & protected_launch::ResourceRead) || length > caller.transferLimit)) {
+        result = kPermissionDenied;
+        goto done;
+    }
     if (!valid_caller(caller) || length == 0u ||
         length > kMaximumUserTransfer ||
         !amd64_protected_task::canonical_user_address(address) ||
@@ -267,6 +273,9 @@ int64_t diagnostic_write(const Caller& caller, uint64_t userBuffer, uint32_t len
     if ((caller.capability != Capability::S22R39AuthenticatedElf &&
          caller.capability != Capability::S22R40ManifestViewer) || !valid_caller(caller))
         return kPermissionDenied;
+    if (caller.capability == Capability::S22R40ManifestViewer &&
+        (!(caller.grants & protected_launch::DiagnosticWrite) || length > caller.outputLimit))
+        return kPermissionDenied;
     if (length == 0u || length > kMaximumDiagnosticBytes) return kInvalidArgument;
     if (!begin_operation()) return kBusy;
     uint8_t bytes[kMaximumDiagnosticBytes] = {};
@@ -293,6 +302,8 @@ int64_t open(const Caller& caller, uint32_t resourceId)
     int64_t result = amd64_protected_resource_syscall::kPermissionDenied;
     if (!valid_caller(caller)) goto done;
     if (caller.capability == Capability::S22R40ManifestViewer &&
+        !(caller.grants & protected_launch::ResourceRead)) goto done;
+    if (caller.capability == Capability::S22R40ManifestViewer &&
         resourceId != native_elf::kS22R36PacManManifestResourceId) {
         result = kPermissionDenied;
         goto done;
@@ -316,7 +327,9 @@ int64_t open(const Caller& caller, uint32_t resourceId)
                     slot.ownerGeneration == caller.generation) ++taskHandles;
             }
         }
-        if (!amd64_protected_resource_syscall::handle_capacity_available(taskHandles, totalHandles) ||
+        if ((caller.capability == Capability::S22R40ManifestViewer &&
+             taskHandles >= caller.handleLimit) ||
+            !amd64_protected_resource_syscall::handle_capacity_available(taskHandles, totalHandles) ||
             freeIndex == kMaximumHandles ||
             s_nextHandleSequence > kHandleSequenceMask) {
             result = kTooManyOpenFiles;
@@ -515,6 +528,15 @@ bool close_task(uint32_t identity, uint32_t generation)
         }
     }
     return okay;
+}
+
+uint32_t owned_handle_count(uint32_t identity, uint32_t generation)
+{
+    uint32_t count = 0u;
+    for (uint32_t i = 0u; i < kMaximumHandles; ++i)
+        if (s_handles[i].open && s_handles[i].ownerIdentity == identity &&
+            s_handles[i].ownerGeneration == generation) ++count;
+    return count;
 }
 
 uint32_t open_handle_count()

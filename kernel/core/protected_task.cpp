@@ -1,6 +1,7 @@
 #include "include/kernel/protected_task.h"
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
 #include "include/kernel/native_elf_baremetal.h"
+#include "include/kernel/protected_launch_policy.h"
 #endif
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 #include "include/kernel/protected_elf_loader.h"
@@ -239,6 +240,7 @@ struct S22R32TaskSlot {
     uint32_t elfExitTicks;
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
     uint64_t pilotHandle;
+    protected_launch::Process process;
 #endif
 #endif
 };
@@ -3305,7 +3307,12 @@ static void s22r32_scheduler_step(void* argument)
 
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
     if (currentIndex == 0u && current.task.diagnosticKind == DiagnosticKind::AuthenticatedElf &&
-        s_elfScenario != ElfScenario::Normal && !s_elfHandoff && !s_elfFaultArmed &&
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+        (s_elfScenario == ElfScenario::Fault || current.process.cancelRequested) &&
+#else
+        s_elfScenario != ElfScenario::Normal &&
+#endif
+        !s_elfHandoff && !s_elfFaultArmed &&
         current.elfExitPending && s_s22r32Tasks[1].elfExitPending &&
         s_s22r32Tasks[1].savedInterrupts != 0u &&
         s_s22r32Tasks[1].task.state == amd64_protected_task::TaskState::Ready &&
@@ -3694,6 +3701,21 @@ static bool reap_s22r32_task(S22R32TaskSlot* slot,
              state != amd64_protected_task::TaskState::Exited &&
              state != amd64_protected_task::TaskState::Faulted)) return false;
     }
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    if (slot->process.state!=protected_launch::State::Empty) {
+        slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation);
+        if (slot->task.terminalStatus==TerminalStatus::Faulted) {
+            slot->process.state=protected_launch::State::Faulted;
+            slot->process.reason=slot->task.savedFault.frame.vector;
+        } else if (slot->task.terminalStatus==TerminalStatus::Terminated) {
+            slot->process.state=protected_launch::State::Cancelled;
+            slot->process.reason=1u;
+        } else {
+            slot->process.state=protected_launch::State::Exited;
+            slot->process.reason=slot->task.userResult;
+        }
+    }
+#endif
     const uint64_t savedFlags = s22r32_mask_interrupts();
     const ProtectedTaskDescriptor previousTask = s_task;
     s_task = slot->task;
@@ -3708,6 +3730,12 @@ static bool reap_s22r32_task(S22R32TaskSlot* slot,
     s_task = previousTask;
     s22r32_restore_interrupts(savedFlags);
     if (!ok || slot->task.state != amd64_protected_task::TaskState::Reaped) return false;
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    if (slot->process.state!=protected_launch::State::Empty) {
+        slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation);
+        if (!protected_launch::finish_cleanup(slot->process)) return false;
+    }
+#endif
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
     s22r34_clear_task_resources(*slot);
 #endif
@@ -4729,6 +4757,34 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 #endif
 
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+static protected_launch::Policy manifest_viewer_policy()
+{
+    protected_launch::Policy p{};
+    const char id[] = "com.guidexos.manifestviewer";
+    for (unsigned i=0; i<sizeof(id); ++i) p.manifest.application[i]=id[i];
+    for (unsigned i=0; i<32; ++i) p.manifest.imageDigest[i]=protected_elf::kDigest[i];
+    p.manifest.imageBytes=protected_elf::kFileBytes;
+    p.manifest.declarations=protected_launch::ResourceRead | protected_launch::DiagnosticWrite;
+    p.manifest.limits={3u,512u,128u,1u,1u,1u};
+    p.allowed=p.manifest.declarations;
+    return p;
+}
+
+static protected_launch::ProcessId process_id(const S22R32TaskSlot& slot)
+{
+    return {slot.task.identity, slot.task.generation};
+}
+
+static bool query_process(const S22R32TaskSlot& slot, protected_launch::ProcessId id,
+                          uint32_t owner, protected_launch::Process* out)
+{
+    if (!protected_launch::query(slot.process,id,owner,out)) return false;
+    out->ownedHandles=protected_resource_service::owned_handle_count(id.identity,id.generation);
+    return true;
+}
+#endif
+
 // Only the authenticated, read-only RAMDISK snapshot can reach this driver.
 static bool run_s22r38_execution(ElfScenario scenario)
 {
@@ -4749,6 +4805,18 @@ static bool run_s22r38_execution(ElfScenario scenario)
         serial::puts("[S22R38] admission=FAIL\n");
         return false;
     }
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    const protected_launch::Policy policy=manifest_viewer_policy();
+    protected_launch::Grant grant{};
+    uint8_t digest[32]{};
+    if (!native_elf::protected_snapshot_digest(snapshot,sizeof(snapshot),digest) ||
+        protected_launch::authorize(&policy,&policy.manifest,digest,sizeof(snapshot),&grant)
+            != protected_launch::Result::Ok) {
+        s22r34_zero_bytes(snapshot,sizeof(snapshot));
+        serial::puts("[S22R41] admission=DENIED\n");
+        return false;
+    }
+#endif
     s_s22r32Tasks[0] = S22R32TaskSlot{};
     s_s22r32Tasks[1] = S22R32TaskSlot{};
     s_s22r32RunnableQueue = amd64_multitask_scheduler::RunnableQueue{};
@@ -4764,6 +4832,23 @@ static bool run_s22r38_execution(ElfScenario scenario)
     }
     S22R32TaskSlot& a = s_s22r32Tasks[0];
     S22R32TaskSlot& b = s_s22r32Tasks[1];
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+    protected_launch::Process check{};
+    const bool records=protected_launch::initialize(a.process,process_id(a),protected_launch::KernelOwner,policy.manifest,grant) &&
+        protected_launch::initialize(b.process,process_id(b),protected_launch::KernelOwner,policy.manifest,grant) &&
+        query_process(a,process_id(a),protected_launch::KernelOwner,&check) &&
+        !query_process(a,process_id(a),0u,&check) &&
+        !protected_launch::request_cancel(b.process,process_id(b),0u);
+    if (!records) {
+        if (!reap_s22r32_task(&b,platform) || !reap_s22r32_task(&a,platform)) halt_forever();
+        return false;
+    }
+    a.process.state=protected_launch::State::Running;
+    b.process.state=protected_launch::State::Running;
+    if (scenario==ElfScenario::Cancel &&
+        !protected_launch::request_cancel(a.process,process_id(a),protected_launch::KernelOwner))
+        halt_forever();
+#endif
     const bool isolated = a.task.addressSpace.rootPhysicalAddress != b.task.addressSpace.rootPhysicalAddress &&
         a.task.codeFrame != b.task.codeFrame && a.task.dataFrame != b.task.dataFrame &&
         a.task.stackFrame != b.task.stackFrame;
@@ -5026,7 +5111,7 @@ static void run_fault_recovery_stage(void* context)
 #if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 bool launch_manifest_viewer()
 {
-    serial::puts("[S22R40] launch=com.guidexos.manifestviewer\n");
+    serial::puts("[S22R41] launch=com.guidexos.manifestviewer policy=kernel-owned\n");
     const bool okay = run_s22r38_execution(ElfScenario::Normal);
     serial::puts(okay ? "[S22R40] launch-result=PASS\n" : "[S22R40] launch-result=FAIL\n");
     return okay;
@@ -5370,7 +5455,7 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
              || slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf
 #endif
             );
-        const protected_resource_service::Caller caller{
+        protected_resource_service::Caller caller{
             slot ? slot->task.identity : s_task.identity,
             slot ? slot->task.generation : s_task.generation,
             slot ? &slot->task.addressSpace : &s_task.addressSpace,
@@ -5386,6 +5471,12 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
                 protected_resource_service::Capability::S22R36ReadOnlyDiagnostic :
                 protected_resource_service::Capability::None
         };
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+        caller.grants=slot ? slot->process.grant.capabilities : 0u;
+        caller.handleLimit=slot ? slot->process.grant.limits.handles : 0u;
+        caller.transferLimit=slot ? slot->process.grant.limits.transferBytes : 0u;
+        caller.outputLimit=slot ? slot->process.grant.limits.outputBytes : 0u;
+#endif
 #if defined(GXOS_S22R39_SERVICE_FIXTURE) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
         // The pinned two-task fixture exchanges live tokens through private
         // BSS. This hook is absent from normal and S22R38 builds.
