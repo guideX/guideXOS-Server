@@ -4771,6 +4771,35 @@ static protected_launch::Policy manifest_viewer_policy()
     return p;
 }
 
+// Exercise rejection before allocating any task or mapping. These mutations
+// are kernel-owned test inputs and never become a launch manifest.
+static bool verify_launch_rejections(const protected_launch::Policy& policy,
+                                     const uint8_t* digest)
+{
+    using namespace protected_launch;
+    Grant grant{};
+    Manifest candidate=policy.manifest;
+    if (authorize(nullptr,&candidate,digest,candidate.imageBytes,&grant)!=Result::Identity)
+        return false;
+    candidate.application[0]='x';
+    if (authorize(&policy,&candidate,digest,policy.manifest.imageBytes,&grant)!=Result::Identity)
+        return false;
+    candidate=policy.manifest;
+    candidate.imageDigest[0]^=1u;
+    if (authorize(&policy,&candidate,digest,policy.manifest.imageBytes,&grant)!=Result::ManifestMismatch)
+        return false;
+    candidate=policy.manifest;
+    candidate.declarations|=0x80000000u;
+    if (authorize(&policy,&candidate,digest,policy.manifest.imageBytes,&grant)!=Result::UnknownCapability)
+        return false;
+    Policy restricted=policy;
+    restricted.allowed=ResourceRead;
+    if (authorize(&restricted,&policy.manifest,digest,policy.manifest.imageBytes,&grant)!=Result::Denied ||
+        grant.capabilities!=0u) return false;
+    serial::puts("[S22R41] identity-manifest-grant-rejection=PASS\n");
+    return true;
+}
+
 static protected_launch::ProcessId process_id(const S22R32TaskSlot& slot)
 {
     return {slot.task.identity, slot.task.generation};
@@ -4810,6 +4839,7 @@ static bool run_s22r38_execution(ElfScenario scenario)
     protected_launch::Grant grant{};
     uint8_t digest[32]{};
     if (!native_elf::protected_snapshot_digest(snapshot,sizeof(snapshot),digest) ||
+        !verify_launch_rejections(policy,digest) ||
         protected_launch::authorize(&policy,&policy.manifest,digest,sizeof(snapshot),&grant)
             != protected_launch::Result::Ok) {
         s22r34_zero_bytes(snapshot,sizeof(snapshot));
@@ -4838,6 +4868,7 @@ static bool run_s22r38_execution(ElfScenario scenario)
         protected_launch::initialize(b.process,process_id(b),protected_launch::KernelOwner,policy.manifest,grant) &&
         query_process(a,process_id(a),protected_launch::KernelOwner,&check) &&
         !query_process(a,process_id(a),0u,&check) &&
+        !query_process(a,process_id(b),protected_launch::KernelOwner,&check) &&
         !protected_launch::request_cancel(b.process,process_id(b),0u);
     if (!records) {
         if (!reap_s22r32_task(&b,platform) || !reap_s22r32_task(&a,platform)) halt_forever();
@@ -4846,7 +4877,8 @@ static bool run_s22r38_execution(ElfScenario scenario)
     a.process.state=protected_launch::State::Running;
     b.process.state=protected_launch::State::Running;
     if (scenario==ElfScenario::Cancel &&
-        !protected_launch::request_cancel(a.process,process_id(a),protected_launch::KernelOwner))
+        (!protected_launch::request_cancel(a.process,process_id(a),protected_launch::KernelOwner) ||
+         protected_launch::request_cancel(a.process,process_id(a),protected_launch::KernelOwner)))
         halt_forever();
 #endif
     const bool isolated = a.task.addressSpace.rootPhysicalAddress != b.task.addressSpace.rootPhysicalAddress &&
