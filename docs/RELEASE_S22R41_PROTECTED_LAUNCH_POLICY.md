@@ -22,3 +22,27 @@ See [the lifecycle contract](PROTECTED_LAUNCH_LIFECYCLE.md) for ownership
 and cleanup. General protected Native ELF readiness remains unqualified.
 Dynamic linking, general TLS, SMP, arbitrary ELF admission, graphical
 capabilities and production application migration remain outside this phase.
+
+## Launch and authorization audit
+
+The desktop resolves a Native ELF target through
+`app_launch_target_resolver.cpp` and dispatches the canonical package ID
+to `native_elf::launch`. The production path checks the package source
+and current manifest before running the package. The opt-in Viewer selector
+uses the kernel policy and authenticated diagnostic image instead.
+
+The existing launch entry accepts an application name and does not carry
+an account or session principal. The protected pilot therefore uses the
+kernel owner. Per-account protected launch authorization and delegation
+remain gaps for future work. The production account and session contracts
+were left unchanged.
+
+The resource service checks the read-only VFS mount, backing-device
+generation and fixed resource identity. Handles bind to a task ID and
+generation. Syscall entry verifies the active address space and task-owned
+entry stack. User copies validate mapped pages and access permissions.
+
+The scheduler owns cancellation and fault handoff. Off-stack retirement
+closes the task's handles and releases its mappings. The process record
+tracks the terminal reason and records cleanup after retirement. The pilot
+has two scheduler slots and no general user process-control interface.
