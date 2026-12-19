@@ -356,7 +356,7 @@ static Error authenticate_dataset(Context* context) {
 }
 
 static Error evaluate_segment(const Context* context, const Segment& segment,
-                              double et, Vector3* positionKm) {
+                              double et, Vector3* positionKm, RecordCache* cache) {
     const double endEt = segment.initEt +
         static_cast<double>(segment.recordCount) * segment.recordIntervalSeconds;
     if (et < segment.initEt || et > endEt) return Error::EpochOutOfCoverage;
@@ -370,11 +370,19 @@ static Error evaluate_segment(const Context* context, const Segment& segment,
     const uint64_t recordOffset = segment.dataOffset + recordIndex * recordBytes;
     if (recordOffset > context->reader.fileSize || recordBytes > context->reader.fileSize - recordOffset)
         return Error::InvalidIndex;
-    report_progress(context, ProgressStage::TargetRecordSelected, recordOffset);
-
-    uint8_t record[kMaxRecordWords * 8u];
-    if (!read_exact(context->reader, recordOffset, record, static_cast<uint32_t>(recordBytes)))
-        return Error::ReadFailure;
+    if (!cache) report_progress(context, ProgressStage::TargetRecordSelected, recordOffset);
+    uint8_t localRecord[kMaxRecordWords * 8u];
+    const uint32_t slot = static_cast<uint32_t>(&segment - context->segments);
+    uint8_t* record = cache ? cache->records[slot] : localRecord;
+    if (!cache || !cache->valid[slot] || cache->offsets[slot] != recordOffset) {
+        if (cache) cache->valid[slot] = false;
+        if (!read_exact(context->reader, recordOffset, record, static_cast<uint32_t>(recordBytes)))
+            return Error::ReadFailure;
+        if (cache) {
+            cache->offsets[slot] = recordOffset;
+            cache->valid[slot] = true;
+        }
+    }
     const double midpoint = f64_le(record);
     const double radius = f64_le(record + 8u);
     if (!finite(midpoint) || !finite(radius) || radius <= 0.0) return Error::InvalidRecord;
@@ -385,7 +393,7 @@ static Error evaluate_segment(const Context* context, const Segment& segment,
     if (!finite(normalized) || normalized < -1.0 - kRecordDomainSlack ||
         normalized > 1.0 + kRecordDomainSlack) return Error::InvalidRecord;
     const double u = normalized < -1.0 ? -1.0 : (normalized > 1.0 ? 1.0 : normalized);
-    report_progress(context, ProgressStage::CoefficientEvaluationStarted, recordOffset);
+    if (!cache) report_progress(context, ProgressStage::CoefficientEvaluationStarted, recordOffset);
     const uint32_t coefficientCount = static_cast<uint32_t>(segment.degree) + 1u;
     double values[3];
     for (uint32_t axis = 0; axis < 3u; ++axis) {
@@ -404,7 +412,7 @@ static Error evaluate_segment(const Context* context, const Segment& segment,
     positionKm->x = values[0];
     positionKm->y = values[1];
     positionKm->z = values[2];
-    report_progress(context, ProgressStage::CoefficientEvaluationComplete, recordOffset);
+    if (!cache) report_progress(context, ProgressStage::CoefficientEvaluationComplete, recordOffset);
     return Error::Ok;
 }
 
@@ -441,8 +449,34 @@ void shutdown(Context* context) {
     if (context) zero_bytes(context, sizeof(*context));
 }
 
-Error evaluatePosition(const Context* context, int32_t targetId,
-                       double etTdbSeconds, Vector3* positionKm) {
+void clearRecordCache(RecordCache* cache) {
+    if (cache) for (uint32_t i = 0; i < kMaxSegments; ++i) cache->valid[i] = false;
+}
+
+Error positionCoverage(const Context* context, int32_t targetId, double* start, double* end) {
+    if (!context || !start || !end) return Error::InvalidArgument;
+    if (!context->initialized) return Error::NotInitialized;
+    if (targetId <= 0 || find_segment(context, targetId) < 0) return Error::BodyUnavailable;
+    double lo = -1.7976931348623157e308, hi = 1.7976931348623157e308;
+    int32_t current = targetId;
+    uint32_t depth = 0;
+    while (current != 0) {
+        const int index = find_segment(context, current);
+        if (index < 0 || ++depth > context->segmentCount) return Error::InvalidIndex;
+        const Segment& s = context->segments[index];
+        const double last = s.initEt + static_cast<double>(s.recordCount) * s.recordIntervalSeconds;
+        if (!finite(last)) return Error::InvalidIndex;
+        if (s.initEt > lo) lo = s.initEt;
+        if (last < hi) hi = last;
+        current = s.centerId;
+    }
+    if (lo > hi) return Error::InvalidIndex;
+    *start = lo; *end = hi;
+    return Error::Ok;
+}
+
+Error evaluatePositionCached(const Context* context, int32_t targetId,
+                             double etTdbSeconds, Vector3* positionKm, RecordCache* cache) {
     if (!context || !positionKm) return Error::InvalidArgument;
     if (!context->initialized) return Error::NotInitialized;
     if (targetId <= 0) return Error::BodyUnavailable;
@@ -462,7 +496,7 @@ Error evaluatePosition(const Context* context, int32_t targetId,
         const int index = find_segment(context, current);
         if (index < 0) return Error::InvalidIndex;
         Vector3 step = { 0.0, 0.0, 0.0 };
-        const Error result = evaluate_segment(context, context->segments[index], etTdbSeconds, &step);
+        const Error result = evaluate_segment(context, context->segments[index], etTdbSeconds, &step, cache);
         if (result != Error::Ok) return result;
         sum.x += step.x; sum.y += step.y; sum.z += step.z;
         if (!finite(sum.x) || !finite(sum.y) || !finite(sum.z)) return Error::InvalidRecord;
@@ -470,6 +504,11 @@ Error evaluatePosition(const Context* context, int32_t targetId,
     }
     *positionKm = sum;
     return Error::Ok;
+}
+
+Error evaluatePosition(const Context* context, int32_t targetId,
+                       double etTdbSeconds, Vector3* positionKm) {
+    return evaluatePositionCached(context, targetId, etTdbSeconds, positionKm, nullptr);
 }
 
 const char* errorText(Error error) {

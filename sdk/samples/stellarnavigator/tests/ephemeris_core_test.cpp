@@ -89,6 +89,8 @@ static bool near_reference(const stellar_native::Vector3& value,
            std::fabs(value.z - z) <= 0.0005;
 }
 
+#include "trajectory_tests.h"
+
 int main(int argc, char** argv) {
     if (argc != 2) {
         std::cerr << "usage: ephemeris_core_test <ephemeris_de440s_chebyshev.sn4bin>\n";
@@ -328,6 +330,7 @@ int main(int argc, char** argv) {
           near_reference(repeated, -30135977.940415323, 131906095.86075625, 57221275.65356393),
         "recalculate after repeated UI epoch and target changes without corrupting core state");
 
+    test_trails(file);
     stellar_native::shutdown(&g_context);
     check(!g_context.initialized &&
           stellar_native::evaluatePosition(&g_context, 399, 0.0, &repeated) ==

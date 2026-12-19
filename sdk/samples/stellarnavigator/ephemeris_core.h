@@ -73,6 +73,16 @@ struct Vector3 {
     double z;
 };
 
+// Optional caller-owned cache for authenticated coefficient records. Clear on
+// context initialization, shutdown or reader changes. A slot belongs to one
+// indexed segment and is replaced when its record changes.
+struct RecordCache {
+    uint64_t offsets[kMaxSegments];
+    bool valid[kMaxSegments];
+    uint8_t records[kMaxSegments][kMaxRecordWords * 8u];
+};
+void clearRecordCache(RecordCache* cache);
+
 // Caller-owned fixed storage: no allocation, STL, exceptions, or runtime
 // dependency is required by the native application.
 struct Context {
@@ -92,6 +102,10 @@ void shutdown(Context* context);
 // seconds past J2000. No extrapolation is performed.
 Error evaluatePosition(const Context* context, int32_t targetId,
                        double etTdbSeconds, Vector3* positionKm);
+Error evaluatePositionCached(const Context* context, int32_t targetId,
+                             double etTdbSeconds, Vector3* positionKm, RecordCache* cache);
+// Intersection of the target's record coverage and all intermediate centers.
+Error positionCoverage(const Context* context, int32_t targetId, double* start, double* end);
 
 const char* errorText(Error error);
 const char* datasetSha256();

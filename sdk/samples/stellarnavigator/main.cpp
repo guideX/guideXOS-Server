@@ -1,6 +1,7 @@
 #include "ephemeris_core.h"
 #include "explorer_state.h"
 #include "position_view.h"
+#include "trajectory.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -19,6 +20,7 @@ static const gx_rect kPreviousDayButton = { 20, 91, 100, 30 };
 static const gx_rect kResetButton = { 230, 91, 92, 30 };
 static const gx_rect kNextDayButton = { 125, 91, 100, 30 };
 static const gx_rect kModeButton = { 400, 52, 208, 30 };
+static const gx_rect kTrailButton = { 350, 91, 258, 30 };
 static const stellar_view::Viewport kViewport = { 24, 150, 310, 194 };
 
 struct AppData {
@@ -32,6 +34,9 @@ struct AppData {
     stellar_native::Vector3 positionKm;
     stellar_native::Vector3 ssb[stellar_explorer::kMaximumTargets];
     stellar_native::Vector3 relative[stellar_explorer::kMaximumTargets];
+    stellar_trail::Duration duration;
+    stellar_trail::Trail trail;
+    stellar_native::RecordCache records;
     char status[160];
 };
 
@@ -310,6 +315,56 @@ static bool draw_button(gx_app_context* app, gx_handle window, gx_rect rect, con
         draw_label(app, window, rect.x + 12, rect.y + 7, label);
 }
 
+// Rasterize a clipped segment as horizontal or vertical runs of native rectangles.
+static bool draw_line(gx_app_context* app, gx_handle window, stellar_view::Point a,
+                      stellar_view::Point b, gx_color color) {
+    int dx=b.x-a.x, dy=b.y-a.y;
+    const int sx=dx<0?-1:1, sy=dy<0?-1:1;
+    if (dx<0) dx=-dx;
+    if (dy<0) dy=-dy;
+    if (dx==0 && dy==0) return true;
+    const bool horizontal=dx>=dy;
+    const int major=horizontal?dx:dy, minor=horizontal?dy:dx;
+    int x=a.x, y=a.y, rx=x, ry=y, error=major/2;
+    bool ok=true;
+    for (int i=0;i<=major;++i) {
+        const bool end=i==major;
+        int nx=x, ny=y;
+        if (!end) {
+            if (horizontal) nx+=sx; else ny+=sy;
+            error-=minor;
+            if (error<0) {
+                if (horizontal) ny+=sy; else nx+=sx;
+                error+=major;
+            }
+        }
+        if (end || (horizontal ? ny!=y : nx!=x)) {
+            const int left=rx<x?rx:x, top=ry<y?ry:y;
+            const int width=(rx>x?rx-x:x-rx)+1, height=(ry>y?ry-y:y-ry)+1;
+            if (!draw_panel(app,window,{left,top,width,height},color)) ok=false;
+            rx=nx; ry=ny;
+        }
+        x=nx; y=ny;
+    }
+    return ok;
+}
+
+static const gx_color kPastColor=0x58AFC8u;
+static const gx_color kFutureColor=0xF0AA59u;
+static bool draw_trail(gx_app_context* app, gx_handle window, const AppData& data) {
+    if (!data.available || data.trail.status != stellar_trail::Status::Ready) return true;
+    bool ok=true;
+    const double radius=data.focus?500000.0:1000000000.0;
+    for (uint32_t i=1;i<stellar_trail::kSamples;++i) {
+        stellar_view::Point a={}, b={};
+        if (stellar_view::projectSegment(data.trail.positions[i-1],data.trail.positions[i],
+                                          kViewport,radius,&a,&b) &&
+            !draw_line(app,window,a,b,i<=stellar_trail::kHalfIntervals?kPastColor:kFutureColor))
+            ok=false;
+    }
+    return ok;
+}
+
 static bool map_points(const AppData& data, stellar_view::Point* points, bool* visible) {
     if (!data.available) return false;
     stellar_native::Vector3 center = {0,0,0};
@@ -341,7 +396,13 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     if (!draw_button(app, window, kModeButton, data.focus ? "Show overview" : "Earth-Moon focus")) ok = false;
     char line[128], number[48];
     uint32_t used = 0;
+    line[0]=0;
+    append_text(line,sizeof(line),&used,"Trail: ");
+    append_text(line,sizeof(line),&used,stellar_trail::label(data.duration));
+    if (!draw_button(app,window,kTrailButton,line)) ok=false;
+    if (!draw_label(app,window,350,142,"T trail | M view | R reset")) ok=false;
     line[0] = 0;
+    used=0;
     append_text(line, sizeof(line), &used, "ET/TDB: ");
     if (format_signed_fixed(data.explorer.etTdbSeconds, 6, number, sizeof(number)))
         append_text(line, sizeof(line), &used, number);
@@ -352,6 +413,7 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     if (!draw_panel(app, window, {179,150,1,194}, 0x34445Au)) ok = false;
     if (!draw_label(app, window, 350, 164, data.focus ? "Earth-Moon focus" : "Solar overview")) ok = false;
     if (!draw_label(app, window, 350, 183, data.focus ? "Radius: 500,000 km" : "Radius: 1e9 km")) ok = false;
+    if (!draw_trail(app,window,data)) ok=false;
     stellar_view::Point points[6];
     bool visible[6];
     if (map_points(data, points, visible)) {
@@ -376,7 +438,12 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
         if (!draw_panel(app, window, {350,y-10,7,7}, legendColors[i])) ok = false;
         if (!draw_label(app, window, 365, y, label)) ok = false;
     }
-    if (!draw_label(app, window, 24, 352, "J2000 equatorial X-Y | Sun-relative | +Y up | symbols not to scale")) ok = false;
+    if (!draw_label(app, window, 24, 352, "J2000 equatorial X-Y | +Y up")) ok = false;
+    if (!draw_panel(app,window,{350,330,12,8},kPastColor) ||
+        !draw_label(app,window,370,340,"Past") ||
+        !draw_panel(app,window,{440,330,12,8},kFutureColor) ||
+        !draw_label(app,window,460,340,"Future")) ok=false;
+    if (!draw_label(app,window,350,359,data.focus ? "Origin: moving Earth-Moon barycenter" : "Origin: Sun")) ok=false;
     if (!draw_panel(app, window, info, 0x202E42u)) ok = false;
     line[0]=0; used=0;
     append_text(line,sizeof(line),&used,"SSB km | ");
@@ -392,7 +459,12 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
             if (format_fixed(values[i],3,number,sizeof(number))) append_text(line,sizeof(line),&used,number);
             if (!draw_label(app,window,24+static_cast<int>(i)*200,411,line)) ok=false;
         }
-        if (!draw_label(app,window,24,433,"DE440s successful | Left/Right target, Up/Down day, M view, R reset")) ok=false;
+        line[0]=0; used=0;
+        append_text(line,sizeof(line),&used,"DE440s | ");
+        append_text(line,sizeof(line),&used,stellar_trail::statusText(data.trail.status));
+        if (data.focus && map_points(data,points,visible) && !visible[data.explorer.selectedTargetIndex])
+            append_text(line,sizeof(line),&used," | target outside view");
+        if (!draw_label(app,window,24,433,line)) ok=false;
     } else {
         if (!draw_label(app,window,24,411,display_status(data.error))) ok=false;
     }
@@ -439,6 +511,9 @@ static void recalculate(gx_app_context* app, AppData* data) {
 
 static void initialize_explorer(gx_app_context* app, AppData* data, FileSource* source,
                                 ProgressContext* progress) {
+    data->duration=stellar_trail::Duration::Off;
+    stellar_trail::clear(&data->trail);
+    stellar_native::clearRecordCache(&data->records);
     data->focus = false;
     data->targetCount = 0u;
     data->datasetReady = false;
@@ -515,6 +590,8 @@ static bool apply_epoch_step(AppData* data, int32_t direction) {
 static bool apply_reset(AppData* data) {
     if (!data || !stellar_explorer::reset(&data->explorer, data->targetCount)) return false;
     data->focus = false;
+    data->duration = stellar_trail::Duration::Off;
+    stellar_trail::clear(&data->trail);
     data->available = false;
     data->error = data->datasetReady
         ? stellar_native::Error::Ok : stellar_native::Error::ReadFailure;
@@ -528,6 +605,11 @@ static bool handle_mouse_action(const gx_event& event, AppData* data) {
         GX_MOUSE_BUTTON(event.param3) != GX_MOUSE_BUTTON_LEFT) return false;
     if (gx_rect_contains(kModeButton, event.param1, event.param2)) {
         data->focus = !data->focus;
+        return true;
+    }
+    if (gx_rect_contains(kTrailButton,event.param1,event.param2)) {
+        data->duration=stellar_trail::nextForMode(data->duration,data->focus
+            ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview);
         return true;
     }
     if (data->available && event.param1 >= 344 && event.param1 < 618 &&
@@ -566,9 +648,50 @@ static bool handle_key_action(const gx_event& event, AppData* data) {
         data->focus = !data->focus;
         return true;
     }
+    if (event.param1 == 't' || event.param1 == 'T') {
+        data->duration=stellar_trail::nextForMode(data->duration,data->focus
+            ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview);
+        return true;
+    }
     if (event.param1 == 'r' || event.param1 == 'R')
         return apply_reset(data);
     return false;
+}
+
+static void update_trail(AppData* data) {
+    if (!data->available) {
+        stellar_trail::clear(&data->trail);
+        return;
+    }
+    const stellar_view::Mode mode=data->focus ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview;
+    data->duration=stellar_trail::forMode(data->duration,mode);
+    const stellar_trail::Key key = { &g_ephemeris, selected_target_id(*data),
+        data->explorer.etTdbSeconds, data->duration,
+        mode };
+    stellar_trail::begin(&data->trail,key);
+}
+
+static void log_trail(gx_app_context* app, const AppData& data) {
+    if (!app || !app->host || !app->host->log) return;
+    char line[256]={}, number[48];
+    uint32_t used=0;
+    append_text(line,sizeof(line),&used,"STELLAR_NAVIGATOR_TRAIL status=");
+    append_text(line,sizeof(line),&used,data.trail.status==stellar_trail::Status::Ready
+        ? "ready" : data.trail.status==stellar_trail::Status::Off ? "off" : "failed");
+    append_text(line,sizeof(line),&used," target_naif=");
+    append_int32(line,sizeof(line),&used,selected_target_id(data));
+    append_text(line,sizeof(line),&used," et_tdb_s=");
+    if (format_signed_fixed(data.explorer.etTdbSeconds,6,number,sizeof(number)))
+        append_text(line,sizeof(line),&used,number);
+    append_text(line,sizeof(line),&used," days_each=");
+    append_uint64(line,sizeof(line),&used,static_cast<uint64_t>(stellar_trail::days(data.duration)));
+    append_text(line,sizeof(line),&used," origin_naif=");
+    append_uint64(line,sizeof(line),&used,data.focus?3u:10u);
+    append_text(line,sizeof(line),&used," samples=");
+    append_uint64(line,sizeof(line),&used,data.trail.completed);
+    append_text(line,sizeof(line),&used," result=");
+    append_text(line,sizeof(line),&used,stellar_trail::statusText(data.trail.status));
+    app->host->log(app,line);
 }
 
 } // namespace
@@ -611,7 +734,8 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
     while (!done) {
         gx_event event;
         clear_event(&event);
-        const gx_result eventResult = host->poll_event(app, &event, 500);
+        const gx_result eventResult = host->poll_event(app, &event,
+            data.trail.status == stellar_trail::Status::Sampling ? 0 : 500);
         if (eventResult == GX_OK && event.window == window) {
             if (gx_event_is_paint(&event)) {
                 if (!draw_content(app, window, data))
@@ -631,6 +755,14 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
                 if (resetAction || dayAction) recalculate(app, &data);
                 else if (data.available && data.explorer.selectedTargetIndex < data.targetCount)
                     data.positionKm = data.ssb[data.explorer.selectedTargetIndex];
+                update_trail(&data);
+                if (resetAction || (data.duration == stellar_trail::Duration::Off &&
+                    ((event.type == GX_EVENT_KEY && (event.param1 == 't' || event.param1 == 'T')) ||
+                     (gx_mouse_is_left_down(&event) &&
+                      gx_rect_contains(kTrailButton,event.param1,event.param2))))) log_trail(app,data);
+                if (data.duration != stellar_trail::Duration::Off &&
+                    data.trail.status != stellar_trail::Status::Sampling &&
+                    data.trail.status != stellar_trail::Status::Ready) log_trail(app,data);
                 make_result_log(data, resultLog, sizeof(resultLog));
                 host->log(app, resultLog[0] ? resultLog : "STELLAR_NAVIGATOR_EPHEMERIS status=log-format-error");
                 if (!draw_content(app, window, data))
@@ -640,8 +772,18 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
             host->log(app, "STELLAR_NAVIGATOR_LIFECYCLE status=input-error");
             done = true;
         }
+        if (!done && data.trail.status == stellar_trail::Status::Sampling) {
+            stellar_trail::advance(&data.trail,&data.records);
+            if (data.trail.status != stellar_trail::Status::Sampling) {
+                if (!draw_content(app,window,data))
+                    host->log(app,"STELLAR_NAVIGATOR_UI status=redraw-failed");
+                log_trail(app,data);
+            }
+        }
     }
 
+    stellar_trail::clear(&data.trail);
+    stellar_native::clearRecordCache(&data.records);
     stellar_native::shutdown(&g_ephemeris);
     host->log(app, "STELLAR_NAVIGATOR_LIFECYCLE status=initialized-evaluated-shutdown");
     if (host->exit) return host->exit(app, GX_OK);

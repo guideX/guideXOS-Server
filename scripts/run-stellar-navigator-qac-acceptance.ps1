@@ -17,6 +17,7 @@ param(
     [string]$ExpectedManifestSha256 = '',
     [string]$ExpectedDiskSha256 = '',
     [switch]$ViewerR3,
+    [switch]$TrailsR4,
     [switch]$VerifyCandidateOnly,
     [switch]$SelfTest
 )
@@ -1452,6 +1453,17 @@ function Save-Screenshot([string]$Name) {
     return $item
 }
 
+function Get-TrailReadyPattern([int]$Target, [string]$Epoch, [int]$Days, [int]$Origin) {
+    return 'STELLAR_NAVIGATOR_TRAIL status=ready target_naif=' + $Target +
+        ' et_tdb_s=' + [regex]::Escape($Epoch) + ' days_each=' + $Days +
+        ' origin_naif=' + $Origin + ' samples=129 result=129 samples ready'
+}
+
+function Wait-GuestTrail([int]$Target, [string]$Epoch, [int]$Days, [int]$Origin, [int]$Start) {
+    return Wait-SerialPattern -Capture $capture -Pattern (Get-TrailReadyPattern $Target $Epoch $Days $Origin) `
+        -Seconds 120 -Description "DE440s trail target $Target, $Days days each" -StartIndex $Start
+}
+
 function Invoke-SelfTest {
     $frameworkDescription = $null
     try { $frameworkDescription = [Runtime.InteropServices.RuntimeInformation]::FrameworkDescription } catch { $frameworkDescription = '.NET Framework ' + [Environment]::Version.ToString() }
@@ -1486,6 +1498,12 @@ function Invoke-SelfTest {
         }
         $resetInputContract = Test-ResetInputPathContract
         $runnerResult.checks.resetInputPaths = [ordered]@{ passed = $true; source = $resetInputContract; qemuLaunched = $false }
+        $trailPattern = Get-TrailReadyPattern 5 '+0.000000' 365 10
+        if ('STELLAR_NAVIGATOR_TRAIL status=ready target_naif=5 et_tdb_s=+0.000000 days_each=365 origin_naif=10 samples=129 result=129 samples ready' -notmatch $trailPattern -or
+            'STELLAR_NAVIGATOR_TRAIL status=ready target_naif=4 et_tdb_s=+0.000000 days_each=365 origin_naif=10 samples=129 result=129 samples ready' -match $trailPattern) {
+            throw 'Trail readiness pattern does not distinguish target and epoch.'
+        }
+        $runnerResult.checks.trailReadinessPattern = [ordered]@{ passed = $true }
 
         $loadedHelpers = @('SN10R3SerialCapture', 'SN10R3ManagedProcess')
         foreach ($typeName in $loadedHelpers) { if (-not ($typeName -as [type])) { throw "Required C# helper type was not loaded: $typeName" } }
@@ -2135,6 +2153,54 @@ try {
         inputEventLog = Join-Path $script:RunRoot 'guest-input-events.jsonl'
     }
 
+    if ($TrailsR4) {
+        # Select Jupiter from the default Earth state, observing every transition.
+        foreach ($id in @(301,4,5)) {
+            $start = $capture.Snapshot().Length
+            [void](Send-OwnedGuestKey 'right' 120)
+            $pattern = 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=[^\r\n]+ target_naif=' +
+                $id + ' center=[^\r\n]+ et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km='
+            [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern $pattern) `
+                -Seconds 30 -Description "select trail target $id" -StartIndex $start)
+        }
+        $trailChecks = @()
+        foreach ($days in @(7,30,365)) {
+            $start = $capture.Snapshot().Length
+            $inputRecord = Send-OwnedGuestKey 't' 120
+            [void](Wait-GuestTrail 5 '+0.000000' $days 10 $start)
+            $trailChecks += [ordered]@{ daysEach = $days; input = $inputRecord; ready = $true }
+        }
+        $overviewShot = Save-Screenshot 'stellar-navigator-jupiter-trail-overview.ppm'
+        if (-not $overviewShot.captured) { throw 'Overview trail screenshot missing.' }
+        $overall.checks.trailOverview = [ordered]@{ passed = $true; target = 5; origin = 10; durations = $trailChecks; screenshot = $overviewShot; visualReviewRequired = $true }
+        $start = $capture.Snapshot().Length
+        $forward = Send-OwnedGuestKey 'up' 120
+        [void](Wait-GuestTrail 5 '+86400.000000' 365 10 $start)
+        $start = $capture.Snapshot().Length
+        $backward = Send-OwnedGuestKey 'down' 120
+        [void](Wait-GuestTrail 5 '+0.000000' 365 10 $start)
+        $overall.checks.trailNavigation = [ordered]@{ passed = $true; forward = $forward; backward = $backward }
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'r' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_TRAIL status=off target_naif=399 et_tdb_s=\+0\.000000 days_each=0 origin_naif=10 samples=0' `
+            -Seconds 30 -Description 'reset trail settings' -StartIndex $start)
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'right' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+0\.000000 frame=J2000_SSB units=km position_km=') `
+            -Seconds 30 -Description 'select Moon for focus trail' -StartIndex $start)
+        [void](Send-OwnedGuestKey 'm' 120)
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 't' 120)
+        [void](Wait-GuestTrail 301 '+0.000000' 7 3 $start)
+        $focusShot = Save-Screenshot 'stellar-navigator-moon-trail-focus.ppm'
+        if (-not $focusShot.captured) { throw 'Focus trail screenshot missing.' }
+        $overall.checks.trailFocus = [ordered]@{ passed = $true; target = 301; origin = 3; screenshot = $focusShot; visualReviewRequired = $true }
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'r' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_TRAIL status=off target_naif=399 et_tdb_s=\+0\.000000 days_each=0 origin_naif=10 samples=0' `
+            -Seconds 30 -Description 'keyboard reset clears focus trail' -StartIndex $start)
+    }
+
     if ($ViewerR3) {
         if (-not $overall.checks.screenshotWhileOpen.captured) { throw 'Overview screenshot missing.' }
         $modeStart = $capture.Snapshot().Length
@@ -2208,10 +2274,16 @@ try {
         [void](Send-OwnedGuestKey 'm' 120)
         [void](Wait-SerialPattern -Capture $capture -Pattern (Get-CompleteGuestEphemerisPattern 'STELLAR_NAVIGATOR_EPHEMERIS status=available body=Moon target_naif=301 center=emb center_naif=3 origin=ssb origin_naif=0 et_tdb_s=\+86400\.000000 frame=J2000_SSB units=km position_km=') -Seconds 8 -Description 'focus before mouse Reset' -StartIndex $mouseFocusStart)
     }
+    if ($TrailsR4) {
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 't' 120)
+        [void](Wait-GuestTrail 301 '+86400.000000' 7 3 $start)
+    }
     $mouseResetStartIndex = $capture.Snapshot().Length
     $mouseGeometry = if ($ViewerR3) { Move-OwnedViewerCursorToReset } else { $null }
     if ($ViewerR3) { $overall.checks.mouseGeometry = $mouseGeometry }
-    $mouseResetInjection = if ($ViewerR3) { Send-OwnedGuestMouseClick 0 120 0 } else { Send-OwnedGuestMouseClick 16 120 }
+    $mouseResetInjection = if ($TrailsR4) { Send-OwnedGuestMouseClick 0 2000 0 }
+        elseif ($ViewerR3) { Send-OwnedGuestMouseClick 0 120 0 } else { Send-OwnedGuestMouseClick 16 120 }
     if (-not ($mouseResetInjection.qmpMoveAcknowledged -and $mouseResetInjection.qmpDownAcknowledged -and $mouseResetInjection.qmpUpAcknowledged)) { throw 'QMP did not acknowledge all PS/2 mouse movement and button transitions.' }
     $mouseDownPattern = Get-NativeMouseActionPattern $firstWindowTitle 'down'
     $mouseUpPattern = Get-NativeMouseActionPattern $firstWindowTitle 'up'
@@ -2221,6 +2293,10 @@ try {
     $earthAfterMouseReset = Get-VerifiedGuestReset $mouseResetText
     $mouseResetInjection['guestEvidence'] = 'native-mouse-down-up-and-reset-ephemeris-markers-observed'
     $overall.checks.mouseResetToEarth = [ordered]@{ passed = $true; input = $mouseResetInjection; selectedTarget = $earthAfterMouseReset.body; targetNaifId = $earthAfterMouseReset.targetNaifId; defaultEpochEtTdbSeconds = $earthAfterMouseReset.epochEtTdbSeconds; noStaleMoonRecords = $earthAfterMouseReset.noStaleMoonRecords; nativeMouseDownAndUpObserved = $true; result = $earthAfterMouseReset.result.comparison }
+    if ($TrailsR4) {
+        [void](Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_TRAIL status=off target_naif=399 et_tdb_s=\+0\.000000 days_each=0 origin_naif=10 samples=0' `
+            -Seconds 30 -Description 'mouse Reset clears trail' -StartIndex $mouseResetStartIndex)
+    }
     $overall.checks.screenshotMouseResetToEarth = Save-Screenshot 'stellar-navigator-mouse-reset-earth-et0.ppm'
     if (-not $overall.checks.screenshotMouseResetToEarth.captured) { throw 'Guest screenshot after mouse Reset did not capture the rendered Earth and ET/TDB zero state.' }
 
@@ -2300,6 +2376,18 @@ try {
         passedCoordinates = $true
     }
     $overall.checks.screenshotSecondInstanceOpen = Save-Screenshot 'stellar-navigator-second-instance-open.ppm'
+    if ($TrailsR4) {
+        # Shell command keystrokes can remain queued when the new window takes
+        # focus. Establish a known state after the command has been submitted.
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 'r' 120)
+        [void](Wait-SerialPattern -Capture $capture -Pattern 'STELLAR_NAVIGATOR_TRAIL status=off target_naif=399 et_tdb_s=\+0\.000000 days_each=0 origin_naif=10 samples=0' `
+            -Seconds 30 -Description 'restore defaults after shell launch input' -StartIndex $start)
+        $start = $capture.Snapshot().Length
+        [void](Send-OwnedGuestKey 't' 120)
+        [void](Wait-GuestTrail 399 '+0.000000' 7 10 $start)
+        $overall.checks.secondInstanceTrail = [ordered]@{ passed = $true }
+    }
 
     $secondCloseStartIndex = $capture.Snapshot().Length
     $secondCloseInjection = Send-OwnedGuestKey 'esc' 120
