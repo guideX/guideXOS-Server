@@ -677,6 +677,10 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
     const uint64_t pages = kernel::memory::allocated_pages();
     expect(prepare(owner, &identity, 10000, &request) == GX_OK,
            "prepare a child owned by a departing Studio");
+    expect(query(owner, request, &result) == GX_OK &&
+           phase2_el0_task_start(result.execution_id, task->id) &&
+           query(owner, request, &result) == GX_OK && result.state == GX_STUDIO_READY,
+           "hosted internal start makes the child runnable before owner death");
     const uint64_t incarnation = task->incarnation;
     task->incarnation++;
     expect(!owner_current(owner) && query(owner, request, &result) != GX_OK,
@@ -692,7 +696,14 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
            "owner death retries cleanup and reclaims child pages");
     uint64_t next = open_owner();
     expect(next && next != owner, "reopened Studio receives a fresh owner identity");
+    set_test_owned_artifact(elf, size, next, 777, 1);
+    identity.size = sizeof(identity); identity.version = 1;
+    expect(build_identity(next, 779, "com.example.runsafe4a", &identity) == GX_OK &&
+           prepare(next, &identity, 10000, &request) == GX_OK,
+           "prepare a child for normal Studio close");
     close_owner(next); maintenance(); maintenance();
+    expect(!owner_current(next) && kernel::memory::allocated_pages() == pages,
+           "normal close reclaims the owned child exactly once");
     g_testBuildHandle = 0;
     std::puts("Studio async scheduler results are hosted simulations.");
 }
@@ -1282,7 +1293,7 @@ static void test_scheduled_el0_runtime_host_simulation()
            phase2_el0_task_reap(final_budget_id, owner->id),
            "reap the final-return timeout after scheduler handoff");
 
-    expect(g_timer_start_count == 5,
+    expect(g_timer_start_count == 6, // Five lifecycle starts and one hosted Studio owner-death start.
            "each started execution arms the existing architectural timer path");
     std::printf("EL0 scheduled-task controls used hosted timer/exception simulation; no native proof.\n");
 }
