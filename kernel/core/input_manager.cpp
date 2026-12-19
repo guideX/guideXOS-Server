@@ -257,6 +257,15 @@ static void poll_ps2_mouse()
     }
     apply_mapping_event(event, InputSource::PS2);
     if (packetSequence != s_lastMappedPacketSequence) {
+#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+        static uint32_t pilotMouseReports = 0u;
+        if ((dx != 0 || dy != 0) && event.valid && pilotMouseReports < 8u) {
+            ++pilotMouseReports;
+            serial::puts("[S22R40] mouse-mapped=PASS packet=0x");
+            serial::put_hex32(packetSequence);
+            serial::putc('\n');
+        }
+#endif
         mouse_trace::record(packetSequence, mouse_trace::PointerMapped,
                             event.virtualX, event.virtualY, buttons,
                             dx, dy, 0, event.valid ? 1 : 0);
