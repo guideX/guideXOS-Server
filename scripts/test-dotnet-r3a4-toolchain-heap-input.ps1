@@ -352,6 +352,20 @@ $runner = Get-Content -LiteralPath (Join-Path $repo 'scripts\dotnet\run-recovery
 Check 'runner accepts input only on guest serial evidence (kernel line and Notes line per key)' (
     $runner.Contains('kind=key-char value=%08X shift=[0-9A-F]{8} result=PASS') -and $runner.Contains('R3A4-NOTES-INPUT seq=\d+ kind=key-char value=%d'))
 Check 'runner interaction is opt-in (manifests without it are unchanged)' ($runner.Contains('if manifest.get("interaction"):'))
+# R3A4 guest finding: a split relative move produces one C138 report per step
+# inside the client area; steering from the first report overshot the window.
+Check 'runner steers from the settled (last) pointer report, never the first' (
+    $runner.Contains('def wait_pointer_settled(') -and
+    ([regex]::Matches($runner, 'wait_pointer_settled\("interaction-pointer-(calibrated|moved)"')).Count -eq 2 -and
+    -not $runner.Contains('wait_serial("interaction-pointer-'))
+$moveReports = @('0000012D 0000009C', '0000012D 0000009D', '00000105 0000009D', '000000DD 0000009D', '000000B5 0000009D',
+    '0000008D 0000009D', '00000065 0000009D', '00000064 0000009D', '00000064 00000075', '00000064 00000065') |
+    ForEach-Object { $p = $_ -split ' '; [pscustomobject]@{ X = [Convert]::ToInt32($p[0], 16); Y = [Convert]::ToInt32($p[1], 16) } }
+$calibrated = $moveReports[1]
+$settledAfterMove = $moveReports[-1]
+Check 'guest pointer replay: settled calibration (301,157) and one move reach the (100,100) target within 2' (
+    $calibrated.X -eq 301 -and $calibrated.Y -eq 157 -and [Math]::Abs($settledAfterMove.X - 100) -le 2 -and
+    [Math]::Abs($settledAfterMove.Y - 100) -le 2 -and $moveReports[2].X -ne $settledAfterMove.X)
 $hostedOut = Join-Path $ScratchRoot 'notes-input-host'
 $hosted = (& dotnet run --project (Join-Path $repo 'samples\host\NotesInputR3A4\NotesInputR3A4.csproj') -c Release --artifacts-path $hostedOut 2>&1 | Out-String)
 $hostedLine = [regex]::Match($hosted, 'R3A4-NOTES-INPUT-HOSTED .*')

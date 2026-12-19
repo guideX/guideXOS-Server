@@ -269,6 +269,29 @@ def wait_serial(label, pattern, after, timeout):
 POINTER = r"^\[C138-NATIVE-INPUT\] kind=pointer-move x=([0-9A-Fa-f]+) y=([0-9A-Fa-f]+) result=PASS"
 
 
+def wait_pointer_settled(label, after, timeout, quiet=1.0):
+    """Return the LAST pointer report once reports stop arriving.
+
+    A relative move is split into steps of at most 40 units, and the kernel
+    reports every step that lands in the client area, so the first report
+    after a move is an intermediate position (the R3A4 guest run read it and
+    steered the pointer out of the window). Wait for the first report, then
+    keep reading until no new report arrives for `quiet` seconds."""
+    _, found = wait_serial(label, POINTER, after, timeout)
+    regex = re.compile(POINTER, re.MULTILINE)
+    last, count, quiet_until = found, 1, time.monotonic() + quiet
+    until = time.monotonic() + timeout
+    while time.monotonic() < quiet_until:
+        require(time.monotonic() < until, f"pointer reports did not settle for {label}")
+        text = serial_text()
+        check_failures(text)
+        matches = list(regex.finditer(text, after))
+        if len(matches) > count:
+            last, count, quiet_until = matches[-1], len(matches), time.monotonic() + quiet
+        time.sleep(0.1)
+    return (int(last.group(1), 16), int(last.group(2), 16)), count
+
+
 def ppm_diff(first, second):
     def load(path):
         data = path.read_bytes()
@@ -312,17 +335,15 @@ def run_interaction(spec):
     # managed window's client coordinates; later moves are exact deltas.
     start = len(serial_text())
     rel_move(1, 1)
-    _, found = wait_serial("interaction-pointer-calibrated", POINTER, start, 20)
-    cursor = (int(found.group(1), 16), int(found.group(2), 16))
-    summary["pointerReports"].append(list(cursor))
+    cursor, reports = wait_pointer_settled("interaction-pointer-calibrated", start, 20)
+    summary["pointerReports"].append({"settled": list(cursor), "reports": reports})
     for _attempt in range(6):
         if abs(cursor[0] - target[0]) <= 2 and abs(cursor[1] - target[1]) <= 2:
             break
         start = len(serial_text())
         rel_move(target[0] - cursor[0], target[1] - cursor[1])
-        _, found = wait_serial("interaction-pointer-moved", POINTER, start, 20)
-        cursor = (int(found.group(1), 16), int(found.group(2), 16))
-        summary["pointerReports"].append(list(cursor))
+        cursor, reports = wait_pointer_settled("interaction-pointer-moved", start, 20)
+        summary["pointerReports"].append({"settled": list(cursor), "reports": reports})
     require(abs(cursor[0] - target[0]) <= 2 and abs(cursor[1] - target[1]) <= 2,
             f"pointer did not reach the client target {target}: {cursor}")
     start = len(serial_text())
