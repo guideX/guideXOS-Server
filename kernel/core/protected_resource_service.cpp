@@ -102,11 +102,6 @@ static bool supported_user_frame(uint64_t pagePhysicalAddress,
 static bool validate_user_range(const Caller& caller, uint64_t address,
                                 uint32_t length, bool writeAccess)
 {
-    if (caller.capability == Capability::S22R40ManifestViewer &&
-        (!(caller.grants & protected_launch::ResourceRead) || length > caller.transferLimit)) {
-        result = kPermissionDenied;
-        goto done;
-    }
     if (!valid_caller(caller) || length == 0u ||
         length > kMaximumUserTransfer ||
         !amd64_protected_task::canonical_user_address(address) ||
@@ -401,6 +396,11 @@ int64_t read(const Caller& caller, uint64_t handle,
 {
     if (!begin_operation()) return amd64_protected_resource_syscall::kBusy;
     int64_t result = kBadAddress;
+    if (caller.capability == Capability::S22R40ManifestViewer &&
+        (!(caller.grants & protected_launch::ResourceRead) || length > caller.transferLimit)) {
+        result = kPermissionDenied;
+        goto done;
+    }
     if (!valid_caller(caller) || length == 0u ||
         length > kMaximumUserTransfer ||
         !validate_user_range(caller, userBuffer, length, true)) goto done;
