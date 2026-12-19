@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('ControlledEdu')]
+    [ValidateSet('ControlledEdu','Baseline')]
     [string]$Scenario,
     [Parameter(Mandatory)]
     [string]$IsoSha256
@@ -60,7 +60,12 @@ $arguments = @('-machine',$machine,'-drive',"if=pflash,format=raw,unit=0,readonl
     '-device','ide-cd,drive=cd,bootindex=1','-boot','order=d','-m','1024M',
     '-nodefaults','-vga','std','-display','none','-monitor','none','-qmp',"tcp:127.0.0.1:$port,server=on,wait=off",
     '-serial',"file:$serial",'-no-reboot')
-$arguments += @('-device','intel-iommu','-device','edu,id=edu0,addr=04.0')
+if ($Scenario -eq 'ControlledEdu') {
+    $arguments += @('-device','intel-iommu','-device','edu,id=edu0,addr=04.0')
+} else {
+    $arguments = @($arguments | Where-Object { $_ -ne '-nodefaults' })
+    $arguments += @('-device','qemu-xhci,id=xhci','-device','intel-iommu')
+}
 $all = @('run','--project','guideXOSServer','--mode','acceptance','--',$qemu) + $arguments
 $all | ConvertTo-Json | Set-Content (Join-Path $run 'arguments.json')
 $quoted = $all | ForEach-Object { '"' + $_.Replace('"','\"') + '"' }
@@ -118,6 +123,3 @@ finally {
     $result
 }
 if ($failure -or -not $boot) { throw 'Guest qualification incomplete' }
-
-
-

@@ -10,6 +10,7 @@ def analyze(run):
     passes = {}
     current = None
     complete = set()
+    damaged = []
     for line in serial.splitlines():
         if m := re.search(r"\[VTD-R17R1\] BEGIN pass=([0-9A-Fa-f]+)", line):
             current = m[1]
@@ -21,6 +22,12 @@ def analyze(run):
         elif current and "[VTD-R17R1] bdf=" in line:
             fields = dict(re.findall(r"(\w+)=([^ ]+)", line.split("] ", 1)[1].strip()))
             bdf = fields.pop("bdf")
+            required = {"id", "classrev", "header", "command", "bme", "rid",
+                        "path", "drhd", "aliases", "owner", "activity", "quiescence"}
+            if not required.issubset(fields) or not re.fullmatch(
+                    r"(?:[0-9A-F]{2}:[0-9A-F]{2}\.[0-9A-F]{2}/)*[0-9A-F]{2}:[0-9A-F]{2}\.[0-9A-F]{2}|UNKNOWN",
+                    fields.get("path", "")):
+                damaged.append({"pass": current, "bdf": bdf, "raw": line})
             if bdf in passes[current]:
                 raise ValueError("Duplicate guest BDF " + bdf)
             passes[current][bdf] = fields
@@ -54,6 +61,7 @@ def analyze(run):
                 mismatches.append({"qmp": idx, "pass": marker})
     return {"run": str(run), "atomic": False, "completePasses": sorted(complete),
             "guestPasses": passes, "qmp": qmp, "changed": changes,
+            "damagedRecords": damaged,
             "inventoryMismatches": mismatches,
             "ownership": "UNVERIFIED"}
 
