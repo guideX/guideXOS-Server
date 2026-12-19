@@ -194,6 +194,12 @@ static uint64_t s_s22r36CloseCount = 0u;
 static uint64_t s_s22r36CrossOwnerRejectCount = 0u;
 static uint64_t s_s22r36LifecycleExpectedHandle = 0u;
 static bool s_s22r36ResourceLifecycleActive = false;
+#if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+enum class ElfScenario : uint8_t { Normal, Fault, Cancel };
+static ElfScenario s_elfScenario = ElfScenario::Normal;
+static bool s_elfFaultArmed = false;
+static bool s_elfHandoff = false;
+#endif
 #endif
 static const uint8_t kS22R32SequenceCapacity = 64u;
 
@@ -2862,7 +2868,8 @@ static bool s22r32_workload_completed(uint8_t index,
     const ProtectedTaskDescriptor& task = s_s22r32Tasks[index].task;
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
     if (task.diagnosticKind == DiagnosticKind::AuthenticatedElf)
-        return s_s22r32Tasks[index].elfExitPending &&
+        return (s_elfScenario == ElfScenario::Normal || s_elfHandoff) &&
+               s_s22r32Tasks[index].elfExitPending &&
                s_s22r32Tasks[index].elfExitTicks >= 2u;
 #endif
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
@@ -3286,6 +3293,54 @@ static void s22r32_scheduler_step(void* argument)
     ++current.savedInterrupts;
     ++s_s22r32Counters.irqEntries;
 
+#if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+    if (currentIndex == 0u && current.task.diagnosticKind == DiagnosticKind::AuthenticatedElf &&
+        s_elfScenario != ElfScenario::Normal && !s_elfHandoff && !s_elfFaultArmed &&
+        current.elfExitPending && s_s22r32Tasks[1].savedInterrupts != 0u &&
+        s_s22r32Tasks[1].task.state == amd64_protected_task::TaskState::Ready &&
+        amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, s22r32_handle_for(1u))) {
+        const protected_resource_service::Caller caller{current.task.identity,
+            current.task.generation, &current.task.addressSpace,
+            protected_resource_service::Capability::S22R36ReadOnlyDiagnostic};
+        const int64_t handle = protected_resource_service::open(caller, 1u);
+        if (handle <= 0 || protected_resource_service::open_handle_count() != 1u)
+            s22r32_scheduler_fail("elf-lifecycle-handle", context);
+        if (s_elfScenario == ElfScenario::Fault) {
+            const uint8_t* code = static_cast<const uint8_t*>(memory::task_frame_pointer(
+                current.task.codeFrame, memory::FrameKind::TaskPrivateCode, current.task.identity));
+            if (!code || code[0x90] != 0xf3 || code[0x91] != 0xa6)
+                s22r32_scheduler_fail("elf-fault-instruction", context);
+            // Exercise a real CPL3 read of the unmapped guard through the
+            // authenticated fixture's REPE CMPSB instruction.
+            current.context.interrupt.rip = protected_elf::kCode + 0x90u;
+            current.context.interrupt.rsi = protected_elf::kGuard;
+            current.context.interrupt.rdi = protected_elf::kData;
+            current.context.interrupt.rcx = 1u;
+            current.context.interrupt.rflags &= ~(1ull << 10);
+            current.elfExitPending = false;
+            s_elfFaultArmed = true;
+        } else {
+            if (!s22r31_saved_lifecycle_continuation_valid() ||
+                !transition_descriptor(current.task, amd64_protected_task::TaskState::TerminationRequested))
+                s22r32_scheduler_fail("elf-cancel-transition", context);
+            current.task.terminalStatus = TerminalStatus::Terminated;
+            current.context.valid = 0u;
+            current.cancellationCommitted = true;
+            s_elfHandoff = true;
+            s_activeTask = nullptr;
+            s_s22r32CurrentSlot = 0xffu;
+            s_s22r32SchedulerBusy = false;
+            s_s22r32MultitaskActive = false;
+            s_s22r30PreemptionActive = false;
+            if (!interrupts::set_kernel_fallback_entry_stack())
+                s22r32_scheduler_fail("elf-cancel-rsp0", context);
+            serial::puts("[S22R38-CANCEL] task=0x"); serial::put_hex32(current.task.identity);
+            serial::puts(" request=kernel-owned handle=retained-for-reap\n");
+            gxos_amd64_abandon_irq0_to_kernel_continuation(current.task.kernelCr3);
+        }
+    }
+#endif
+
 #if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
     if (s_s22r33Scenario == S22R33Scenario::Cancel && currentIndex == 0u &&
         (current.task.diagnosticKind == DiagnosticKind::TimerTermination
@@ -3418,6 +3473,9 @@ static void s22r32_scheduler_step(void* argument)
         };
         uint64_t expectedCompletions =
             amd64_multitask_scheduler::kRunnableQueueCapacity;
+#if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+        if (s_elfScenario != ElfScenario::Normal && s_elfHandoff) expectedCompletions = 1u;
+#endif
 #if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
         if (s_s22r33Scenario != S22R33Scenario::None) expectedCompletions = 1u;
         const bool isolationTerminalValid =
@@ -4652,8 +4710,12 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 // Only the authenticated, read-only RAMDISK snapshot can reach this driver.
-static bool run_s22r38_execution()
+static bool run_s22r38_execution(ElfScenario scenario)
 {
+    s_elfScenario = scenario;
+    s_elfFaultArmed = false;
+    s_elfHandoff = false;
+    s_s22r33SurvivorResumeIssued = false;
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
     static uint8_t snapshot[protected_elf::kFileBytes];
     memory::FrameAccounting baseline{}, after{};
@@ -4712,6 +4774,21 @@ static bool run_s22r38_execution()
     ++a.stateRestoreCount;
     serial::puts("[S22R38] authenticated=PASS private-mappings=PASS entry=0x7f8000000000\n");
     gxos_amd64_enter_user(protected_elf::kCode, a.task.expectedUserRsp, a.task.expectedUserRflags);
+    if (s_elfHandoff && !s_s22r33SurvivorResumeIssued) {
+        const bool terminalValid = scenario == ElfScenario::Fault ?
+            a.task.state == amd64_protected_task::TaskState::Faulted &&
+            a.task.savedFault.frame.vector == 14u && a.task.savedFault.cr2 == protected_elf::kGuard :
+            a.task.state == amd64_protected_task::TaskState::TerminationRequested && a.cancellationCommitted;
+        if (!terminalValid || !s22r33_lifecycle_context_valid() ||
+            !s22r32_queue_valid() || protected_resource_service::open_handle_count() != 1u ||
+            !transition_descriptor(a.task, amd64_protected_task::TaskState::Quiesced) ||
+            !reap_s22r32_task(&a, platform, true) ||
+            protected_resource_service::open_handle_count() != 0u ||
+            !s22r32_task_resources_owned(b.task))
+            s22r32_scheduler_fail("elf-selective-reap", nullptr);
+        serial::puts("[S22R38-REAP] offender=Reaped survivor=owned handles=0\n");
+        s22r33_resume_survivor();
+    }
     gxos_s22r38_active = 0u;
     s_s22r34ExtendedActive = false;
     s_s22r32MultitaskActive = false;
@@ -4719,20 +4796,29 @@ static bool run_s22r38_execution()
     interrupts::set_pic_masks(master, slave);
     const bool completed = !s_activeTask && !s_s22r32SchedulerBusy &&
         !s_s22r32RunnableQueue.count && arch::read_cr3() == a.task.kernelCr3 &&
-        a.task.state == amd64_protected_task::TaskState::Exited &&
+        a.task.state == (scenario == ElfScenario::Normal ? amd64_protected_task::TaskState::Exited :
+                          amd64_protected_task::TaskState::Reaped) &&
         b.task.state == amd64_protected_task::TaskState::Exited &&
-        a.elfResultValid && b.elfResultValid && s_s22r32Counters.completedTasks == 2u &&
+        a.elfResultValid && b.elfResultValid &&
+        s_s22r32Counters.completedTasks == (scenario == ElfScenario::Normal ? 2u : 1u) &&
         s_s22r32Counters.taskSwitches >= 2u && pit::ticks() > ticks &&
         a.kernelEntryCount != 0u && b.kernelEntryCount != 0u &&
         a.stateSaveCount != 0u && b.stateSaveCount != 0u;
     if (s_activeTask || arch::read_cr3() != a.task.kernelCr3) halt_forever();
-    if (!reap_s22r32_task(&b, platform) || !reap_s22r32_task(&a, platform)) halt_forever();
+    if (scenario == ElfScenario::Normal) {
+        if (!reap_s22r32_task(&b, platform) || !reap_s22r32_task(&a, platform)) halt_forever();
+    } else {
+        b.context.valid = 0u;
+        if (!reap_s22r32_task(&b, platform, true)) halt_forever();
+    }
     memory::get_frame_accounting(&after);
     const bool clean = same_accounting(baseline, after) &&
         protected_resource_service::open_handle_count() == 0u;
     serial::puts("[S22R38] execution="); serial::puts(completed && clean ? "PASS" : "FAIL");
     serial::puts(" cleanup="); serial::puts(clean ? "PASS" : "FAIL");
     serial::puts(" switches=0x"); serial::put_hex64(s_s22r32Counters.taskSwitches);
+    serial::puts(" scenario=");
+    serial::puts(scenario == ElfScenario::Normal ? "normal" : scenario == ElfScenario::Fault ? "fault" : "cancel");
     serial::puts(" processor="); serial::puts(s_s22r34StatePlan.format ==
         amd64_extended_state::StateFormat::Xsave ? "XSAVE" : "FXSAVE");
     serial::putc('\n');
@@ -4876,7 +4962,9 @@ static void run_diagnostic_cycles(void*)
 #endif
 #endif
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
-    if (!s_cycleFailed && !run_s22r38_execution()) s_cycleFailed = true;
+    if (!s_cycleFailed && (!run_s22r38_execution(ElfScenario::Normal) ||
+        !run_s22r38_execution(ElfScenario::Fault) ||
+        !run_s22r38_execution(ElfScenario::Cancel))) s_cycleFailed = true;
 #endif
 }
 
@@ -5564,6 +5652,44 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     const amd64_exception::NormalizedFrame* frame,
     uint64_t cr2, uint64_t taskCr3)
 {
+#if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+    if (s_elfScenario == ElfScenario::Fault && s_elfFaultArmed && s_s22r32MultitaskActive) {
+        S22R32TaskSlot& a = s_s22r32Tasks[0];
+        S22R32TaskSlot& b = s_s22r32Tasks[1];
+        if (!frame || s_activeTask != &a.task || s_s22r32CurrentSlot != 0u ||
+            a.task.state != amd64_protected_task::TaskState::Running ||
+            a.task.terminalStatus != TerminalStatus::None ||
+            !amd64_exception::normalized_frame_valid(*frame) || frame->vector != 14u ||
+            frame->errorCode != 4u || frame->rip != protected_elf::kCode + 0x90u ||
+            frame->rsi != protected_elf::kGuard || frame->rcx != 1u ||
+            cr2 != protected_elf::kGuard ||
+            !amd64_protected_resource_syscall::valid_entry_origin(
+                frame->cs, frame->userSs, frame->rip, frame->userRsp, frame->rflags & ~(1ull << 16)) ||
+            frame->userRsp != a.task.expectedUserRsp ||
+            (taskCr3 & kCr3AddressMask) != (a.task.addressSpace.rootPhysicalAddress & kCr3AddressMask) ||
+            !s22r32_task_resources_owned(a.task) || !s22r32_task_resources_owned(b.task) ||
+            b.task.state != amd64_protected_task::TaskState::Ready ||
+            !amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, s22r32_handle_for(1u)) ||
+            !s22r31_saved_lifecycle_continuation_valid() ||
+            !amd64_exception::preserve_fault_record(&a.task.savedFault, a.task.identity, *frame, cr2, taskCr3))
+            return reject_user_fault("elf-fault-ownership");
+        a.task.terminalStatus = TerminalStatus::Faulted;
+        if (!transition_descriptor(a.task, amd64_protected_task::TaskState::Faulted))
+            return reject_user_fault("elf-fault-transition");
+        a.context.valid = 0u;
+        s_elfHandoff = true;
+        s_activeTask = nullptr;
+        s_s22r32CurrentSlot = 0xffu;
+        s_s22r32MultitaskActive = false;
+        s_s22r30PreemptionActive = false;
+        if (!interrupts::set_kernel_fallback_entry_stack()) halt_forever();
+        arch::write_cr3(a.task.kernelCr3);
+        if (arch::read_cr3() != a.task.kernelCr3) halt_forever();
+        serial::puts("[S22R38-FAULT] guard-read=verified task=0x"); serial::put_hex32(a.task.identity);
+        serial::puts(" survivor=queued\n");
+        return a.task.identity;
+    }
+#endif
 #if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
     if (s_s22r32MultitaskActive)
         return s22r33_record_multitask_fault(frame, cr2, taskCr3);
