@@ -28,6 +28,10 @@
 #include "include/kernel/native_elf_security_policy.h"
 #include "include/kernel/authentication.h"
 #include "include/kernel/managed_execution.h"
+#if defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+#include "include/kernel/native_app_health.h"
+#define GXOS_HEALTH_FIXTURE_ACTIVE 1
+#endif
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include <psa/crypto.h>
 #endif
@@ -66,6 +70,19 @@ static_assert(native_present::kMaxDimension == 4096,
 using Package = PackageInfo;
 
 struct Runtime;
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+static native_app_health::Runtime s_health;
+static bool health_fixture(const char* id) {
+    const char expected[] = "com.guidexos.health-fixture";
+    if (!id) return false;
+    unsigned n = 0;
+    while (expected[n] && id[n] == expected[n]) ++n;
+    return expected[n] == 0 && id[n] == 0;
+}
+static native_app_health::Clock health_clock() {
+    return {pit::ticks(), pit::heartbeat_seen()};
+}
+#endif
 
 enum class NativeAbiOperation : uint32_t {
     None = 0,
@@ -2797,6 +2814,15 @@ static gx_result GX_CALL host_present_frame(gx_app_context* context, gx_handle w
     serial::puts(" stride="); serial_put_u32_decimal(strideBytes);
     serial::puts(" bytes="); serial_put_u32_decimal(pixelBytes);
     serial::puts(" pixelFormat=XRGB8888\n");
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+    // A successfully presented frame is the fixture's declared progress event.
+    // The ABI guard still protects this update from timer preemption.
+    if (runtime->schedulerManaged && health_fixture(runtime->package->id) &&
+        native_scheduler::runtime().isCurrent(runtime->schedulerHandle)) {
+        native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+        (void)s_health.progress(id, runtime->appFrameSequence, health_clock());
+    }
+#endif
     return abi_result(runtime, NativeAbiOperation::PresentFrame, GX_OK);
 }
 
@@ -3344,8 +3370,22 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
             serial::puts("[NATIVE-ELF-SCHEDULER] lost generation-safe scheduler handle; kernel-fatal\n");
             for (;;) arch::halt();
         }
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+        if (health_fixture(runtime->package->id) &&
+            beforeSnapshot.state != native_scheduler::State::Completed &&
+            beforeSnapshot.state != native_scheduler::State::Faulted) {
+            native_app_health::Identity id{runtime->executionHandle, beforeSnapshot.handle};
+            (void)s_health.evaluate(id, health_clock());
+        }
+#endif
         if (beforeSnapshot.state == native_scheduler::State::Completed ||
             beforeSnapshot.state == native_scheduler::State::Faulted) {
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+            if (health_fixture(runtime->package->id)) {
+                native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+                (void)s_health.finish(id, beforeSnapshot.state == native_scheduler::State::Faulted);
+            }
+#endif
             if (beforeSnapshot.stackAllocated) {
                 serial::puts("[NATIVE-ELF-SCHEDULER] terminal context retained active stack; kernel-fatal\n");
                 for (;;) arch::halt();
@@ -3382,6 +3422,12 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
         }
         if (snapshot.state == native_scheduler::State::Completed ||
             snapshot.state == native_scheduler::State::Faulted) {
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+            if (health_fixture(runtime->package->id)) {
+                native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+                (void)s_health.finish(id, snapshot.state == native_scheduler::State::Faulted);
+            }
+#endif
             if (snapshot.stackAllocated) {
                 serial::puts("[NATIVE-ELF-SCHEDULER] terminal context retained active stack; kernel-fatal\n");
                 for (;;) arch::halt();
@@ -3530,6 +3576,14 @@ static bool run_package(Package* package) {
             serial::puts("[NATIVE-ELF-SCHEDULER] fresh context has no stack range; kernel-fatal\n");
             for (;;) arch::halt();
         }
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+        if (health_fixture(package->id)) {
+            s_health.initialize();
+            native_app_health::Identity id{runtime.executionHandle, runtime.schedulerHandle};
+            const native_app_health::Policy policy{1u, 1u, 100u, 3u, 2u};
+            (void)s_health.bind(id, policy, health_clock());
+        }
+#endif
         s_activeRuntime = &runtime;
         gxos_native_set_fault_recovery(0u, 0u);
         serial::puts("[NATIVE-ELF-SCHEDULER] create appId=");

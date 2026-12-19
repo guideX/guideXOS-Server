@@ -1378,6 +1378,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts(preemptionPilotLaunched ? "PASS" : "FAIL");
         kernel::serial::putc('\n');
 #endif
+#if defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE) && defined(ARCH_AMD64)
+        kernel::serial::puts("[SECURITY3H] diagnostic fixture launch begin\n");
+        const bool healthFixtureLaunched = schedulerCanRun &&
+            kernel::native_elf::launch("com.guidexos.health-fixture");
+        kernel::serial::puts("[SECURITY3H] diagnostic fixture launch result=");
+        kernel::serial::puts(healthFixtureLaunched ? "PASS\n" : "FAIL\n");
+#endif
         kernel::serial::puts("[KERNEL] Entering main loop (waiting for input)...\n");
         
         
