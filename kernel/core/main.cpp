@@ -1146,11 +1146,16 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts("[KERNEL] MSI/MSI-X subsystem initialized\n");
         
         // Initialize VirtIO subsystem
+#if !defined(GXOS_INPUT3D_R17R2_RAM_QUALIFICATION)
         kernel::virtio::block::init();
+#elif !defined(GXOS_INPUT3D_DIAGNOSTICS) || GXOS_INPUT3D_DIAGNOSTICS != 1
+#error R17R2 RAM qualification requires INPUT3D diagnostics
+#endif
         kernel::virtio::rng::init();
         kernel::serial::puts("[KERNEL] VirtIO subsystem initialized\n");
         
         // Initialize ATA/SATA driver (scans for IDE and AHCI controllers)
+#if !defined(GXOS_INPUT3D_R17R2_RAM_QUALIFICATION)
         kernel::ata::init();
         kernel::serial::puts("[KERNEL] ATA/SATA driver initialized, ");
         kernel::serial::put_hex32(kernel::ata::device_count());
@@ -1161,6 +1166,9 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts("[KERNEL] NVMe driver initialized, ");
         kernel::serial::put_hex32(kernel::nvme::device_count());
         kernel::serial::puts(" namespace(s) found\n");
+#else
+        kernel::serial::puts("[R17R2] Qualification storage drivers skipped\n");
+#endif
         
         // Initialize RAM disk subsystem
         kernel::ramdisk::init();
@@ -1180,7 +1188,12 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::put_hex32(kernel::block::device_count());
         kernel::serial::putc('\n');
         
+#if !defined(GXOS_INPUT3D_R17R2_RAM_QUALIFICATION)
         const bool mounted = mount_persistent_storage();
+#else
+        const bool mounted = false;
+        kernel::serial::puts("[R17R2] Persistent mount skipped\n");
+#endif
 
         if (is_bootinfo && bootinfo && bootinfo->RamdiskBase != 0 && bootinfo->RamdiskSize != 0) {
             kernel::serial::puts("[KERNEL] Boot wallpaper pack found in ramdisk.img\n");
@@ -1189,6 +1202,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             mount_navigator_boot_config_if_available();
         }
 
+#if !defined(GXOS_INPUT3D_R17R2_RAM_QUALIFICATION)
         kernel::desktop::reload_persisted_wallpaper();
 #if defined(GXOS_BARE_METAL)
         kernel::desktop::refresh_bare_metal_desktop_folders_after_vfs_ready();
@@ -1197,6 +1211,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // filesystem is mounted. The loader consumes /Apps through VFS and
         // never reaches back to a host filesystem path at runtime.
         kernel::native_elf::discover();
+#endif
         // The first desktop draw happens before VFS and the boot ramdisk are ready.
         // Redraw now so bare-metal thumbnails and the selected wallpaper use /system/wallpapers.
         kernel::desktop::draw();
