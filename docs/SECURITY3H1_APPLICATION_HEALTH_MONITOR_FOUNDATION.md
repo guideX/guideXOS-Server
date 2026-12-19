@@ -2,18 +2,21 @@
 
 ## Status
 
-`SECURITY3H1_QAC_DEFERRED`. The diagnostic implementation and isolated AMD64
-candidate are built. The first guest boot passed normal boot and scheduler
-initialization, but fixture launch through the desktop dispatcher was rejected
-as unknown. The diagnostic launch now calls the Native ELF launcher directly,
-which retains its launch attribution and policy checks. The rebuilt candidate
-has not been guest-qualified. The next exclusive preflight found a running
-StellarNavigator acceptance reservation, so no second reservation was
-requested. The first reservation was released cleanly.
+`SECURITY3H1_HEALTH_MONITOR_ACCEPTED`. The isolated AMD64 guest observed
+responsive progress, suspected and persistent stalls, recovery, and normal
+completion. A second guest run also passed the scheduler self-test and the
+existing SECURITY3G timer-preemption pilot. Both reservations were released
+cleanly. Acceptance covers diagnostic observation only.
+
+Initial attempts exposed a launch-dispatch rejection and an ESP package
+inventory mismatch. The diagnostic launch now uses the Native ELF launcher,
+and the isolated ESP contains the fixture in place of the cooperative pilot.
+An occupied QAC preflight was deferred without requesting admission. A later
+preflight found QAC available and admitted the successful runs.
 
 The source started at `00d66951141b7c450640a15ae0724d58c5073f57` on
-`SECURITY_SETTINGS`. The implementation commit is recorded in Git history
-under the SECURITY3H-1 subject.
+`SECURITY_SETTINGS`. The implementation commit is
+`3ebf576153e1633a0d92f426d1a8e8cdb70bf422`.
 
 ## Implementation and boundaries
 
@@ -98,12 +101,31 @@ with the SECURITY3F/3G guest-proof flags and SIMD disabled. The health object
 contained no SIMD register instructions in the disassembly check.
 
 The diagnostic fixture was built as ELF64 with Clang and LLD. Candidate,
-build logs, first guest serial log, QAC preflights and the rebuilt candidate
-are retained under `out/validation/security3h1/`. The first guest did not
-exercise health transitions because of the launch dispatch rejection.
-The second candidate remains unqualified. The final preflight reported
-one managed acceptance session, zero foreign QEMU processes and zero queued
-reservations. No reservation was requested at that preflight.
+build logs, guest serial logs, QAC preflights, transcripts and desktop screenshots
+are retained under `out/validation/security3h1/`. The successful proof run is
+in its `proof/` subdirectory. Raw artifacts are local validation outputs.
+
+The proof guest observed the following states for managed runtime 2:
+Initializing, Responsive, SuspectedStall (one missed window), PersistentStall
+(three missed windows), Recovered, Responsive, Completed. Its scheduler
+handle had runtime ID 0x27, slot 2 and generation 6. The application returned
+zero, the scheduler reported stackReleased=yes and the managed registry
+reported resourcesReleased=yes and schedulerStackReaped=yes. Trusted service
+dispatches and desktop updates continued during the fixture.
+
+The same guest passed the scheduler self-test and the SECURITY3G pilot.
+Both RFLAGS patterns passed. The pilot reported 0xE3 timer-driven switches,
+0xE3 resumptions, 0xE3 trusted dispatches, 0x1C6 desktop pumps and zero
+voluntary yields during the bounded workload. The pilot returned and released
+its resources before the health fixture ran.
+
+The proof kernel SHA-256 is
+`67311E7B694CC0CD40708C94FFD33C09E2FAB908D567CB4D6E0C374DCFB6191E`.
+The proof serial SHA-256 is
+`284CE33D8A02EC923F6D79E666C56D285DC75EEDD38124567DCC3589D617BC14`.
+QAC verified the exclusive reservation and child ownership, reported exit
+code zero and released the reservation. Final status was Online with zero
+managed, foreign, queued or blocked sessions.
 
 The kernel's fixed monitor storage is four records plus initialization state.
 The diagnostic fixture has a 256,000-byte pixel buffer. The diagnostic
@@ -111,10 +133,6 @@ transition log emits numeric enum values only on state changes. The snapshot
 and policy declarations define the corresponding values.
 
 ## Next steps
-
-Qualify the rebuilt fixture in an exclusive QAC guest, including transition
-history, desktop progress and resource cleanup. Verify the accepted SECURITY3G
-pilot independently before claiming full acceptance.
 
 SECURITY3H-2 can introduce cooperative recovery requests and acknowledgements
 when the observation gate is accepted. SECURITY3H-3 can address recovery
