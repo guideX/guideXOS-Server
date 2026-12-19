@@ -16,7 +16,8 @@ from the scheduled task kind. No user-supplied identity or path grants access.
 The read-only resource service exposes resource 1, the pinned PacMan manifest,
 through the existing VFS authorization and source-generation checks. Each
 handle binds a monotonic opaque token to its task identity and generation.
-There are eight slots globally and at most four open handles per task.
+There are six slots globally and at most three open handles per task.
+The limit leaves FAT file slots available for authorization checks.
 Reads are limited to 512 bytes and advance the offset only after a successful
 copy. Foreign handles are rejected and retired tokens fail closed. Exit,
 fault and cancellation retire only the matching task generation off its
@@ -50,9 +51,9 @@ cleanup on the exact built ISO.
 The independent S22R39 NASM/ELF fixture is built by
 `scripts/test-s22r39-protected-services.ps1 -OutputDirectory <directory>`.
 It pins SHA-256
-`2652755e4850d781fe18d09a18cfb0230b10ad8b4564bfd18db635438f102d6e`.
+`b76dbe0b0cc7033f2988053619c3fb4cb49d2f9ac132d150e11bc3fca1e9d977`.
 The image tests bounded output, invalid pointers and lengths, unknown
-resources, the four-handle quota, stale handles and live cross-task token
+resources, the three-handle quota, stale handles and live cross-task token
 rejection. The existing read/compare/close workload checks the authorized
 resource. Two separately mapped instances run under the existing scheduler.
 The diagnostic hook exchanges tokens through private BSS and acknowledges a

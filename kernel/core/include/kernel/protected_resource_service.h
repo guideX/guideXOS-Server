@@ -7,7 +7,7 @@
 namespace kernel {
 namespace protected_resource_service {
 
-static const uint32_t kMaximumHandles = 8u;
+static const uint32_t kMaximumHandles = 6u;
 static const uint32_t kMaximumUserTransfer = 512u;
 
 enum class Capability : uint8_t {

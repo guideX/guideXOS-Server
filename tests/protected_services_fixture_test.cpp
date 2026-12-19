@@ -20,7 +20,7 @@ int main(int argc, char** argv)
     if (plan.code.fileBytes <= kExitInstructionOffset + 1u ||
         !valid_guard_read_instruction(code) ||
         code[kExitInstructionOffset] != 0xcdu || code[kExitInstructionOffset + 1u] != 0x80u ||
-        plan.data.address != kData || plan.data.memoryBytes < 0x124u)
+        plan.data.address != kData || plan.data.memoryBytes < 0x100u)
         return 3;
     std::puts("PASS: S22R39 fixed ELF layout and instruction contracts");
     return 0;

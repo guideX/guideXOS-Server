@@ -120,9 +120,9 @@ int main()
     frame.rsi = 0u;
     frame.rdx = 0u;
     if (int e = expect(!decode_request(frame, &request), 28)) return e;
-    if (int e = expect(handle_capacity_available(3u, 7u) &&
-                       !handle_capacity_available(4u, 4u) &&
-                       !handle_capacity_available(0u, 8u), 29)) return e;
+    if (int e = expect(handle_capacity_available(2u, 5u) &&
+                       !handle_capacity_available(3u, 3u) &&
+                       !handle_capacity_available(0u, 6u), 29)) return e;
     if (int e = expect(diagnostic_byte_allowed('A') &&
                        diagnostic_byte_allowed('\n') &&
                        !diagnostic_byte_allowed(0x1bu) &&

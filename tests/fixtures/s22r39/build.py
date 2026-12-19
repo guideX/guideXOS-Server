@@ -38,6 +38,6 @@ with tempfile.TemporaryDirectory(dir=out) as temp:
     subprocess.run([llvm_tool('llvm-objcopy'), '--strip-sections', str(linked),
                     str(out / 'APP.ELF')], check=True)
 digest = hashlib.sha256((out / 'APP.ELF').read_bytes()).hexdigest()
-if digest != '2652755e4850d781fe18d09a18cfb0230b10ad8b4564bfd18db635438f102d6e':
+if digest != 'b76dbe0b0cc7033f2988053619c3fb4cb49d2f9ac132d150e11bc3fca1e9d977':
     raise ValueError('ELF identity changed: ' + digest)
 print('APP.ELF SHA256=' + digest)

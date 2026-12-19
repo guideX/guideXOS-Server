@@ -13,11 +13,13 @@ static const uint64_t kResourceRead = 0x1002u;
 static const uint64_t kResourceClose = 0x1003u;
 static const uint64_t kDiagnosticWrite = 0x1004u;
 static const uint32_t kMaximumDiagnosticBytes = 128u;
-static const uint32_t kMaximumTaskHandles = 4u;
+static const uint32_t kMaximumTaskHandles = 3u;
+
+static const uint32_t kMaximumServiceHandles = 6u;
 
 inline bool handle_capacity_available(uint32_t taskHandles, uint32_t totalHandles)
 {
-    return taskHandles < kMaximumTaskHandles && totalHandles < 8u;
+    return taskHandles < kMaximumTaskHandles && totalHandles < kMaximumServiceHandles;
 }
 
 inline bool diagnostic_byte_allowed(uint8_t byte)

@@ -149,7 +149,7 @@ service_tests:
     jmp .wait_ack
 .next:
     inc ebx
-    cmp ebx, 4
+    cmp ebx, 3
     jb .open
 
     mov eax, 0x1001
@@ -184,7 +184,7 @@ service_tests:
     test rax, rax
     jne service_failure
     inc ebx
-    cmp ebx, 4
+    cmp ebx, 3
     jb .close
 
     mov eax, 0x1003
@@ -208,4 +208,4 @@ align 16
 scratch: resd 1
 buffer: resb 256
 
-handles: resq 4
+handles: resq 3

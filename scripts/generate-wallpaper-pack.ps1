@@ -1484,7 +1484,7 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
     $diagnosticHashes = @(
         'CE063354DCD4F89FC285DD956F2DFABDF49C03B9685AF789920BC0FF8788E840',
-        '2652755E4850D781FE18D09A18CFB0230B10AD8B4564BFD18DB635438F102D6E'
+        'B76DBE0B0CC7033F2988053619C3FB4CB49D2F9AC132D150E11BC3FCA1E9D977'
     )
     if ((Get-Item -LiteralPath $source).Length -ne 8196 -or
         $diagnosticHash -notin $diagnosticHashes) {
