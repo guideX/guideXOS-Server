@@ -53,14 +53,13 @@ public:
     void draw(uint32_t x,uint32_t y,uint32_t w,uint32_t h) override {
         if (!pixels) return;
         const uint32_t sw=framebuffer::get_width(), sh=framebuffer::get_height();
-        if (x>=sw || y>=sh) return;
-        if (w>width) w=width;
-        if (h>height) h=height;
-        if (w>sw-x) w=sw-x;
-        if (h>sh-y) h=sh-y;
-        for (uint32_t row=0;row<h;++row)
-            for (uint32_t col=0;col<w;++col)
-                framebuffer::put_pixel(x+col,y+row,0xff000000u | (pixels[row*width+col]&0xffffffu));
+        ClippedAxis cx{},cy{};
+        if (!clip_axis(static_cast<int32_t>(x),w,width,sw,cx) ||
+            !clip_axis(static_cast<int32_t>(y),h,height,sh,cy)) return;
+        for (uint32_t row=0;row<cy.length;++row)
+            for (uint32_t col=0;col<cx.length;++col)
+                framebuffer::put_pixel(cx.destination+col,cy.destination+row,0xff000000u |
+                    (pixels[(cy.source+row)*width+cx.source+col]&0xffffffu));
     }
     bool create(uint32_t w,uint32_t h) {
         const uint32_t sw=framebuffer::get_width(), sh=framebuffer::get_height();

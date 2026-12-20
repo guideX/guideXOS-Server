@@ -1,6 +1,21 @@
 #pragma once
 #include "protected_window_abi.h"
 namespace kernel { namespace protected_window_abi {
+struct ClippedAxis { uint32_t source, destination, length; };
+// Compositor origins may be negative after dragging a window off screen.
+inline bool clip_axis(int32_t origin,uint32_t requested,uint32_t surface,
+                      uint32_t screen,ClippedAxis& out) {
+    out={};
+    const int64_t start=origin;
+    const uint64_t source=start<0 ? static_cast<uint64_t>(-start) : 0;
+    const uint64_t destination=start>0 ? static_cast<uint64_t>(start) : 0;
+    const uint32_t limit=requested<surface ? requested : surface;
+    if (source>=limit || destination>=screen) return false;
+    uint32_t length=limit-static_cast<uint32_t>(source);
+    if (length>screen-destination) length=screen-static_cast<uint32_t>(destination);
+    out={static_cast<uint32_t>(source),static_cast<uint32_t>(destination),length};
+    return length!=0;
+}
 // A focus change starts a new delivery epoch. Overflow drops the newest event.
 struct EventQueue {
     Event entries[protected_window_contract::kMaximumEvents]{};

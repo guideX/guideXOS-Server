@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import struct
 import sys
-from unicorn import Uc, UC_ARCH_X86, UC_MODE_64, UC_HOOK_INTR, UcError
+from unicorn import Uc, UC_ARCH_X86, UC_MODE_64, UC_HOOK_INTR, UcError, UC_ERR_READ_UNMAPPED
 from unicorn.x86_const import (UC_X86_REG_RAX, UC_X86_REG_RDI, UC_X86_REG_RSI,
-                               UC_X86_REG_RDX, UC_X86_REG_RCX)
+                               UC_X86_REG_RDX, UC_X86_REG_RCX, UC_X86_REG_RIP)
 
 image = Path(sys.argv[1]).read_bytes()
 manifest = json.loads(Path(__file__).with_name("manifest.json").read_text())
@@ -18,6 +18,9 @@ assert struct.unpack_from("<HH", image, 54) == (56, 2)
 segments = [struct.unpack_from("<IIQQQQQQ", image, phoff+i*56) for i in range(2)]
 assert [(s[0], s[1], s[3]) for s in segments] == [(1, 5, base), (1, 6, base+4096)]
 assert all(0 < s[5] <= s[6] <= 4096 for s in segments)
+code = image[segments[0][2]:segments[0][2]+segments[0][5]]
+assert code[manifest["counter_exit"]:][:2] == bytes.fromhex("cd80")
+assert code[manifest["counter_guard"]:][:2] == bytes.fromhex("f3a6")
 
 class Windows:
     def __init__(self):
@@ -111,8 +114,9 @@ def execute(windows, owner, events, grant=True):
     cpu.hook_add(UC_HOOK_INTR, interrupt)
     try:
         cpu.emu_start(entry, base+0x2000, count=100_000_000)
-    except UcError:
-        assert events and events[-1] == key("f")
+    except UcError as exc:
+        assert exc.errno == UC_ERR_READ_UNMAPPED and events and events[-1] == key("f")
+        assert cpu.reg_read(UC_X86_REG_RIP) == base + manifest["counter_guard"]
         state["fault"] = True
         windows.cleanup(owner)
     return state

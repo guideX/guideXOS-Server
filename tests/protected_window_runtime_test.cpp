@@ -5,6 +5,15 @@
 using namespace kernel::protected_window_abi;
 using namespace kernel::protected_window_contract;
 int main() {
+    ClippedAxis axis{};
+    assert(clip_axis(-20,240,240,200,axis) && axis.source==20 &&
+        axis.destination==0 && axis.length==200);
+    assert(clip_axis(180,240,240,200,axis) && axis.source==0 &&
+        axis.destination==180 && axis.length==20);
+    assert(!clip_axis(INT32_MIN,240,240,200,axis));
+    assert(!clip_axis(-240,240,240,200,axis));
+    assert(!clip_axis(200,240,240,200,axis));
+    assert(!clip_axis(0,0,240,200,axis));
     UploadHeader h{1,1,2,2,8};
     assert(upload_size(h,4,4,36));
     assert(!upload_size(h,4,4,35));

@@ -11520,7 +11520,11 @@ void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
     // keyboard validation does not depend on shell text-entry timing.
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
     if (key == 0x11A) {
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+        const bool launched=native_elf::launch("com.guidexos.tallycounter");
+#else
         const bool launched=native_elf::launch("com.guidexos.manifestviewer");
+#endif
         serial::puts(launched ? "[S22R42] desktop-launch=PASS\n" : "[S22R42] desktop-launch=DENIED\n");
         return;
     }
