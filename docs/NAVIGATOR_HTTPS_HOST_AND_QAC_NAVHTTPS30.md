@@ -21,7 +21,8 @@ copies byte for byte at the preservation check. The initial inventory contained
 21,792 untracked files. Recovery evidence is in
 `D:\dev\NAVHTTPS30-recovery-20261220-01`, including the tracked binary
 patch, working-file ZIP, status and inventory. Additional changes to
-`kernel/Makefile`, `kernel/core/main.cpp` and new NAVHTTPS30 files appeared
+`kernel/Makefile`, `kernel/core/main.cpp`,
+`scripts/test-navhttps23-digicert-offline.ps1` and new NAVHTTPS30 files appeared
 during the assessment. They were left untouched and excluded from this
 host-diagnostics commit.
 
@@ -51,8 +52,10 @@ derived each subsequent nonce from the complete prior response and fresh
 randomness, and passed pairwise causal checks. The offline test revalidated
 the transcript and rejected replay. See
 [recorded packets and evidence](evidence/navhttps30-host-operators.json).
-Its SHA-256 is
+The original CRLF capture has SHA-256
 `20b75d1b051afbce12807a4d83c78071310bc5cb190181724a98e78fff907b01`.
+The Git blob's LF-normalized bytes have SHA-256
+`61a08c541a002c582ee2ae7cc1d46b0bff8568797ed3e84cb3fbc643bae35114`.
 These are host diagnostics with two operators and four chained responses.
 The production coordinator still requires three distinct operators and six
 responses.
