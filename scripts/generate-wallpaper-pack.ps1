@@ -1495,10 +1495,14 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
         (Get-Item -LiteralPath $source).Length -eq 8212 -and
         $diagnosticHash -eq '5523C8DFED4D31B439FB2F8AA575FEBCA13D3A1AD3A8142E2EE9EF042172E5A6'
     $counterProfile = $env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_ENABLE_S22R43_TALLY_COUNTER(\s|$)'
+    $securityProfile = $env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC(\s|$)'
+    $securityIdentity = $securityProfile -and (Get-Item -LiteralPath $source).Length -eq 8212 -and
+        $diagnosticHash -eq '014A2994D227C83792A42EDFA9A3C859CBF08A1D2F7C0F6C0BDE250931D69792'
     $counterIdentity = $counterProfile -and
         (Get-Item -LiteralPath $source).Length -eq 8212 -and
         $diagnosticHash -eq '64BFD68FC37C5DB19B13BE68ADC05A5BC7B1BEEC0D6BF3504D1D477654F47484'
-    if (($counterProfile -and -not $counterIdentity) -or
+    if (($securityProfile -and (-not $counterProfile -or -not $securityIdentity)) -or
+        ($counterProfile -and -not $securityProfile -and -not $counterIdentity) -or
         (-not $counterProfile -and -not $legacyIdentity -and -not $pilotIdentity -and -not $windowIdentity)) {
         throw 'S22R37 diagnostic ELF identity mismatch'
     }

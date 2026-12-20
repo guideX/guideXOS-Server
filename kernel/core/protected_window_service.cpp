@@ -201,6 +201,42 @@ uint32_t owned_count(uint32_t id,uint32_t gen) {
     for (auto* w:slots) if (w && w->identity==id && w->generation==gen) ++n;
     return n;
 }
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+Accounting accounting() {
+    Accounting a{};
+    for (auto* w:slots) if (w) {
+        ++a.windows;
+        if (w->registered) ++a.surfaces;
+        ++a.queues; a.events+=w->queue.count;
+        if (w->pixels) a.surfaceBytes+=static_cast<uint64_t>(w->width)*w->height*4;
+    }
+    return a;
+}
+uint64_t diagnostic_peer_token(uint32_t id,uint32_t gen) {
+    for (auto* w:slots) if (w && (w->identity!=id || w->generation!=gen)) return w->token;
+    return 0;
+}
+// Snapshot all live windows while the syscall gate has interrupts disabled.
+uint64_t diagnostic_fingerprint() {
+    uint64_t h=1469598103934665603ull;
+    auto mix=[&](uint64_t v) { h=(h^v)*1099511628211ull; };
+    for (auto* w:slots) if (w) {
+        mix(w->token); mix(w->identity); mix(w->generation);
+        mix(w->width); mix(w->height); mix(w->registered);
+        if (w->getWindow()) {
+            mix(w->getWindow()->x); mix(w->getWindow()->y);
+            mix(w->getWindow()->flags); mix(w->getWindow()->w); mix(w->getWindow()->h);
+        }
+        mix(w->queue.head); mix(w->queue.count);
+        for (uint32_t i=0;i<w->queue.count;++i) {
+            const auto& e=w->queue.entries[(w->queue.head+i)%protected_window_contract::kMaximumEvents];
+            mix(e.type); mix(e.x); mix(e.y); mix(e.value); mix(e.modifiers);
+        }
+        if (w->pixels) for (uint32_t i=0;i<w->width*w->height;++i) mix(w->pixels[i]);
+    }
+    return h;
+}
+#endif
 uint32_t window_count() { uint32_t n=0; for (auto* w:slots) if (w) ++n; return n; }
 bool owns_window(const void* owner) {
     for (auto* w:slots) if (w && static_cast<const app::KernelApp*>(w)==owner) return true;

@@ -218,6 +218,11 @@ ASFLAGS += -DGXOS_RAMDISK_INTEGRITY_DIAGNOSTICS=1
 endif
 CFLAGS += -I. -I.. -Icore/include -Iarch/$(ARCH)/include
 CFLAGS += $(EXTRA_CFLAGS)
+ifneq ($(findstring -DGXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC,$(EXTRA_CFLAGS)),)
+ifeq ($(findstring -DGXOS_ENABLE_S22R43_TALLY_COUNTER,$(EXTRA_CFLAGS)),)
+$(error S22R43R2 diagnostics require the pinned tally profile)
+endif
+endif
 ifneq ($(findstring -DGXOS_ENABLE_S22R43_TALLY_COUNTER,$(EXTRA_CFLAGS)),)
 ifeq ($(findstring -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS,$(EXTRA_CFLAGS)),)
 $(error S22R43 tally counter requires S22R42 protected windows)

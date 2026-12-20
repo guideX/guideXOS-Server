@@ -7,6 +7,12 @@ int64_t dispatch(const protected_resource_service::Caller&, uint64_t number,
 bool close_task(uint32_t identity, uint32_t generation);
 uint32_t owned_count(uint32_t identity, uint32_t generation);
 uint32_t window_count();
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+struct Accounting { uint32_t windows, surfaces, queues, events; uint64_t surfaceBytes; };
+Accounting accounting();
+uint64_t diagnostic_peer_token(uint32_t identity, uint32_t generation);
+uint64_t diagnostic_fingerprint();
+#endif
 // Called by the compositor before its normal synchronous close.
 bool request_close(const void* owner);
 bool owns_window(const void* owner);

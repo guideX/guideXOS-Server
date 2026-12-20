@@ -246,6 +246,11 @@ struct S22R32TaskSlot {
     uint64_t pilotHandle;
     protected_launch::Process process;
     bool grantDenialChecked;
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+    bool diagnosticGrantWithdrawn;
+    uint32_t diagnosticStep;
+    uint64_t diagnosticPeer;
+#endif
 #endif
 #endif
 };
@@ -255,6 +260,8 @@ static bool s_s22r42Slice = false;
 static bool s_s22r42Live[2]{};
 static bool s_s22r42Started[2]{};
 static uint32_t s_s22r42NextIdentity = 0x524200u;
+
+
 #endif
 
 struct S22R32Counters {
@@ -270,6 +277,64 @@ struct S22R32Counters {
 };
 
 static S22R32TaskSlot s_s22r32Tasks[amd64_multitask_scheduler::kRunnableQueueCapacity]{};
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+struct WindowAccounting {
+    memory::FrameAccounting frames;
+    protected_window_service::Accounting windows;
+    uint32_t processes, tasks, handles, mappings, stacks, stateBytes;
+};
+static WindowAccounting s_windowBaseline{};
+static bool s_windowBaselineValid=false;
+static WindowAccounting window_accounting() {
+    WindowAccounting a{};
+    memory::get_frame_accounting(&a.frames);
+    a.windows=protected_window_service::accounting();
+    a.handles=protected_resource_service::open_handle_count();
+    for (unsigned i=0;i<2;++i) {
+        const auto& slot=s_s22r32Tasks[i];
+        if (s_s22r42Live[i]) ++a.processes;
+        if (slot.task.addressSpace.initialized) {
+            ++a.tasks; a.mappings+=slot.task.addressSpace.mappingCount;
+        }
+        if (slot.kernelEntryStack.ownerIdentity) ++a.stacks;
+        if (slot.processorState.initialized) a.stateBytes+=slot.processorState.allocatedBytes;
+    }
+    return a;
+}
+static void log_window_accounting(const char* label,const WindowAccounting& a) {
+    serial::puts("[S22R43R2-ACCOUNT] "); serial::puts(label);
+    serial::puts(" processes="); serial::put_hex32(a.processes);
+    serial::puts(" tasks="); serial::put_hex32(a.tasks);
+    serial::puts(" windows="); serial::put_hex32(a.windows.windows);
+    serial::puts(" surfaces="); serial::put_hex32(a.windows.surfaces);
+    serial::puts(" queues="); serial::put_hex32(a.windows.queues);
+    serial::puts(" events="); serial::put_hex32(a.windows.events);
+    serial::puts(" surfaceBytes="); serial::put_hex64(a.windows.surfaceBytes);
+    serial::puts(" handles="); serial::put_hex32(a.handles);
+    serial::puts(" mappings="); serial::put_hex32(a.mappings);
+    serial::puts(" stacks="); serial::put_hex32(a.stacks);
+    serial::puts(" stateBytes="); serial::put_hex32(a.stateBytes);
+    serial::puts(" freeFrames="); serial::put_hex32(a.frames.freeFrames);
+    serial::puts(" data="); serial::put_hex32(a.frames.taskDataFrames);
+    serial::puts(" code="); serial::put_hex32(a.frames.taskCodeFrames);
+    serial::puts(" stackFrames="); serial::put_hex32(a.frames.taskStackFrames);
+    serial::puts(" tables="); serial::put_hex32(a.frames.pageTableFrames);
+    serial::puts(" mappedFrames="); serial::put_hex32(a.frames.mappedTaskFrames);
+    serial::putc('\n');
+}
+static bool same_window_accounting(const WindowAccounting& a,const WindowAccounting& b) {
+    return a.processes==b.processes && a.tasks==b.tasks && a.handles==b.handles &&
+        a.mappings==b.mappings && a.stacks==b.stacks && a.stateBytes==b.stateBytes &&
+        a.windows.windows==b.windows.windows && a.windows.surfaces==b.windows.surfaces &&
+        a.windows.queues==b.windows.queues && a.windows.events==b.windows.events &&
+        a.windows.surfaceBytes==b.windows.surfaceBytes &&
+        a.frames.freeFrames==b.frames.freeFrames && a.frames.taskDataFrames==b.frames.taskDataFrames &&
+        a.frames.taskCodeFrames==b.frames.taskCodeFrames &&
+        a.frames.taskStackFrames==b.frames.taskStackFrames &&
+        a.frames.pageTableFrames==b.frames.pageTableFrames &&
+        a.frames.mappedTaskFrames==b.frames.mappedTaskFrames;
+}
+#endif
 static amd64_multitask_scheduler::RunnableQueue s_s22r32RunnableQueue{};
 static S22R32Counters s_s22r32Counters{};
 static volatile bool s_s22r32MultitaskActive = false;
@@ -5187,6 +5252,13 @@ static bool s22r42_launch()
         s_activeTask || s_s22r32MultitaskActive) {
         s22r32_restore_interrupts(flags); return false;
     }
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+    if (!s_s22r42Live[0] && !s_s22r42Live[1]) {
+        s_windowBaseline=window_accounting();
+        s_windowBaselineValid=true;
+        log_window_accounting("baseline",s_windowBaseline);
+    }
+#endif
     static uint8_t snapshot[protected_elf::kFileBytes];
     uint8_t digest[32]{};
     const auto policy=manifest_viewer_policy();
@@ -5325,6 +5397,16 @@ void window_pilot_tick()
             gxos_amd64_call_on_lifecycle_stack(&s22r42_reap_on_stack,&request);
             if (!request.ok) halt_forever();
             s_s22r42Live[i]=false;
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+            const auto after=window_accounting();
+            log_window_accounting("reaped",after);
+            if (!s_s22r42Live[0] && !s_s22r42Live[1] && s_windowBaselineValid) {
+                const bool equal=same_window_accounting(s_windowBaseline,after);
+                serial::puts(equal ? "[S22R43R2-ACCOUNT] baseline-restored=PASS\n" :
+                                     "[S22R43R2-ACCOUNT] baseline-restored=FAIL\n");
+                s_windowBaselineValid=false;
+            }
+#endif
             serial::puts("[S22R42] cleanup=complete task=0x");
             serial::put_hex32(slot.task.identity); serial::putc('\n');
         }
@@ -5768,6 +5850,37 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             }
         };
 #endif
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+        // Only the authenticated fixture in the managed window scheduler can
+        // request a temporary denial or obtain a peer token for this test.
+        if (slot && s_s22r42Slice && frame->rax==0x11f0 && frame->rdi==1 &&
+            !frame->rdx && !frame->rcx) {
+            int64_t answer=-22;
+            if (frame->rsi==3 && !slot->diagnosticGrantWithdrawn) {
+                answer=static_cast<int64_t>(protected_window_service::diagnostic_peer_token(
+                    caller.identity,caller.generation));
+            } else if (frame->rsi==1 && !slot->diagnosticGrantWithdrawn) {
+                slot->diagnosticPeer=protected_window_service::diagnostic_peer_token(caller.identity,caller.generation);
+                if (slot->diagnosticPeer) {
+                    slot->diagnosticGrantWithdrawn=true; slot->diagnosticStep=0; answer=0;
+                }
+            } else if (frame->rsi==2 && slot->diagnosticGrantWithdrawn) {
+                slot->diagnosticGrantWithdrawn=false; answer=slot->diagnosticStep==2 ? 0 : -1;
+            } else if (frame->rsi==4 && !slot->diagnosticGrantWithdrawn) {
+                answer=slot->diagnosticStep==6 ? 0 : -1;
+                serial::puts(answer==0 ? "[S22R43R2-SECURITY] fixture=PASS\n" :
+                                         "[S22R43R2-SECURITY] fixture=FAIL\n");
+                slot->diagnosticStep=0;
+            } else if (frame->rsi==5) {
+                slot->diagnosticGrantWithdrawn=false; slot->diagnosticStep=0;
+                serial::puts("[S22R43R2-SECURITY] fixture=FAIL\n"); answer=0;
+            }
+            frame->rax=static_cast<uint64_t>(answer);
+            if (capturedBases && !s22r34_restore_user_bases(*slot))
+                s22r32_scheduler_fail("security-user-bases-return",nullptr);
+            return 1u;
+        }
+#endif
         using namespace amd64_protected_resource_syscall;
         const bool knownOperation = frame->rax == kResourceOpen ||
             frame->rax == kResourceRead || frame->rax == kResourceClose ||
@@ -5776,8 +5889,39 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
         int64_t result = kNotImplemented;
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
         if (protected_window_service::operation(frame->rax)) {
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+            if (slot && slot->diagnosticGrantWithdrawn) caller.grants &= ~protected_launch::WindowAccess;
+            const bool auditing=slot && (slot->diagnosticGrantWithdrawn || slot->diagnosticStep>=2);
+            const uint64_t before=auditing ? protected_window_service::diagnostic_fingerprint() : 0;
+#endif
             result = protected_window_service::dispatch(caller,frame->rax,frame->rdi,
                                                        frame->rsi,frame->rdx,frame->rcx);
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+            if (auditing) {
+                const bool unchanged=before==protected_window_service::diagnostic_fingerprint();
+                bool expected=false;
+                switch (slot->diagnosticStep) {
+                case 0: expected=frame->rax==0x1101 && result==-1; break;
+                case 1: expected=frame->rax==0x1104 && result==-1; break;
+                case 2: expected=frame->rax==0x1104 && result==-9; break;
+                case 3: expected=frame->rax==0x1104 && frame->rsi==slot->diagnosticPeer && result==-1; break;
+                case 4: expected=frame->rax==0x1105 && frame->rsi==slot->diagnosticPeer && result==-1; break;
+                case 5: expected=frame->rax==0x1104 && result==-9; break;
+                default: break;
+                }
+                // The owner's successful close and recreation are allowed
+                // between peer denial and stale-token denial.
+                if (expected && unchanged) {
+                    serial::puts("[S22R43R2-SECURITY] step="); serial::put_hex32(slot->diagnosticStep);
+                    serial::puts(" result="); serial::put_hex64(static_cast<uint64_t>(result));
+                    serial::puts(" windows-unchanged=1 CPL=3\n");
+                    ++slot->diagnosticStep;
+                } else if (result<0) {
+                    serial::puts("[S22R43R2-SECURITY] unexpected-denial=FAIL\n");
+                    slot->diagnosticStep=0xffffffffu;
+                }
+            }
+#endif
             frame->rax=static_cast<uint64_t>(result);
             if (capturedBases && !s22r34_restore_user_bases(*slot))
                 s22r32_scheduler_fail("window-user-bases-return",nullptr);

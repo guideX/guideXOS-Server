@@ -1,0 +1,11 @@
+{
+  "id": "com.guidexos.tallycounter",
+  "bytes": 8212,
+  "sha256": "014a2994d227c83792a42edfa9a3c859cbf08a1d2f7c0f6c0bde250931d69792",
+  "counter_exit": 592,
+  "counter_guard": 561,
+  "defaultEnabled": false,
+  "capabilities": [
+    "window.access"
+  ]
+}
