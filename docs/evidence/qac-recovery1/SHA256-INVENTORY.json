@@ -1,0 +1,87 @@
+[
+  {
+    "path": "docs/evidence/qac-recovery1/event-log-query.json",
+    "bytes": 1083,
+    "sha256": "8b1126336d45eaa225ed0417238533b47380d6d164cec0f56873d4914dc36652"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/final-process-census.json",
+    "bytes": 575,
+    "sha256": "18f08bf85e98f24bd81976e963fe68cd92f539672a39b770b79a28885422674e"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/final-qac-list.txt",
+    "bytes": 507,
+    "sha256": "3130645cad8a5b0d06746a3a23432f6e47e0257f24c175dcb825598559f64743"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/final-qac-queue.txt",
+    "bytes": 24,
+    "sha256": "98763caf3aa5c68c5453634fa65bebdb1f984a57fab0f413d2d9018daca37cac"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/final-qac-status.txt",
+    "bytes": 327,
+    "sha256": "22cf345f44add261cf1fb4ab2fd58777a960fea106ad93efe83e4e9e7a39fc26"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/final-reservation-inspect.json",
+    "bytes": 589,
+    "sha256": "5f18a9213f7c2d7dc08fea2badb92f8be0254f92c6213ff316cadc634e33f715"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/iso-readonly-verification.json",
+    "bytes": 279,
+    "sha256": "ff7bad9027d241da306c7e0b1fee655731a18e2ecad5e081bc36e69ebf9357bf"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/process-census.json",
+    "bytes": 575,
+    "sha256": "18f08bf85e98f24bd81976e963fe68cd92f539672a39b770b79a28885422674e"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/qac-build.log",
+    "bytes": 804,
+    "sha256": "9861f86ac09b0b0ac74e9cdd33c8cad9c3a2e54fbcf8acc18f7e666903e00354"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/qac-hosted.log",
+    "bytes": 7922,
+    "sha256": "e063a605a81a9878de88707903965faae2303c604cc885b89a046a82af0f572f"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/qac-list.txt",
+    "bytes": 507,
+    "sha256": "3130645cad8a5b0d06746a3a23432f6e47e0257f24c175dcb825598559f64743"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/qac-queue.txt",
+    "bytes": 24,
+    "sha256": "98763caf3aa5c68c5453634fa65bebdb1f984a57fab0f413d2d9018daca37cac"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/qac-status.txt",
+    "bytes": 327,
+    "sha256": "6fd25534ebd4d32d4113d72f70318d159c02b72120357bac36a08d6b883883b6"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/r3-reservation-events.json",
+    "bytes": 1092,
+    "sha256": "92b0f2a0bb656be3bcfbc61b6e9be3fe71dda9685b354c6048f6591221927db8"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/reservation-inspect.json",
+    "bytes": 589,
+    "sha256": "24419ceb276b9fd13e031c42384c87aa4a8a735ce9a6532805b305fbfd57bedd"
+  },
+  {
+    "path": "docs/evidence/qac-recovery1/reservation-record.json",
+    "bytes": 2022,
+    "sha256": "89bcd70e3c315815179873015eb737a0e036f1c10992b9600cb3c2ce6483315e"
+  },
+  {
+    "path": "docs/QAC_RECOVERY1_REPORT.md",
+    "bytes": 5279,
+    "sha256": "cc3f60295b66be9520f78167aa4e3579adce9ef9485dace3459cbffb7e01746f"
+  }
+]

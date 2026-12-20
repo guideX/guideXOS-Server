@@ -1,0 +1,36 @@
+{
+  "startUtc": "2026-12-19T20:50:30Z",
+  "endUtc": "2026-12-19T20:51:00Z",
+  "results": [
+    {
+      "log": "Security",
+      "result": "Access denied for log: 'Security'."
+    },
+    {
+      "log": "Microsoft-Windows-Sysmon/Operational",
+      "result": "There is not an event log on the localhost computer that matches \"Microsoft-Windows-Sysmon/Operational\"."
+    },
+    {
+      "log": "Application",
+      "result": "No events were found that match the specified selection criteria."
+    },
+    {
+      "log": "System",
+      "result": "Queried",
+      "count": 1,
+      "matching": []
+    },
+    {
+      "log": "Windows PowerShell",
+      "result": "No events were found that match the specified selection criteria."
+    },
+    {
+      "log": "Microsoft-Windows-PowerShell/Operational",
+      "result": "No events were found that match the specified selection criteria."
+    },
+    {
+      "log": "Microsoft-Windows-WMI-Activity/Operational",
+      "result": "No events were found that match the specified selection criteria."
+    }
+  ]
+}

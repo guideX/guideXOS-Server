@@ -1,0 +1,97 @@
+PASS: Coordinator error notifications default on.
+PASS: Long-wait notifications default on.
+PASS: Acceptance-lane notifications default on.
+PASS: Session-completed notifications default on.
+PASS: Session-started notifications default off.
+PASS: Close-to-tray and launch defaults are correct.
+PASS: Settings preferences persist and reload.
+PASS: Corrupted settings fall back to defaults and report a warning.
+PASS: Coordinator scheduling defaults and user-configured bounds are applied safely.
+PASS: One development reservation is granted immediately.
+PASS: Development reservations run concurrently within configured capacity.
+PASS: Development request queues when the concurrency limit is reached.
+PASS: Acceptance waits while development reservations remain active.
+PASS: Acceptance stays exclusive until every active development session ends.
+PASS: Acceptance is granted once the managed lane is empty and census is clear.
+PASS: New development admissions stop at the queued acceptance fairness barrier.
+PASS: An acceptance barrier cannot be bypassed by development work arriving later.
+PASS: FIFO fairness grants the waiting exclusive request after active work drains.
+PASS: Queued development work resumes after exclusive release.
+PASS: Repeated high-contention round 1 produces no conflicting grants within the deadlock limit.
+PASS: Repeated high-contention round 2 produces no conflicting grants within the deadlock limit.
+PASS: Repeated high-contention round 3 produces no conflicting grants within the deadlock limit.
+PASS: Repeated high-contention round 4 produces no conflicting grants within the deadlock limit.
+PASS: Repeated high-contention round 5 produces no conflicting grants within the deadlock limit.
+PASS: Queued reservation cancellation removes the request from scheduling.
+PASS: A queued CLI client that exits before admission is removed without reserving capacity.
+PASS: Reservation wait timeout expires queued work using an injected test clock.
+PASS: Coordinator state waits observe cancellation without polling.
+PASS: Explicit release frees an admitted reservation.
+PASS: Duplicate release is rejected as an invalid state.
+PASS: Unknown reservation tokens cannot manipulate another reservation.
+PASS: Client crash before launch releases a grant that has no child identity.
+PASS: Client crash after launch retains the live child and blocks new admissions.
+PASS: Unexpected child exit is reconciled before queued work is admitted.
+PASS: Coordinator restart with an active child enters recovery-required state instead of restoring a grant blindly.
+PASS: Recovered live work blocks admissions until its exact process identity is reconciled.
+PASS: Restart recovery resumes queued development only after the prior child is proven exited.
+PASS: Detectable foreign QEMU blocks exclusive admission with an explicit diagnostic.
+PASS: Foreign QEMU is only observed; the scheduler does not reclaim or mutate it.
+PASS: Exclusive admission resumes when the foreign process is no longer detected.
+PASS: Coordinator event IDs remain stable across dashboard reconnect snapshots for client-side deduplication.
+PASS: Long wait, exclusive lane availability, and session completion events are generated once at scheduler transitions.
+PASS: Reservation error and conservative recovery events are generated for their respective failure transitions.
+PASS: Dashboard event baseline suppresses notifications for existing history on initial connect.
+PASS: Scheduling preferences route all enabled event categories, keep session-start opt-in, and suppress reconnect duplicates.
+PASS: User notification preferences suppress every scheduling category when disabled.
+PASS: Protocol version 1 accepts old reservation messages and the optional retained-session request field.
+PASS: One acceptance owner is admitted atomically while a competing launcher queues.
+PASS: Denied acceptance diagnostics identify the current owner and held reservation.
+PASS: A non-owner cannot enter the launch path, and the denial names the owner and caller.
+PASS: A queued launcher cannot prepare a QEMU child before receiving the lane.
+PASS: A known foreign QEMU observation blocks the next launch even while the owner retains the lane.
+PASS: A different same-user process cannot cancel a retained session request using another owner's identity.
+PASS: Cancelling a pending external request removes only that request and does not affect the active owner.
+PASS: Simulated acceptance launch 1/5 remains directly owned by the admitted process.
+PASS: Competing launcher cannot interleave during acceptance boot 1/5.
+PASS: Acceptance boot 1/5 cannot clear its child before verified exit.
+PASS: Verified acceptance boot 1/5 clears only its child while retaining the lane.
+PASS: Simulated acceptance launch 2/5 remains directly owned by the admitted process.
+PASS: Competing launcher cannot interleave during acceptance boot 2/5.
+PASS: Acceptance boot 2/5 cannot clear its child before verified exit.
+PASS: Verified acceptance boot 2/5 clears only its child while retaining the lane.
+PASS: Simulated acceptance launch 3/5 remains directly owned by the admitted process.
+PASS: Competing launcher cannot interleave during acceptance boot 3/5.
+PASS: Acceptance boot 3/5 cannot clear its child before verified exit.
+PASS: Verified acceptance boot 3/5 clears only its child while retaining the lane.
+PASS: Simulated acceptance launch 4/5 remains directly owned by the admitted process.
+PASS: Competing launcher cannot interleave during acceptance boot 4/5.
+PASS: Acceptance boot 4/5 cannot clear its child before verified exit.
+PASS: Verified acceptance boot 4/5 clears only its child while retaining the lane.
+PASS: Simulated acceptance launch 5/5 remains directly owned by the admitted process.
+PASS: Competing launcher cannot interleave during acceptance boot 5/5.
+PASS: Verified acceptance boot 5/5 clears only its child while retaining the lane.
+PASS: Final owner release admits the next queued launcher.
+PASS: A stale completed reservation ID cannot release its historical grant again.
+PASS: A previous owner cannot release the newly granted reservation.
+PASS: Rejected stale-owner release leaves the newer owner's grant intact.
+PASS: The new owner can release its own child-free reservation.
+PASS: Owner failure cannot release a retained lane while its exact child may still be active.
+PASS: Owner failure releases a retained lane only after the registered child is verified exited.
+PASS: An owner crash after launch intent but before child registration remains quarantined as an uncertain launch.
+PASS: An owner verified exited between boots releases a child-free retained session.
+PASS: A foreign QEMU observation blocks admission without claiming a child or changing the foreign process.
+PASS: Only exclusive acceptance reservations can retain a lane across sequential launches.
+PASS: Coordinator restart preserves the retained session and safely resumes after owner and child identities are verified.
+PASS: Recovered session releases under the exact owner identity.
+PASS: A failed journal write never authorizes child launch.
+PASS: A failed launch-intent write blocks admission and retains the reservation.
+PASS: A journal fault cannot return a new grant.
+PASS: Retrying the same verified child registration is idempotent.
+PASS: A registration retry cannot replace the recorded child.
+PASS: A registration retry still requires the original owner.
+PASS: A failed child-identity write cannot acknowledge registration.
+PASS: A failed child-identity write retains the observed child and blocks admission.
+PASS: A restart after launch intent preserves an unknown child and blocks unrelated admission.
+PASS: An empty child identity cannot be released by claiming the child exited.
+PASS: 96 hosted-only checks passed; no coordinator or QEMU child was launched.

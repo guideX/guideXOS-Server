@@ -1,0 +1,16 @@
+[
+  {
+    "ProcessId": 13268,
+    "ParentProcessId": 36264,
+    "Name": "GuideXOS.QAC.Coordinator.exe",
+    "CreationDate": "2026-12-20T06:12:03.900445-08:00",
+    "ExecutablePath": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Coordinator\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Coordinator.exe"
+  },
+  {
+    "ProcessId": 33380,
+    "ParentProcessId": 36264,
+    "Name": "GuideXOS.QAC.Gui.exe",
+    "CreationDate": "2026-12-20T06:12:12.794637-08:00",
+    "ExecutablePath": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Gui\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Gui.exe"
+  }
+]

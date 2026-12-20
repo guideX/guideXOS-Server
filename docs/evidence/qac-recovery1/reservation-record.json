@@ -1,0 +1,57 @@
+{
+  "source": "preflight/reservations.json",
+  "reservation": {
+    "id": "a8fb667bd6e2476f83511e107fa0e64f",
+    "project": "guideXOSServer",
+    "owner": {
+      "processId": 11064,
+      "startTimeUtc": "2026-12-19T12:50:33.3729531-08:00",
+      "userName": "LEON2_RDT\\guideX"
+    },
+    "mode": 1,
+    "state": 9,
+    "requestedAtUtc": "2026-12-19T12:50:33.5162534-08:00",
+    "deadlineUtc": "2026-12-19T13:20:33.5162534-08:00",
+    "grantedAtUtc": "2026-12-19T12:50:33.5162748-08:00",
+    "finishedAtUtc": null,
+    "child": null,
+    "reason": "Coordinator restarted while reservation ownership was uncertain.",
+    "sequence": 1243,
+    "degraded": false,
+    "longWaitNotified": false,
+    "ownerGone": false,
+    "ownerLiveness": "Exited",
+    "retainReservationOnChildExit": false,
+    "launchMayHaveStarted": true
+  },
+  "events": [
+    {
+      "id": "dff6eeb67ddb4d048618a2c1f9b394bc",
+      "kind": "ReservationRequested",
+      "reservationId": "a8fb667bd6e2476f83511e107fa0e64f",
+      "message": "guideXOSServer requested acceptance reservation.",
+      "atUtc": "2026-12-19T12:50:33.5162621-08:00"
+    },
+    {
+      "id": "fcd77c05595a4b6080b4ff22f56b8ce6",
+      "kind": "ExclusiveGranted",
+      "reservationId": "a8fb667bd6e2476f83511e107fa0e64f",
+      "message": "The acceptance lane is available.",
+      "atUtc": "2026-12-19T12:50:33.5162751-08:00"
+    },
+    {
+      "id": "097afc89e12b42d3b27d565d80b4327d",
+      "kind": "LaunchStarting",
+      "reservationId": "a8fb667bd6e2476f83511e107fa0e64f",
+      "message": "Launch intent recorded; process identity is pending.",
+      "atUtc": "2026-12-19T12:50:33.9315388-08:00"
+    },
+    {
+      "id": "7f988cb5727b4df49a338573df4287b7",
+      "kind": "RecoveryRequired",
+      "reservationId": "a8fb667bd6e2476f83511e107fa0e64f",
+      "message": "Coordinator lost contact during launch; process identity was never recorded.",
+      "atUtc": "2026-12-19T12:50:41.5520869-08:00"
+    }
+  ]
+}

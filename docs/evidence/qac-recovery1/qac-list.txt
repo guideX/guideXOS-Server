@@ -1,0 +1,7 @@
+Coordinator: Online (guideXOS QAC 2.0.0)
+Reservations: 1
+  a8fb667bd6e2476f83511e107fa0e64f | guideXOSServer | acceptance | Recovery Required | queue 0 | LEON2_RDT\guideX (PID 11064) | owner Exited
+    Reason: Coordinator restarted while reservation ownership was uncertain.
+Managed sessions: 1
+Coordinator warning: Coordinator restarted while reservation ownership was uncertain.
+Managed session: a8fb667bd6e2476f83511e107fa0e64f | Recovery Required | guideXOSServer · LEON2_RDT\guideX (PID 11064)

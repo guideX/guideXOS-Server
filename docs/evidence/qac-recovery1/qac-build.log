@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  GuideXOS.QAC.Core -> D:\dev\QAC_RECOVERY1_WORKTREE\src\GuideXOS.QAC.Core\bin\Debug\net10.0-windows\GuideXOS.QAC.Core.dll
+  GuideXOS.QAC.Coordinator -> D:\dev\QAC_RECOVERY1_WORKTREE\src\GuideXOS.QAC.Coordinator\bin\Debug\net10.0-windows\GuideXOS.QAC.Coordinator.dll
+  GuideXOS.QAC.Cli -> D:\dev\QAC_RECOVERY1_WORKTREE\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.dll
+  GuideXOS.QAC.Gui -> D:\dev\QAC_RECOVERY1_WORKTREE\src\GuideXOS.QAC.Gui\bin\Debug\net10.0-windows\GuideXOS.QAC.Gui.dll
+  GuideXOS.QAC.Tests -> D:\dev\QAC_RECOVERY1_WORKTREE\tests\GuideXOS.QAC.Tests\bin\Debug\net10.0-windows\GuideXOS.QAC.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.09

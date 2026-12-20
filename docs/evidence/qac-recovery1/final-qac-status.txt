@@ -1,0 +1,10 @@
+Coordinator: Online
+Name: guideXOS QAC
+Version: 2.0.0
+PID: 13268
+Started (UTC): 2026-12-20T14:12:04.1021266+00:00
+Uptime: 516s
+QEMU processes: 0 (0 foreign)
+Managed development limit: 2
+Managed sessions: 1; queued: 0; blocked: 1
+Recovery: Required — Coordinator restarted while reservation ownership was uncertain.
