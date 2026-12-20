@@ -659,11 +659,29 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
            result.result_kind == 0, "request and execution IDs are distinct and no exit is fabricated");
     expect(query(owner + 1, request, &result) != GX_OK && release(owner, request) != GX_OK,
            "foreign query and premature release are rejected");
+    const uint64_t execution = result.execution_id;
+    auto wrong = identity;
+    ++wrong.generation;
+    expect(kernel::studio_async::start(owner + 1, request, execution, &identity) != GX_OK,
+           "foreign start rejected");
+    expect(kernel::studio_async::start(owner, request, execution + 1, &identity) != GX_OK,
+           "wrong execution rejected");
+    expect(kernel::studio_async::start(owner, request, execution, &wrong) != GX_OK,
+           "stale generation rejected");
+    gx_studio_async_result_v2 details{};
+    details.base.size = sizeof(details); details.base.version = 2;
+    expect(query_details(owner, request, &details) == GX_OK &&
+           details.base.execution_id == execution && !details.base.result_kind,
+           "versioned details report unstarted execution");
+    details.base.size = sizeof(details) - 1;
+    expect(query_details(owner, request, &details) != GX_OK, "incorrect detail size rejected");
     expect(cancel(owner, request) == GX_OK && query(owner, request, &result) == GX_OK &&
            result.state == GX_STUDIO_CANCELLED && result.result_kind == kernel::scheduler::EXECUTION_RESULT_CANCEL &&
            reap(owner, request) == GX_OK && reap(owner, request) != GX_OK &&
            release(owner, request) == GX_OK && release(owner, request) != GX_OK,
            "cancel, observe, reap and release exactly once");
+    expect(kernel::studio_async::start(owner, request, execution, &identity) != GX_OK,
+           "released request cannot start");
     expect(prepare(owner, &identity, 10000, &request) == GX_OK &&
            query(owner, request, &result) == GX_OK, "prepare a hosted start-failure fixture");
     kernel::scheduler::set_phase(kernel::scheduler::PHASE_IDLE);
@@ -678,9 +696,11 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
     expect(prepare(owner, &identity, 10000, &request) == GX_OK,
            "prepare a child owned by a departing Studio");
     expect(query(owner, request, &result) == GX_OK &&
-           phase2_el0_task_start(result.execution_id, task->id) &&
+           kernel::studio_async::start(owner, request, result.execution_id, &identity) == GX_OK &&
            query(owner, request, &result) == GX_OK && result.state == GX_STUDIO_READY,
-           "hosted internal start makes the child runnable before owner death");
+           "hosted authorized start makes the child runnable before owner death");
+    expect(kernel::studio_async::start(owner, request, result.execution_id, &identity) != GX_OK,
+           "duplicate start rejected");
     const uint64_t incarnation = task->incarnation;
     task->incarnation++;
     expect(!owner_current(owner) && query(owner, request, &result) != GX_OK,
