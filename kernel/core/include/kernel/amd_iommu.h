@@ -4,6 +4,7 @@
 
 namespace kernel {
 namespace amd_iommu {
+void collect_service_routes();
 
 // Parse only the loader-owned, versioned copy. Null/unavailable handoff data
 // remains unknown and never relaxes the xHCI DMA guard.

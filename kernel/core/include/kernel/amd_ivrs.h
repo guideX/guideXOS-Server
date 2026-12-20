@@ -82,6 +82,7 @@ struct DeviceRule {
 };
 
 struct IommuUnit {
+    uint32_t tableOffset;
     uint8_t ivhdType;
     uint8_t flags;
     uint8_t revision;
@@ -420,6 +421,7 @@ inline ParseStatus parse(const uint8_t* bytes, uint32_t availableBytes,
             IommuUnit& unit = out->units[out->unitCount];
             uint8_t* unitBytes = reinterpret_cast<uint8_t*>(&unit);
             for (uint32_t i = 0u; i < sizeof(IommuUnit); ++i) unitBytes[i] = 0u;
+            unit.tableOffset = cursor;
             unit.ivhdType = type;
             unit.flags = flags;
             unit.revision = out->acpiRevision;

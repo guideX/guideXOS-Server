@@ -1975,3 +1975,15 @@ to deny manager authorization, Gate E remains blocked, and
 **PHYSICAL_BOOT_HOLD** remains in force. See the
 [R17R4 report](INPUT3D_R17R4_QUALIFICATION.md) for implementation boundaries,
 current test results, the QAC recovery state and remaining work.
+
+## INPUT3D-R17R5
+
+Outcome R17R5_KERNEL_SERVICE_PARTIAL. The freestanding kernel includes
+a serialized IOMMU service and read-only diagnostic projection. Boot route
+discovery and software reservations are available. Ownership evidence
+remains informational and hardware DMA remains blocked.
+
+QAC admission was blocked by a preexisting recovery-required reservation.
+Guest qualification and repeatability remain pending. See
+INPUT3D_R17R5_QUALIFICATION.md for the detailed evidence and remaining gaps.
+PHYSICAL_BOOT_HOLD remains active.

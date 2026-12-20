@@ -76,6 +76,18 @@ public:
     unsigned requester_count() const { return requesterCount_; }
     unsigned domain_count() const { return domainCount_; }
     unsigned evidence_count() const { return evidenceCount_; }
+    unsigned active_requesters() const {
+        unsigned n=0; for (unsigned i=0;i<requesterCount_;++i) if (requesters_[i].present) ++n;
+        return n;
+    }
+    unsigned active_domains() const {
+        unsigned n=0; for (unsigned i=0;i<domainCount_;++i) if (domains_[i].present) ++n;
+        return n;
+    }
+    unsigned active_mappings() const {
+        unsigned n=0; for (unsigned i=0;i<mappingCount_;++i) if (mappings_[i].present) ++n;
+        return n;
+    }
     const Unit* unit(Handle h) const { return valid_unit(h) ? &units_[h.slot] : nullptr; }
     const Requester* requester(Handle h) const { return valid_requester(h) ? &requesters_[h.slot] : nullptr; }
     const Domain* domain(Handle h) const { return valid_domain(h) ? &domains_[h.slot] : nullptr; }
@@ -145,10 +157,17 @@ public:
     Result reserve_domain(Handle h, Handle& out) {
         if (!valid_requester(h)) return Result::Stale;
         if (!requesters_[h.slot].driver) return Result::Denied;
+        Result result = reserve_prepared_domain(h, out);
+        if (result == Result::Ok) domains_[out.slot].state = DomainState::Associated;
+        return result;
+    }
+    // Reservation alone establishes no driver ownership or hardware mapping.
+    Result reserve_prepared_domain(Handle h, Handle& out) {
+        if (!valid_requester(h)) return Result::Stale;
         for (unsigned i=0;i<domainCount_;++i)
             if (domains_[i].present && same(domains_[i].requester,h)) return Result::Conflict;
         if (domainCount_==MaxDomains) return Result::Full;
-        unsigned i=domainCount_++; domains_[i]={h,1,DomainState::Associated,true}; out={i,1}; return Result::Ok;
+        unsigned i=domainCount_++; domains_[i]={h,1,DomainState::Reserved,true}; out={i,1}; return Result::Ok;
     }
     Result map(Handle h, uint64_t physical, uint64_t iova, uint64_t bytes,
                vtd_image::Access access, uint8_t hostBits, Owns owns, void* context) {
@@ -178,6 +197,15 @@ public:
         for (unsigned i=0;i<domainCount_;++i) if (domains_[i].present && same(domains_[i].requester,h)) return Result::Busy;
         Result r=invalidate(h); if (r!=Result::Ok) return r;
         requesters_[h.slot].present=false; return Result::Ok;
+    }
+    // A changed or removed device retires its handle permanently. Associated
+    // domains remain quarantined until a qualified cleanup procedure exists.
+    Result retire_requester(Handle h) {
+        if (!valid_requester(h)) return Result::Stale;
+        Result r=invalidate(h);
+        if (r!=Result::Ok) return r;
+        requesters_[h.slot].present=false;
+        return Result::Ok;
     }
     // R14 remains the only policy evaluator. No hardware evidence producer is
     // bound here; even forged records cannot establish verified isolation.

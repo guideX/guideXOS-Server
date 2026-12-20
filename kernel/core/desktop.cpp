@@ -39,6 +39,7 @@
 #include "include/kernel/ramdisk.h"
 #include "include/kernel/block_device.h"
 #include "include/kernel/modern_input_diagnostics.h"
+#include "include/kernel/iommu_service.h"
 #if ARCH_HAS_PIC_8259
 #include "../../guideXOSBootLoader/guidexOSBootInfo.h"
 #endif
@@ -10009,6 +10010,25 @@ static uint64_t draw_input3d_diagnostics_panel()
                             rgb(238, 244, 255));
     input3d_panel_draw_provider_summary(
         &writer, snapshot.inputProviders, snapshot.keyboardRouting);
+    {
+        iommu_service::Snapshot service{};
+        if (iommu_service::snapshot(service)) {
+            char serviceLine[128];
+            uint32_t p = input3d_panel_append(serviceLine, sizeof(serviceLine), 0u,
+                "IOMMU R17R5 ");
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p,
+                service.state == iommu_service::State::Ready ? "READY" : "UNINITIALIZED");
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " units=");
+            p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.units);
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " routes=");
+            p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.trustedRoutes);
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " unresolved=");
+            input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.rejectedRoutes);
+            input3d_panel_draw_line(&writer, serviceLine, rgb(205, 218, 238));
+            input3d_panel_draw_line(&writer, "IOMMU isolation UNVERIFIED / DMA BLOCKED",
+                rgb(205, 218, 238));
+        }
+    }
 
     char line[128];
     line[0] = '\0';

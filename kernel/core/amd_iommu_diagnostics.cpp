@@ -5,12 +5,16 @@
 #include "include/kernel/modern_input_diagnostics.h"
 #include "include/kernel/msi.h"
 #include "include/kernel/serial_debug.h"
+#include "include/kernel/iommu_route_validation.h"
+#include "iommu_service_internal.h"
 
 namespace kernel {
 namespace amd_iommu {
 namespace {
 
 static amd_ivrs::Table s_table = {};
+static uintptr_t s_ivrsProvenance = 0;
+static unsigned s_serviceScanStarted = 0;
 
 static uint16_t requester_id(uint8_t bus, uint8_t device, uint8_t function)
 {
@@ -152,6 +156,7 @@ void initialize(const uint8_t* ivrsCopy, uint32_t ivrsLength,
                 uint32_t ivrsTableCount, bool acpiScanValid,
                 bool remappingTablePresent)
 {
+    s_ivrsProvenance = 0;
     amd_ivrs::clear(&s_table);
     amd_ivrs::ParseStatus status = amd_ivrs::ParseStatus::NotPresent;
 
@@ -170,6 +175,9 @@ void initialize(const uint8_t* ivrsCopy, uint32_t ivrsLength,
         }
     }
 
+    if (acpiScanValid && remappingTablePresent && ivrsTableCount == 1 &&
+        status == amd_ivrs::ParseStatus::Valid && !s_table.hasUnsupportedTopology)
+        s_ivrsProvenance = reinterpret_cast<uintptr_t>(ivrsCopy);
     modern_input_diagnostics::record_ivrs_discovery(
         status, acpiScanValid, remappingTablePresent, ivrsTableCount,
         s_table.unitCount, s_table.ivmdCount,
@@ -206,6 +214,66 @@ void initialize(const uint8_t* ivrsCopy, uint32_t ivrsLength,
     serial::puts(" IVMD ranges=");
     serial::put_hex32(s_table.ivmdCount);
     serial::puts(" DMA remains blocked unless existing direct-DMA contract applies\n");
+}
+
+void collect_service_routes()
+{
+#if defined(__x86_64__) || defined(_M_X64)
+    if (!s_ivrsProvenance) return;
+    if (__atomic_exchange_n(&s_serviceScanStarted, 1u, __ATOMIC_ACQ_REL)) return;
+    for (unsigned bus = 0; bus < 256; ++bus) {
+        for (unsigned dev = 0; dev < 32; ++dev) {
+            uint8_t b = uint8_t(bus), d = uint8_t(dev);
+            uint32_t first = msi::pci_config_read32(b, d, 0, 0);
+            if (!(first & 0xffffu) || (first & 0xffffu) == 0xffffu) continue;
+            unsigned functions = (msi::pci_config_read8(b, d, 0, 0x0e) & 0x80) ? 8 : 1;
+            for (unsigned fn = 0; fn < functions; ++fn) {
+                uint8_t f = uint8_t(fn);
+                uint32_t identity = msi::pci_config_read32(b, d, f, 0);
+                if (!(identity & 0xffffu) || (identity & 0xffffu) == 0xffffu) continue;
+                uint32_t cls = msi::pci_config_read32(b, d, f, 8);
+                uint16_t rid = requester_id(b, d, f);
+                auto route = iommu_route_validation::amd_route(s_table, 0, rid);
+                if (route.status != amd_ivrs::RouteStatus::Resolved || route.unitIndex < 0 ||
+                    unsigned(route.unitIndex) >= s_table.unitCount) {
+                    iommu_service::DiscoveryPublisher::unresolved();
+                    continue;
+                }
+                const auto& unit = s_table.units[route.unitIndex];
+                uint8_t ub = uint8_t(unit.deviceId >> 8), ud = uint8_t((unit.deviceId >> 3) & 31);
+                uint8_t uf = uint8_t(unit.deviceId & 7);
+                if (unit.capabilityOffset < 0x40 || unit.capabilityOffset > 0xf4 ||
+                    (unit.capabilityOffset & 3) ||
+                    msi::find_capability(ub, ud, uf, amd_ivrs::PCI_IOMMU_CAPABILITY_ID) != unit.capabilityOffset) continue;
+                uint32_t uc = msi::pci_config_read32(ub, ud, uf, 8);
+                uint32_t cap = msi::pci_config_read32(ub, ud, uf, uint8_t(unit.capabilityOffset));
+                uint32_t low = msi::pci_config_read32(ub, ud, uf, uint8_t(unit.capabilityOffset + 4));
+                uint32_t high = msi::pci_config_read32(ub, ud, uf, uint8_t(unit.capabilityOffset + 8));
+                uint64_t base = (uint64_t(high) << 32) | (low & 0xffffc000u);
+                if ((uc >> 8) != 0x080600u || (cap & 0xff) != amd_ivrs::PCI_IOMMU_CAPABILITY_ID ||
+                    ((cap >> 16) & 7) != 3 || !(low & 1) || base != unit.mmioBase ||
+                    !amd_ivrs::valid_mmio_resource(unit, amd_ivrs::IVHD_MMIO_MIN_BYTES)) continue;
+                uint16_t alias = route.effectiveRequesterId;
+                if (alias != rid) {
+                    uint32_t target = msi::pci_config_read32(uint8_t(alias >> 8),
+                        uint8_t((alias >> 3) & 31), uint8_t(alias & 7), 0);
+                    if (!(target & 0xffffu) || (target & 0xffffu) == 0xffffu) continue;
+                }
+                if (identity != msi::pci_config_read32(b, d, f, 0) ||
+                    cls != msi::pci_config_read32(b, d, f, 8)) continue;
+                bool reserved = false;
+                for (unsigned i = 0; i < s_table.ivmdCount; ++i)
+                    if (s_table.ivmd[i].segment == 0) reserved = true;
+                iommu_manager::UnitIdentity id{iommu_manager::Provider::AmdIommu, 0,
+                    unit.mmioBase, s_ivrsProvenance, unit.tableOffset, 0};
+                iommu_manager::RequesterIdentity requester{0, b, d, f, uint16_t(identity),
+                    uint16_t(identity >> 16), cls >> 8};
+                iommu_service::DiscoveryPublisher::publish(id, requester, alias,
+                    iommu_service::RouteType::AmdIvhd, reserved);
+            }
+        }
+    }
+#endif
 }
 
 void qualify_xhci_controllers()

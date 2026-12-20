@@ -220,3 +220,23 @@ artifact hash. Physical qualification remains prohibited.
 - [QEMU 11.0.0 AHCI source](https://github.com/qemu/qemu/blob/v11.0.0/hw/ide/ahci.c)
 - [Linux DMA API Howto](https://docs.kernel.org/core-api/dma-api-howto.html)
 - [R17R2 observations](INPUT3D_R17R2_QUALIFICATION.md)
+
+## R17R5 kernel service
+
+The kernel now owns a single statically allocated manager. The service
+serializes access with a nonblocking atomic guard. Boot discovery publishes
+only routes resolved from validated firmware tables and PCI configuration
+observations. Intel supports segment-zero bridge paths and DRHD selection.
+AMD uses bounded IVHD alias validation and PCI capability checks. Route
+records describe boot observations and require future runtime revalidation.
+
+Software domain reservations and release are serialized. Retired requester
+slots are never reused and dependent domains remain quarantined. Driver
+reports remain informational. No trusted handoff or quiescence producer is
+registered, and no hardware mapping is installed. R14 continues to receive
+unknown isolation evidence.
+
+The service has no qualified buffer pinning or hardware ownership producer.
+Reset notifications, runtime route revalidation, domain quarantine cleanup,
+and device-specific handoff remain open. See INPUT3D_R17R5_QUALIFICATION.md
+for qualification results and the SATA evidence requirements.

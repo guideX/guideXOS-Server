@@ -5,6 +5,7 @@
 #include "include/kernel/modern_input_diagnostics.h"
 #include "include/kernel/msi.h"
 #include "include/kernel/serial_debug.h"
+#include "iommu_service_internal.h"
 
 namespace kernel {
 namespace intel_vtd {
@@ -19,6 +20,8 @@ static const uint8_t PCI_CLASS_BRIDGE = 0x06u;
 static const uint8_t PCI_SUBCLASS_PCI_BRIDGE = 0x04u;
 
 static intel_dmar::Table s_table = {};
+static uintptr_t s_dmarProvenance = 0;
+static unsigned s_serviceScanStarted = 0;
 static intel_dmar::PciPath s_paths[modern_input_diagnostics::MAX_CONTROLLERS] = {};
 static intel_dmar::Route s_routes[modern_input_diagnostics::MAX_CONTROLLERS] = {};
 static intel_dmar::RegisterSnapshot s_registersByUnit[intel_dmar::MAX_DRHD_UNITS] = {};
@@ -355,6 +358,7 @@ void initialize(const uint8_t* dmarCopy, uint32_t dmarLength,
                 uint32_t dmarTableCount, bool acpiScanValid,
                 bool remappingTablePresent)
 {
+    s_dmarProvenance = 0;
     intel_dmar::clear(&s_table);
     for (uint32_t i = 0u; i < modern_input_diagnostics::MAX_CONTROLLERS; ++i) {
         s_paths[i] = {};
@@ -384,6 +388,10 @@ void initialize(const uint8_t* dmarCopy, uint32_t dmarLength,
             status = intel_dmar::parse(dmarCopy, dmarLength, &s_table);
         }
     }
+
+    if (acpiScanValid && remappingTablePresent && dmarTableCount == 1u &&
+        status == intel_dmar::ParseStatus::Valid && !s_table.hasUnsupportedTopology)
+        s_dmarProvenance = reinterpret_cast<uintptr_t>(dmarCopy);
 
     modern_input_diagnostics::record_dmar_discovery(
         status, acpiScanValid, remappingTablePresent, dmarTableCount,
@@ -423,6 +431,50 @@ void initialize(const uint8_t* dmarCopy, uint32_t dmarLength,
     serial::puts(" RMRR=");
     serial::put_hex32(s_table.rmrrCount);
     serial::puts("; register inspection read-only, DMA mapping not established\n");
+}
+
+void collect_service_routes()
+{
+    // Boot discovery only. The current PCI configuration interface addresses
+    // segment zero. Other segments remain unresolved.
+    if (!s_dmarProvenance) return;
+    if (__atomic_exchange_n(&s_serviceScanStarted, 1u, __ATOMIC_ACQ_REL)) return;
+    for (unsigned bus = 0; bus < 256; ++bus) {
+        for (unsigned dev = 0; dev < 32; ++dev) {
+            uint8_t b = static_cast<uint8_t>(bus), d = static_cast<uint8_t>(dev);
+            if (!pci_function_present(b, d, 0)) continue;
+            unsigned functions = (msi::pci_config_read8(b, d, 0, 0x0e) & 0x80) ? 8 : 1;
+            for (unsigned fn = 0; fn < functions; ++fn) {
+                uint8_t f = static_cast<uint8_t>(fn);
+                if (!pci_function_present(b, d, f)) continue;
+                uint32_t identity = msi::pci_config_read32(b, d, f, 0);
+                uint32_t cls = msi::pci_config_read32(b, d, f, 8);
+                intel_dmar::PciPath path{};
+                if (!build_pci_path(0, b, d, f, &path)) {
+                    iommu_service::DiscoveryPublisher::unresolved();
+                    continue;
+                }
+                auto route = intel_dmar::route_device(s_table, path);
+                if (route.status != intel_dmar::RouteStatus::Resolved ||
+                    route.unitIndex < 0 || unsigned(route.unitIndex) >= s_table.drhdCount ||
+                    identity != msi::pci_config_read32(b, d, f, 0) ||
+                    cls != msi::pci_config_read32(b, d, f, 8)) {
+                    iommu_service::DiscoveryPublisher::unresolved();
+                    continue;
+                }
+                const auto& drhd = s_table.drhd[route.unitIndex];
+                iommu_manager::UnitIdentity unit{ iommu_manager::Provider::IntelVtd,
+                    0, drhd.registerBase, s_dmarProvenance, drhd.tableOffset, 0 };
+                iommu_manager::RequesterIdentity requester{0, b, d, f,
+                    uint16_t(identity), uint16_t(identity >> 16), cls >> 8};
+                uint16_t rid = uint16_t((unsigned(b) << 8) | (unsigned(d) << 3) | f);
+                iommu_service::DiscoveryPublisher::publish(unit, requester, rid,
+                    (drhd.flags & 1u) ? iommu_service::RouteType::IntelIncludeAll
+                                     : iommu_service::RouteType::IntelScope,
+                    route.rmrrRequired);
+            }
+        }
+    }
 }
 
 void qualify_xhci_controllers()

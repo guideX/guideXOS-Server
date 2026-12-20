@@ -738,6 +738,8 @@ static bool mount_persistent_storage()
     return false;
 }
 
+#include "include/kernel/iommu_service.h"
+
 extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
 {
 #if ARCH_HAS_PIC_8259
@@ -861,6 +863,8 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     // there is no separate AMD64 physical-memory allocator initialization here.
     record_input3d_boot_milestone(
         kernel::modern_input_diagnostics::BootStage::MemoryInitialized);
+    if (kernel::iommu_service::initialize() != kernel::iommu_service::Status::Ok)
+        kernel::serial::puts("[IOMMU-R17R5] service initialization failed\n");
     
     // Initialize framebuffer for graphics mode
     bool has_fb = false;
@@ -1054,6 +1058,14 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                             : kernel::modern_input_diagnostics::Platform::Other);
                 kernel::modern_input_diagnostics::record_platform(platform);
             }
+        }
+        // A mixed or unverified firmware inventory cannot establish ownership.
+        if (is_bootinfo && bootinfo &&
+            (bootinfo->Flags & guideXOS::BOOTINFO_FLAG_ACPI_REMAP_SCAN_VALID)) {
+            if (bootinfo->AcpiDmarTableCount == 1 && bootinfo->AcpiIvrsTableCount == 0)
+                kernel::intel_vtd::collect_service_routes();
+            else if (bootinfo->AcpiIvrsTableCount == 1 && bootinfo->AcpiDmarTableCount == 0)
+                kernel::amd_iommu::collect_service_routes();
         }
         kernel::amd_iommu::qualify_xhci_controllers();
         kernel::intel_vtd::qualify_xhci_controllers();

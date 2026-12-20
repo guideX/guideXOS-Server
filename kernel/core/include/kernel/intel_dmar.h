@@ -89,6 +89,7 @@ struct DeviceScope {
 };
 
 struct DrhdUnit {
+    uint32_t tableOffset;
     uint8_t flags;
     uint8_t registerSizeEncoding;
     uint16_t segment;
@@ -451,6 +452,7 @@ inline ParseStatus parse(const uint8_t* bytes, uint32_t availableBytes,
                 break;
             }
             DrhdUnit& unit = out->drhd[out->drhdCount];
+            unit.tableOffset = cursor;
             unit.flags = structure[4u];
             unit.registerSizeEncoding = structure[5u] & 0x0Fu;
             unit.segment = segment;
