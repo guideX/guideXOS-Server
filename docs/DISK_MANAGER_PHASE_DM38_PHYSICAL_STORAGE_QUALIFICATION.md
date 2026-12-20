@@ -984,3 +984,10 @@ read/write, physical USB write, firmware change, or SARAH_DT boot occurred.
 The detailed call graph, DMA analysis, hashes, build provenance, exact QAC
 records, and limits are in the [DM38-4 report](DISK_MANAGER_PHASE_DM38_4_BOOT_ISOLATION.md).
 DM37 remains accepted, `.phase` stays at DM37→DM38, and DM39 is not started.
+
+## DM38-6 DMA safety addendum
+
+The [requester-bound DMA report](DISK_MANAGER_PHASE_DM38_6_REQUESTER_BOUND_DMA_SAFETY.md)
+records software contract checks and the remaining hardware mapping blockers.
+Physical reconnaissance continues to quarantine storage. No new physical
+boot, DMA experiment, USB-media write or storage access is authorized.

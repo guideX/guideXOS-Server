@@ -751,3 +751,10 @@ The authoritative final-source storage log is `E:/CodexArtifacts/guideXOSServer_
 Gate I confirms exact initial/final hashes and independent GPT/FAT32 verification for the accepted data fixtures. Gate D changed four sectors only, all inside partition 1; its final Dismount Flush is distinct from Notepad's save/close Flushes. Gates F and H retained unchanged 71,303,168-byte read-only images with different original/replacement identities. C5 used directly owned visible QEMU with QMP closure and pre/post process census rather than QAC; this is disclosed as an ownership qualification. The C20 private ESP NvVars change is separate from its unchanged data fixture.
 
 The full A–I matrix, guest provenance, QAC/shutdown classifications, B/C/G/H decisions, residual risk register, source/build baseline, and owner sign-off items are in the [C21 phase review](DISK_MANAGER_PHASE_DM37_SAFE_DISMOUNT.md#dm37-continuation-21--formal-acceptance-review-gate-i-evidence-audit-and-remaining-risk-decision). No production change, test/build rerun, QEMU launch, fixture modification, or `.phase` update was made during C21.
+
+## DM38-6 requester-bound DMA safety
+
+The [DM38-6 report](DISK_MANAGER_PHASE_DM38_6_REQUESTER_BOUND_DMA_SAFETY.md)
+records the bounded kernel contract and its hosted qualification. Hardware
+mapping and controller drain remain unproven. The production gate denies
+admission, and physical xHCI remains unauthorized. DM38 stays active.
