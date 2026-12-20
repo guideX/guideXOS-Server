@@ -1964,3 +1964,14 @@ no longer launches guests. The coordinated ownership design and hosted
 evidence model preserve fail-closed DMA policy. Gate E and physical boot
 remain blocked. See the [qualification report](INPUT3D_R17R3_QUALIFICATION.md)
 and [ownership architecture](INPUT3D_IOMMU_OWNERSHIP_ARCHITECTURE.md).
+
+## INPUT3D-R17R4 — Software manager foundation (partial)
+
+Outcome **R17R4_IOMMU_MANAGER_PARTIAL**. A bounded, caller-serialized
+software registry and observation and mapping ledger have been added for
+hosted qualification. They have no trusted handoff producer, live route
+validation, runtime integration or hardware activation path. R14 continues
+to deny manager authorization, Gate E remains blocked, and
+**PHYSICAL_BOOT_HOLD** remains in force. See the
+[R17R4 report](INPUT3D_R17R4_QUALIFICATION.md) for implementation boundaries,
+current test results, the QAC recovery state and remaining work.

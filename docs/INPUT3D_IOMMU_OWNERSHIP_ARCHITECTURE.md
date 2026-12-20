@@ -1,5 +1,21 @@
 # Shared IOMMU ownership architecture
 
+## R17R4 bounded foundation
+
+`kernel/core/include/kernel/iommu_manager.h` now provides a caller-owned,
+serialized software registry, observation records and an offline domain and
+mapping ledger. It has no runtime instance, ACPI route verifier, authoritative
+handoff producer, hardware installation, or permission to activate DMA. Its
+route flag and memory ownership callback are fixture inputs, not independent
+proof. It calls the existing R14 evaluator with hardware evidence unknown;
+registration and records cannot grant DMA. No state machine reaches verified
+ownership or hardware-active states. Finite slots are not reused; handles must
+not survive destruction of their manager. Concurrent use, IRQ use and reentrant
+callbacks are prohibited until a kernel serialization and lifetime mechanism
+is qualified. The exact implemented and missing features, loader observations,
+and test evidence are in [R17R4 qualification](INPUT3D_R17R4_QUALIFICATION.md).
+Gate E and PHYSICAL_BOOT_HOLD remain in force.
+
 ## Status and constraints
 
 This is the R17R3 design contract. Gate E remains blocked. The hosted model
