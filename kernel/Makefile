@@ -112,6 +112,7 @@ CFLAGS += $(ARCH_CFLAGS)
 # qualification. This keeps ordinary Server release builds and startup
 # behavior unchanged while exercising the normal source/object/link rules.
 GX_NATIVE_SQL_READ_QUALIFICATION ?= 0
+GX_NATIVE_SQL_WAL_BOUNDARY ?= 0
 GX_NATIVE_SQL_READ_DIAGNOSTIC ?= 0
 GX_NATIVE_SQL_READ_API ?= $(if $(filter amd64,$(ARCH)),1,0)
 GX_NATIVE_RAMDISK_PROVENANCE_TRACE ?= 0
@@ -201,6 +202,12 @@ SQL_NATIVE_SOURCES := \
 	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_index_internal_node.cpp \
 	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_index_tree_descent.cpp \
 	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_index_lookup.cpp
+ifneq ($(filter 1,$(GX_NATIVE_SQL_WAL_BOUNDARY)),)
+CFLAGS += -DGX_NATIVE_SQL_WAL_BOUNDARY=1
+SQL_NATIVE_SOURCES += \
+	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_wal_record.cpp \
+	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_wal_page_image.cpp
+endif
 SQL_NATIVE_MISSING := $(filter-out $(wildcard $(SQL_NATIVE_SOURCES)),$(SQL_NATIVE_SOURCES))
 ifneq ($(strip $(SQL_NATIVE_MISSING)),)
 $(error Native SQL qualification source is missing: $(SQL_NATIVE_MISSING))
@@ -210,6 +217,12 @@ SQL_NATIVE_CFLAGS += -DGX_NATIVE_SQL_READ_QUALIFICATION=1
 SQL_NATIVE_CFLAGS += -I$(GX_SQL_DATABASE_ROOT)/database
 SQL_NATIVE_CFLAGS += -I$(GX_SQL_DATABASE_ROOT)/database/native
 SQL_NATIVE_CFLAGS += -I$(GX_SQL_DATABASE_ROOT)/database/portable
+endif
+
+ifeq ($(filter 1,$(GX_NATIVE_SQL_READ_API) $(GX_NATIVE_SQL_READ_QUALIFICATION)),)
+ifneq ($(filter 1,$(GX_NATIVE_SQL_WAL_BOUNDARY)),)
+$(error GX_NATIVE_SQL_WAL_BOUNDARY requires the native SQL API)
+endif
 endif
 
 # Linker flags

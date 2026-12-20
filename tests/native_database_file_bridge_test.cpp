@@ -13,6 +13,13 @@
 #include "database_relational.h"
 #include "database_transaction.h"
 #endif
+#if defined(GX_SQL_WAL_SINK_TEST)
+#include "kernel/native_sql_wal_sink.h"
+#include "kernel/native_sql_file_adapter.h"
+#include "database_wal.h"
+#include "portable/gx_allocator_hosted.h"
+#include "portable/gx_page_codec.h"
+#endif
 
 #ifdef SEEK_SET
 #undef SEEK_SET
@@ -498,11 +505,105 @@ void testSqlFacadeOnNativeBridge() {
 
 } // namespace
 
+#if defined(GX_SQL_WAL_SINK_TEST)
+static void testNativeWalSink() {
+    using namespace gxos::db;
+    using Sink = kernel::NativeSqlWalSink;
+    NativeDatabaseFileSystem fs(kernel::native_sql_file_adapter::fileApi());
+    const uint32_t pageSize = 4096;
+    uint8_t id[16] = {1, 2, 3};
+    DatabaseHeader dbHeader = DatabaseHeader::makeDefault(pageSize, id, 1);
+    uint8_t headerImage[kHeaderSize] = {};
+    dbHeader.serialize(headerImage);
+    uint8_t image[4096] = {};
+    const uint8_t payload[] = {4, 8, 15, 16, 23, 42};
+    check(gxDatabasePageEncode(image, pageSize, 1, 2, 0, 1, payload,
+                               sizeof(payload)) == GxStatus::Ok, "encode SQL page");
+    std::unique_ptr<IDatabaseFile> file = fs.createFile();
+    check(file->open("/db/ref.gxwal", FileOpenMode::Create, false).isOk(), "create reference WAL");
+    WriteAheadLog reference;
+    check(reference.open(std::move(file), id, pageSize, false).isOk(), "open SQL reference WAL");
+    check(reference.appendBegin(7).isOk(), "reference begin");
+    check(reference.appendPageImageImage(7, 1, image, sizeof(image)).isOk(), "reference page");
+    check(reference.appendHeaderImage(7, dbHeader).isOk(), "reference header");
+    check(reference.appendCommit(7).isOk() && reference.sync().isOk(), "reference commit and sync");
+    check(reference.close().isOk(), "close reference WAL");
+
+    file = fs.createFile();
+    check(file->open("/db/sink.gxwal", FileOpenMode::Create, false).isOk(), "create sink WAL");
+    WriteAheadLog initializer;
+    check(initializer.open(std::move(file), id, pageSize, false).isOk(), "initialize SQL WAL header");
+    check(initializer.close().isOk(), "close initialized WAL");
+    GxDbFileHandle handle = GX_DB_FILE_INVALID_HANDLE;
+    check(gx_db_file_open("/db/sink.gxwal", GX_DB_OPEN_READ_WRITE, 0, &handle) == GX_DB_FILE_OK,
+          "open sink handle");
+    GxAllocator allocator = {};
+    check(gxHostedAllocatorInit(&allocator, 65536 + 128) == GxStatus::Ok, "initialize allocator");
+    Sink sink;
+    check(!sink.attach(handle, 63, pageSize, allocator).ok(), "reject invalid offset");
+    check(!sink.attach(handle, 65, pageSize, allocator).ok(), "reject size mismatch");
+    check(sink.attach(handle, 64, pageSize, allocator).ok(), "attach initialized WAL");
+    check(!sink.commit().ok() && !sink.sync().ok(), "reject commit and sync before begin");
+    check(!sink.begin(0).ok(), "reject zero transaction id");
+    check(sink.begin(7).ok(), "native begin");
+    check(!sink.begin(8).ok(), "reject overlapping transaction");
+    image[0] ^= 1;
+    check(!sink.page(1, image, sizeof(image)).ok(), "reject corrupt page");
+    image[0] ^= 1;
+    check(sink.page(1, image, sizeof(image)).ok(), "native page");
+    check(!sink.header(nullptr, 128).ok(), "reject null header");
+    check(sink.header(headerImage, sizeof(headerImage)).ok(), "native header");
+    check(!sink.page(1, image, sizeof(image)).ok(), "reject page after header");
+    check(sink.commit().ok() && sink.sync().ok(), "native commit and sync");
+    check(g_files["/db/REF.GWL"] == g_files["/db/SINK.GWL"], "native WAL matches SQL bytes");
+    g_flushResult = kernel::vfs::VFS_ERR_IO_TIMEOUT;
+    check(sink.begin(8).ok() && sink.commit().ok(), "append before failed sync");
+    const Sink::Result failedSync = sink.sync();
+    check(!failedSync.ok() && failedSync.fileStatus == GX_DB_FILE_IO_TIMEOUT && sink.needsRecovery(),
+          "failed sync propagates and requires recovery");
+    check(!sink.begin(9).ok(), "reject further writes after failed sync");
+    sink.detach();
+    g_flushResult = kernel::vfs::VFS_OK;
+    check(gx_db_file_close(handle) == GX_DB_FILE_OK, "close borrowed sink handle");
+
+    file = fs.createFile();
+    check(file->open("/db/fail.gxwal", FileOpenMode::Create, false).isOk(), "create failure WAL");
+    WriteAheadLog failureInit;
+    check(failureInit.open(std::move(file), id, pageSize, false).isOk() && failureInit.close().isOk(),
+          "initialize failure WAL");
+    check(gx_db_file_open("/db/fail.gxwal", GX_DB_OPEN_READ_WRITE, 0, &handle) == GX_DB_FILE_OK,
+          "open failure handle");
+    GxAllocator failing = allocator;
+    failing.allocate = [](void*, size_t, size_t, void** out) -> bool { *out = nullptr; return false; };
+    check(sink.attach(handle, 64, pageSize, failing).ok(), "attach with failing allocator");
+    const Sink::Result failedAllocation = sink.begin(9);
+    uint64_t size = 0;
+    check(failedAllocation.status == Sink::Status::Encode &&
+          failedAllocation.encodeStatus == GxStatus::OutOfMemory &&
+          gx_db_file_get_size(handle, &size) == GX_DB_FILE_OK && size == 64,
+          "allocation failure leaves WAL unchanged");
+    sink.detach();
+    check(sink.attach(handle, 64, pageSize, allocator).ok(), "attach failure WAL");
+    g_shortWrite = true;
+    const Sink::Result failedWrite = sink.begin(9);
+    g_shortWrite = false;
+    check(!failedWrite.ok() && failedWrite.fileStatus == GX_DB_FILE_SHORT_WRITE && sink.needsRecovery(),
+          "short write propagates and requires recovery");
+    check(!sink.commit().ok(), "reject commit after short write");
+    sink.detach();
+    check(gx_db_file_close(handle) == GX_DB_FILE_OK, "close failure handle");
+    for (const MockHandle& h : g_handles) check(!h.open, "WAL handle released");
+}
+#endif
+
 int main() {
     testPathMapping();
     testFileContract();
 #if defined(GX_SQL_HOSTED_BRIDGE_TEST)
     testSqlFacadeOnNativeBridge();
+#endif
+#if defined(GX_SQL_WAL_SINK_TEST)
+    testNativeWalSink();
 #endif
     gx_db_file_bind_ops(nullptr);
     std::printf("native database file bridge: %u checks, %u failures\n",
