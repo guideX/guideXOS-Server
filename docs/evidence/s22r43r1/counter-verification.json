@@ -1,0 +1,28 @@
+{
+  "fxsave": {
+    "counter-000": "000",
+    "counter-001": "001",
+    "counter-decrement": "000",
+    "counter-reset": "000",
+    "counter-mouse-plus": "001",
+    "second-overlap": "000",
+    "second-increment": "001",
+    "first-exposed": "001",
+    "first-increment-after-exposure": "002",
+    "survivor-increment": "003",
+    "relaunched": "000"
+  },
+  "xsave": {
+    "counter-000": "000",
+    "counter-001": "001",
+    "counter-decrement": "000",
+    "counter-reset": "000",
+    "counter-mouse-plus": "001",
+    "second-overlap": "000",
+    "second-increment": "001",
+    "first-exposed": "001",
+    "first-increment-after-exposure": "002",
+    "survivor-increment": "003",
+    "relaunched": "000"
+  }
+}

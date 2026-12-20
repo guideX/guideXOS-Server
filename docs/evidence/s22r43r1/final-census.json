@@ -1,0 +1,7 @@
+{
+  "timestampUtc": "2026-12-20T20:27:06.9543895Z",
+  "qacStatus": "Coordinator: Online\r\nName: guideXOS QAC\r\nVersion: 2.0.0\r\nPID: 12164\r\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\r\nUptime: 7386s\r\nQEMU processes: 0 (0 foreign)\r\nManaged development limit: 2\r\nManaged sessions: 0; queued: 0; blocked: 0",
+  "qacList": "Coordinator: Online (guideXOS QAC 2.0.0)\r\nReservations: 0\r\nManaged sessions: 0",
+  "qacQueue": "Queued reservations: 0",
+  "qemuProcesses": []
+}

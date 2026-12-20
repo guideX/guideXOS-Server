@@ -1,0 +1,53 @@
+[S22R34-CPU] status=READY max-basic-leaf=0x0000000D CR0=0x0000000080010033 CR0.EM=0 CR0.TS=0 CR4=0x0000000000040668 CR4.OSFXSR=1 CR4.OSXMMEXCPT=1 CR4.OSXSAVE=1 CPUID.FXSR=1 CPUID.SSE=1 CPUID.SSE2=1 CPUID.XSAVE=1 CPUID.OSXSAVE=1 OSXSAVE=1 XGETBV=legal XCR0=0x0000000000000007 XCR0-components=0x000000000000021F format=XSAVE enabled-mask=0x0000000000000007 size=0x00000340 alignment=0x00000040 AVX=enabled MXCSR_MASK-reported=0x0000FFFF MXCSR_MASK-effective=0x0000FFFF MXCSR-task-A=0x00001F80 MXCSR-task-B=0x00003F80 XSAVEOPT=supported-unused XSAVEC=absent compiler-simd=disabled kernel-state=preserved
+[USER-FAULT] task=0x00523500 vector=0x000000000000000E error=0x0000000000000004 RIP=0x00007F800000000A CS=0x0000000000000023 RFLAGS=0x0000000000010202 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x00007F8000002000 task-CR3=0x000000007CD04000 policy=task-faulted ownership=verified continuation=kernel
+[USER-FAULT] task=0x00523620 vector=0x000000000000000E error=0x0000000000000004 RIP=0x00007F800000002D CS=0x0000000000000023 RFLAGS=0x0000000000010202 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x00007F8000002000 task-CR3=0x000000007CD04000 policy=task-faulted ownership=verified continuation=kernel
+[USER-FAULT] task=0x00523650 vector=0x000000000000000E error=0x0000000000000004 RIP=0x00007F8000000074 CS=0x0000000000000023 RFLAGS=0x0000000000010202 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x00007F8000002000 task-CR3=0x000000007CD04000 policy=task-faulted ownership=verified continuation=kernel
+[S22R32-CREATE] task=0x00524200 generation=0x00000022 CR3=0x000000007CD04000 code-frame=0x000000007CD05000 data-frame=0x000000007CD09000 stack-frame=0x000000007CD0A000 RSP0-stack=0x0000000021AF6420 RSP0-top=0x0000000021AFA420 RSP0-owner=task-generation canary=ready xstate=0x0000000021AFE440 xstate-bytes=0x00000340 xstate-format=XSAVE state=Ready
+[S22R42] launch=authorized task=0x00524200
+[S22R42] desktop-launch=PASS
+[S22R42] window-created=PASS owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] input-event=mouse owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R32-CREATE] task=0x00524201 generation=0x00000023 CR3=0x000000007CD0B000 code-frame=0x000000007CD0C000 data-frame=0x000000007CD10000 stack-frame=0x000000007CD11000 RSP0-stack=0x0000000021AFA420 RSP0-top=0x0000000021AFE420 RSP0-owner=task-generation canary=ready xstate=0x0000000021AFE840 xstate-bytes=0x00000340 xstate-format=XSAVE state=Ready
+[S22R42] launch=authorized task=0x00524201
+[S22R42] desktop-launch=PASS
+[S22R42] window-created=PASS owner=0x00524201
+[S22R42] cross-owner-denied=PASS
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524201
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] cleanup=complete task=0x00524201
+[S22R42] input-event=keyboard owner=0x00524200
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524200
+[USER-FAULT] task=0x00524200 vector=0x000000000000000E error=0x0000000000000004 RIP=0x00007F8000000228 CS=0x0000000000000023 RFLAGS=0x0000000000010246 RSP=0x00007F8000003FF0 SS=0x000000000000001B CR2=0x00007F8000002000 task-CR3=0x000000007CD04000 policy=task-faulted ownership=verified continuation=kernel
+[S22R42] cleanup=complete task=0x00524200
+[S22R32-CREATE] task=0x00524202 generation=0x00000024 CR3=0x000000007CD04000 code-frame=0x000000007CD05000 data-frame=0x000000007CD09000 stack-frame=0x000000007CD0A000 RSP0-stack=0x0000000021AF6420 RSP0-top=0x0000000021AFA420 RSP0-owner=task-generation canary=ready xstate=0x0000000021AFE440 xstate-bytes=0x00000340 xstate-format=XSAVE state=Ready
+[S22R42] launch=authorized task=0x00524202
+[S22R42] desktop-launch=PASS
+[S22R42] window-created=PASS owner=0x00524202
+[S22R42] surface-upload=complete
+[S22R42] input-event=keyboard owner=0x00524202
+[S22R42] window-close=PASS
+[S22R42] cleanup=complete task=0x00524202
+[S22R32-CREATE] task=0x00524203 generation=0x00000025 CR3=0x000000007CD04000 code-frame=0x000000007CD05000 data-frame=0x000000007CD09000 stack-frame=0x000000007CD0A000 RSP0-stack=0x0000000021AF6420 RSP0-top=0x0000000021AFA420 RSP0-owner=task-generation canary=ready xstate=0x0000000021AFE440 xstate-bytes=0x00000340 xstate-format=XSAVE state=Ready
+[S22R42] launch=authorized task=0x00524203
+[S22R42] desktop-launch=PASS
+[S22R42] window-created=PASS owner=0x00524203
+[S22R42] surface-upload=complete
+[KERNEL-HEARTBEAT] ticks=0000000000001C84 source=PIT_IRQ0
+[KERNEL-HEARTBEAT] ticks=0000000000001CE8 source=PIT_IRQ0
+[KERNEL-HEARTBEAT] ticks=0000000000001D4C source=PIT_IRQ0
+[KERNEL-HEARTBEAT] ticks=0000000000001DB0 source=PIT_IRQ0
+[KERNEL-HEARTBEAT] ticks=00000000000021FC source=PIT_IRQ0

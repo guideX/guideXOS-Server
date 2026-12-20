@@ -1,0 +1,17 @@
+[
+  {
+    "png": "legacy-mouse-selection.png",
+    "sourcePpmSha256": "75ea8c2363fac6dee6e63ef2765b1c6e68f4e712760acc2c48d15cdfb6ce2608",
+    "pngSha256": "dddaf9cc537ef179f4a8957bf3ed554371f34a59450c09ed77a70a16e3325800"
+  },
+  {
+    "png": "legacy-key-down.png",
+    "sourcePpmSha256": "f18fb11d868ff65c959e5caa8c78cf5eaac5d1b1b250bdb564684e8bcbd72605",
+    "pngSha256": "f14e8cd7efccdcd055df893fed5624e6a01a22fc25dbf1dd535092dfa596bae6"
+  },
+  {
+    "png": "protected-refocused-increment.png",
+    "sourcePpmSha256": "6a360cffc1ae4c6c24e51ea7b351a6dec08433a326f1ec3958b26dbfa17e191d",
+    "pngSha256": "f828901e12dfa344e156fe441a6b3ae655a597aeac94c1ea0d932f2a1c194ebf"
+  }
+]

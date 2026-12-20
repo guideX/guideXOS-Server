@@ -1,0 +1,22 @@
+[
+  {
+    "png": "viewer-first.png",
+    "sourcePpmSha256": "561a9c1e8ecc7122576deed24496b8077cc617e877051221cde11ddf4bf36f9c",
+    "pngSha256": "fa130845f0762f0f249edf65d938a870f5638915b7a9913090ffe636dd4e7777"
+  },
+  {
+    "png": "viewer-selected.png",
+    "sourcePpmSha256": "527e28dfc06972076728e14d8771fe093da8e82d169e1702db9e4537ad5a3907",
+    "pngSha256": "dd760aeebe29f77750dfd49188b0a644960fa97860361317958ec6484292ec46"
+  },
+  {
+    "png": "viewer-moved.png",
+    "sourcePpmSha256": "cb8612533dac9d260dca8c8063b7b13185d9aed9f148897711526503bd712d1d",
+    "pngSha256": "8a817d7e194c1488c1266f97adb6815ec561798159a49bc3caa15233fb131d04"
+  },
+  {
+    "png": "viewer-after-fault.png",
+    "sourcePpmSha256": "2df97eba6ab0943cb74e24d8d0412579750287cb91ff616d27c9fdc7a69292d0",
+    "pngSha256": "4352f86f64f5dfcc3f9c156d0756c2ee9cf2e2b4f09f559cfaaa39325c0d1b25"
+  }
+]

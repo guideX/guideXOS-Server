@@ -1,0 +1,32 @@
+[
+  {
+    "png": "counter-000.png",
+    "sourcePpmSha256": "c7f864ec230e82936212e51de7f3effbb8f1e9f687031950d63060493ad50661",
+    "pngSha256": "5aaaa95cd28c8ff7ac08b833df71eec9f5a62659e2d0f8ac4626c94b28df76d7"
+  },
+  {
+    "png": "counter-001.png",
+    "sourcePpmSha256": "899840212023e4f25cae133a60436fedb80803e4bc639586ee467242572ed236",
+    "pngSha256": "41fc5e0774c21fc22aaa9e1db3e50ab01c221d4e1f0114d2647b68a1118327f3"
+  },
+  {
+    "png": "second-moved.png",
+    "sourcePpmSha256": "993647cfc7a006c2441b900a4a45f271ca00d6df16e6be3a642c50b86248a432",
+    "pngSha256": "45a8ebbc453a3488a0fd7b962ee7f7edf8da50d18bb9c8f2198110dae0c98daf"
+  },
+  {
+    "png": "first-exposed.png",
+    "sourcePpmSha256": "3f4c64e54c6460bb4e18be3701ef691c89598aa2081e701f8f3132432e24d3d4",
+    "pngSha256": "d4746ab6be3b240743fa826aab30e729ba65751cc2f530ed56df48c1f41d1683"
+  },
+  {
+    "png": "survivor-increment.png",
+    "sourcePpmSha256": "b12c68fc855a51492486fc309a99f37e268f9e2c0a711977685d0f4e1bb1ddd8",
+    "pngSha256": "6960bf0733a0917addc271112caa7a5897e0db24b2c9f960a8794e2dadedae56"
+  },
+  {
+    "png": "relaunched.png",
+    "sourcePpmSha256": "2d614a6154ee2af99cc8130c316815318d08a0857e36b5289539406f9cd86eac",
+    "pngSha256": "007f6e28266a4ecd9c1e4efc23de9448ca5232ad696a97df2b64d2e1534ea43b"
+  }
+]
