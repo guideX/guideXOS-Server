@@ -193,7 +193,7 @@ def main():
                 proc.send_signal(signal.CTRL_BREAK_EVENT)
             if proc:
                 try:
-                    proc.wait(timeout=30)
+                    proc.wait(timeout=120)
                 except subprocess.TimeoutExpired:
                     result["clientStillRunning"] = True
                 result["qacExitCode"] = proc.poll()
@@ -204,6 +204,8 @@ def main():
                 result["finalQac" + command_name.title()] = census.stdout + census.stderr
             reservation = result.get("reservationInspection", {}).get("id")
             result["reservationReleased"] = bool(reservation and reservation not in result["finalQacList"])
+            if result.get("qacExitCode") != 0 or not result.get("reservationReleased") or not result.get("sourceDataUnchanged"):
+                result["outcome"] = "INCOMPLETE"
             (a.output/"summary.json").write_text(json.dumps(result, indent=2)+"\n")
     print(json.dumps(result, indent=2))
     return 0 if result["outcome"] == "SCENARIOS_COMPLETED" else 1

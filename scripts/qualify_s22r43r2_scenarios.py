@@ -243,7 +243,11 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
     wait_for(log_has("[S22R43R2-SECURITY] step=00000005"), 30, "stale handle denial")
     gates["guestSecurity"] = True
     # The peer remains live and responds after the denied operations.
-    shot("security-recreated")
+    recreated = shot("security-recreated")
+    key("shift-equal")
+    resumed = shot("security-owner-resumed")
+    check(changed(recreated, resumed, digits), "Recreated owner did not respond")
+    gates["ownerContinues"] = True
 
     # Move the upper window to uncover the first window.
     position(x+65, y+12)
