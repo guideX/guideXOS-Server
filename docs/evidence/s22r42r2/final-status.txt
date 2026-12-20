@@ -1,0 +1,10 @@
+Coordinator: Online
+Name: guideXOS QAC
+Version: 2.0.0
+PID: 6984
+Started (UTC): 2026-12-15T21:08:12.7501355+00:00
+Uptime: 374176s
+QEMU processes: 0 (0 foreign)
+Managed development limit: 2
+Managed sessions: 1; queued: 0; blocked: 1
+Recovery: Required — Coordinator lost contact during launch; process identity was never recorded.

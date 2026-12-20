@@ -1,0 +1,4 @@
+QAC reservation requested: id=dfcf2133c80f481fabd06a810a528854 project=guideXOSServer mode=acceptance
+QAC acceptance admission blocked: id=dfcf2133c80f481fabd06a810a528854 position=1 reason=Reservation recovery is required; admission is paused.
+QAC reservation cancelled before launch: id=dfcf2133c80f481fabd06a810a528854 reason=Cancelled by client
+Reservation ended before launch: Cancelled. Cancelled by client
