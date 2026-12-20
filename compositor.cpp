@@ -98,6 +98,10 @@ namespace gxos {
         static uint32_t g_taskbarPointerVisualKey = 0xFFFFFFFFu;
         static HWND g_startButtonPaintHwnd = nullptr;
         static RECT g_startButtonClientRect{};
+        // TASKBAR-VISUAL2: taskbar tooltips appear after a consistent hover
+        // delay; a one-shot timer repaints when the delay elapses.
+        static constexpr UINT_PTR kHostedTooltipTimerId = 0x47585035u;
+        static gxos::gui::TaskbarTooltipTimer g_taskbarTooltip;
 #endif
 
         static ImageBitmap loadCachedUiImage(const std::string& path) {
@@ -4944,6 +4948,7 @@ namespace gxos {
             bool startPressed = false;
             size_t hoveredEntry = static_cast<size_t>(-1);
             size_t pressedEntry = static_cast<size_t>(-1);
+            uint32_t tooltipKey = 0u;
             if (taskbarVisible) {
                 const DesktopTheme& theme = GetCurrentDesktopTheme();
                 const WorkRect tb = taskbarWorkRectForViewport(desktop, viewport, fallbackWidth, fallbackHeight);
@@ -4959,6 +4964,12 @@ namespace gxos {
                         if (!rect.contains(mx, my)) continue;
                         hoveredEntry = button.entryIndex;
                         if (g_taskbarPress.pressed(rect, mx, my)) pressedEntry = button.entryIndex;
+                        // A running entry's hover preview already names its
+                        // windows, so it gets a tooltip only when previews are off.
+                        if (button.entryIndex < entries.size() &&
+                            (!entries[button.entryIndex].running() || !g_taskbarShowPreviews)) {
+                            tooltipKey = static_cast<uint32_t>(button.entryIndex + 1u);
+                        }
                         break;
                     }
                 }
@@ -4974,6 +4985,14 @@ namespace gxos {
             if (key != g_taskbarPointerVisualKey) {
                 g_taskbarPointerVisualKey = key;
                 requestRepaint();
+            }
+            const bool tooltipSuppressed = primaryHeld || g_taskbarMenuVisible || g_startMenuVisible ||
+                RightClickMenu::IsVisible();
+            if (g_taskbarTooltip.update(tooltipKey, tooltipSuppressed, now)) requestRepaint();
+            if (h) {
+                const uint32_t wait = g_taskbarTooltip.msUntilVisible(now);
+                if (wait > 0u) SetTimer(h, kHostedTooltipTimerId, wait, nullptr);
+                else KillTimer(h, kHostedTooltipTimerId);
             }
         }
         struct HostedWindowCreateInfo {
@@ -5364,6 +5383,12 @@ namespace gxos {
                         requestRepaint( );
                         UpdateWindow(h);
                     }
+                    return 0;
+                }
+                if (w == kHostedTooltipTimerId) {
+                    // The hover delay elapsed: draw the tooltip once.
+                    KillTimer(h, kHostedTooltipTimerId);
+                    requestRepaint();
                     return 0;
                 }
                 if (w == kHostedStartLogoTimerId) {
@@ -5822,12 +5847,18 @@ namespace gxos {
                                 DeleteObject(progress);
                             }
                         }
-                        if (hover) {
+                        if (hover && g_taskbarTooltip.item() == static_cast<uint32_t>(button.entryIndex + 1u) &&
+                            g_taskbarTooltip.visible(hostedVisualNowMs())) {
                             const std::string tooltip = entry.windowCount() > 1
                                 ? entry.label + " (" + std::to_string(entry.windowCount()) + " windows)"
                                 : entry.label;
-                            drawTaskbarTooltip(dc, taskbarVertical ? br.right + 4 : (br.left + br.right) / 2,
-                                taskbarVertical ? (br.top + br.bottom) / 2 : tb.top, tooltip.c_str());
+                            // Open away from the dock edge, like the hover preview.
+                            const int placement = g_taskbarPosition == TaskbarPosition::Top ? 1 :
+                                g_taskbarPosition == TaskbarPosition::Left ? 2 :
+                                g_taskbarPosition == TaskbarPosition::Right ? 3 : 0;
+                            const RECT anchor{br.left, taskbarVertical ? br.top : tb.top,
+                                br.right, taskbarVertical ? br.bottom : tb.bottom};
+                            drawTaskbarTooltip(dc, anchor, placement, tooltip.c_str());
                         }
                     }
                     if (g_taskbarShowPreviews) {
@@ -9284,21 +9315,32 @@ namespace gxos {
             SystemTray::Draw(dc, trayX, trayY, taskbarH);
         }
 
-        void Compositor::drawTaskbarTooltip(HDC dc, int x, int y, const char* text) {
+        // placement: 0 above the anchor, 1 below, 2 to the right, 3 to the left.
+        void Compositor::drawTaskbarTooltip(HDC dc, const RECT& anchor, int placement, const char* text) {
             if (!text || !text[0]) return;
-            int pad = 6;
-            int tipW = measureUiText(text, (int)strlen(text), FontRole::Small) + pad * 2;
-            int tipH = uiTextHeight(FontRole::Small) + pad * 2;
-            // Position above the given point
-            int tipX = x - tipW / 2;
-            int tipY = y - tipH - 4;
+            const DesktopTheme& theme = GetCurrentDesktopTheme();
+            const bool sciFiTheme = hostedSciFiTheme(theme);
+            const int pad = 6;
+            const int gap = 4;
+            const int tipW = measureUiText(text, (int)strlen(text), FontRole::Small) + pad * 2;
+            const int tipH = uiTextHeight(FontRole::Small) + pad * 2;
+            int tipX = (anchor.left + anchor.right) / 2 - tipW / 2;
+            int tipY = anchor.top - tipH - gap;
+            if (placement == 1) {
+                tipY = anchor.bottom + gap;
+            } else if (placement == 2 || placement == 3) {
+                tipX = placement == 2 ? anchor.right + gap : anchor.left - tipW - gap;
+                tipY = (anchor.top + anchor.bottom) / 2 - tipH / 2;
+            }
             if (tipX < 0) tipX = 0;
             if (tipY < 0) tipY = 0;
             RECT tipR = { tipX, tipY, tipX + tipW, tipY + tipH };
-            HBRUSH bg = CreateSolidBrush(RGB(55, 55, 65));
+            // Same surface and border as the hover preview, so taskbar popups
+            // read as one family in every theme.
+            HBRUSH bg = CreateSolidBrush(hostedTaskbarColor(hostedPanelSurfaceColor(theme)));
             FillRect(dc, &tipR, bg);
             DeleteObject(bg);
-            HPEN border = CreatePen(PS_SOLID, 1, RGB(100, 105, 120));
+            HPEN border = CreatePen(PS_SOLID, 1, hostedTaskbarColor(sciFiTheme ? hostedPanelBorderColor(theme) : theme.taskbarBorder));
             HGDIOBJ oldPen = SelectObject(dc, border);
             HGDIOBJ oldBr = SelectObject(dc, GetStockObject(NULL_BRUSH));
             Rectangle(dc, tipR.left, tipR.top, tipR.right, tipR.bottom);
@@ -9306,7 +9348,7 @@ namespace gxos {
             SelectObject(dc, oldBr);
             DeleteObject(border);
             SetBkMode(dc, TRANSPARENT);
-            drawUiText(dc, tipX + pad, tipY + pad, text, (int)strlen(text), RGB(220, 220, 230), FontRole::Small);
+            drawUiText(dc, tipX + pad, tipY + pad, text, (int)strlen(text), RGB(226, 231, 241), FontRole::Small);
         }
 #endif
 

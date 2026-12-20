@@ -287,6 +287,11 @@ public:
     // and pressed feedback. Returns a key that changes whenever that feedback
     // changes, so callers can redraw only on visual transitions.
     static uint32_t updatePointerVisuals(int32_t mx, int32_t my, bool primaryPressedEdge, bool primaryHeld);
+    // TASKBAR-VISUAL2: button transitions. The desktop sets the clock before
+    // drawing and keeps redrawing while visualsAnimating() reports true.
+    static void setVisualTime(uint32_t nowMs);
+    static bool visualsAnimating(uint32_t nowMs);
+    static void setReducedMotion(bool reduced);
 
 private:
     static const int MAX_TASKBAR_PINS = 8;
@@ -312,6 +317,8 @@ private:
     static int32_t s_mouseX;
     static int32_t s_mouseY;
     static gxos::gui::TaskbarPressTracker s_press;
+    static gxos::gui::TaskbarButtonTransitions s_transitions;
+    static uint32_t s_visualNowMs;
     static char s_pinnedAppIds[MAX_TASKBAR_PINS][app::MAX_APP_ID];
     static int s_pinCount;
     static TaskbarPinPersistenceState s_pinPersistence;

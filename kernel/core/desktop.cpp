@@ -7648,21 +7648,37 @@ static void update_taskbar_pointer_visuals(int32_t mx, int32_t my, uint8_t butto
     }
 }
 
-// Called from tick(): paces spin frames and retires the animation. While no
-// spin runs this requests nothing, so an idle desktop does no extra work.
-static void advance_start_logo_animation()
+static gxos::gui::StartMenuTransition s_startMenuTransition;
+static uint32_t s_taskbarAnimationLastFrameMs = 0;
+static bool s_taskbarAnimationFinalFramePending = false;
+
+// Called from tick(): paces animation frames for the Start logo spin
+// (VISUAL1) and the taskbar button and Start menu transitions (VISUAL2), and
+// draws one settled frame when they finish. While nothing animates this
+// requests nothing, so an idle desktop does no extra work.
+static void advance_taskbar_animations()
 {
     const uint32_t nowMs = taskbar_visual_now_ms();
-    if (s_startLogoSpin.step(nowMs)) {
-        if (gxos::gui::StartLogoFrameDue(nowMs, s_startLogoLastFrameMs)) {
-            s_startLogoLastFrameMs = nowMs;
+    const bool spinning = s_startLogoSpin.step(nowMs);
+    if (spinning) s_startLogoFinalFramePending = true;
+    // The Start menu's logical state can change between draws; noticing it
+    // here starts its transition without waiting for another input event.
+    if (s_startMenuTransition.update(s_startMenuOpen, nowMs)) s_taskbarAnimationLastFrameMs = nowMs - 16u;
+    const bool animating = spinning || s_startMenuTransition.active(nowMs) ||
+        compositor::TaskbarManager::visualsAnimating(nowMs);
+    if (animating) {
+        s_taskbarAnimationFinalFramePending = true;
+        if (gxos::gui::StartLogoFrameDue(nowMs, s_taskbarAnimationLastFrameMs)) {
+            s_taskbarAnimationLastFrameMs = nowMs;
             s_needsRedraw = true;
         }
         return;
     }
-    if (s_startLogoFinalFramePending) {
-        // One last frame so the logo is drawn upright at rest.
+    if (s_startLogoFinalFramePending || s_taskbarAnimationFinalFramePending) {
+        // One last frame so everything is drawn at rest (logo upright,
+        // colours and the menu at their final values).
         s_startLogoFinalFramePending = false;
+        s_taskbarAnimationFinalFramePending = false;
         s_needsRedraw = true;
     }
 }
@@ -8029,6 +8045,8 @@ static void apply_taskbar_settings_row(uint32_t row)
 // ============================================================
 // Start menu
 // ============================================================
+
+static void draw_start_menu_animated(); // TASKBAR-VISUAL2, defined after get_start_menu_geometry()
 
 static void draw_start_menu()
 {
@@ -9873,6 +9891,8 @@ void init()
 #if defined(GXOS_REDUCED_MOTION)
     // Build-time reduced-motion preference: keep hover highlighting, skip the spin.
     s_startLogoSpin.setReducedMotion(true);
+    s_startMenuTransition.setReducedMotion(true);
+    compositor::TaskbarManager::setReducedMotion(true);
 #endif
 
     s_wallpaperConfig.type = WallpaperType::BuiltIn;
@@ -9951,7 +9971,7 @@ void tick()
         request_redraw();
     }
 
-    advance_start_logo_animation();
+    advance_taskbar_animations();
 
     // Update time every ~100 ticks (roughly 1 second if tick is called every 10ms)
     if (s_tickCounter % 100 == 0) {
@@ -10217,6 +10237,7 @@ void draw()
     }
 
     // Draw taskbar buttons for kernel apps after windows so minimized apps remain reachable.
+    compositor::TaskbarManager::setVisualTime(taskbar_visual_now_ms());
     compositor::TaskbarManager::drawButtons();
     if (s_taskbarAutoHide && !s_taskbarAutoHideController.visible()) {
         const DesktopRect taskbar = get_current_taskbar_rect();
@@ -10229,7 +10250,7 @@ void draw()
     }
     
     // Draw start menu LAST so it appears on top of all windows
-    draw_start_menu();
+    draw_start_menu_animated();
 
     // Desktop context menu is a top-level overlay and should stay above windows.
     draw_right_click_menu();
@@ -12747,6 +12768,81 @@ static StartMenuGeometry get_start_menu_geometry()
     g.contentY = g.menuY + g.headerH + 1;
     g.rightX = g.menuX + g.leftColW + 1;
     return g;
+}
+
+// TASKBAR-VISUAL2: Start menu open/close transition.
+//
+// The menu's logical state (s_startMenuOpen: input routing and hit testing)
+// changes immediately; only drawing is shaped here. While opening the menu
+// fades in and rises kStartMenuSlidePx from the taskbar side; while closing
+// it is drawn for kStartMenuCloseMs more, fading out. The pixels behind the
+// menu rectangle are saved before drawing and blended back afterwards, so the
+// extra cost is limited to the menu area for a few frames. Without a back
+// buffer or scratch memory the menu simply appears and disappears as before.
+static uint32_t* s_startMenuBackdrop = nullptr;
+static uint32_t s_startMenuBackdropCapacity = 0;
+
+static bool ensure_start_menu_backdrop(uint32_t pixels)
+{
+    if (pixels <= s_startMenuBackdropCapacity && s_startMenuBackdrop) return true;
+    uint32_t* grown = new uint32_t[pixels];
+    if (!grown) return false;
+    if (s_startMenuBackdrop) delete[] s_startMenuBackdrop;
+    s_startMenuBackdrop = grown;
+    s_startMenuBackdropCapacity = pixels;
+    return true;
+}
+
+static void draw_start_menu_animated()
+{
+    const uint32_t nowMs = taskbar_visual_now_ms();
+    s_startMenuTransition.update(s_startMenuOpen, nowMs);
+    if (!s_startMenuTransition.visible(nowMs)) return;
+    const uint32_t level = s_startMenuTransition.level(nowMs);
+    if (s_startMenuOpen && level >= gxos::gui::kVisualLevelMax) {
+        draw_start_menu();
+        return;
+    }
+
+    uint32_t* pixels = framebuffer::get_back_buffer();
+    const uint32_t screenW = framebuffer::get_width();
+    const uint32_t screenH = framebuffer::get_height();
+    const StartMenuGeometry g = get_start_menu_geometry();
+    const uint32_t x = g.menuX;
+    const uint32_t y = g.menuY;
+    const uint32_t w = x < screenW ? (x + kStartMenuW > screenW ? screenW - x : kStartMenuW) : 0u;
+    const uint32_t h = y < screenH ? (y + g.menuH > screenH ? screenH - y : g.menuH) : 0u;
+    const bool canBlend = framebuffer::is_double_buffered() && pixels && w > 0u && h > 0u &&
+        ensure_start_menu_backdrop(w * h);
+    if (!canBlend) {
+        if (s_startMenuOpen) draw_start_menu();
+        return;
+    }
+
+    for (uint32_t row = 0; row < h; ++row) {
+        const uint32_t* src = pixels + static_cast<size_t>(y + row) * screenW + x;
+        uint32_t* dst = s_startMenuBackdrop + static_cast<size_t>(row) * w;
+        for (uint32_t col = 0; col < w; ++col) dst[col] = src[col];
+    }
+    // A closing menu is no longer logically open; draw it for its last frames.
+    const bool savedOpen = s_startMenuOpen;
+    s_startMenuOpen = true;
+    draw_start_menu();
+    s_startMenuOpen = savedOpen;
+
+    int dockDx = 0;
+    int dockDy = 1;
+    switch (s_taskbarDockPosition) {
+    case TaskbarDockPosition::Top:   dockDx = 0;  dockDy = -1; break;
+    case TaskbarDockPosition::Left:  dockDx = -1; dockDy = 0;  break;
+    case TaskbarDockPosition::Right: dockDx = 1;  dockDy = 0;  break;
+    default: break;
+    }
+    int offsetX = 0;
+    int offsetY = 0;
+    gxos::gui::StartMenuSlideOffset(level, dockDx, dockDy, offsetX, offsetY);
+    gxos::gui::ApplyMenuTransition(pixels, static_cast<int>(screenW), static_cast<int>(x), static_cast<int>(y),
+        static_cast<int>(w), static_cast<int>(h), s_startMenuBackdrop, level, offsetX, offsetY);
 }
 
 // Check if a point is inside the start menu bounds (when open)

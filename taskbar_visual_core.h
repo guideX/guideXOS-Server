@@ -14,6 +14,9 @@
 //   * DecideTaskbarButtonVisual- idle/hover/pressed/active state selection.
 //   * ComposeStartLogoFrame    - rotates the pinwheel layer of the Start logo
 //                                and composites the static dot layer on top.
+//   * TASKBAR-VISUAL2 helpers  - VisualTween, TaskbarButtonTransitions,
+//                                StartMenuTransition, ApplyMenuTransition,
+//                                TaskbarTooltipTimer (see the end of file).
 
 #include <stdint.h>
 
@@ -383,5 +386,371 @@ inline uint32_t StartLogoBlendOverOpaque(uint32_t argb, uint32_t background) {
     const uint32_t b = ((argb & 0xFFu) * a + (background & 0xFFu) * inv + 127u) / 255u;
     return 0xFF000000u | (r << 16) | (g << 8) | b;
 }
+
+// ===========================================================================
+// TASKBAR-VISUAL2: short state transitions
+// ===========================================================================
+//
+// Small, allocation-free helpers for gentle state changes:
+//   * VisualTween               - eases a 0..256 level toward a target.
+//   * TaskbarButtonTransitions  - per-button hover/focus/minimize/pulse levels
+//                                 keyed by a stable identity.
+//   * StartMenuTransition       - open/close level for the Start menu.
+//   * ApplyMenuTransition       - fades and slides a freshly drawn menu over
+//                                 a saved copy of the pixels behind it.
+//   * TaskbarTooltipTimer       - consistent hover delay for tooltips.
+//
+// Levels are 0..256 (kVisualLevelMax). Times are wrap-safe 32-bit ms.
+
+static const uint16_t kVisualLevelMax = 256u;
+
+// Pointer feedback stays fast so the bar never feels laggy: hover brightens
+// quickly and relaxes a little more slowly.
+static const uint32_t kTaskbarHoverInMs = 90u;
+static const uint32_t kTaskbarHoverOutMs = 160u;
+static const uint32_t kTaskbarFocusMs = 150u;
+static const uint32_t kTaskbarMinimizeMs = 200u;
+static const uint32_t kTaskbarPulseMs = 320u;
+static const uint32_t kStartMenuOpenMs = 150u;
+static const uint32_t kStartMenuCloseMs = 100u;
+static const int kStartMenuSlidePx = 10;
+static const uint32_t kTaskbarTooltipDelayMs = 500u;
+
+// Cubic ease-out on Q16 progress: quick response, soft landing.
+inline uint32_t VisualEaseOut(uint32_t t) {
+    if (t >= 65536u) return 65536u;
+    const uint64_t u = 65536u - t;
+    return static_cast<uint32_t>(65536u - ((u * u * u) >> 32));
+}
+
+// Blends two opaque colours by a 0..256 level (0 = base, 256 = overlay).
+inline uint32_t VisualBlendLevel(uint32_t base, uint32_t overlay, uint32_t level) {
+    if (level > kVisualLevelMax) level = kVisualLevelMax;
+    const uint32_t inv = kVisualLevelMax - level;
+    const uint32_t r = (((base >> 16) & 0xFFu) * inv + ((overlay >> 16) & 0xFFu) * level + 128u) >> 8;
+    const uint32_t g = (((base >> 8) & 0xFFu) * inv + ((overlay >> 8) & 0xFFu) * level + 128u) >> 8;
+    const uint32_t b = ((base & 0xFFu) * inv + (overlay & 0xFFu) * level + 128u) >> 8;
+    return 0xFF000000u | (r << 16) | (g << 8) | b;
+}
+
+// Interpolates two integers by a 0..256 level.
+inline int VisualLerp(int from, int to, uint32_t level) {
+    if (level > kVisualLevelMax) level = kVisualLevelMax;
+    return from + static_cast<int>((static_cast<int64_t>(to - from) * static_cast<int64_t>(level)) / 256);
+}
+
+// Eases a level toward a target. Retargeting starts from the current eased
+// value and scales the duration by the distance left, so a quick reversal
+// (pointer in and straight out) turns around smoothly instead of jumping.
+class VisualTween {
+public:
+    void snap(uint16_t level) {
+        from_ = to_ = clamp(level);
+        durationMs_ = 0u;
+    }
+
+    // Returns true when the target changed.
+    bool retarget(uint16_t target, uint32_t nowMs, uint32_t fullDurationMs) {
+        target = clamp(target);
+        if (target == to_) return false;
+        const uint16_t current = value(nowMs);
+        from_ = current;
+        to_ = target;
+        startMs_ = nowMs;
+        const uint32_t distance = current > target ? current - target : target - current;
+        durationMs_ = (fullDurationMs * distance + kVisualLevelMax - 1u) / kVisualLevelMax;
+        if (durationMs_ == 0u) from_ = to_;
+        return true;
+    }
+
+    uint16_t value(uint32_t nowMs) const {
+        if (durationMs_ == 0u) return to_;
+        const uint32_t elapsed = nowMs - startMs_;
+        if (elapsed >= durationMs_) return to_;
+        const uint32_t t = static_cast<uint32_t>((static_cast<uint64_t>(elapsed) << 16) / durationMs_);
+        const uint32_t eased = VisualEaseOut(t);
+        const int delta = static_cast<int>(to_) - static_cast<int>(from_);
+        return static_cast<uint16_t>(static_cast<int>(from_) +
+            static_cast<int>((static_cast<int64_t>(delta) * eased) >> 16));
+    }
+
+    bool active(uint32_t nowMs) const {
+        return durationMs_ != 0u && (nowMs - startMs_) < durationMs_;
+    }
+
+    uint16_t target() const { return to_; }
+
+private:
+    static uint16_t clamp(uint16_t level) { return level > kVisualLevelMax ? kVisualLevelMax : level; }
+
+    uint16_t from_{0u};
+    uint16_t to_{0u};
+    uint32_t startMs_{0u};
+    uint32_t durationMs_{0u};
+};
+
+// Stable identity for a taskbar entry across rebuilds: the canonical app id
+// when it has one, otherwise its primary window id.
+inline uint32_t TaskbarTransitionKey(const char* appId, uint32_t windowId) {
+    if (appId && appId[0]) {
+        uint32_t hash = 2166136261u;
+        for (const char* p = appId; *p; ++p) {
+            hash ^= static_cast<uint8_t>(*p);
+            hash *= 16777619u;
+        }
+        return hash | 1u; // odd: never collides with window keys below
+    }
+    return (windowId << 1) & 0xFFFFFFFEu;
+}
+
+struct TaskbarButtonLevels {
+    uint16_t hover{0u};      // 0 idle .. 256 hovered
+    uint16_t focus{0u};      // 0 unfocused .. 256 focused
+    uint16_t minimized{0u};  // 0 shown .. 256 all windows minimized
+    uint16_t pulse{0u};      // brief highlight after minimize or restore
+};
+
+// Per-button transition state. Taskbar buttons are rebuilt from window state
+// every frame, so levels live here, keyed by TaskbarTransitionKey. A button
+// seen for the first time starts at its current state (no animation on
+// launch or boot); later changes ease. Slots not reported in a frame are
+// released by endFrame().
+class TaskbarButtonTransitions {
+public:
+    static const int kSlots = 40;
+
+    void setReducedMotion(bool reduced) {
+        reducedMotion_ = reduced;
+        if (reduced) {
+            for (int i = 0; i < kSlots; ++i) {
+                Slot& slot = slots_[i];
+                slot.hover.snap(slot.hover.target());
+                slot.focus.snap(slot.focus.target());
+                slot.minimized.snap(slot.minimized.target());
+                slot.pulse.snap(0u);
+            }
+        }
+    }
+    bool reducedMotion() const { return reducedMotion_; }
+
+    void beginFrame() {
+        for (int i = 0; i < kSlots; ++i) slots_[i].seen = false;
+    }
+
+    TaskbarButtonLevels update(uint32_t key, bool hover, bool focus, bool minimized, uint32_t nowMs) {
+        Slot* slot = find(key);
+        if (!slot) {
+            slot = claim(key);
+            if (!slot) return immediate(hover, focus, minimized);
+            slot->hover.snap(hover ? kVisualLevelMax : 0u);
+            slot->focus.snap(focus ? kVisualLevelMax : 0u);
+            slot->minimized.snap(minimized ? kVisualLevelMax : 0u);
+            slot->pulse.snap(0u);
+        } else if (reducedMotion_) {
+            slot->hover.snap(hover ? kVisualLevelMax : 0u);
+            slot->focus.snap(focus ? kVisualLevelMax : 0u);
+            slot->minimized.snap(minimized ? kVisualLevelMax : 0u);
+            slot->pulse.snap(0u);
+        } else {
+            slot->hover.retarget(hover ? kVisualLevelMax : 0u, nowMs, hover ? kTaskbarHoverInMs : kTaskbarHoverOutMs);
+            slot->focus.retarget(focus ? kVisualLevelMax : 0u, nowMs, kTaskbarFocusMs);
+            if (slot->minimized.retarget(minimized ? kVisualLevelMax : 0u, nowMs, kTaskbarMinimizeMs)) {
+                // Minimize or restore: a short highlight that fades out.
+                slot->pulse.snap(kVisualLevelMax);
+                slot->pulse.retarget(0u, nowMs, kTaskbarPulseMs);
+            }
+        }
+        slot->seen = true;
+        TaskbarButtonLevels levels;
+        levels.hover = slot->hover.value(nowMs);
+        levels.focus = slot->focus.value(nowMs);
+        levels.minimized = slot->minimized.value(nowMs);
+        levels.pulse = slot->pulse.value(nowMs);
+        return levels;
+    }
+
+    void endFrame() {
+        for (int i = 0; i < kSlots; ++i) {
+            if (!slots_[i].seen) slots_[i].used = false;
+        }
+    }
+
+    bool active(uint32_t nowMs) const {
+        for (int i = 0; i < kSlots; ++i) {
+            const Slot& slot = slots_[i];
+            if (!slot.used) continue;
+            if (slot.hover.active(nowMs) || slot.focus.active(nowMs) ||
+                slot.minimized.active(nowMs) || slot.pulse.active(nowMs)) return true;
+        }
+        return false;
+    }
+
+    int usedSlots() const {
+        int count = 0;
+        for (int i = 0; i < kSlots; ++i) count += slots_[i].used ? 1 : 0;
+        return count;
+    }
+
+private:
+    struct Slot {
+        uint32_t key{0u};
+        bool used{false};
+        bool seen{false};
+        VisualTween hover;
+        VisualTween focus;
+        VisualTween minimized;
+        VisualTween pulse;
+    };
+
+    static TaskbarButtonLevels immediate(bool hover, bool focus, bool minimized) {
+        TaskbarButtonLevels levels;
+        levels.hover = hover ? kVisualLevelMax : 0u;
+        levels.focus = focus ? kVisualLevelMax : 0u;
+        levels.minimized = minimized ? kVisualLevelMax : 0u;
+        return levels;
+    }
+
+    Slot* find(uint32_t key) {
+        for (int i = 0; i < kSlots; ++i) {
+            if (slots_[i].used && slots_[i].key == key) return &slots_[i];
+        }
+        return nullptr;
+    }
+
+    Slot* claim(uint32_t key) {
+        for (int i = 0; i < kSlots; ++i) {
+            if (!slots_[i].used) {
+                slots_[i] = Slot();
+                slots_[i].used = true;
+                slots_[i].key = key;
+                return &slots_[i];
+            }
+        }
+        return nullptr;
+    }
+
+    Slot slots_[kSlots];
+    bool reducedMotion_{false};
+};
+
+// Start menu open/close level. The menu's logical state (input routing,
+// hit testing) changes immediately; this only shapes what is drawn, and a
+// closing menu stays visible just for kStartMenuCloseMs.
+class StartMenuTransition {
+public:
+    void setReducedMotion(bool reduced) {
+        reducedMotion_ = reduced;
+        if (reduced) level_.snap(level_.target());
+    }
+
+    // Reports the logical open state. Returns true when it changed.
+    bool update(bool open, uint32_t nowMs) {
+        if (open == open_ && initialized_) return false;
+        const bool first = !initialized_;
+        initialized_ = true;
+        open_ = open;
+        if (first || reducedMotion_) {
+            level_.snap(open ? kVisualLevelMax : 0u);
+        } else {
+            level_.retarget(open ? kVisualLevelMax : 0u, nowMs, open ? kStartMenuOpenMs : kStartMenuCloseMs);
+        }
+        return true;
+    }
+
+    uint16_t level(uint32_t nowMs) const { return level_.value(nowMs); }
+    bool active(uint32_t nowMs) const { return level_.active(nowMs); }
+    // True while anything of the menu should be drawn.
+    bool visible(uint32_t nowMs) const { return open_ || level_.value(nowMs) > 0u; }
+    bool open() const { return open_; }
+
+private:
+    VisualTween level_;
+    bool open_{false};
+    bool initialized_{false};
+    bool reducedMotion_{false};
+};
+
+// Slide offset for a menu at a given level: the menu travels kStartMenuSlidePx
+// toward its final place from the taskbar side. dockDx/dockDy point from the
+// menu toward the taskbar (for a bottom taskbar: 0, +1).
+inline void StartMenuSlideOffset(uint32_t level, int dockDx, int dockDy, int& outDx, int& outDy) {
+    const int travel = VisualLerp(kStartMenuSlidePx, 0, level);
+    outDx = dockDx * travel;
+    outDy = dockDy * travel;
+}
+
+// Composites a freshly drawn menu over the saved background in place.
+//
+// `pixels` (row stride `stride`) holds the drawn menu inside the rectangle
+// (x, y, w, h); `background` (w*h, row stride w) holds what was there before
+// the menu was drawn. The result shows the menu shifted by (offsetX, offsetY)
+// and blended over the background at `alpha` (0..256). Menu pixels shifted
+// outside the rectangle are dropped, and uncovered pixels show background.
+inline void ApplyMenuTransition(uint32_t* pixels, int stride, int x, int y, int w, int h,
+                                const uint32_t* background, uint32_t alpha,
+                                int offsetX, int offsetY) {
+    if (!pixels || !background || w <= 0 || h <= 0) return;
+    if (alpha > kVisualLevelMax) alpha = kVisualLevelMax;
+    // Read the menu from (col - offsetX, row - offsetY). Walk away from the
+    // source so each pixel is read before it is overwritten.
+    const int rowStart = offsetY > 0 ? h - 1 : 0;
+    const int rowEnd = offsetY > 0 ? -1 : h;
+    const int rowStep = offsetY > 0 ? -1 : 1;
+    const int colStart = offsetX > 0 ? w - 1 : 0;
+    const int colEnd = offsetX > 0 ? -1 : w;
+    const int colStep = offsetX > 0 ? -1 : 1;
+    for (int row = rowStart; row != rowEnd; row += rowStep) {
+        uint32_t* dstRow = pixels + static_cast<int64_t>(y + row) * stride + x;
+        const uint32_t* bgRow = background + static_cast<int64_t>(row) * w;
+        const int srcRowIndex = row - offsetY;
+        const bool srcRowValid = srcRowIndex >= 0 && srcRowIndex < h;
+        const uint32_t* srcRow = pixels + static_cast<int64_t>(y + srcRowIndex) * stride + x;
+        for (int col = colStart; col != colEnd; col += colStep) {
+            const int srcCol = col - offsetX;
+            const uint32_t bg = bgRow[col];
+            if (!srcRowValid || srcCol < 0 || srcCol >= w) {
+                dstRow[col] = bg;
+                continue;
+            }
+            dstRow[col] = VisualBlendLevel(bg, srcRow[srcCol], alpha);
+        }
+    }
+}
+
+// Shows a tooltip only after the pointer rests on one item for
+// kTaskbarTooltipDelayMs. Moving to another item restarts the delay; any
+// suppression (button held, menu or preview open) hides it and restarts the
+// delay, so a tooltip never flashes during a click.
+class TaskbarTooltipTimer {
+public:
+    // itemKey 0 means "no item". Returns true when this call changed
+    // whether a tooltip is visible (a redraw is then worthwhile).
+    bool update(uint32_t itemKey, bool suppressed, uint32_t nowMs) {
+        const bool wasVisible = visible(nowMs);
+        const uint32_t key = suppressed ? 0u : itemKey;
+        if (key != key_) {
+            key_ = key;
+            sinceMs_ = nowMs;
+        }
+        return wasVisible != visible(nowMs);
+    }
+
+    bool visible(uint32_t nowMs) const {
+        return key_ != 0u && (nowMs - sinceMs_) >= kTaskbarTooltipDelayMs;
+    }
+
+    // Milliseconds until the pending tooltip appears; 0 when none is pending.
+    uint32_t msUntilVisible(uint32_t nowMs) const {
+        if (key_ == 0u) return 0u;
+        const uint32_t elapsed = nowMs - sinceMs_;
+        return elapsed >= kTaskbarTooltipDelayMs ? 0u : kTaskbarTooltipDelayMs - elapsed;
+    }
+
+    uint32_t item() const { return key_; }
+
+private:
+    uint32_t key_{0u};
+    uint32_t sinceMs_{0u};
+};
 
 }} // namespace gxos::gui

@@ -1,4 +1,4 @@
-// TASKBAR-VISUAL1: deterministic tests for taskbar_visual_core.h.
+// TASKBAR-VISUAL1/VISUAL2: deterministic tests for taskbar_visual_core.h.
 //
 // Optional: pass an output directory to also write offline renders of the
 // Start logo spin (PPM) for visual review. Those renders exercise the same
@@ -314,6 +314,285 @@ static void testComposeFrames() {
     CHECK(StartLogoBlendOverOpaque(0x80FFFFFFu, 0x000000u) == 0xFF808080u);
 }
 
+// ---------------------------------------------------------------------------
+// TASKBAR-VISUAL2 transitions
+// ---------------------------------------------------------------------------
+
+static void testVisualEaseAndBlend() {
+    CHECK(VisualEaseOut(0u) == 0u);
+    CHECK(VisualEaseOut(65536u) == 65536u);
+    CHECK(VisualEaseOut(80000u) == 65536u);
+    uint32_t previous = 0u;
+    bool monotonic = true;
+    for (uint32_t t = 0u; t <= 65536u; t += 256u) {
+        const uint32_t value = VisualEaseOut(t);
+        if (value < previous) monotonic = false;
+        previous = value;
+    }
+    CHECK(monotonic);
+    CHECK(VisualEaseOut(32768u) > 32768u); // ease-out: ahead of linear at midpoint
+    CHECK(VisualBlendLevel(0xFF000000u, 0xFFFFFFFFu, 0u) == 0xFF000000u);
+    CHECK(VisualBlendLevel(0xFF000000u, 0xFFFFFFFFu, 256u) == 0xFFFFFFFFu);
+    CHECK(VisualBlendLevel(0xFF000000u, 0xFFFFFFFFu, 999u) == 0xFFFFFFFFu);
+    CHECK(VisualBlendLevel(0xFF000000u, 0xFFC86440u, 128u) == 0xFF643220u);
+    CHECK(VisualLerp(10, 0, 0u) == 10);
+    CHECK(VisualLerp(10, 0, 256u) == 0);
+    CHECK(VisualLerp(0, 100, 128u) == 50);
+}
+
+static void testVisualTween() {
+    VisualTween tween;
+    tween.snap(0u);
+    CHECK(tween.value(5u) == 0u);
+    CHECK(!tween.active(5u));
+    CHECK(tween.retarget(256u, 1000u, 100u));
+    CHECK(!tween.retarget(256u, 1010u, 100u)); // same target: no restart
+    CHECK(tween.active(1000u));
+    CHECK(tween.value(1000u) == 0u);
+    const uint16_t mid = tween.value(1050u);
+    CHECK(mid > 128u && mid < 256u); // ease-out is past halfway at half time
+    CHECK(tween.value(1100u) == 256u);
+    CHECK(!tween.active(1100u));
+
+    // Reversal mid-way starts from the current value and takes only the
+    // remaining distance's share of the duration.
+    tween.snap(0u);
+    tween.retarget(256u, 2000u, 100u);
+    const uint16_t at = tween.value(2030u);
+    tween.retarget(0u, 2030u, 200u);
+    CHECK(tween.value(2030u) == at);
+    CHECK(tween.active(2031u));
+    const uint32_t expectedMs = (200u * at + 255u) / 256u;
+    CHECK(tween.value(2030u + expectedMs) == 0u);
+    CHECK(tween.value(2030u + expectedMs / 2u) < at);
+
+    // Wrap-safe timing.
+    tween.snap(0u);
+    tween.retarget(256u, 0xFFFFFFF0u, 64u);
+    CHECK(tween.active(0x10u));
+    CHECK(tween.value(0x30u) == 256u);
+}
+
+static void testButtonTransitions() {
+    TaskbarButtonTransitions transitions;
+    const uint32_t notepad = TaskbarTransitionKey("app.notepad", 0u);
+    const uint32_t clock = TaskbarTransitionKey("app.clock", 7u);
+    const uint32_t anon = TaskbarTransitionKey("", 1001u);
+    CHECK(notepad != clock);
+    CHECK((notepad & 1u) == 1u && (anon & 1u) == 0u);
+    CHECK(TaskbarTransitionKey(nullptr, 1001u) == anon);
+
+    // First sight snaps to the current state: no animation on appearance.
+    transitions.beginFrame();
+    TaskbarButtonLevels levels = transitions.update(notepad, false, true, false, 100u);
+    transitions.update(clock, false, false, true, 100u);
+    transitions.endFrame();
+    CHECK(levels.focus == 256u && levels.hover == 0u && levels.pulse == 0u);
+    CHECK(!transitions.active(100u));
+    CHECK(transitions.usedSlots() == 2);
+
+    // Hover eases in quickly.
+    transitions.beginFrame();
+    levels = transitions.update(notepad, true, true, false, 200u);
+    transitions.update(clock, false, false, true, 200u);
+    transitions.endFrame();
+    CHECK(levels.hover == 0u);
+    CHECK(transitions.active(201u));
+    transitions.beginFrame();
+    levels = transitions.update(notepad, true, true, false, 200u + kTaskbarHoverInMs / 2u);
+    transitions.update(clock, false, false, true, 200u + kTaskbarHoverInMs / 2u);
+    transitions.endFrame();
+    CHECK(levels.hover > 128u && levels.hover < 256u);
+    transitions.beginFrame();
+    levels = transitions.update(notepad, true, true, false, 200u + kTaskbarHoverInMs);
+    transitions.update(clock, false, false, true, 200u + kTaskbarHoverInMs);
+    transitions.endFrame();
+    CHECK(levels.hover == 256u);
+    CHECK(!transitions.active(200u + kTaskbarHoverInMs));
+
+    // Restore (minimized -> shown) eases the indicator and fires a pulse.
+    transitions.beginFrame();
+    transitions.update(notepad, false, false, false, 1000u);
+    TaskbarButtonLevels restored = transitions.update(clock, false, true, false, 1000u);
+    transitions.endFrame();
+    CHECK(restored.minimized == 256u && restored.pulse == 256u && restored.focus == 0u);
+    transitions.beginFrame();
+    transitions.update(notepad, false, false, false, 1000u + kTaskbarPulseMs / 2u);
+    restored = transitions.update(clock, false, true, false, 1000u + kTaskbarPulseMs / 2u);
+    transitions.endFrame();
+    CHECK(restored.minimized < 32u); // 160 ms into the 200 ms ease-out: nearly done
+    CHECK(restored.pulse > 0u && restored.pulse < 256u);
+    CHECK(restored.focus == 256u);
+    transitions.beginFrame();
+    transitions.update(notepad, false, false, false, 1000u + kTaskbarPulseMs);
+    restored = transitions.update(clock, false, true, false, 1000u + kTaskbarPulseMs);
+    transitions.endFrame();
+    CHECK(restored.pulse == 0u);
+    CHECK(!transitions.active(1000u + kTaskbarPulseMs));
+
+    // Focus changes alone do not pulse.
+    transitions.beginFrame();
+    TaskbarButtonLevels focusOnly = transitions.update(notepad, false, true, false, 2000u);
+    transitions.update(clock, false, false, false, 2000u);
+    transitions.endFrame();
+    CHECK(focusOnly.pulse == 0u && focusOnly.focus == 0u);
+
+    // Buttons that disappear release their slot; reappearing snaps again.
+    transitions.beginFrame();
+    transitions.update(notepad, false, true, false, 3000u);
+    transitions.endFrame();
+    CHECK(transitions.usedSlots() == 1);
+    transitions.beginFrame();
+    transitions.update(notepad, false, true, false, 3001u);
+    TaskbarButtonLevels again = transitions.update(clock, true, false, true, 3001u);
+    transitions.endFrame();
+    CHECK(again.hover == 256u && again.minimized == 256u && again.pulse == 0u);
+
+    // Reduced motion: every change is immediate and nothing animates.
+    transitions.setReducedMotion(true);
+    transitions.beginFrame();
+    TaskbarButtonLevels reduced = transitions.update(clock, false, true, false, 4000u);
+    transitions.update(notepad, true, false, true, 4000u);
+    transitions.endFrame();
+    CHECK(reduced.hover == 0u && reduced.focus == 256u && reduced.minimized == 0u && reduced.pulse == 0u);
+    CHECK(!transitions.active(4000u));
+
+    // Table exhaustion degrades to immediate levels instead of failing.
+    TaskbarButtonTransitions full;
+    full.beginFrame();
+    for (int i = 0; i < TaskbarButtonTransitions::kSlots; ++i)
+        full.update(TaskbarTransitionKey("", static_cast<uint32_t>(i + 1)), false, false, false, 0u);
+    TaskbarButtonLevels overflow = full.update(TaskbarTransitionKey("", 999u), true, true, true, 0u);
+    full.endFrame();
+    CHECK(overflow.hover == 256u && overflow.focus == 256u && overflow.minimized == 256u);
+}
+
+static void testStartMenuTransition() {
+    StartMenuTransition menu;
+    menu.update(false, 0u); // boot state: closed, no animation
+    CHECK(!menu.visible(0u) && !menu.active(0u));
+    CHECK(menu.update(true, 100u));
+    CHECK(!menu.update(true, 110u));
+    CHECK(menu.visible(100u));
+    CHECK(menu.level(100u) == 0u);
+    const uint16_t half = menu.level(100u + kStartMenuOpenMs / 2u);
+    CHECK(half > 128u && half < 256u);
+    CHECK(menu.level(100u + kStartMenuOpenMs) == 256u);
+    CHECK(!menu.active(100u + kStartMenuOpenMs));
+
+    // Closing keeps it drawn only for the short close duration.
+    CHECK(menu.update(false, 1000u));
+    CHECK(!menu.open());
+    CHECK(menu.visible(1000u + kStartMenuCloseMs / 2u));
+    CHECK(menu.level(1000u + kStartMenuCloseMs / 2u) < 256u);
+    CHECK(!menu.visible(1000u + kStartMenuCloseMs));
+
+    // Reopening mid-close turns around from where it is.
+    menu.update(true, 2000u);
+    menu.update(false, 2000u + kStartMenuOpenMs);
+    menu.update(true, 2000u + kStartMenuOpenMs + 30u);
+    const uint16_t resumed = menu.level(2000u + kStartMenuOpenMs + 30u);
+    CHECK(resumed > 0u && resumed < 256u);
+    CHECK(menu.level(2000u + kStartMenuOpenMs + 30u + kStartMenuOpenMs) == 256u);
+
+    StartMenuTransition reduced;
+    reduced.setReducedMotion(true);
+    reduced.update(false, 0u);
+    reduced.update(true, 10u);
+    CHECK(reduced.level(10u) == 256u && !reduced.active(10u));
+    reduced.update(false, 20u);
+    CHECK(!reduced.visible(20u));
+
+    int dx = 0, dy = 0;
+    StartMenuSlideOffset(0u, 0, 1, dx, dy);
+    CHECK(dx == 0 && dy == kStartMenuSlidePx);
+    StartMenuSlideOffset(256u, 0, 1, dx, dy);
+    CHECK(dx == 0 && dy == 0);
+    StartMenuSlideOffset(0u, -1, 0, dx, dy);
+    CHECK(dx == -kStartMenuSlidePx && dy == 0);
+}
+
+static void testApplyMenuTransition() {
+    const int stride = 8, w = 4, h = 4, x = 2, y = 1;
+    const uint32_t bgColor = 0xFF102030u;
+    const uint32_t menuColor = 0xFFF0E0D0u;
+    std::vector<uint32_t> background(static_cast<size_t>(w * h), bgColor);
+    auto freshScreen = [&]() {
+        std::vector<uint32_t> screen(static_cast<size_t>(stride * 7), 0xFF000000u);
+        for (int row = 0; row < h; ++row)
+            for (int col = 0; col < w; ++col)
+                screen[static_cast<size_t>((y + row) * stride + x + col)] = menuColor + static_cast<uint32_t>(row);
+        return screen;
+    };
+
+    // Fully open, no offset: unchanged.
+    std::vector<uint32_t> screen = freshScreen();
+    const std::vector<uint32_t> original = screen;
+    ApplyMenuTransition(screen.data(), stride, x, y, w, h, background.data(), 256u, 0, 0);
+    CHECK(screen == original);
+
+    // Fully transparent: background restored, nothing outside touched.
+    screen = freshScreen();
+    ApplyMenuTransition(screen.data(), stride, x, y, w, h, background.data(), 0u, 0, 0);
+    bool restored = true, outsideUntouched = true;
+    for (int row = 0; row < 7; ++row)
+        for (int col = 0; col < stride; ++col) {
+            const bool inside = row >= y && row < y + h && col >= x && col < x + w;
+            const uint32_t value = screen[static_cast<size_t>(row * stride + col)];
+            if (inside && value != bgColor) restored = false;
+            if (!inside && value != 0xFF000000u) outsideUntouched = false;
+        }
+    CHECK(restored);
+    CHECK(outsideUntouched);
+
+    // Slide down by one row: the top row shows background, each other row
+    // shows the menu row above it (read before overwrite).
+    screen = freshScreen();
+    ApplyMenuTransition(screen.data(), stride, x, y, w, h, background.data(), 256u, 0, 1);
+    CHECK(screen[static_cast<size_t>(y * stride + x)] == bgColor);
+    CHECK(screen[static_cast<size_t>((y + 1) * stride + x)] == menuColor + 0u);
+    CHECK(screen[static_cast<size_t>((y + 3) * stride + x + 3)] == menuColor + 2u);
+
+    // Slide up and left: the bottom row / right column show background.
+    screen = freshScreen();
+    ApplyMenuTransition(screen.data(), stride, x, y, w, h, background.data(), 256u, -1, -1);
+    CHECK(screen[static_cast<size_t>((y + h - 1) * stride + x)] == bgColor);
+    CHECK(screen[static_cast<size_t>(y * stride + x + w - 1)] == bgColor);
+    CHECK(screen[static_cast<size_t>(y * stride + x)] == menuColor + 1u);
+
+    // Half alpha blends.
+    screen = freshScreen();
+    ApplyMenuTransition(screen.data(), stride, x, y, w, h, background.data(), 128u, 0, 0);
+    CHECK(screen[static_cast<size_t>(y * stride + x)] == VisualBlendLevel(bgColor, menuColor, 128u));
+}
+
+static void testTooltipTimer() {
+    TaskbarTooltipTimer tooltip;
+    CHECK(!tooltip.visible(0u));
+    CHECK(!tooltip.update(5u, false, 1000u));
+    CHECK(!tooltip.visible(1000u + kTaskbarTooltipDelayMs - 1u));
+    CHECK(tooltip.msUntilVisible(1000u) == kTaskbarTooltipDelayMs);
+    CHECK(tooltip.visible(1000u + kTaskbarTooltipDelayMs));
+    CHECK(tooltip.msUntilVisible(1000u + kTaskbarTooltipDelayMs) == 0u);
+    // Staying on the same item keeps it.
+    CHECK(!tooltip.update(5u, false, 1000u + kTaskbarTooltipDelayMs + 20u));
+    CHECK(tooltip.visible(1000u + kTaskbarTooltipDelayMs + 20u));
+    // A press hides it immediately and restarts the delay afterwards.
+    const uint32_t pressAt = 2000u;
+    CHECK(tooltip.update(5u, true, pressAt));
+    CHECK(!tooltip.visible(pressAt));
+    tooltip.update(5u, false, pressAt + 10u);
+    CHECK(!tooltip.visible(pressAt + 10u + kTaskbarTooltipDelayMs - 1u));
+    CHECK(tooltip.visible(pressAt + 10u + kTaskbarTooltipDelayMs));
+    // Moving to another item restarts the delay.
+    tooltip.update(6u, false, 3000u);
+    CHECK(!tooltip.visible(3000u + 100u));
+    CHECK(tooltip.item() == 6u);
+    // Leaving clears it.
+    tooltip.update(0u, false, 4000u);
+    CHECK(!tooltip.visible(9000u) && tooltip.msUntilVisible(9000u) == 0u);
+}
+
 static void writeRenders(const std::string& directory) {
     // Contact-sheet frames of the native Start button (100x32 fill, centred
     // logo) along the eased timeline: every 60 ms across one spin.
@@ -351,6 +630,12 @@ int main(int argc, char** argv) {
     testPressAndVisualState();
     testLayerMask();
     testComposeFrames();
+    testVisualEaseAndBlend();
+    testVisualTween();
+    testButtonTransitions();
+    testStartMenuTransition();
+    testApplyMenuTransition();
+    testTooltipTimer();
     if (argc > 1) writeRenders(argv[1]);
     if (g_failures != 0) {
         std::printf("taskbar_visual_core_test: %d of %d assertions FAILED\n", g_failures, g_assertions);

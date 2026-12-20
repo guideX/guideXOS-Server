@@ -296,7 +296,7 @@ namespace gxos { namespace gui {
         static void drawDesktopIcons(HDC dc, RECT cr, HWND hwnd, const DisplayViewport& viewport);
         static void drawTaskbarSearchBox(HDC dc, int x, int y, int w, int h);
         static void drawSystemTray(HDC dc, RECT cr, int taskbarH);
-        static void drawTaskbarTooltip(HDC dc, int x, int y, const char* text);
+        static void drawTaskbarTooltip(HDC dc, const RECT& anchor, int placement, const char* text);
         // TASKBAR-VISUAL1: Start/taskbar hover and pressed feedback plus the
         // Start logo hover spin. Repaints only when that feedback changes.
         static void updateHostedTaskbarPointerVisuals(HWND h, int mx, int my, bool pointerInside, bool primaryHeld,
