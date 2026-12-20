@@ -38,6 +38,9 @@
 #include "include/kernel/block_device.h"
 #include "include/kernel/storage_manager.h"
 #include "include/kernel/storage_boot_policy.h"
+#if defined(ARCH_AMD64)
+#include "include/kernel/usb_pci_diagnostics.h"
+#endif
 #include "include/kernel/ata.h"
 #include "include/kernel/ahci.h"
 #include "include/kernel/nvme.h"
@@ -815,6 +818,12 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     kernel::serial::puts(" controller-discovery=");
     kernel::serial::puts(storageControllerDiscoveryAllowed
         ? "enabled\n" : "QUARANTINED\n");
+#if defined(ARCH_AMD64)
+    // Read PCI identity only, before interrupts or controller startup. This
+    // diagnostic never enters the USB transport or changes PCI command bits.
+    if (storageBootProfile == guideXOS::StorageBootProfile::PhysicalReconnaissance)
+        kernel::usb::hci::print_pci_boot_census();
+#endif
     
     // Copy only the bounded descriptor bytes into kernel-owned storage before
     // any transport is registered. Legacy/malformed metadata stays Unknown.

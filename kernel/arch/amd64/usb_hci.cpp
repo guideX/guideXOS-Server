@@ -14,6 +14,7 @@
 #include "include/arch/uhci_transfer_logic.h"
 #include <kernel/usb.h>
 #include <kernel/usb_bot_diagnostics.h>
+#include <kernel/usb_pci_diagnostics.h>
 #include <kernel/serial_debug.h>
 #include <kernel/pit.h>
 #include <stddef.h>
@@ -775,6 +776,42 @@ static TransferStatus wait_td(volatile UHCI_TD* td, uint32_t timeoutFrames,
 // ================================================================
 // HCI interface implementation
 // ================================================================
+
+void print_pci_boot_census()
+{
+    const auto summary = usb_pci_diagnostics::scan(
+        [](uint8_t bus, uint8_t device, uint8_t function, uint8_t offset) {
+            return pci_read32(bus, device, function, offset);
+        },
+        [](const usb_pci_diagnostics::Record& record) {
+            serial::puts("[USB-PCI] type=");
+            serial::puts(usb_pci_diagnostics::name(record.type));
+            serial::puts(" bdf=0000:");
+            serial::put_hex8(record.bus);
+            serial::putc(':');
+            serial::put_hex8(record.device);
+            serial::putc('.');
+            serial::put_hex8(record.function);
+            serial::puts(" vendor=");
+            serial::put_hex16(record.vendor);
+            serial::puts(" device=");
+            serial::put_hex16(record.deviceId);
+            serial::puts(" interface=");
+            serial::put_hex8(record.programmingInterface);
+            serial::puts(" command=");
+            serial::put_hex16(record.command);
+            serial::puts((record.command & 4u) ? " bus-master=on\n" : " bus-master=off\n");
+        });
+    serial::puts("[USB-PCI] controllers=0x");
+    serial::put_hex32(summary.controllers);
+    serial::puts(" xhci=0x");
+    serial::put_hex32(summary.xhci);
+    serial::puts(" reported=0x");
+    serial::put_hex32(summary.reported);
+    serial::puts(" ownership=unknown dma=blocked init=not-attempted ports=not-examined"
+                 " hid=not-enumerated reports=0 keyboard-events=0 mouse-events=0"
+                 " storage=quarantined\n");
+}
 
 void set_kernel_physical_base(uint64_t physicalBase)
 {
