@@ -32,14 +32,14 @@ The separate candidate is under out/aarch64-studio-run1-native-qualification/can
 
 | Artifact | SHA-256 |
 | --- | --- |
-| BOOTAA64.EFI | $([BOOTAA64.EFI, 1605c55a4d7c0c7b0589bd181e28d2e32f7ef9da31a6aeb23695c237ff7bfe42].Value) |
-| compiler-fixtures/return42.elf | $([compiler-fixtures/return42.elf, 76c5a81849c6f9372432a5e164563d10226a5c8ae211f4a16a8e70b5f09e48b2].Value) |
-| compiler-fixtures/return43-historical.elf | $([compiler-fixtures/return43-historical.elf, e636e87fca022d1e2d4b4068067e2a7d19f59a626d24c28872c4fe23ebecc8d6].Value) |
-| esp/EFI/BOOT/BOOTAA64.EFI | $([esp/EFI/BOOT/BOOTAA64.EFI, 1605c55a4d7c0c7b0589bd181e28d2e32f7ef9da31a6aeb23695c237ff7bfe42].Value) |
-| esp/ramdisk.img | $([esp/ramdisk.img, 7e099ff08452757787c8769af13a95e2630274f306a6bafc9c739a0f08ade3a1].Value) |
-| kernel.elf | $([kernel.elf, fb6a0c4338da7fc0d233c0110d782690ee68b7c87dfd3c56dc4e2cef8fff565b].Value) |
-| ramdisk-root/Apps/DeveloperStudio/app.json | $([ramdisk-root/Apps/DeveloperStudio/app.json, 5f14956a94f15df28fbd11121f0ed8512057b1c1f5f757b68e7328ceddbb0193].Value) |
-| ramdisk-root/Apps/DeveloperStudio/bin/arm64/developerstudio.elf | $([ramdisk-root/Apps/DeveloperStudio/bin/arm64/developerstudio.elf, 8c4d703bd882ee6bc1d99fb2a9fb3dea821abf84be99c2ad2378112d315a996a].Value) |
+| BOOTAA64.EFI | 1605c55a4d7c0c7b0589bd181e28d2e32f7ef9da31a6aeb23695c237ff7bfe42 |
+| compiler-fixtures/return42.elf | 76c5a81849c6f9372432a5e164563d10226a5c8ae211f4a16a8e70b5f09e48b2 |
+| compiler-fixtures/return43-historical.elf | e636e87fca022d1e2d4b4068067e2a7d19f59a626d24c28872c4fe23ebecc8d6 |
+| esp/EFI/BOOT/BOOTAA64.EFI | 1605c55a4d7c0c7b0589bd181e28d2e32f7ef9da31a6aeb23695c237ff7bfe42 |
+| esp/ramdisk.img | 7e099ff08452757787c8769af13a95e2630274f306a6bafc9c739a0f08ade3a1 |
+| kernel.elf | fb6a0c4338da7fc0d233c0110d782690ee68b7c87dfd3c56dc4e2cef8fff565b |
+| ramdisk-root/Apps/DeveloperStudio/app.json | 5f14956a94f15df28fbd11121f0ed8512057b1c1f5f757b68e7328ceddbb0193 |
+| ramdisk-root/Apps/DeveloperStudio/bin/arm64/developerstudio.elf | 8c4d703bd882ee6bc1d99fb2a9fb3dea821abf84be99c2ad2378112d315a996a |
 
 ## Remaining work
 
