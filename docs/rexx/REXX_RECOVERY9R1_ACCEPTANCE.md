@@ -1,33 +1,51 @@
 # RECOVERY9R1 acceptance
 
-**Outcome A is not achieved. Offline verification passed. Native qualification is blocked.**
+**Outcome A remains unqualified.** Native guarded-stack delivery passed on the corrected diagnostic under single-CPU QEMU TCG. The exact RECOVERY9 candidate failed its selector assertion. CPL3 compatibility stopped during the second fault. Production REXX remains disabled, shell RC 127, `REXX_INTEGRATION=0`.
 
-The requested checkout was clean at `31e89bd094f43b0070a10bebf76818a4a3adf6c8`. Git fsck completed with exit 0. All worktrees and existing commits were preserved. The work is on `codex/rexx-recovery9r1`. The live HTTPS ref listing showed Mainline at `798ba6aa64aa510e293937c2088c6495864942e4` and integration/rexx-recovery8 at `4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c`. The latter descends from the previously reported `edde2c1e` and is an ancestor of the requested checkout. SSH authentication failed. Publication status is recorded in [the publication record](evidence/recovery9r1/publication.json).
+## Repository and publication
 
-## QAC admission
+The requested baseline was `31e89bd094f43b0070a10bebf76818a4a3adf6c8`. The checkout already contained the RECOVERY9R1 offline checkpoint at `4461fce3`. Full Git integrity checking completed successfully with dangling objects. Existing worktrees and commits were preserved.
 
-The live coordinator was online with zero QEMU processes, zero queued requests and one blocked acceptance reservation. [The snapshot](evidence/recovery9r1/qac-preflight.json) identifies the recorded owner as LEON2_RDT\guideX, PID 11064, start 2026-12-19 20:50:33.3729531 UTC. QAC reports the owner exited. The journal records launch intent and loss of contact without a child PID, start time or executable. A process-creation audit query found no matching events in the relevant window.
+Git SSH credentials failed in the earlier checkpoint. The authorized GitHub connector reconstructed tree `99cd2b0c2af00c6b42368eaee2a0a37a851e0832` as commit `6256afba30fe57d554cbcc68822640cf78a6d03e` with parent `4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c`. GitHub comparison confirmed that parent as the merge base. The new branch is `integration/rexx-recovery9r1`. The original local history remains intact. The connector uses a reconstructed checkpoint commit, so its commit IDs differ from the local history. Mainline was untouched.
 
-The [QAC recovery design](../../../QAC/docs/QAC2-design.md) quarantines an uncertain launch. The coordinator release implementation rejects a recovery-required reservation without a child identity. The recorded account and exited owner do not establish whether a child was launched or authorize a recovery of that session. No release, journal edit, coordinator restart or process termination was attempted. No fresh grant was acquired and no guest was launched. Recovery requires authoritative launch evidence and a supported coordinator recovery path. A zero current QEMU census alone cannot establish the launch outcome.
+## QAC admission and cleanup
 
-## Candidate and compatibility
+The historical blocked reservation `a8fb667bd6e2476f83511e107fa0e64f` recorded account `LEON2_RDT\guideX`, PID 11064 and its start time. The owner had exited and no child identity was recorded. The documented recovery contract quarantines that uncertain launch. No ownership of a child or authorization to release that reservation was established. No journal edits, forced release, coordinator restart or process termination were performed by this task.
 
-[Candidate verification](evidence/recovery9r1/candidate-verification.json) passed 22 checks against the retained RECOVERY9 build and media manifests. It checks the complete source inventory and hashes, compiler versions and executable hashes, default and diagnostic PE/ELF and map hashes, AMD64 headers, all staged media files, and linked diagnostic symbols and trigger instructions. The retained reproduction outputs match the pinned native PE and ELF hashes. Compiler executable hashes describe this host. The original bootloader and ramdisk provenance remains inherited from RECOVERY9.
+The live coordinator subsequently showed a different PID, no blocked reservations and a verified managed development session. That session was left alone. After it completed, QAC granted fresh exclusive acceptance reservations for the diagnostic guests. The first PF attempt encountered a PowerShell ownership-check timeout. The verified owned child was closed with QMP and its reservation released. The runner now checks the direct child and loopback listener using Windows process APIs and netstat.
 
-[Hosted test results](evidence/recovery9r1/hosted-tests.json) cover context switching, exception recovery, memory, protected tasks, timer contracts, stack probes and entry ownership. The Native ELF policy test and [bridge test](evidence/recovery9r1/bridge.txt) were rebuilt and passed. The bridge observed RC 127 for the disabled production path. Default `REXX_INTEGRATION=0` and production execution remain disabled. Hosted contracts do not establish hardware delivery.
+All completed runs have individual QAC logs and serial logs in [native evidence](evidence/recovery9r1-native/runs.json). The final coordinator snapshot reports zero QEMU processes, reservations, queued requests and blocked requests. Existing media was preserved. Writable guest media and data disks were private copies.
 
-## Native coverage
+## Candidate provenance
 
-Every scenario in the [scorecard](REXX_RECOVERY9R1_SCORECARD.json) is NOT_RUN. There are no serial logs because no guest was launched. The separate planned guests cover guard #PF through IST4 with frame and terminal-policy checks, #DF through IST5, hardware #UD through IST3, nested same-IST entry, NMI through IST6 and CPL3 compatibility. #MC through IST7 has no qualified injection mechanism. Different-IST interleaving, entry/release windows, faulting IRET, NMI blocking and SMP remain unqualified. Software INT is not evidence of hardware exception delivery.
+The original RECOVERY9 source, compiler versions, PE/ELF, maps and media passed the 22-check [offline verification](evidence/recovery9r1/candidate-verification.json). The original native ELF hash is `efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb`. The inherited loader failed during boot at the RAMDISK virtual alias. A private MinGW UEFI build from the checkout restored boot. The tested loader and the reproducible build have matching PE section contents with differing COFF metadata. See [loader hashes](evidence/recovery9r1-native/bootloader.json).
 
-After QAC recovery, each guest requires a fresh exclusive grant and private media. Retain the serial log, exact QAC reservation and child identity, release evidence and candidate hashes. The RECOVERY9 runner is available for bounded individual scenarios. Its live guest path has not been qualified here. NMI requires QMP injection provenance. Review cleanup and actual frame evidence before assigning a pass.
+The original diagnostic reported SS zero and failed its fixed SS=0x10 assertion. The corrected diagnostic captures the interrupted SS before delivery, allows the observed kernel selectors 0 and 0x10, and checks the frame against that captured value. IRQs are masked during the bounded terminal diagnostic and flags are restored if arming or injection returns. The guard trigger captures SS immediately before the read. This change is diagnostic-only.
+
+The [corrected build manifest](evidence/recovery9r1-native/recovery9r1-corrected-manifest.json) records all source hashes, compiler versions, commands, PE/ELF and maps. The corrected native ELF is `7a5f15c975bb063c19d2df9af01abe826e6826b7e1ee0d6d5681b43c1faf0da5`. The [media manifest](evidence/recovery9r1-native/recovery9r1-corrected-media-media-manifest.json) pins every staged file. Default symbol isolation, entry equivalence and trigger opcodes passed. The prior [hosted regressions](evidence/recovery9r1/hosted-tests.json) and bridge passed. The complete normal-stack bound remains unqualified.
+
+## Native evidence
+
+| Scenario | Result | Evidence |
+| --- | --- | --- |
+| CPL0 guard #PF, IST4 | PASS, corrected | [Serial](evidence/recovery9r1-native/pf-corrected/serial.log) records vector 14, CR2, error 0, exact trigger RIP and saved RSP, CS 0x08, SS 0, terminal halt and no cleanup. |
+| #DF, IST5 | PASS, corrected | [Serial](evidence/recovery9r1-native/df-corrected/serial.log) records hardware vector 8, IST match and error 0 after a non-present #PF gate. Saved RIP is architecturally undefined. |
+| General #UD, IST3 | PASS, corrected | [Serial](evidence/recovery9r1-native/ud-corrected/serial.log) records UD2 delivery and terminal capture. |
+| Nested same IST3 | PASS, corrected | [Serial](evidence/recovery9r1-native/nested-corrected/serial.log) records first #UD and the second UD2 reaching the terminal owner gate. |
+| NMI, IST6 | PASS, corrected | [Serial](evidence/recovery9r1-native/nmi-corrected/serial.log) and [run record](evidence/recovery9r1-native/nmi-corrected/run.json) record QMP inject-nmi, vector 2 and clean QAC release. |
+| #MC, IST7 | NOT_RUN | No qualified injection mechanism. |
+| Different IST, entry/release windows, faulting IRET, NMI blocking, SMP | NOT_RUN | No qualified boundary injection. The design is single CPU. |
+
+The native runs used CPU exceptions or QMP NMI injection. Software INT was not used as evidence of hardware delivery. Each corrected run has a fresh grant and verified child exit. The original candidate's failures remain in the evidence directory.
+
+## Compatibility
+
+A separate public-preview security build used a private read-only USB boot image, the pinned PacMan package in a private RAMDISK and a private FAT32 ATA data disk with serial `GXOS-DATA-V1`. The [compatibility serial](evidence/recovery9r1-native/compat-pinned/serial.log) shows three normal CPL3 exits through 0x80 with verified cleanup, timer IRQ activity, accepted package discovery, read-only release root and writable Documents/AppData mounts. The first user #PF recovered and reaped with baseline accounting, followed by a normal exit. The next user #UD reached the accepted `USER-FAULT` continuation marker and stopped before a recovery or reap marker. The bounded runner closed the owned guest. Subsequent #GP and repeated #PF were not run. Native ELF discovery and rejection of the unpinned package were observed; a full application lifecycle was not qualified.
+
+RSP0, IRQ routing, 0x80 and task/xstate contracts remain covered by hosted tests. Native evidence covers the normal exit, IRQ0 and first fault continuation. Full native xstate and lifecycle qualification remains open.
 
 ## Mainline forward port
 
-The [Mainline audit](evidence/recovery9/mainline-audit.json) applies to the same live Mainline commit. Reconcile the guarded stack mappings, IST entry and TSS setup, diagnostic build selection and native fault continuation with Mainline's interrupt and protected-task implementation. Preserve RSP0, IRQ routing, the 0x80 exit gate, selector layout, task termination/quiescence, reaping, and xstate ownership. Repeat native qualification after reconciliation. No Mainline merge was performed.
+The [Mainline audit](evidence/recovery9/mainline-audit.json) describes the previously inspected Mainline tree. Reconcile guarded mappings, IST/TSS and entry assembly, diagnostic build selection, and native fault continuation with Mainline's protected-task state transitions, quiescence, reaping, RSP0, IRQ routing, 0x80, selector layout and xstate ownership. Repeat native qualification after reconciliation. No merge was performed.
 
-The inherited R5 synchronous stack estimate is 68,304 bytes of 1,048,576. The complete normal-stack bound remains unqualified. Production REXX stays disabled until that bound and Mainline reconciliation are independently qualified.
-
-## Cleanup
-
-No task-owned QEMU child or reservation was created. The [final coordinator snapshot](evidence/recovery9r1/qac-final.json) confirms the remaining blocked reservation and current QEMU census. Existing media and foreign sessions were preserved.
+The inherited synchronous stack estimate is 68,304 of 1,048,576 bytes. The complete normal-stack bound and Mainline reconciliation require independent qualification before production REXX can be enabled.

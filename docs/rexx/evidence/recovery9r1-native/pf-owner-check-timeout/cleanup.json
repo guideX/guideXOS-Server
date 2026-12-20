@@ -1,0 +1,7 @@
+{
+  "reservation": "6db99b4dc0344b36aba3703d16d58393",
+  "child_pid": 19212,
+  "action": "QMP quit after QAC identity and listener verification",
+  "release": "Confirmed in qac.log",
+  "runner_error": "PowerShell ownership and exit checks timed out"
+}

@@ -18,19 +18,21 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ("kernel", "template-esp", "firmware", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--bootloader", type=Path, help="Use a separately built private UEFI loader")
     args = parser.parse_args()
     kernel, template, firmware, out = (p.resolve() for p in
         (args.kernel, args.template_esp, args.firmware, args.output))
     if out.exists() or out == template or template in out.parents:
         parser.error("output must be a new directory outside the template")
-    for path in (kernel, firmware, template / "EFI/BOOT/BOOTX64.EFI",
+    bootloader = args.bootloader.resolve() if args.bootloader else template / "EFI/BOOT/BOOTX64.EFI"
+    for path in (kernel, firmware, bootloader,
                  template / "ramdisk.img"):
         if not path.is_file():
             parser.error(f"missing input {path}")
     out.mkdir(parents=True)
     esp = out / "esp"
     (esp / "EFI/BOOT").mkdir(parents=True)
-    shutil.copy2(template / "EFI/BOOT/BOOTX64.EFI", esp / "EFI/BOOT/BOOTX64.EFI")
+    shutil.copy2(bootloader, esp / "EFI/BOOT/BOOTX64.EFI")
     shutil.copy2(kernel, esp / "kernel.elf")
     shutil.copy2(template / "ramdisk.img", esp / "ramdisk.img")
     for name in ("Apps", "desktop.cfg", "startup.nsh"):
@@ -49,6 +51,7 @@ def main():
                 "kind": "private-esp-directory", "esp_tree_sha256": image_hash,
                 "files_sha256": files, "template": str(template),
                 "kernel_input": str(kernel), "firmware_input": str(firmware)}
+    manifest["bootloader_input"] = str(bootloader)
     (out / "media-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n",
                                               encoding="utf-8")
 

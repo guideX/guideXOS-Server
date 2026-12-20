@@ -1,0 +1,5 @@
+{
+  "tested_sha256": "c80cadfd2f0f728684d20824c75c8b3cbbb124974334a98f6739d4635f36e83b",
+  "repro_sha256": "b12f39edf93819711e7af93397ae772e1ee97ebc400163258aa0278159e2eaa7",
+  "note": "PE section contents match across builds. COFF metadata differs."
+}

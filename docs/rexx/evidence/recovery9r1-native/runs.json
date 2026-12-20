@@ -1,0 +1,142 @@
+{
+  "pf-retry": {
+    "record_status": "INCOMPLETE",
+    "reservation": "89cb7b65358a45d9ad81822070f71c36",
+    "serial_sha256": "ef4de6d9393c38fd03df587d1d5c6b3ffc7990ff9dd9bdd84f8a8fa9fc387193",
+    "qac_log_sha256": "7b7810bd5b6c0d69b805693a621856a98d6b1ea9bb01191ff52607c18e052a4f",
+    "released": true,
+    "child_exited": true,
+    "degraded": null,
+    "injection": null
+  },
+  "pf-newboot": {
+    "record_status": "FAIL",
+    "reservation": "a86b05b64fe146e0a0c7fb44dc95c73d",
+    "serial_sha256": "d5da252632b94008465c199f4ea999dbb98f94b317ba184e79ff3760f6c29278",
+    "qac_log_sha256": "6864ac18af8c9f979a48c52edddbcbe5945892906f691e03cace90640fc5129d",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "df": {
+    "record_status": "FAIL",
+    "reservation": "db61d134afd34b4a8eeb674b0ef64988",
+    "serial_sha256": "378d80fc18cdde890a40fd2c67c1b5da933f2ffafeca19f8f37aea224735032e",
+    "qac_log_sha256": "896faf1e9fca4e25c40abb5d821f3b21d13c101e806037d2efea549cad6d4a5c",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "ud": {
+    "record_status": "FAIL",
+    "reservation": "6096ea1efa824444b35a18a5280a10c2",
+    "serial_sha256": "f5ac85bf391c3f8fa2c6a04e14a8d8294346812eec4861c31e5b80fb52994211",
+    "qac_log_sha256": "8c91a857cf261987733ae91f5b153043d64e0b81c17818f28b9637ecf016f38b",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "nested": {
+    "record_status": "INCOMPLETE",
+    "reservation": "3c7a1b66ea3843b5bb96dc29e103befa",
+    "serial_sha256": "ef2a5328ee9663fbafcc17d5e10ca43e4592073ee4c47b23353849baa6a27d64",
+    "qac_log_sha256": "c81df84aea2a78ee00c63842e2486136a0a1146548f9259b402f1c6730e1c20a",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "nmi": {
+    "record_status": "FAIL",
+    "reservation": "c3513f1112744a02894cc188c8212afa",
+    "serial_sha256": "7d917d2feb1740f29d32a5e73a20b15e1e380c61729b72a65ab8ed2eeab89b45",
+    "qac_log_sha256": "195f2499ecfec0dca374ec4a7aed304573bb07e4aaf234d3684c48d8bd1e2b62",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": "QMP inject-nmi"
+  },
+  "compat": {
+    "record_status": "INCOMPLETE",
+    "reservation": "ad481f9daa9e4d5983ff67eefe2b3c4f",
+    "serial_sha256": "217b0f71db18b6cd9819ce8c9ba7d03a67a2db2b4464f494731abc0e3e5efcad",
+    "qac_log_sha256": "59889cd36b418d152581d9793b2b49b02bf7b3694481494ad558cdda73046326",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "pf-corrected": {
+    "record_status": "SERIAL_OBSERVED",
+    "reservation": "9d6bc01641354717aaa40e3823855514",
+    "serial_sha256": "db879a68caa9e8518a13d3b442892379dfb77145bf9efa47bf5414bafbbb50d1",
+    "qac_log_sha256": "0be429b3c50afa21cd1f9d1fc4fbdc20561e6c8372b1a9db5184182c062ab62b",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "df-corrected": {
+    "record_status": "SERIAL_OBSERVED",
+    "reservation": "97c6d8fc890e4f3ba6ae3a2ba6ddbc22",
+    "serial_sha256": "ee681904249b5bb9212cdefae7a7823a68f476e765c640feab34e3bb5b5d7028",
+    "qac_log_sha256": "bbf0ecd2a312a923b2bdd26410981858a579aa3257a68e0b7faf7a1cd0d86bab",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "ud-corrected": {
+    "record_status": "SERIAL_OBSERVED",
+    "reservation": "160a75bdb7f24ac1a36a64fc48f1d2d5",
+    "serial_sha256": "e3524f85c1eafdb42b152a7635a95b62a87564a0fab7090d2a0681b17c5f4df6",
+    "qac_log_sha256": "327ff93b0616f3befeae33fb52e09836f7f10e60656291a11cefa82641035b65",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "nested-corrected": {
+    "record_status": "SERIAL_OBSERVED",
+    "reservation": "bfcee1127d5f46009f22d0c2291cef6f",
+    "serial_sha256": "dc9231cbc335233070cbf4cfef6f3ae153e1e089722b80ef598f75768fffd89e",
+    "qac_log_sha256": "5202a7411c4516cfe27735bd982121585feb6371d684f0f020a4071e0ff17940",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "nmi-corrected": {
+    "record_status": "SERIAL_OBSERVED_REQUIRES_QAC_AND_INJECTION_PROVENANCE",
+    "reservation": "0bcc442cdb5b45ce9008a14b19cb8b7d",
+    "serial_sha256": "59e967013f269713e117f075f70bacf11d153799967f32cce9510fa6484814d2",
+    "qac_log_sha256": "a635721e7529ad9a66ea14fa44b457fee9d59e7f95bd35809e6c02e971aa9fb6",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": "QMP inject-nmi"
+  },
+  "compat-preview": {
+    "record_status": "INCOMPLETE",
+    "reservation": "fca53c7bd2fb4ee7bb1f61a8a7b0fec5",
+    "serial_sha256": "afc2f24bb02c04c4876c31ebda04dfc7d1922c9070cbbf4ad6dd48ad570828a1",
+    "qac_log_sha256": "2a6f9acb9bed5f2562e930239f7968490fcbeec3f1002c00090b115bde1384d4",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  },
+  "compat-pinned": {
+    "record_status": "INCOMPLETE",
+    "reservation": "6e473b75370547bfaee30ef7a6a65a14",
+    "serial_sha256": "3424fa75e9e1336d675e9b66b5298e033f5daf40bf6523730924f08e08c01bdb",
+    "qac_log_sha256": "6aae5db8875d3ce2925d869de74e4fa72918ccc7eac451c06f1cb7b7cc35f367",
+    "released": true,
+    "child_exited": true,
+    "degraded": false,
+    "injection": null
+  }
+}

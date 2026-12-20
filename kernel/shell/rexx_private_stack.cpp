@@ -179,6 +179,7 @@ volatile uint64_t gxos_recovery9_expected_guard = 0u;
 
 #if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
 extern "C" void gxos_recovery9_break_pf_gate();
+extern "C" volatile uint16_t gxos_recovery9_expected_ss;
 #endif
 bool rexx_recovery8_trigger_guard_page_fault(bool double_fault)
 {
@@ -217,17 +218,23 @@ bool rexx_recovery8_trigger_guard_page_fault(bool double_fault)
     gxos_recovery9_expected_guard = guard;
     if (double_fault) gxos_recovery9_break_pf_gate();
     asm volatile (
+        "movw %%ss, %1\n\t"
         "movq %%rsp, %0\n\t"
         ".global gxos_recovery9_guard_site\n"
-        "gxos_recovery9_guard_site: movb (%1), %%al\n\t"
+        "gxos_recovery9_guard_site: movb (%2), %%al\n\t"
 #else
     (void)double_fault;
     asm volatile (
         "movq %%rsp, %0\n\t"
         "movb (%1), %%al\n\t"
 #endif
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+        : "=m"(gxos_recovery8_expected_interrupted_rsp), "=m"(gxos_recovery9_expected_ss)
+        : "r"(guard)
+#else
         : "=m"(gxos_recovery8_expected_interrupted_rsp)
         : "r"(guard)
+#endif
         : "rax", "memory");
 
     serial::puts("[RECOVERY8-PF-ERROR] guarded read unexpectedly returned; kernel halted\n");

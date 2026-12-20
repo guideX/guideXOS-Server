@@ -2,6 +2,7 @@
 // This code is absent from production builds.
 extern "C" {
 volatile uint32_t gxos_recovery9_mode = 0u;
+volatile uint16_t gxos_recovery9_expected_ss = 0u;
 extern volatile uint64_t gxos_recovery8_expected_interrupted_rsp;
 extern volatile uint64_t gxos_recovery9_expected_guard;
 extern uint8_t gxos_recovery9_guard_site[];
@@ -63,7 +64,8 @@ void observe_recovery9_exception(const amd64_exception::NormalizedFrame* frame,
     } else if (frame->vector == 6u && (mode == 3u || mode == 4u)) {
         if (mode == 4u &&
             frame->rip == reinterpret_cast<uintptr_t>(gxos_recovery9_ud_site) &&
-            frame->errorCode == 0u && frame->cs == 0x08u && frame->userSs == 0x10u &&
+            frame->errorCode == 0u && frame->cs == 0x08u &&
+            frame->userSs == gxos_recovery9_expected_ss &&
             recovery9_landing_in(landing, gxos_rexx_general_exception_entry_stack)) {
             serial::puts("[RECOVERY9-NESTED-FIRST] vector=6 entering same IST3\n");
             recovery9_nested_opcode();
@@ -83,7 +85,9 @@ void observe_recovery9_exception(const amd64_exception::NormalizedFrame* frame,
         expected = frame->errorCode == 0u;
     }
     if (!name) return;
-    const bool selectors = frame->cs == 0x08u && frame->userSs == 0x10u;
+    const bool selectors = frame->cs == 0x08u &&
+        (gxos_recovery9_expected_ss == 0u || gxos_recovery9_expected_ss == 0x10u) &&
+        frame->userSs == gxos_recovery9_expected_ss;
     const bool pass = onIst && expected && selectors;
     serial::puts("[RECOVERY9-RESULT] scenario="); serial::puts(name);
     serial::puts(" pass="); serial::putc(pass ? '1' : '0');
@@ -96,6 +100,7 @@ void observe_recovery9_exception(const amd64_exception::NormalizedFrame* frame,
     serial::puts(" rsp=0x"); serial::put_hex64(frame->userRsp);
     serial::puts(" cs=0x"); serial::put_hex64(frame->cs);
     serial::puts(" ss=0x"); serial::put_hex64(frame->userSs);
+    serial::puts(" expected_ss=0x"); serial::put_hex64(gxos_recovery9_expected_ss);
     serial::puts(" expected="); serial::putc(expected ? '1' : '0');
     serial::puts(" selectors="); serial::putc(selectors ? '1' : '0');
     serial::puts(" terminal=1 cleanup=none\n");
@@ -112,6 +117,16 @@ void run_recovery9_diagnostic(Recovery9Scenario scenario)
         return;
     }
     started = true;
+    // Keep IRQ delivery from changing the interrupted selector during this
+    // terminal diagnostic. Restore flags if arming or injection times out.
+    struct RestoreFlags {
+        uint64_t flags;
+        RestoreFlags() { asm volatile("pushfq; popq %0; cli" : "=r"(flags) :: "memory"); }
+        ~RestoreFlags() { asm volatile("pushq %0; popfq" :: "r"(flags) : "memory", "cc"); }
+    } restoreFlags;
+    uint16_t ss;
+    asm volatile("movw %%ss, %0" : "=r"(ss));
+    gxos_recovery9_expected_ss = ss;
     gxos_recovery9_mode = static_cast<uint32_t>(scenario);
     serial::puts("[RECOVERY9-ARMED] scenario=0x");
     serial::put_hex32(gxos_recovery9_mode);
