@@ -7,6 +7,7 @@
 #include "include/kernel/kernel_compositor.h"
 #include "include/kernel/desktop.h"
 #include "include/kernel/framebuffer.h"
+#include "include/kernel/serial_debug.h"
 
 namespace kernel { namespace protected_window_service {
 namespace {
@@ -133,6 +134,13 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
             delete w; return kIoError;
         }
         slots[freeSlot]=w;
+        serial::puts("[S22R42] window-created=PASS owner=0x");
+        serial::put_hex32(c.identity); serial::putc('\n');
+        for (auto* peer:slots) if (peer && peer!=w) {
+            int64_t error=0;
+            if (lookup(peer->token,c,error)==nullptr && error==kPermissionDenied)
+                serial::puts("[S22R42] cross-owner-denied=PASS\n");
+        }
         return static_cast<int64_t>(w->token);
     }
     int64_t error;
@@ -147,6 +155,8 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
         for (unsigned i=0;i<sizeof(h);++i) reinterpret_cast<uint8_t*>(&h)[i]=staging[i];
         if (!upload_size(h,w->width,w->height,static_cast<uint32_t>(length))) return kInvalidArgument;
         apply_upload(w->pixels,w->width,h,staging+sizeof(h));
+        if (h.y+h.height==w->height && h.x+h.width==w->width)
+            serial::puts("[S22R42] surface-upload=complete\n");
         w->invalidate();
         return 0;
     }
@@ -157,12 +167,19 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
         if (!protected_resource_service::copy_to_user(c,buffer,&e,sizeof(e))) return kBadAddress;
         if (!available) return 0;
         w->queue.pop();
+        if (e.type==static_cast<uint32_t>(EventType::KeyChar) ||
+            e.type==static_cast<uint32_t>(EventType::MouseDown)) {
+            serial::puts("[S22R42] input-event=");
+            serial::puts(e.type==static_cast<uint32_t>(EventType::KeyChar) ? "keyboard" : "mouse");
+            serial::puts(" owner=0x"); serial::put_hex32(c.identity); serial::putc('\n');
+        }
         return 1;
     }
     if (buffer || length) return kInvalidArgument;
     if (n==Redraw) { w->invalidate(); return 0; }
     if (n==Close) {
         for (unsigned i=0;i<kMaximumWindows;++i) if (slots[i]==w) retire(i);
+        serial::puts("[S22R42] window-close=PASS\n");
         return 0;
     }
     return kNotImplemented;

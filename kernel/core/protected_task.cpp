@@ -5224,6 +5224,7 @@ static void s22r42_reap_on_stack(void* arg)
 
 static void s22r42_suspend(const amd64_timer_preemption::InterruptContext* context)
 {
+    if (s_s22r32CurrentSlot>=2) halt_forever();
     auto& slot=s_s22r32Tasks[s_s22r32CurrentSlot];
     if (!context || s_activeTask!=&slot.task ||
         !amd64_timer_preemption::valid_user_irq0_context({context,slot.task.identity,
