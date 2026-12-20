@@ -13,13 +13,17 @@ The authenticated asset contains these selectable NAIF targets:
 - Mars system barycenter (4), not Mars center (499).
 - Jupiter system barycenter (5), not Jupiter center (599).
 
-The bundled asset has no individually supported Mercury, Venus, Saturn, Uranus, or Neptune segment. The selector is built from a fixed allowlist of the six real targets and filters it against the authenticated index before presenting options. Coordinates are always returned in the J2000 frame with SSB origin; the UI also shows the immediate center for the selected target.
+The viewer validates the six supported center chains against the authenticated index before displaying positions. The numerical panel shows J2000 coordinates in kilometres relative to the solar-system barycenter. The map uses the Sun as its Overview origin and the moving Earth–Moon barycenter as its Focus origin.
 
 ## Explorer controls
 
-The fixed-size window provides previous/next target buttons and previous day, next day, and ET/TDB zero reset buttons. Keyboard arrows also work: Left/Right changes the target, Up/Down steps one TDB day, and `R` resets to ET/TDB 0. Window close and Escape keep their existing close behavior.
+Use the target buttons or Left/Right to select a body. Use the day buttons, Up/Down, or the bracket keys to step one TDB day. Use `M` to switch views and `T` to cycle trail duration. Each duration applies on both sides of the displayed epoch.
 
-Epochs are ET/TDB seconds past J2000 (`JD 2451545.0 TDB`), not UTC. One day is exactly 86,400 TDB seconds. Position coordinates are shown to 0.001 km; epochs are shown to 0.000001 seconds. Out-of-coverage requests produce an unavailable result and do not extrapolate. The UI keeps the selected target and epoch visible so the user can step back into coverage or reset.
+Use Play/Pause or Space to toggle playback. Use Forward (`F`) and Reverse (`B`) to choose the direction. Slower (`-`) and Faster (`=`) select 1 TDB hour, 1 TDB day, 7 TDB days, or 30 TDB days per real second. Direction and rate changes take effect from the displayed epoch. Manual day steps pause playback.
+
+Reset (`R` or the Reset button) restores Earth geocenter at ET/TDB zero, Overview, Trail Off, and paused forward playback at one TDB day per real second. Escape and the close button terminate the viewer. The viewer opens paused.
+
+Epochs are ET/TDB seconds past J2000 (`JD 2451545.0 TDB`). One day is exactly 86,400 TDB seconds. Positions are displayed to 0.001 km and epochs to 0.000001 seconds. At a coverage stop the viewer holds the last complete frame and allows reversal. A trail that extends beyond coverage is reported as unavailable.
 
 ## Build the guest package
 
@@ -45,8 +49,8 @@ The result is a static AMD64 ELF `ET_EXEC` with entry point `gx_main`, no runtim
 powershell -ExecutionPolicy Bypass -File sdk/samples/stellarnavigator/tests/run-tests.ps1
 ```
 
-The native suite authenticates the same asset, verifies supported target and center labels, checks bounded explorer transitions, compares all six targets and Earth at ET/TDB ±1 day with independent CSPICE `spkezr` references from NASA/JPL `de440s.bsp`, and exercises coverage, unsupported targets, read failures, repeatability, and teardown.
+The native suite authenticates the same asset, verifies projection and trail sampling, and compares all six targets against independent CSPICE references. Deterministic clock and native event fixtures exercise playback controls, publication, coverage, read failures, and teardown.
 
 ## Guest qualification
 
-Use the task's QAC-managed runner and exclusive reservation for guest qualification. Do not start unmanaged QEMU. The guest evidence should show target changes, ET/TDB day changes, returned coordinates and status, normal close/reopen, and post-close desktop responsiveness.
+Use the candidate's `run-acceptance.ps1` handoff for exclusive QAC-managed qualification. See [SN11R5 playback qualification](../../../docs/STELLAR_NAVIGATOR_SN11R5_TIME_PLAYBACK.md) for the candidate and evidence.

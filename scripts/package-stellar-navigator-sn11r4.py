@@ -1,4 +1,4 @@
-"""Stage a new SN11R4 candidate from the verified, immutable SN11R3 payload."""
+"""Stage a new candidate from an immutable, accepted Stellar Navigator payload."""
 import argparse
 import hashlib
 import json
@@ -17,6 +17,8 @@ KERNEL_HASH = "759d03f90ec167f0245bd41acf35ca586ca63de3eac775cac60d1d1557421faf"
 DATA_HASH = "d52b91573c29e6a4e5b6dc19c4af4d9747f6da2122f5b3aff4503684a96d2c0a"
 BOOT_HASH = "07e5350656e93e28f30cda66bbb924aef7d3d7053498547b27cc469b88d21783"
 BASE_SUMS_HASH = "5899ce826d5f4063d46c6550ce5565c63ac1fafb173e0d8c6f4045a178380bfb"
+R4_BASE = Path(r"E:\bkup\artifacts\SN11R4_20261219\candidate-r5")
+R4_SUMS_HASH = "ac51b315042087e12e5ee5cc96c37db9dd417389f793091ca551972fed6b251e"
 
 def sha(path):
     h = hashlib.sha256()
@@ -47,18 +49,23 @@ def verify_sums(root, expected=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--playback-r5", action="store_true")
     args = parser.parse_args()
     out = args.output.resolve()
     if out.exists():
         raise SystemExit("Refusing to overwrite an existing candidate")
-    baseline_count = verify_sums(BASE, BASE_SUMS_HASH)
+    milestone = "SN11R5" if args.playback_r5 else "SN11R4"
+    base, sums_hash = (R4_BASE, R4_SUMS_HASH) if args.playback_r5 else (BASE, BASE_SUMS_HASH)
+    baseline_count = verify_sums(base, sums_hash)
     elf = REPO / ELF
     manifest = REPO / MANIFEST
+    if args.playback_r5 and manifest.read_bytes() != (base / "esp" / MANIFEST).read_bytes():
+        raise SystemExit("Unexpected application manifest change")
     if sha(REPO / DATA) != DATA_HASH:
         raise SystemExit("Unexpected DE440s resource")
     out.mkdir(parents=True)
     esp = out / "esp"
-    shutil.copytree(BASE / "esp", esp)
+    shutil.copytree(base / "esp", esp)
     shutil.copy2(elf, esp / ELF)
     shutil.copy2(manifest, esp / MANIFEST)
     source = out / "source-manifests"
@@ -66,7 +73,9 @@ def main():
     files = [{"path": p.relative_to(esp).as_posix(), "size": p.stat().st_size, "sha256": sha(p)}
              for p in sorted(esp.rglob("*")) if p.is_file()]
     write_json(source / "full-tree-manifest.json", {"files": files})
-    write_json(source / "candidate-manifest-input.json", {"candidate": "SN11R4", "stagedEsp": str(esp)})
+    write_json(source / "candidate-manifest-input.json", {
+        "candidate": f"{milestone}/{out.name}", "stagedEsp": str(esp),
+    })
     staged = []
     for name, relative, expected in [
         ("proof-kernel", "kernel.elf", KERNEL_HASH),
@@ -83,7 +92,7 @@ def main():
         "schemaVersion": 1, "passed": True, "stagedEsp": str(esp), "stagedInputs": staged,
         "fullTreeManifest": str(source / "full-tree-manifest.json"),
     })
-    old_report = json.loads((BASE / "media-build/stellar-navigator-sn10r8-verification.json").read_text(encoding="utf-8-sig"))
+    old_report = json.loads((base / "media-build/stellar-navigator-sn10r8-verification.json").read_text(encoding="utf-8-sig"))
     original = old_report["sourceOriginalGpt"]
     command = [
         sys.executable, str(REPO / "scripts/prepare-stellar-navigator-sn10-mbr-media.py"),
@@ -100,7 +109,8 @@ def main():
         raise ValueError("Raw disk verification failed")
     shutil.copy2(REPO / "scripts/run-stellar-navigator-sn11r4.ps1", out / "run-acceptance.ps1")
     write_json(out / "integrity-report.json", {
-        "passed": True, "baselineChecksumEntries": baseline_count, "espFiles": len(files),
+        "passed": True, "milestone": milestone, "candidate": out.name,
+        "baselineChecksumEntries": baseline_count, "espFiles": len(files),
         "stagedInputs": staged, "diskSha256": report["imageSha256"],
         "diskBytes": report["imageBytes"], "nativeElfSha256": sha(elf),
         "manifestSha256": sha(manifest), "datasetSha256": DATA_HASH,

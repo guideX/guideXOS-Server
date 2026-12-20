@@ -90,6 +90,7 @@ static bool near_reference(const stellar_native::Vector3& value,
 }
 
 #include "trajectory_tests.h"
+#include "playback_tests.h"
 
 int main(int argc, char** argv) {
     if (argc != 2) {
@@ -331,6 +332,7 @@ int main(int argc, char** argv) {
         "recalculate after repeated UI epoch and target changes without corrupting core state");
 
     test_trails(file);
+    test_playback(file);
     stellar_native::shutdown(&g_context);
     check(!g_context.initialized &&
           stellar_native::evaluatePosition(&g_context, 399, 0.0, &repeated) ==

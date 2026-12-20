@@ -1,11 +1,16 @@
 [CmdletBinding()]
 param(
-    [string]$Candidate = 'E:\bkup\artifacts\SN11R4_20261219\candidate-r5',
+    [string]$Candidate = '',
     [string]$Repository = 'D:\dev\guideXOSServer_STELLAR_NAVIGATOR',
     [switch]$VerifyCandidateOnly,
     [switch]$SelfTest
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Candidate) {
+    $Candidate = if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'integrity-report.json')) {
+        $PSScriptRoot
+    } else { 'E:\bkup\artifacts\SN11R4_20261219\candidate-r5' }
+}
 $Candidate = (Resolve-Path -LiteralPath $Candidate).Path
 $Repository = (Resolve-Path -LiteralPath $Repository).Path
 $listed = @{}
@@ -27,7 +32,8 @@ $diskReport = Join-Path $Candidate 'media-build\stellar-navigator-sn10r8-verific
 $disk = Get-Content -LiteralPath $diskReport -Raw | ConvertFrom-Json
 if (-not $integrity.passed -or -not $disk.passed) { throw 'Candidate integrity report failed.' }
 $arguments = @{
-    TrailsR4 = $true
+    TrailsR4 = ($integrity.milestone -ne 'SN11R5')
+    PlaybackR5 = ($integrity.milestone -eq 'SN11R5')
     ViewerR3 = $true
     TimeoutSeconds = 1200
     LaneAcquireTimeoutSeconds = 20

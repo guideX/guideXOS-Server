@@ -17,6 +17,7 @@ New-Item -ItemType Directory -Force -Path $BuildDir | Out-Null
 $Executable = Join-Path $BuildDir 'ephemeris_core_test.exe'
 $Arguments = @(
     '-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
+    ('-I' + (Join-Path $Root 'sdk\include')),
     (Join-Path $SourceDir 'ephemeris_core.cpp'),
     (Join-Path $PSScriptRoot 'ephemeris_core_test.cpp'),
     '-o', $Executable

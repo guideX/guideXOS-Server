@@ -59,9 +59,14 @@ def locate(data):
     ) or any(pixel(x, y) == panel for x, y in
              [(left - 1, top), (left, top - 1), (left + 92, top), (left, top + 30)]):
         raise ValueError("Rendered Reset bounds do not match centered window geometry")
-    return dict(x=matches[0][0], y=matches[0][1], width=width, height=height,
-                windowX=wx, windowY=wy, clientX=wx, clientY=wy + 24,
-                reset=dict(left=left, top=top, right=left + 92, bottom=top + 30))
+    result = dict(x=matches[0][0], y=matches[0][1], width=width, height=height,
+                  windowX=wx, windowY=wy, clientX=wx, clientY=wy + 24,
+                  reset=dict(left=left, top=top, right=left + 92, bottom=top + 30))
+    px, py = wx + 20, wy + 24 + 127
+    if all(pixel(x, y) == panel for x, y in
+           [(px, py), (px + 133, py), (px, py + 26), (px + 133, py + 26)]):
+        result["play"] = dict(left=px, top=py, right=px + 134, bottom=py + 27)
+    return result
 
 
 if __name__ == "__main__":

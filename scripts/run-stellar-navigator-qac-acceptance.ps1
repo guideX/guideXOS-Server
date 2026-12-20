@@ -18,6 +18,7 @@ param(
     [string]$ExpectedDiskSha256 = '',
     [switch]$ViewerR3,
     [switch]$TrailsR4,
+    [switch]$PlaybackR5,
     [switch]$VerifyCandidateOnly,
     [switch]$SelfTest
 )
@@ -25,6 +26,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+if ($PlaybackR5) { . (Join-Path $PSScriptRoot 'stellar-navigator-playback-gates.ps1') }
 $Qemu = 'C:\Program Files\qemu\qemu-system-x86_64.exe'
 $QacCli = 'D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
 $Kernel = Join-Path $CandidateEspPath 'kernel.elf'
@@ -873,21 +875,23 @@ function Get-OwnedViewerCursor([string]$Name) {
     throw 'CURSOR_GEOMETRY: cursor or Reset panel could not be verified.'
 }
 
-function Move-OwnedViewerCursorToReset {
+function Move-OwnedViewerCursorToButton([ValidateSet('reset','play')] [string]$Button = 'reset', [string]$EvidencePrefix = '') {
     # A keyboard redraw can erase the front-buffer cursor until the next move.
     [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
     $probe = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @((New-QmpMouseRelativeEvent 'x' 1)) }
     if ($probe.PSObject.Properties.Name -notcontains 'return') { throw 'HOST_INJECTION: cursor probe rejected.' }
     Start-Sleep -Milliseconds 300
-    $initial = Get-OwnedViewerCursor 'mouse-reset-before-move.ppm'
+    $initial = Get-OwnedViewerCursor "${EvidencePrefix}mouse-${Button}-before-move.ppm"
     $current = $initial
     $moves = @()
     for ($attempt = 0; $attempt -lt 4; $attempt++) {
-        $tx = [int]($current.reset.left + $current.reset.right) / 2
-        $ty = [int]($current.reset.top + $current.reset.bottom) / 2
-        if ($current.x -ge $current.reset.left -and $current.x -lt $current.reset.right -and
-            $current.y -ge $current.reset.top -and $current.y -lt $current.reset.bottom) {
-            return [ordered]@{ initial = $initial; final = $current; moves = $moves; stageD = 'cursor inside verified rendered Reset bounds' }
+        $bounds = $current.$Button
+        if (-not $bounds) { throw "CURSOR_GEOMETRY: rendered $Button bounds unavailable." }
+        $tx = [int](($bounds.left + $bounds.right) / 2)
+        $ty = [int](($bounds.top + $bounds.bottom) / 2)
+        if ($current.x -ge $bounds.left -and $current.x -lt $bounds.right -and
+            $current.y -ge $bounds.top -and $current.y -lt $bounds.bottom) {
+            return [ordered]@{ initial = $initial; final = $current; moves = $moves; button = $Button; stageD = "cursor inside verified rendered $Button bounds" }
         }
         foreach ($axis in @('x', 'y')) {
             $delta = if ($axis -eq 'x') { [int]($tx - $current.x) } else { [int]($ty - $current.y) }
@@ -902,10 +906,12 @@ function Move-OwnedViewerCursorToReset {
             }
         }
         Start-Sleep -Milliseconds 300
-        $current = Get-OwnedViewerCursor ("mouse-reset-move-{0}.ppm" -f $attempt)
+        $current = Get-OwnedViewerCursor ("${EvidencePrefix}mouse-${Button}-move-{0}.ppm" -f $attempt)
     }
-    throw 'GUEST_POINTER: cursor did not reach the verified Reset bounds.'
+    throw "GUEST_POINTER: cursor did not reach the verified $Button bounds."
 }
+
+function Move-OwnedViewerCursorToReset { Move-OwnedViewerCursorToButton 'reset' }
 
 function Send-OwnedGuestText([string]$Text) {
     $codes = @(Get-QmpTextKeyCodes $Text)
@@ -995,14 +1001,12 @@ function Get-VerifiedGuestReset([string]$Text) {
 function Test-ResetInputPathContract {
     $mainPath = Join-Path $Root 'sdk\samples\stellarnavigator\main.cpp'
     $mainSource = Get-Content -LiteralPath $mainPath -Raw
-    $mouse = [regex]::Match($mainSource, '(?s)static bool handle_mouse_action\(.*?\r?\n\}')
-    $keyboard = [regex]::Match($mainSource, '(?s)static bool handle_key_action\(.*?\r?\n\}')
     $sharedReset = [regex]::IsMatch($mainSource,
-        '(?s)static bool apply_reset\(AppData\* data\)\s*\{.*?stellar_explorer::reset\(&data->explorer,\s*data->targetCount\)')
-    $mouseReset = $mouse.Success -and $mouse.Value -match 'gx_rect_contains\(kResetButton,.*?\)\s*return\s+apply_reset\(data\);'
-    $keyboardReset = $keyboard.Success -and $keyboard.Value -match "event\.param1\s*==\s*'r'\s*\|\|\s*event\.param1\s*==\s*'R'\)\s*return\s+apply_reset\(data\);"
+        '(?s)case Action::Reset: \{\s*stop_playback\(data\);.*?stellar_explorer::reset\(&defaults, data.targetCount\).*?recalculate\(app, data, defaults.etTdbSeconds\)')
+    $mouseReset = $mainSource -match '\{kResetButton, Action::Reset\}'
+    $keyboardReset = $mainSource -match "case 'r': case 'R': return Action::Reset;"
     $recalculateAndDraw = [regex]::IsMatch($mainSource,
-        '(?s)handle_mouse_action\(event,\s*&data\)\s*\|\|\s*handle_key_action\(event,\s*&data\)\)\s*\{.*?const bool resetAction.*?gx_rect_contains\(kResetButton,.*?if \(resetAction \|\| dayAction\) recalculate\(app,\s*&data\);.*?draw_content\(app,\s*window,\s*data\)')
+        '(?s)key_action\(event\) : mouse_action\(event, data, selected\);.*?apply_action\(app, data, action, selected\);.*?if \(redraw && !draw_content\(app, window, data\)\)')
     if (-not ($sharedReset -and $mouseReset -and $keyboardReset -and $recalculateAndDraw)) {
         throw 'Reset UI source contract failed: both input routes must share reset, recalculate, and redraw.'
     }
@@ -1497,6 +1501,7 @@ function Invoke-SelfTest {
             expectedDiskSha256 = $Expected.Disk
         }
         $resetInputContract = Test-ResetInputPathContract
+        if ($PlaybackR5) { $runnerResult.checks.playbackContract = Test-PlaybackRunnerContract }
         $runnerResult.checks.resetInputPaths = [ordered]@{ passed = $true; source = $resetInputContract; qemuLaunched = $false }
         $trailPattern = Get-TrailReadyPattern 5 '+0.000000' 365 10
         if ('STELLAR_NAVIGATOR_TRAIL status=ready target_naif=5 et_tdb_s=+0.000000 days_each=365 origin_naif=10 samples=129 result=129 samples ready' -notmatch $trailPattern -or
@@ -2153,6 +2158,7 @@ try {
         inputEventLog = Join-Path $script:RunRoot 'guest-input-events.jsonl'
     }
 
+    if ($PlaybackR5) { Invoke-PlaybackGates }
     if ($TrailsR4) {
         # Select Jupiter from the default Earth state, observing every transition.
         foreach ($id in @(301,4,5)) {
@@ -2326,6 +2332,7 @@ try {
     $overall.checks.sixTargetSelection = [ordered]@{ passed = $true; selectedTargets = $selectedTargetChecks; uniqueTargetNaifIds = 6; allIndependentReferencesPassed = $true; epochEtTdbSeconds = 0; toleranceKm = 0.0005 }
     $overall.checks.interactiveExplorer = [ordered]@{ targetSelection = 'PASS: Earth geocenter to Moon, with independent CSPICE position'; forwardDay = 'PASS: Moon at ET/TDB +86400 seconds'; backwardDay = 'PASS: Moon back to ET/TDB zero'; keyboardReset = 'PASS: R reset Moon at ET/TDB +86400 seconds to Earth geocenter and ET/TDB zero with independent CSPICE position'; mouseReset = 'PASS: PS/2 left click reset Moon at ET/TDB +86400 seconds to Earth geocenter and ET/TDB zero with independent CSPICE position'; targetScreenshot = $overall.checks.screenshotTargetChanged.path; changedEpochScreenshot = $overall.checks.screenshotEpochChanged.path; keyboardResetScreenshot = $overall.checks.screenshotResetToEarth.path; mouseResetScreenshot = $overall.checks.screenshotMouseResetToEarth.path }
 
+    if ($PlaybackR5) { $overall.checks.playbackFirstCloseProbe = Start-PlaybackCloseProbe }
     $firstCloseStartIndex = $capture.Snapshot().Length
     $firstCloseInjection = Send-OwnedGuestKey 'esc' 120
     $firstCloseInput = Wait-GuestInputObservation -Capture $capture -KeyHex '1B' -Action down -Seconds 8 -StartIndex $firstCloseStartIndex
@@ -2376,6 +2383,11 @@ try {
         passedCoordinates = $true
     }
     $overall.checks.screenshotSecondInstanceOpen = Save-Screenshot 'stellar-navigator-second-instance-open.ppm'
+    if ($PlaybackR5) {
+        $reopened = Wait-PlaybackDefaults launch $reopenStartIndex
+        if ($overall.checks.playback.G) { $overall.checks.playback.G.reopened = $reopened }
+        $overall.checks.playbackSecondCloseProbe = Start-PlaybackCloseProbe -RestoreDefaults
+    }
     if ($TrailsR4) {
         # Shell command keystrokes can remain queued when the new window takes
         # focus. Establish a known state after the command has been submitted.
@@ -2417,6 +2429,7 @@ try {
     $overall.checks.desktopUsable = [ordered]@{ appModelDiscoveryVerified = $true; visualDesktopAfterFirstCloseCaptured = $overall.checks.screenshotAfterClose.captured; visualDesktopAfterSecondCloseCaptured = $overall.checks.desktopAfterSecondClose.captured; guestRemainedAliveAfterSecondClose = $true }
     $overall.checks.repeatEphemerisParity = [ordered]@{ first = $firstEphemeris.comparison; second = $secondEphemeris.comparison; bothGuestEvaluationsPassed = $true; referenceToleranceKm = 0.0005 }
     $overall.checks.deferredLaunchFinalContract = Get-SN10DeferredLaunchRuntimeContract $capture.Snapshot() -RequireResult
+    if ($PlaybackR5) { Complete-PlaybackGates $firstCloseText $secondCloseText }
     $overall.classification = 'PASS'
     $overall.blocker = $null
 } catch {

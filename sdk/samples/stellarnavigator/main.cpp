@@ -1,7 +1,4 @@
-#include "ephemeris_core.h"
-#include "explorer_state.h"
-#include "position_view.h"
-#include "trajectory.h"
+#include "viewer_state.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -21,7 +18,14 @@ static const gx_rect kResetButton = { 230, 91, 92, 30 };
 static const gx_rect kNextDayButton = { 125, 91, 100, 30 };
 static const gx_rect kModeButton = { 400, 52, 208, 30 };
 static const gx_rect kTrailButton = { 350, 91, 258, 30 };
-static const stellar_view::Viewport kViewport = { 24, 150, 310, 194 };
+static const gx_rect kPlayButton = { 20, 127, 134, 27 };
+static const gx_rect kReverseButton = { 159, 127, 106, 27 };
+static const gx_rect kForwardButton = { 270, 127, 106, 27 };
+static const gx_rect kSlowerButton = { 408, 127, 93, 27 };
+static const gx_rect kFasterButton = { 506, 127, 102, 27 };
+static const stellar_view::Viewport kViewport = { 24, 181, 310, 163 };
+static const int kLegendTop = 208;
+static const int kLegendRowHeight = 19;
 
 struct AppData {
     stellar_explorer::State explorer;
@@ -31,13 +35,18 @@ struct AppData {
     bool available;
     bool focus;
     stellar_native::Error error;
-    stellar_native::Vector3 positionKm;
-    stellar_native::Vector3 ssb[stellar_explorer::kMaximumTargets];
-    stellar_native::Vector3 relative[stellar_explorer::kMaximumTargets];
+    stellar_viewer::Frame frame;
+    stellar_viewer::Frame pendingFrame;
+    stellar_viewer::Coverage coverage;
+    stellar_playback::Clock playback;
+    bool pending;
+    uint64_t proposalTick;
+    uint64_t frameCostMs;
+    uint64_t proposalElapsed;
     stellar_trail::Duration duration;
-    stellar_trail::Trail trail;
+    stellar_viewer::Trails trails;
+    stellar_trail::Status trailFailure;
     stellar_native::RecordCache records;
-    char status[160];
 };
 
 struct FileSource {
@@ -98,12 +107,15 @@ static bool append_int32(char* destination, uint32_t capacity, uint32_t* length,
     return append_uint64(destination, capacity, length, magnitude);
 }
 
-static uint64_t app_ticks_ms(gx_app_context* app) {
-    if (!app || !app->host) return 0u;
+static bool has_clock(gx_app_context* app) {
+    if (!app || !app->host) return false;
     const gx_host_calls* host = app->host;
-    if (host->size < offsetof(gx_host_calls, get_ticks_ms) + sizeof(host->get_ticks_ms) ||
-        !host->get_ticks_ms) return 0u;
-    return host->get_ticks_ms(app);
+    return host->size >= offsetof(gx_host_calls, get_ticks_ms) + sizeof(host->get_ticks_ms) &&
+        host->get_ticks_ms;
+}
+
+static uint64_t app_ticks_ms(gx_app_context* app) {
+    return has_clock(app) ? app->host->get_ticks_ms(app) : 0u;
 }
 
 static void emit_stage(gx_app_context* app, const char* name, bool hasValue, uint64_t value) {
@@ -260,7 +272,8 @@ static int32_t selected_target_id(const AppData& data) {
     return data.targetIds[data.explorer.selectedTargetIndex];
 }
 
-static void make_result_log(const AppData& data, char* output, uint32_t capacity) {
+static void make_result_log(const AppData& data, char* output, uint32_t capacity,
+                            uint32_t positionDigits = 3) {
     if (!output || capacity == 0u) return;
     output[0] = '\0';
     uint32_t length = 0u;
@@ -285,9 +298,10 @@ static void make_result_log(const AppData& data, char* output, uint32_t capacity
         !append_text(output, capacity, &length, " frame=J2000_SSB units=km")) return;
     if (data.available) {
         char x[48], y[48], z[48];
-        if (!format_fixed(data.positionKm.x, 3u, x, sizeof(x)) ||
-            !format_fixed(data.positionKm.y, 3u, y, sizeof(y)) ||
-            !format_fixed(data.positionKm.z, 3u, z, sizeof(z))) return;
+        const stellar_native::Vector3& position = data.frame.ssb[data.explorer.selectedTargetIndex];
+        if (!format_fixed(position.x, positionDigits, x, sizeof(x)) ||
+            !format_fixed(position.y, positionDigits, y, sizeof(y)) ||
+            !format_fixed(position.z, positionDigits, z, sizeof(z))) return;
         if (!append_text(output, capacity, &length, " position_km=(") ||
             !append_text(output, capacity, &length, x) ||
             !append_text(output, capacity, &length, ",") ||
@@ -352,12 +366,13 @@ static bool draw_line(gx_app_context* app, gx_handle window, stellar_view::Point
 static const gx_color kPastColor=0x58AFC8u;
 static const gx_color kFutureColor=0xF0AA59u;
 static bool draw_trail(gx_app_context* app, gx_handle window, const AppData& data) {
-    if (!data.available || data.trail.status != stellar_trail::Status::Ready) return true;
+    const stellar_trail::Trail& trail = data.trails.current();
+    if (!data.available || trail.status != stellar_trail::Status::Ready) return true;
     bool ok=true;
     const double radius=data.focus?500000.0:1000000000.0;
     for (uint32_t i=1;i<stellar_trail::kSamples;++i) {
         stellar_view::Point a={}, b={};
-        if (stellar_view::projectSegment(data.trail.positions[i-1],data.trail.positions[i],
+        if (stellar_view::projectSegment(trail.positions[i-1],trail.positions[i],
                                           kViewport,radius,&a,&b) &&
             !draw_line(app,window,a,b,i<=stellar_trail::kHalfIntervals?kPastColor:kFutureColor))
             ok=false;
@@ -367,24 +382,35 @@ static bool draw_trail(gx_app_context* app, gx_handle window, const AppData& dat
 
 static bool map_points(const AppData& data, stellar_view::Point* points, bool* visible) {
     if (!data.available) return false;
-    stellar_native::Vector3 center = {0,0,0};
-    if (data.focus) {
-        bool found = false;
-        for (uint32_t i=0; i<data.targetCount; ++i) {
-            if (data.targetIds[i] == 3) { center = data.relative[i]; found = true; break; }
-        }
-        if (!found) return false;
-    }
+    const int32_t origin = data.focus ? 3 : 10;
+    uint32_t center = 0;
+    while (center < data.targetCount && data.targetIds[center] != origin) ++center;
+    if (center == data.targetCount) return false;
     const double radius = data.focus ? 500000.0 : 1000000000.0;
-    for (uint32_t i=0; i<data.targetCount; ++i)
-        visible[i] = stellar_view::project(data.relative[i], center, kViewport, radius, &points[i], 5);
+    for (uint32_t i = 0; i < data.targetCount; ++i) {
+        visible[i] = stellar_view::project(data.frame.ssb[i], data.frame.ssb[center],
+            kViewport, radius, &points[i], 5);
+    }
     return true;
+}
+
+static const char* playback_status(const AppData& data) {
+    using stellar_playback::Stop;
+    switch (data.playback.stop) {
+    case Stop::None: return "";
+    case Stop::Coverage: return "DE440s limit reached. Choose the other direction.";
+    case Stop::ClockUnavailable: return "Playback clock unavailable";
+    case Stop::ClockInvalid: return "Playback clock moved backward";
+    case Stop::Evaluation: return display_status(data.error);
+    case Stop::TrailFailure: return stellar_trail::statusText(data.trailFailure);
+    }
+    return "";
 }
 
 static bool draw_content(gx_app_context* app, gx_handle window, const AppData& data) {
     bool ok = true;
     const gx_rect background = {8, 8, 624, 464};
-    const gx_rect map = {24, 150, 310, 194};
+    const gx_rect map = {kViewport.x, kViewport.y, kViewport.width, kViewport.height};
     const gx_rect info = {18, 373, 604, 72};
     if (!draw_panel(app, window, background, 0x142033u)) ok = false;
     if (!draw_label(app, window, 24, 30, "STELLAR NAVIGATOR | Solar System Position Viewer")) ok = false;
@@ -400,23 +426,35 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     append_text(line,sizeof(line),&used,"Trail: ");
     append_text(line,sizeof(line),&used,stellar_trail::label(data.duration));
     if (!draw_button(app,window,kTrailButton,line)) ok=false;
-    if (!draw_label(app,window,350,142,"T trail | M view | R reset")) ok=false;
+    if (!draw_button(app,window,kPlayButton,data.playback.playing ? "Pause [Space]" : "Play [Space]")) ok=false;
+    if (!draw_button(app,window,kReverseButton,"Reverse [B]")) ok=false;
+    if (!draw_button(app,window,kForwardButton,"Forward [F]")) ok=false;
+    if (!draw_button(app,window,kSlowerButton,"Slower [-]")) ok=false;
+    if (!draw_button(app,window,kFasterButton,"Faster [=]")) ok=false;
+    line[0]=0;
+    used=0;
+    append_text(line,sizeof(line),&used,data.playback.playing ? "Playing | " : "Paused | ");
+    append_text(line,sizeof(line),&used,data.playback.direction == stellar_playback::kForward
+        ? "Forward | " : "Reverse | ");
+    append_text(line,sizeof(line),&used,stellar_playback::kRates[data.playback.rate].label);
+    if (!draw_label(app,window,350,173,line)) ok=false;
     line[0] = 0;
     used=0;
     append_text(line, sizeof(line), &used, "ET/TDB: ");
     if (format_signed_fixed(data.explorer.etTdbSeconds, 6, number, sizeof(number)))
         append_text(line, sizeof(line), &used, number);
     append_text(line, sizeof(line), &used, " s past J2000");
-    if (!draw_label(app, window, 24, 142, line)) ok = false;
+    if (!draw_label(app, window, 24, 173, line)) ok = false;
     if (!draw_panel(app, window, map, 0x0B1728u)) ok = false;
-    if (!draw_panel(app, window, {24,247,310,1}, 0x34445Au)) ok = false;
-    if (!draw_panel(app, window, {179,150,1,194}, 0x34445Au)) ok = false;
-    if (!draw_label(app, window, 350, 164, data.focus ? "Earth-Moon focus" : "Solar overview")) ok = false;
-    if (!draw_label(app, window, 350, 183, data.focus ? "Radius: 500,000 km" : "Radius: 1e9 km")) ok = false;
+    if (!draw_panel(app, window, {24,262,310,1}, 0x34445Au)) ok = false;
+    if (!draw_panel(app, window, {179,181,1,163}, 0x34445Au)) ok = false;
+    if (!draw_label(app, window, 350, 192,
+        data.focus ? "Focus | 500,000 km radius" : "Overview | 1e9 km radius")) ok = false;
     if (!draw_trail(app,window,data)) ok=false;
     stellar_view::Point points[6];
     bool visible[6];
-    if (map_points(data, points, visible)) {
+    const bool mapped = map_points(data, points, visible);
+    if (mapped) {
         static const gx_color colors[6] = {0xFFC34Au,0x59C7E8u,0xC6D1E1u,0xEF8669u,0xC59BE8u,0x77D6A3u};
         for (unsigned pass=0; pass<2; ++pass) {
             for (uint32_t i=0; i<data.targetCount; ++i) {
@@ -430,9 +468,9 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     static const gx_color legendColors[6] = {0xFFC34Au,0x59C7E8u,0xC6D1E1u,0xEF8669u,0xC59BE8u,0x77D6A3u};
     const stellar_explorer::TargetOption* options = stellar_explorer::targetOptions();
     for (uint32_t i=0; i<data.targetCount; ++i) {
-        int y=205+static_cast<int>(i)*23;
+        int y=kLegendTop+15+static_cast<int>(i)*kLegendRowHeight;
         if (i == data.explorer.selectedTargetIndex &&
-            !draw_panel(app, window, {344,y-16,274,23}, 0x385572u)) ok = false;
+            !draw_panel(app, window, {344,y-15,274,kLegendRowHeight}, 0x385572u)) ok = false;
         const char* label = "Unknown";
         for (uint32_t j=0; j<6; ++j) if (options[j].naifId == data.targetIds[i]) label=options[j].label;
         if (!draw_panel(app, window, {350,y-10,7,7}, legendColors[i])) ok = false;
@@ -451,7 +489,8 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     append_text(line,sizeof(line),&used,option ? option->label : "Unavailable");
     if (!draw_label(app,window,24,387,line)) ok=false;
     if (data.available) {
-        const double values[3] = {data.positionKm.x,data.positionKm.y,data.positionKm.z};
+        const stellar_native::Vector3& position = data.frame.ssb[data.explorer.selectedTargetIndex];
+        const double values[3] = {position.x, position.y, position.z};
         const char* names[3] = {"X: ","Y: ","Z: "};
         for (uint32_t i=0;i<3;++i) {
             line[0]=0; used=0;
@@ -461,80 +500,50 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
         }
         line[0]=0; used=0;
         append_text(line,sizeof(line),&used,"DE440s | ");
-        append_text(line,sizeof(line),&used,stellar_trail::statusText(data.trail.status));
-        if (data.focus && map_points(data,points,visible) && !visible[data.explorer.selectedTargetIndex])
+        append_text(line,sizeof(line),&used,stellar_trail::statusText(data.trails.current().status));
+        if (data.focus && mapped && !visible[data.explorer.selectedTargetIndex])
             append_text(line,sizeof(line),&used," | target outside view");
         if (!draw_label(app,window,24,433,line)) ok=false;
     } else {
         if (!draw_label(app,window,24,411,display_status(data.error))) ok=false;
     }
+    const char* stop = playback_status(data);
+    if (*stop && !draw_label(app,window,24,459,stop)) ok=false;
     return ok;
 }
 
-static bool is_target_in_segments(int32_t targetId) {
-    for (uint32_t i = 0; i < g_ephemeris.segmentCount; ++i)
-        if (g_ephemeris.segments[i].targetId == targetId) return true;
-    return false;
-}
-
-static void recalculate(gx_app_context* app, AppData* data) {
-    data->available = false;
-    data->positionKm = { 0.0, 0.0, 0.0 };
-    if (!data->datasetReady) return;
+static bool recalculate(gx_app_context* app, AppData& data, double et) {
+    if (!data.datasetReady) return false;
     emit_stage(app, "ephemeris-evaluation-start", false, 0u);
-    uint32_t sun = data->targetCount;
-    for (uint32_t i=0; i<data->targetCount; ++i) {
-        if (data->targetIds[i] == 10) sun=i;
-        data->error = stellar_native::evaluatePosition(&g_ephemeris, data->targetIds[i],
-            data->explorer.etTdbSeconds, &data->ssb[i]);
-        if (data->error != stellar_native::Error::Ok) break;
-    }
-    if (data->error == stellar_native::Error::Ok && sun == data->targetCount)
-        data->error = stellar_native::Error::BodyUnavailable;
-    if (data->error == stellar_native::Error::Ok) {
-        for (uint32_t i=0; i<data->targetCount; ++i) {
-            if (!stellar_view::relative(data->ssb[i], data->ssb[sun], &data->relative[i])) {
-                data->error = stellar_native::Error::InvalidRecord;
-                break;
-            }
-        }
-    }
-    emit_stage(app, "ephemeris-evaluation-complete-error-code", true, static_cast<uint64_t>(data->error));
-    if (data->error == stellar_native::Error::Ok && data->explorer.selectedTargetIndex < data->targetCount) {
-        data->positionKm = data->ssb[data->explorer.selectedTargetIndex];
-        data->available = true;
-        copy_text(data->status, sizeof(data->status), "successful");
-    } else {
-        copy_text(data->status, sizeof(data->status), stellar_native::errorText(data->error));
-    }
+    data.error = stellar_viewer::evaluate(&g_ephemeris, data.targetIds, data.targetCount,
+        data.coverage, et, data.records, data.frame);
+    emit_stage(app, "ephemeris-evaluation-complete-error-code", true, static_cast<uint64_t>(data.error));
+    if (data.error != stellar_native::Error::Ok) return false;
+    data.explorer.etTdbSeconds = et;
+    data.available = true;
+    return true;
 }
 
 static void initialize_explorer(gx_app_context* app, AppData* data, FileSource* source,
                                 ProgressContext* progress) {
     data->duration=stellar_trail::Duration::Off;
-    stellar_trail::clear(&data->trail);
+    data->trails.clear();
     stellar_native::clearRecordCache(&data->records);
+    stellar_playback::reset(data->playback);
+    data->pending = false;
     data->focus = false;
     data->targetCount = 0u;
     data->datasetReady = false;
     data->available = false;
     data->error = stellar_native::Error::ReadFailure;
-    data->positionKm = { 0.0, 0.0, 0.0 };
     data->explorer.selectedTargetIndex = 0u;
     data->explorer.etTdbSeconds = stellar_explorer::kDefaultEpochEtTdbSeconds;
-    copy_text(data->status, sizeof(data->status), "DE440s data file could not be read.");
 
     uint32_t exists = 0u;
     emit_stage(app, "ephemeris-file-check-start", false, 0u);
     const gx_result existsResult = native_file_exists(app, kDataPath, &exists);
-    if (existsResult == GX_OK && exists == 0u) {
-        copy_text(data->status, sizeof(data->status), "Required DE440s data file is missing.");
-        return;
-    }
-    if (existsResult != GX_OK && existsResult != GX_ERROR_UNSUPPORTED) {
-        copy_text(data->status, sizeof(data->status), "DE440s data availability check failed.");
-        return;
-    }
+    if (existsResult == GX_OK && exists == 0u) return;
+    if (existsResult != GX_OK && existsResult != GX_ERROR_UNSUPPORTED) return;
     emit_stage(app, "ephemeris-file-present", false, 0u);
 
     source->app = app;
@@ -547,137 +556,187 @@ static void initialize_explorer(gx_app_context* app, AppData* data, FileSource* 
     data->error = stellar_native::initialize(&g_ephemeris, &reader);
     emit_stage(app, "ephemeris-initialize-complete-error-code", true,
         static_cast<uint64_t>(data->error));
-    if (data->error != stellar_native::Error::Ok) {
-        copy_text(data->status, sizeof(data->status), stellar_native::errorText(data->error));
-        return;
-    }
-    data->datasetReady = true;
+    if (data->error != stellar_native::Error::Ok) return;
 
     const stellar_explorer::TargetOption* options = stellar_explorer::targetOptions();
-    for (uint32_t i = 0; i < stellar_explorer::kMaximumTargets; ++i) {
-        if (is_target_in_segments(options[i].naifId) && data->targetCount < stellar_explorer::kMaximumTargets)
-            data->targetIds[data->targetCount++] = options[i].naifId;
-    }
-    if (data->targetCount == 0u) {
-        data->error = stellar_native::Error::BodyUnavailable;
-        copy_text(data->status, sizeof(data->status), "No supported explorer targets are indexed.");
-        return;
-    }
+    for (uint32_t i = 0; i < stellar_explorer::kMaximumTargets; ++i)
+        data->targetIds[i] = options[i].naifId;
+    data->error = stellar_viewer::coverage(&g_ephemeris, data->targetIds,
+        stellar_explorer::kMaximumTargets, data->coverage);
+    if (data->error != stellar_native::Error::Ok) return;
+    data->targetCount = stellar_explorer::kMaximumTargets;
+    data->datasetReady = true;
+    stellar_explorer::initialize(&data->explorer, data->targetCount);
+    recalculate(app, *data, data->explorer.etTdbSeconds);
+}
 
-    if (!stellar_explorer::initialize(&data->explorer, data->targetCount)) {
-        data->error = stellar_native::Error::InvalidArgument;
-        copy_text(data->status, sizeof(data->status), "Explorer state could not be initialized.");
-        return;
+static stellar_view::Mode view_mode(const AppData& data) {
+    return data.focus ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview;
+}
+
+static stellar_trail::Key trail_key(const AppData& data, double et) {
+    return {&g_ephemeris, selected_target_id(data), et, data.duration, view_mode(data)};
+}
+
+static void discard_pending(AppData& data) {
+    data.pending = false;
+    stellar_trail::clear(&data.trails.pending());
+}
+
+static void stop_playback(AppData& data, stellar_playback::Stop reason = stellar_playback::Stop::None) {
+    stellar_playback::pause(data.playback, reason);
+    discard_pending(data);
+}
+
+enum class Action { None, Previous, Next, Select, Earlier, Later, Reset, View, Trail,
+                    PlayPause, Reverse, Forward, Slower, Faster };
+
+static Action key_action(const gx_event& event) {
+    if (event.type != GX_EVENT_KEY || event.param2 != GX_KEY_ACTION_DOWN) return Action::None;
+    switch (event.param1) {
+    case GX_KEY_LEFT: return Action::Previous;
+    case GX_KEY_RIGHT: return Action::Next;
+    case GX_KEY_DOWN: case '[': case '{': return Action::Earlier;
+    case GX_KEY_UP: case ']': case '}': return Action::Later;
+    case 'r': case 'R': return Action::Reset;
+    case 'm': case 'M': return Action::View;
+    case 't': case 'T': return Action::Trail;
+    case ' ': return Action::PlayPause;
+    case 'b': case 'B': return Action::Reverse;
+    case 'f': case 'F': return Action::Forward;
+    case '-': case '_': return Action::Slower;
+    case '=': case '+': return Action::Faster;
+    default: return Action::None;
     }
-    for (uint32_t i = 0; i < data->targetCount; ++i) {
-        if (data->targetIds[i] == 399) {
-            stellar_explorer::selectTarget(&data->explorer, i, data->targetCount);
-            break;
+}
+
+static Action mouse_action(const gx_event& event, const AppData& data, uint32_t& selected) {
+    if (!gx_mouse_is_left_down(&event)) return Action::None;
+    static const struct { gx_rect rect; Action action; } buttons[] = {
+        {kPreviousBodyButton, Action::Previous}, {kNextBodyButton, Action::Next},
+        {kPreviousDayButton, Action::Earlier}, {kNextDayButton, Action::Later},
+        {kResetButton, Action::Reset}, {kModeButton, Action::View}, {kTrailButton, Action::Trail},
+        {kPlayButton, Action::PlayPause}, {kReverseButton, Action::Reverse},
+        {kForwardButton, Action::Forward}, {kSlowerButton, Action::Slower}, {kFasterButton, Action::Faster},
+    };
+    for (const auto& button : buttons)
+        if (gx_rect_contains(button.rect, event.param1, event.param2)) return button.action;
+    if (!data.available) return Action::None;
+    if (gx_rect_contains({344,kLegendTop,274,kLegendRowHeight * static_cast<int>(data.targetCount)},
+                         event.param1, event.param2)) {
+        selected = static_cast<uint32_t>((event.param2 - kLegendTop) / kLegendRowHeight);
+        return Action::Select;
+    }
+    if (gx_rect_contains({kViewport.x,kViewport.y,kViewport.width,kViewport.height},
+                         event.param1,event.param2)) {
+        stellar_view::Point points[stellar_explorer::kMaximumTargets];
+        bool visible[stellar_explorer::kMaximumTargets];
+        if (map_points(data, points, visible)) {
+            const int hit = stellar_view::hit(points, visible, data.targetCount, event.param1, event.param2);
+            if (hit >= 0) {
+                selected = static_cast<uint32_t>(hit);
+                return Action::Select;
+            }
         }
     }
-    copy_text(data->status, sizeof(data->status), "authenticated and indexed");
-    recalculate(app, data);
+    return Action::None;
 }
 
-static bool apply_target_step(AppData* data, int32_t direction) {
-    return stellar_explorer::stepTarget(&data->explorer, direction, data->targetCount);
+static void update_trail(AppData& data) {
+    discard_pending(data);
+    if (!data.available) return;
+    data.duration = stellar_trail::forMode(data.duration, view_mode(data));
+    stellar_trail::begin(&data.trails.current(), trail_key(data, data.explorer.etTdbSeconds));
 }
 
-static bool apply_epoch_step(AppData* data, int32_t direction) {
-    return stellar_explorer::stepEpoch(&data->explorer, direction);
+static void stop_for_error(AppData& data) {
+    stop_playback(data, data.error == stellar_native::Error::EpochOutOfCoverage
+        ? stellar_playback::Stop::Coverage : stellar_playback::Stop::Evaluation);
 }
 
-static bool apply_reset(AppData* data) {
-    if (!data || !stellar_explorer::reset(&data->explorer, data->targetCount)) return false;
-    data->focus = false;
-    data->duration = stellar_trail::Duration::Off;
-    stellar_trail::clear(&data->trail);
-    data->available = false;
-    data->error = data->datasetReady
-        ? stellar_native::Error::Ok : stellar_native::Error::ReadFailure;
-    data->positionKm = { 0.0, 0.0, 0.0 };
-    copy_text(data->status, sizeof(data->status), "reset to Earth geocenter and ET/TDB zero");
-    return true;
-}
-
-static bool handle_mouse_action(const gx_event& event, AppData* data) {
-    if (event.type != GX_EVENT_MOUSE || GX_MOUSE_ACTION(event.param3) != GX_MOUSE_ACTION_DOWN ||
-        GX_MOUSE_BUTTON(event.param3) != GX_MOUSE_BUTTON_LEFT) return false;
-    if (gx_rect_contains(kModeButton, event.param1, event.param2)) {
-        data->focus = !data->focus;
-        return true;
+// Mouse and keyboard dispatch the same actions before any new playback work.
+static const char* apply_action(gx_app_context* app, AppData& data, Action action, uint32_t selected) {
+    using namespace stellar_playback;
+    switch (action) {
+    case Action::PlayPause:
+        if (data.playback.playing) {
+            stop_playback(data);
+            return "pause";
+        }
+        if (!has_clock(app)) stop_playback(data, Stop::ClockUnavailable);
+        else if (!data.available) stop_playback(data, Stop::Evaluation);
+        else {
+            update_trail(data);
+            start(data.playback, data.explorer.etTdbSeconds, app_ticks_ms(app));
+        }
+        return data.playback.playing ? "play" : "stop";
+    case Action::Reverse: case Action::Forward: {
+        const int direction = action == Action::Forward ? kForward : kReverse;
+        if (data.playback.direction == direction) return nullptr;
+        data.playback.direction = direction;
+        discard_pending(data);
+        if (data.playback.playing) start(data.playback, data.explorer.etTdbSeconds, app_ticks_ms(app));
+        else if (data.playback.stop == Stop::Coverage) data.playback.stop = Stop::None;
+        return "direction";
     }
-    if (gx_rect_contains(kTrailButton,event.param1,event.param2)) {
-        data->duration=stellar_trail::nextForMode(data->duration,data->focus
-            ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview);
-        return true;
+    case Action::Slower: case Action::Faster: {
+        const uint32_t next = action == Action::Faster ? data.playback.rate + 1 : data.playback.rate - 1;
+        if (next >= kRateCount) return nullptr;
+        data.playback.rate = next;
+        discard_pending(data);
+        if (data.playback.playing) start(data.playback, data.explorer.etTdbSeconds, app_ticks_ms(app));
+        return "rate";
     }
-    if (data->available && event.param1 >= 344 && event.param1 < 618 &&
-        event.param2 >= 189 && event.param2 < 327) {
-        unsigned index = static_cast<unsigned>(event.param2-189)/23u;
-        return stellar_explorer::selectTarget(&data->explorer,index,data->targetCount);
+    case Action::Reset: {
+        stop_playback(data);
+        reset(data.playback);
+        stellar_explorer::State defaults = {};
+        if (stellar_explorer::reset(&defaults, data.targetCount) &&
+            recalculate(app, data, defaults.etTdbSeconds)) {
+            data.explorer = defaults;
+            data.focus = false;
+            data.duration = stellar_trail::Duration::Off;
+            data.trails.clear();
+        } else stop_for_error(data);
+        return "reset";
     }
-    stellar_view::Point points[6];
-    bool visible[6];
-    if (map_points(*data, points, visible) && gx_rect_contains({24,150,310,194},event.param1,event.param2)) {
-        int index = stellar_view::hit(points,visible,data->targetCount,event.param1,event.param2);
-        if (index >= 0) return stellar_explorer::selectTarget(&data->explorer,static_cast<unsigned>(index),data->targetCount);
+    case Action::Earlier: case Action::Later: {
+        stop_playback(data);
+        stellar_explorer::State candidate = data.explorer;
+        if (stellar_explorer::stepEpoch(&candidate, action == Action::Later ? 1 : -1) &&
+            recalculate(app, data, candidate.etTdbSeconds)) update_trail(data);
+        else stop_for_error(data);
+        return "step";
     }
-    if (gx_rect_contains(kPreviousBodyButton, event.param1, event.param2))
-        return apply_target_step(data, -1);
-    if (gx_rect_contains(kNextBodyButton, event.param1, event.param2))
-        return apply_target_step(data, 1);
-    if (gx_rect_contains(kPreviousDayButton, event.param1, event.param2))
-        return apply_epoch_step(data, -1);
-    if (gx_rect_contains(kNextDayButton, event.param1, event.param2))
-        return apply_epoch_step(data, 1);
-    if (gx_rect_contains(kResetButton, event.param1, event.param2))
-        return apply_reset(data);
-    return false;
-}
-
-static bool handle_key_action(const gx_event& event, AppData* data) {
-    if (event.type != GX_EVENT_KEY || event.param2 != GX_KEY_ACTION_DOWN) return false;
-    if (event.param1 == GX_KEY_LEFT) return apply_target_step(data, -1);
-    if (event.param1 == GX_KEY_RIGHT) return apply_target_step(data, 1);
-    if (event.param1 == GX_KEY_UP || event.param1 == ']' || event.param1 == '}')
-        return apply_epoch_step(data, 1);
-    if (event.param1 == GX_KEY_DOWN || event.param1 == '[' || event.param1 == '{')
-        return apply_epoch_step(data, -1);
-    if (event.param1 == 'm' || event.param1 == 'M') {
-        data->focus = !data->focus;
-        return true;
+    case Action::Previous: case Action::Next:
+        if (!stellar_explorer::stepTarget(&data.explorer, action == Action::Next ? 1 : -1,
+                                         data.targetCount)) return nullptr;
+        break;
+    case Action::Select:
+        if (data.explorer.selectedTargetIndex == selected) return nullptr;
+        stellar_explorer::selectTarget(&data.explorer, selected, data.targetCount);
+        break;
+    case Action::View:
+        data.focus = !data.focus;
+        break;
+    case Action::Trail:
+        data.duration = stellar_trail::nextForMode(data.duration, view_mode(data));
+        break;
+    case Action::None:
+        return nullptr;
     }
-    if (event.param1 == 't' || event.param1 == 'T') {
-        data->duration=stellar_trail::nextForMode(data->duration,data->focus
-            ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview);
-        return true;
-    }
-    if (event.param1 == 'r' || event.param1 == 'R')
-        return apply_reset(data);
-    return false;
-}
-
-static void update_trail(AppData* data) {
-    if (!data->available) {
-        stellar_trail::clear(&data->trail);
-        return;
-    }
-    const stellar_view::Mode mode=data->focus ? stellar_view::Mode::EarthMoon : stellar_view::Mode::Overview;
-    data->duration=stellar_trail::forMode(data->duration,mode);
-    const stellar_trail::Key key = { &g_ephemeris, selected_target_id(*data),
-        data->explorer.etTdbSeconds, data->duration,
-        mode };
-    stellar_trail::begin(&data->trail,key);
+    update_trail(data);
+    return "view";
 }
 
 static void log_trail(gx_app_context* app, const AppData& data) {
     if (!app || !app->host || !app->host->log) return;
+    const stellar_trail::Trail& trail = data.trails.current();
     char line[256]={}, number[48];
     uint32_t used=0;
     append_text(line,sizeof(line),&used,"STELLAR_NAVIGATOR_TRAIL status=");
-    append_text(line,sizeof(line),&used,data.trail.status==stellar_trail::Status::Ready
-        ? "ready" : data.trail.status==stellar_trail::Status::Off ? "off" : "failed");
+    append_text(line,sizeof(line),&used,trail.status==stellar_trail::Status::Ready
+        ? "ready" : trail.status==stellar_trail::Status::Off ? "off" : "failed");
     append_text(line,sizeof(line),&used," target_naif=");
     append_int32(line,sizeof(line),&used,selected_target_id(data));
     append_text(line,sizeof(line),&used," et_tdb_s=");
@@ -688,10 +747,89 @@ static void log_trail(gx_app_context* app, const AppData& data) {
     append_text(line,sizeof(line),&used," origin_naif=");
     append_uint64(line,sizeof(line),&used,data.focus?3u:10u);
     append_text(line,sizeof(line),&used," samples=");
-    append_uint64(line,sizeof(line),&used,data.trail.completed);
+    append_uint64(line,sizeof(line),&used,trail.completed);
     append_text(line,sizeof(line),&used," result=");
-    append_text(line,sizeof(line),&used,stellar_trail::statusText(data.trail.status));
+    append_text(line,sizeof(line),&used,stellar_trail::statusText(trail.status));
     app->host->log(app,line);
+}
+
+static void log_playback(gx_app_context* app, const AppData& data, const char* event) {
+    char line[384], epoch[48];
+    line[0] = 0;
+    uint32_t used = 0;
+    auto string = [&](const char* label, const char* value) {
+        append_text(line, sizeof(line), &used, label);
+        append_text(line, sizeof(line), &used, value);
+    };
+    auto number = [&](const char* label, uint64_t value) {
+        append_text(line, sizeof(line), &used, label);
+        append_uint64(line, sizeof(line), &used, value);
+    };
+    const auto& clock = data.playback;
+    string("STELLAR_NAVIGATOR_PLAYBACK event=", event);
+    string(" state=", clock.playing ? "playing" : "paused");
+    string(" direction=", clock.direction == stellar_playback::kForward ? "forward" : "reverse");
+    number(" rate=", stellar_playback::kRates[clock.rate].tdbSecondsPerSecond);
+    if (format_signed_fixed(data.explorer.etTdbSeconds, 6, epoch, sizeof(epoch)))
+        string(" et_tdb_s=", epoch);
+    number(" origin=", data.focus ? 3 : 10);
+    number(" days_each=", static_cast<uint64_t>(stellar_trail::days(data.duration)));
+    number(" samples=", data.trails.current().completed);
+    number(" ticks_ms=", app_ticks_ms(app));
+    number(" reason=", static_cast<uint64_t>(clock.stop));
+    if (event[0] == 'f') {
+        number(" elapsed_ms=", data.proposalElapsed);
+        number(" eval_ms=", data.frameCostMs);
+        number(" build_ms=", app_ticks_ms(app) - data.proposalTick);
+        number(" discarded_ms=", clock.discardedMs);
+    }
+    app->host->log(app, line);
+}
+
+static const char* service_playback(gx_app_context* app, AppData& data) {
+    auto& clock = data.playback;
+    if (!clock.playing) return nullptr;
+    const uint64_t now = app_ticks_ms(app);
+    if (!stellar_playback::observe(clock, now)) {
+        discard_pending(data);
+        return "stop";
+    }
+    const auto visibleStatus = data.trails.current().status;
+    if (visibleStatus == stellar_trail::Status::Sampling) return nullptr;
+    if (!stellar_viewer::publishable(visibleStatus)) {
+        data.trailFailure = visibleStatus;
+        stop_playback(data, stellar_playback::Stop::TrailFailure);
+        return "stop";
+    }
+    if (!data.pending) {
+        if (!stellar_playback::due(clock)) return nullptr;
+        data.proposalElapsed = stellar_playback::frameElapsed(clock);
+        const double et = stellar_playback::epoch(clock, data.proposalElapsed);
+        data.error = stellar_viewer::evaluate(&g_ephemeris, data.targetIds, data.targetCount,
+            data.coverage, et, data.records, data.pendingFrame);
+        if (data.error != stellar_native::Error::Ok) {
+            stop_for_error(data);
+            return "stop";
+        }
+        data.proposalTick = now;
+        data.frameCostMs = app_ticks_ms(app) - now;
+        stellar_trail::begin(&data.trails.pending(), trail_key(data, et));
+        data.pending = true;
+    }
+    auto& trail = data.trails.pending();
+    stellar_trail::advance(&trail, &data.records);
+    if (trail.status == stellar_trail::Status::Sampling) return nullptr;
+    if (!stellar_viewer::publishable(trail.status)) {
+        data.trailFailure = trail.status;
+        stop_playback(data, stellar_playback::Stop::TrailFailure);
+        return "stop";
+    }
+    data.explorer.etTdbSeconds = trail.key.epoch;
+    stellar_viewer::copyFrame(data.frame, data.pendingFrame, data.targetCount);
+    data.trails.publish();
+    discard_pending(data);
+    clock.settledMs = clock.elapsedMs;
+    return "frame";
 }
 
 } // namespace
@@ -730,59 +868,66 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
         ? "STELLAR_NAVIGATOR_UI status=initial-content-drawn"
         : "STELLAR_NAVIGATOR_UI status=initial-draw-failed");
     if (firstDrawSucceeded) emit_stage(app, "application-ready", false, 0u);
+    log_playback(app, data, "launch");
     bool done = false;
+    bool focused = true;
     while (!done) {
         gx_event event;
         clear_event(&event);
+        bool redraw = false;
+        const char* operation = nullptr;
         const gx_result eventResult = host->poll_event(app, &event,
-            data.trail.status == stellar_trail::Status::Sampling ? 0 : 500);
+            data.pending || data.trails.current().status == stellar_trail::Status::Sampling
+                ? 0 : data.playback.playing ? 50 : 500);
         if (eventResult == GX_OK && event.window == window) {
             if (gx_event_is_paint(&event)) {
-                if (!draw_content(app, window, data))
-                    host->log(app, "STELLAR_NAVIGATOR_UI status=redraw-failed");
-            } else if (gx_event_is_close(&event) || gx_event_is_escape_down(&event)) {
+                redraw = true;
+            } else if (event.type == GX_EVENT_WINDOW_FOCUS || event.type == GX_EVENT_WINDOW_BLUR) {
+                focused = event.type == GX_EVENT_WINDOW_FOCUS;
+            } else if (gx_event_is_close(&event) || (focused && gx_event_is_escape_down(&event))) {
                 done = true;
-            } else if (handle_mouse_action(event, &data) || handle_key_action(event, &data)) {
-                // Selection and viewport changes reuse the current complete frame.
-                const bool resetAction = (event.type == GX_EVENT_KEY && (event.param1 == 'r' || event.param1 == 'R')) ||
-                    (gx_mouse_is_left_down(&event) && gx_rect_contains(kResetButton,event.param1,event.param2));
-                const bool dayAction = (event.type == GX_EVENT_KEY &&
-                    (event.param1 == GX_KEY_UP || event.param1 == GX_KEY_DOWN || event.param1 == '[' ||
-                     event.param1 == ']' || event.param1 == '{' || event.param1 == '}')) ||
-                    (gx_mouse_is_left_down(&event) &&
-                     (gx_rect_contains(kPreviousDayButton,event.param1,event.param2) ||
-                      gx_rect_contains(kNextDayButton,event.param1,event.param2)));
-                if (resetAction || dayAction) recalculate(app, &data);
-                else if (data.available && data.explorer.selectedTargetIndex < data.targetCount)
-                    data.positionKm = data.ssb[data.explorer.selectedTargetIndex];
-                update_trail(&data);
-                if (resetAction || (data.duration == stellar_trail::Duration::Off &&
-                    ((event.type == GX_EVENT_KEY && (event.param1 == 't' || event.param1 == 'T')) ||
-                     (gx_mouse_is_left_down(&event) &&
-                      gx_rect_contains(kTrailButton,event.param1,event.param2))))) log_trail(app,data);
-                if (data.duration != stellar_trail::Duration::Off &&
-                    data.trail.status != stellar_trail::Status::Sampling &&
-                    data.trail.status != stellar_trail::Status::Ready) log_trail(app,data);
-                make_result_log(data, resultLog, sizeof(resultLog));
-                host->log(app, resultLog[0] ? resultLog : "STELLAR_NAVIGATOR_EPHEMERIS status=log-format-error");
-                if (!draw_content(app, window, data))
-                    host->log(app, "STELLAR_NAVIGATOR_UI status=redraw-failed");
+            } else {
+                uint32_t selected = 0;
+                const Action action = event.type == GX_EVENT_KEY && focused
+                    ? key_action(event) : mouse_action(event, data, selected);
+                operation = apply_action(app, data, action, selected);
+                if (operation) {
+                    redraw = true;
+                    const auto status = data.trails.current().status;
+                    if ((action == Action::Reset || action == Action::Trail) &&
+                        status == stellar_trail::Status::Off) log_trail(app,data);
+                    if (!stellar_viewer::publishable(status) && status != stellar_trail::Status::Sampling)
+                        log_trail(app,data);
+                }
             }
         } else if (eventResult != GX_OK && eventResult != GX_ERROR_TIMEOUT) {
             host->log(app, "STELLAR_NAVIGATOR_LIFECYCLE status=input-error");
             done = true;
         }
-        if (!done && data.trail.status == stellar_trail::Status::Sampling) {
-            stellar_trail::advance(&data.trail,&data.records);
-            if (data.trail.status != stellar_trail::Status::Sampling) {
-                if (!draw_content(app,window,data))
-                    host->log(app,"STELLAR_NAVIGATOR_UI status=redraw-failed");
+        if (done) break;
+        if (data.trails.current().status == stellar_trail::Status::Sampling) {
+            stellar_trail::advance(&data.trails.current(),&data.records);
+            if (data.trails.current().status != stellar_trail::Status::Sampling) {
+                redraw = true;
                 log_trail(app,data);
             }
         }
+        const char* update = operation ? nullptr : service_playback(app, data);
+        if (update) redraw = true;
+        if (redraw && !draw_content(app, window, data))
+            host->log(app, "STELLAR_NAVIGATOR_UI status=redraw-failed");
+        if (operation || update) {
+            const bool frame = update && update[0] == 'f';
+            if (frame && data.duration != stellar_trail::Duration::Off) log_trail(app, data);
+            make_result_log(data, resultLog, sizeof(resultLog), frame ? 6 : 3);
+            host->log(app, resultLog[0] ? resultLog : "STELLAR_NAVIGATOR_EPHEMERIS status=log-format-error");
+            log_playback(app, data, update ? update : operation);
+        }
     }
 
-    stellar_trail::clear(&data.trail);
+    stop_playback(data);
+    log_playback(app, data, "close");
+    data.trails.clear();
     stellar_native::clearRecordCache(&data.records);
     stellar_native::shutdown(&g_ephemeris);
     host->log(app, "STELLAR_NAVIGATOR_LIFECYCLE status=initialized-evaluated-shutdown");
