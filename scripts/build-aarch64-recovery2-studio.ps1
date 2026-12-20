@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$StudioRevision,
     [Parameter(Mandatory)][string]$V05ServerRoot,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [string]$LlvmRoot = 'C:/Program Files/LLVM/bin'
+    [string]$LlvmRoot = 'C:/Program Files/LLVM/bin',
+    [switch]$StudioRun1Qualification
 )
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -63,7 +64,7 @@ foreach ($phase in @('phase3b','phase8','phase9','phase10')) {
         '-o',(Join-Path $bin "debugger-$phase.elf"))
 }
 $kernelOut = Join-Path $out 'kernel'
-& (Join-Path $PSScriptRoot 'build-aarch64-phase10.ps1') -LlvmRoot $LlvmRoot -OutputDirectory $kernelOut -Phase12Proof -StudioV05SdkInclude $sdk
+& (Join-Path $PSScriptRoot 'build-aarch64-phase10.ps1') -LlvmRoot $LlvmRoot -OutputDirectory $kernelOut -Phase12Proof -StudioV05SdkInclude $sdk -StudioRun1Qualification:$StudioRun1Qualification
 if ($LASTEXITCODE -ne 0) { throw 'Kernel and EFI build failed.' }
 $studioOut = Join-Path $out 'studio-build'
 Push-Location -LiteralPath $source
@@ -86,7 +87,7 @@ $hashes = [ordered]@{}
 foreach ($path in @('kernel.elf','BOOTAA64.EFI','esp/ramdisk-studio-v06.img')) {
     $hashes[$path] = (Get-FileHash -LiteralPath (Join-Path $kernelOut $path) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
-$record = [ordered]@{ scope='host-only reconstruction'; studioRevision=$StudioRevision;
+$record = [ordered]@{ scope=if ($StudioRun1Qualification) { 'Studio RUN1 qualification build' } else { 'host-only reconstruction' }; studioRevision=$StudioRevision;
     serverRevision=(Get-Revision $root); sdkRevision=(Get-Revision $sdkRoot);
     nativeQualification='not performed'; publicRun='disabled'; sha256=$hashes }
 [IO.File]::WriteAllText((Join-Path $out 'host-build-manifest.json'), ($record | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
