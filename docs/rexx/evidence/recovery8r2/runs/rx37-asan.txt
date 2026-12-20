@@ -1,0 +1,228 @@
+RX37 Address sanitizer: C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.52.37025\bin\HostX64\x64\cl.exe
+Address sanitizer build failed for rx1_runtime. See
+D:\gx-rx37-r8r2\build\rexx\rx37\sanitizer-address-474375dd8e824711b633d5c31a078a3d\logs.
+rexx_main.c
+rexx_lexer.c
+rexx_parser.c
+rexx_compiler.c
+rexx_data_stack.c
+rexx_vm.c
+rexx_builtin.c
+rexx_numeric.c
+rx37-admission.obj
+D:\gx-r8r2-evidence\rx37-admission.obj(1): warning C4335: Mac file format detected: please convert the source file to
+either DOS or UNIX format
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2020': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+6' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2061: syntax error: identifier '$'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: ';'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+2' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+13' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: '.'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+60' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+2' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+60' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+10' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+8' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+18' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+6' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+201e': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2026': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1b' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b1': this character is not allowed as a first character of
+an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201d': this character is not allowed as a first character
+of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b6': this character is not allowed as a first character of
+an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201e': this character is not allowed as a first character
+of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+90': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201e': this character is not allowed as a first character
+of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2030': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2026': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+18' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b1': this character is not allowed as a first character of
+an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+15' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201d': this character is not allowed as a first character
+of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b6': this character is not allowed as a first character of
+an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+90': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2014: preprocessor command must start as first nonwhite space
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+8' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+10' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+14' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+2' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+5' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): fatal error C1003: error count exceeds 100; stopping compilation
+Generating Code...
+At D:\gx-rx37-r8r2\tests\run_rexx_sanitizers.ps1:459 char:13
++             throw "$Kind sanitizer build failed for $($plan.Name). Se ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Address sanitiz...ting Code...
+:String) [], RuntimeException
+    + FullyQualifiedErrorId : Address sanitizer build failed for rx1_runtime. See D:\gx-rx37-r8r2\build\rexx\rx37\sani
+   tizer-address-474375dd8e824711b633d5c31a078a3d\logs.
+rexx_main.c
+rexx_lexer.c
+rexx_parser.c
+rexx_compiler.c
+rexx_data_stack.c
+rexx_vm.c
+rexx_builtin.c
+rexx_numeric.c
+rx37-admission.obj
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): warning C4335: Mac file format detected: please convert the source file
+    to either DOS or UNIX format
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2020': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+6' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2061: syntax error: identifier '$'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: ';'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+2' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+13' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: '.'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+60' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+2' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+60' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+10' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+8' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+18' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+6' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+201e': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+40' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2026': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1b' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b1': this character is not allowed as a first character
+    of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201d': this character is not allowed as a first charact
+   er of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b6': this character is not allowed as a first character
+    of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201e': this character is not allowed as a first charact
+   er of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+90': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201e': this character is not allowed as a first charact
+   er of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2030': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+2026': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+18' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b1': this character is not allowed as a first character
+    of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+15' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+201d': this character is not allowed as a first charact
+   er of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+    D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3873: 'U+b6': this character is not allowed as a first character
+    of an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C3872: 'U+90': this character is not allowed in an identifier
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2014: preprocessor command must start as first nonwhite space
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2059: syntax error: 'bad suffix on number'
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+4' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+8' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+10' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+7' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+14' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+f' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+2' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+1' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+5' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): error C2018: character 'U+3' is not permitted here
+D:\gx-r8r2-evidence\rx37-admission.obj(1): fatal error C1003: error count exceeds 100; stopping compilation
+Generating Code...

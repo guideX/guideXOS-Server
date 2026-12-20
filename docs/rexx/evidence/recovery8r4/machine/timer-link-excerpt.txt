@@ -1,0 +1,27 @@
+ .text$_ZN6kernel6serial4putsEPKc
+                0x000000000029e440       0x80 build/recovery8r4-timer/obj/core/amd64_memory_foundation.o
+                0x000000000029e440                kernel::serial::puts(char const*)
+ .text$_ZN6kernel6serial9put_hex32Ej
+                0x000000000029e4c0       0x90 build/recovery8r4-timer/obj/core/amd64_memory_foundation.o
+                0x000000000029e4c0                kernel::serial::put_hex32(unsigned int)
+ .text$_ZN6kernel6serial8put_hex8Eh
+                0x000000000029e7d0       0xa0 build/recovery8r4-timer/obj/core/desktop.o
+                0x000000000029e7d0                kernel::serial::put_hex8(unsigned char)
+ .text$_ZN6kernel6serial4putcEc
+                0x00000000002a2fd0       0x40 build/recovery8r4-timer/obj/core/kernel_apps.o
+                0x00000000002a2fd0                kernel::serial::putc(char)
+ .text$_ZN6kernel6serial9put_hex64Ey
+                0x00000000002ad8e0       0x90 build/recovery8r4-timer/obj/core/native_elf_baremetal.o
+                0x00000000002ad8e0                kernel::serial::put_hex64(unsigned long long)
+ .text$_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE
+                0x00000000002adbe0      0x340 build/recovery8r4-timer/obj/core/protected_task.o
+                0x00000000002adbe0                kernel::amd64_exception::diagnostic_recovery_rejection(kernel::amd64_exception::RecoveryContract const&)
+                0x000000002197c470                gxos_s22r30_irq_stack
+                0x0000000021980470                gxos_rexx_machine_check_emergency_stack
+                0x0000000021984470                gxos_rexx_nmi_emergency_stack
+                0x0000000021988470                gxos_rexx_double_fault_emergency_stack
+                0x000000002198c470                gxos_rexx_page_fault_emergency_stack
+                0x0000000021990470                gxos_rexx_general_exception_entry_stack
+                0x0000000021994480                gxos_exception_stack
+                0x0000000022bd3000                gxos_s22r30_scheduler_stack_bottom
+                0x0000000022bd7000                gxos_s22r30_scheduler_stack_top

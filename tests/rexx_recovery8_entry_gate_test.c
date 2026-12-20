@@ -1,6 +1,7 @@
 #include "rexx_cli.h"
 #include "rexx_os_io.h"
 #include "rexx_output.h"
+#include "kernel/shell/rexx_compile_owner.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -162,15 +163,6 @@ static RexxOSIOStatus test_vfs_close(void *context, void *handle)
     return REXX_OS_IO_OK;
 }
 
-int guidexos_rexx_invocation_try_acquire(void)
-{
-    return 1;
-}
-
-void guidexos_rexx_invocation_release(void)
-{
-}
-
 int32_t guidexos_rexx_vfs_open(const char *path, uint8_t *out_handle)
 {
     (void)path;
@@ -239,8 +231,8 @@ int main(void)
     memset(&ast, 0, sizeof(ast));
     CHECK(rexx_lexer_init(&lexer, "say 1", 5u) == REXX_LEXER_STATUS_OK,
           "lexer initializes for direct parser test");
-    CHECK(rexx_parser_init(&parser, &lexer) == REXX_PARSER_STATUS_OK,
-          "parser initializes for direct entry test");
+    CHECK(rexx_parser_init(&parser, &lexer) == REXX_PARSER_STATUS_RESOURCE_LIMIT,
+          "direct parser initialization fails before lexing");
     CHECK(rexx_parser_parse(&parser, &parsed) == REXX_PARSER_STATUS_RESOURCE_LIMIT &&
               parsed == NULL && parser.error.status == REXX_PARSER_STATUS_RESOURCE_LIMIT &&
               parser.allocation_list == NULL,
@@ -249,6 +241,14 @@ int main(void)
               REXX_COMPILER_STATUS_RESOURCE_LIMIT && compiled == NULL &&
               compiler_error.status == REXX_COMPILER_STATUS_RESOURCE_LIMIT,
           "direct compiler entry fails closed without a chunk");
+    size_t instruction_count = 42u;
+    CHECK(rexx_parser_parse_owned(5u, &parser, &lexer, &parsed) ==
+              REXX_PARSER_STATUS_RESOURCE_LIMIT && parsed == NULL &&
+              parser.allocation_list == NULL,
+          "guarded parser rejects a fabricated permit in the production profile");
+    CHECK(rexx_compiler_compile_owned(6u, &ast, &instruction_count) ==
+              REXX_COMPILER_STATUS_RESOURCE_LIMIT && instruction_count == 42u,
+          "guarded compiler rejects a fabricated permit in the production profile");
 
     CHECK(guide_rexx_main(2, argv) == 127,
           "direct CLI entry returns RC 127");

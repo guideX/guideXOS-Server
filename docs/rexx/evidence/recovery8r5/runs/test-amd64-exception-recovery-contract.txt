@@ -1,0 +1,3 @@
+PASS: normalized exception frames, error-code classes, CPL origin, task identity, CR3, continuation, fault preservation, and unsafe-recovery rejection
+TEST_EXE=D:\gx-r8r5-evidence\tests\test-amd64-exception-recovery-contract\amd64_exception_recovery_contract_test.exe
+TEST_EXE_SHA256=fbf39a3ca5a4c5121a95312167bf7055f4a7fc4534f3f872becc57f5ab2f581b

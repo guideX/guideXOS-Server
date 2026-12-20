@@ -16,6 +16,11 @@
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/amd64_protected_task_contract.h"
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+#include "include/kernel/rexx_recovery9_diagnostic.h"
+#include "include/kernel/pit.h"
+#include "../shell/rexx_private_stack.h"
+#endif
 #if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
 #include "include/kernel/amd64_recovery7_exception_entry.h"
 #endif
@@ -180,7 +185,7 @@ static volatile uint64_t s_irq0DispatchCount = 0u;
 #if defined(__x86_64__) || defined(_M_X64)
 // Exception diagnostics must not use the interrupted Native ELF stack.  The
 // app stack is intentionally isolated from this bounded kernel-owned stack.
-extern "C" uint8_t gxos_exception_stack[16u * 1024u] = {};
+extern "C" alignas(16) uint8_t gxos_exception_stack[16u * 1024u] = {};
 #if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
 extern "C" {
 alignas(16) uint8_t gxos_rexx_general_exception_entry_stack[16u * 1024u] = {};
@@ -212,7 +217,10 @@ static bool s22r30_irq_stack_intact()
 // A nested exception cannot reuse the single bounded dispatch stack. The
 // entry stub detects it before switching stacks, preserves its raw frame here,
 // and halts without attempting recovery.
-extern "C" volatile uint32_t gxos_exception_dispatch_active = 0u;
+extern "C" alignas(4) volatile uint32_t gxos_exception_dispatch_active = 0u;
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+extern "C" alignas(4) volatile uint32_t gxos_ist_terminal_capture = 0u;
+#endif
 extern "C" volatile uint64_t gxos_exception_nested_vector = 0u;
 extern "C" volatile uint64_t gxos_exception_nested_error = 0u;
 extern "C" volatile uint64_t gxos_exception_nested_rip = 0u;
@@ -562,6 +570,9 @@ extern "C" void irq_dispatch(uint32_t irq_number)
 
 #if defined(__x86_64__)
 
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK) && (defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64))
+#define MAKE_IRQ_STUB(n) extern "C" void irq_stub_##n();
+#else
 // 64-bit ISR stubs
 // The configured IST stack top is 16-byte aligned. A 64-bit stack switch
 // pushes SS/RSP/RFLAGS/CS/RIP, then this stub saves volatile GPRs. Align each
@@ -738,6 +749,8 @@ extern "C" void irq_dispatch(uint32_t irq_number)
     );
 #endif
 
+#endif // guarded AMD64 assembly entry
+
 #else // 32-bit
 
 // 32-bit ISR stubs (cdecl: arg on stack)
@@ -786,6 +799,10 @@ static stub_fn s_stubs[16] = {
 // Every amd64 CPU exception gets a real IDT target.  The stubs normalize the
 // error-code and no-error forms, save all general-purpose registers, and
 // switch to the kernel-owned exception stack before entering C++.
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK) && (defined(__MINGW32__) || defined(__MINGW64__) || defined(_WIN64))
+#define MAKE_EXCEPTION_STUB_NO_ERROR(n) extern "C" void exception_stub_##n();
+#define MAKE_EXCEPTION_STUB_WITH_ERROR(n) extern "C" void exception_stub_##n();
+#else
 #define MAKE_EXCEPTION_STUB_NO_ERROR(n)                    \
     extern "C" void exception_stub_##n();                 \
     asm(                                                    \
@@ -981,6 +998,8 @@ static stub_fn s_stubs[16] = {
         ".att_syntax prefix\n"                            \
     );
 
+#endif // guarded AMD64 assembly entry
+
 MAKE_EXCEPTION_STUB_NO_ERROR(0)
 MAKE_EXCEPTION_STUB_NO_ERROR(1)
 MAKE_EXCEPTION_STUB_NO_ERROR(2)
@@ -997,7 +1016,7 @@ MAKE_EXCEPTION_STUB_WITH_ERROR(12)
 MAKE_EXCEPTION_STUB_WITH_ERROR(13)
 MAKE_EXCEPTION_STUB_WITH_ERROR(14)
 MAKE_EXCEPTION_STUB_NO_ERROR(15)
-MAKE_EXCEPTION_STUB_WITH_ERROR(16)
+MAKE_EXCEPTION_STUB_NO_ERROR(16) // #MF has no hardware error code.
 MAKE_EXCEPTION_STUB_WITH_ERROR(17)
 MAKE_EXCEPTION_STUB_NO_ERROR(18)
 MAKE_EXCEPTION_STUB_NO_ERROR(19)
@@ -1070,6 +1089,10 @@ static void load_idt()
 // ----------------------------------------------------------------
 // Public API  (x86 / amd64)
 // ----------------------------------------------------------------
+
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+#include "rexx_recovery9_diagnostic.inc"
+#endif
 
 void init()
 {

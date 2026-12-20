@@ -1,0 +1,29 @@
+core/protected_task.cpp:143:26:void kernel::protected_task::{anonymous}::halt_forever()	48	static
+core/protected_task.cpp:202:23:kernel::protected_task::{anonymous}::S22R30Snapshot kernel::protected_task::{anonymous}::take_s22r30_snapshot()	64	static
+core/protected_task.cpp:603:13:bool kernel::protected_task::{anonymous}::release_unmapped_frame(uint64_t, kernel::memory::FrameKind, uint32_t)	80	static
+core/protected_task.cpp:559:13:bool kernel::protected_task::{anonymous}::mapping_has_permissions(kernel::memory::TaskAddressSpace*, uint64_t, bool, bool, const kernel::memory::AddressSpacePlatform&)	96	static
+core/protected_task.cpp:649:13:void kernel::protected_task::{anonymous}::cleanup_failure_or_halt(const kernel::memory::AddressSpacePlatform&, const kernel::memory::FrameAccounting&)	80	static
+core/protected_task.cpp:1089:17:uint32_t kernel::protected_task::reject_user_fault(const char*)	96	static
+core/protected_task.cpp:451:13:void kernel::protected_task::{anonymous}::log_address_space_status(const char*, kernel::memory::AddressSpaceStatus)	96	static
+core/protected_task.cpp:658:13:bool kernel::protected_task::{anonymous}::allocate_and_map(kernel::memory::FrameKind, uint64_t, uint64_t*, const kernel::memory::AddressSpacePlatform&)	96	static
+core/protected_task.cpp:293:13:void kernel::protected_task::{anonymous}::print_s22r30_snapshot(const char*, const S22R30Snapshot&)	144	static
+core/protected_task.cpp:616:13:bool kernel::protected_task::{anonymous}::cleanup_task(const kernel::memory::AddressSpacePlatform&, const kernel::memory::FrameAccounting&)	128	static
+core/include/kernel/amd64_exception_contract.h:121:20:const char* kernel::amd64_exception::diagnostic_recovery_rejection(const RecoveryContract&)	8	static
+core/include/kernel/serial_debug.h:42:13:void kernel::serial::putc(char)	64	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/include/kernel/serial_debug.h:57:13:void kernel::serial::put_hex8(uint8_t)	96	static
+core/include/kernel/serial_debug.h:64:13:void kernel::serial::put_hex32(uint32_t)	128	static
+core/include/kernel/serial_debug.h:72:13:void kernel::serial::put_hex16(uint16_t)	112	static
+core/include/kernel/serial_debug.h:81:13:void kernel::serial::put_hex64(uint64_t)	128	static
+core/protected_task.cpp:330:26:void kernel::protected_task::{anonymous}::s22r30_preemption_fail(const char*, const kernel::amd64_timer_preemption::InterruptContext*)	64	static
+core/protected_task.cpp:354:13:void kernel::protected_task::{anonymous}::s22r30_scheduler_step(void*)	48	static
+core/protected_task.cpp:721:13:bool kernel::protected_task::{anonymous}::run_one_cycle(uint32_t, uint32_t, DiagnosticKind)	928	static
+core/protected_task.cpp:980:13:void kernel::protected_task::{anonymous}::run_diagnostic_cycles(void*)	64	static
+core/protected_task.cpp:999:13:void kernel::protected_task::{anonymous}::run_fault_recovery_stage(void*)	64	static
+core/protected_task.cpp:1019:6:void kernel::protected_task::handle_s22r30_irq0(const kernel::amd64_timer_preemption::InterruptContext*)	80	static
+core/protected_task.cpp:1028:6:bool kernel::protected_task::s22r30_preemption_active()	8	static
+core/protected_task.cpp:1037:17:void kernel::protected_task::gxos_amd64_user_exit_dispatch(const kernel::amd64_protected_task::UserExitFrame*)	80	static
+core/protected_task.cpp:1097:21:uint32_t kernel::protected_task::gxos_amd64_record_user_fault(const kernel::amd64_exception::NormalizedFrame*, uint64_t, uint64_t)	288	static
+core/protected_task.cpp:1159:21:uint32_t kernel::protected_task::gxos_amd64_protected_task_context_active()	8	static
+core/protected_task.cpp:1164:6:bool kernel::protected_task::run_cpl3_diagnostic()	96	static
+core/protected_task.cpp:1192:6:bool kernel::protected_task::run_cpl3_fault_recovery_diagnostic(kernel::cpl3_fault_recovery_diagnostic::FaultStage)	96	static

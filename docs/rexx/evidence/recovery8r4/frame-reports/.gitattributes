@@ -1,0 +1,2 @@
+# Retain the exact GCC report bytes hashed in the certificates.
+*.su -text whitespace=cr-at-eol

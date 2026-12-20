@@ -1,0 +1,1112 @@
+
+kernel\build\recovery8r5-timer\obj\arch\rexx_ist_entry.o:     file format pe-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <exception_stub_0>:
+   0:	push   0x0
+   2:	push   0x0
+   4:	push   r15
+   6:	push   r14
+   8:	push   r13
+   a:	push   r12
+   c:	push   r11
+   e:	push   r10
+  10:	push   r9
+  12:	push   r8
+  14:	push   rdi
+  15:	push   rsi
+  16:	push   rbp
+  17:	push   rbx
+  18:	push   rdx
+  19:	push   rcx
+  1a:	push   rax
+  1b:	jmp    5dd <ist_admit>
+
+0000000000000020 <exception_stub_1>:
+  20:	push   0x0
+  22:	push   0x1
+  24:	push   r15
+  26:	push   r14
+  28:	push   r13
+  2a:	push   r12
+  2c:	push   r11
+  2e:	push   r10
+  30:	push   r9
+  32:	push   r8
+  34:	push   rdi
+  35:	push   rsi
+  36:	push   rbp
+  37:	push   rbx
+  38:	push   rdx
+  39:	push   rcx
+  3a:	push   rax
+  3b:	jmp    5dd <ist_admit>
+
+0000000000000040 <exception_stub_2>:
+  40:	push   0x0
+  42:	push   0x2
+  44:	push   r15
+  46:	push   r14
+  48:	push   r13
+  4a:	push   r12
+  4c:	push   r11
+  4e:	push   r10
+  50:	push   r9
+  52:	push   r8
+  54:	push   rdi
+  55:	push   rsi
+  56:	push   rbp
+  57:	push   rbx
+  58:	push   rdx
+  59:	push   rcx
+  5a:	push   rax
+  5b:	jmp    5dd <ist_admit>
+
+0000000000000060 <exception_stub_3>:
+  60:	push   0x0
+  62:	push   0x3
+  64:	push   r15
+  66:	push   r14
+  68:	push   r13
+  6a:	push   r12
+  6c:	push   r11
+  6e:	push   r10
+  70:	push   r9
+  72:	push   r8
+  74:	push   rdi
+  75:	push   rsi
+  76:	push   rbp
+  77:	push   rbx
+  78:	push   rdx
+  79:	push   rcx
+  7a:	push   rax
+  7b:	jmp    5dd <ist_admit>
+
+0000000000000080 <exception_stub_4>:
+  80:	push   0x0
+  82:	push   0x4
+  84:	push   r15
+  86:	push   r14
+  88:	push   r13
+  8a:	push   r12
+  8c:	push   r11
+  8e:	push   r10
+  90:	push   r9
+  92:	push   r8
+  94:	push   rdi
+  95:	push   rsi
+  96:	push   rbp
+  97:	push   rbx
+  98:	push   rdx
+  99:	push   rcx
+  9a:	push   rax
+  9b:	jmp    5dd <ist_admit>
+
+00000000000000a0 <exception_stub_5>:
+  a0:	push   0x0
+  a2:	push   0x5
+  a4:	push   r15
+  a6:	push   r14
+  a8:	push   r13
+  aa:	push   r12
+  ac:	push   r11
+  ae:	push   r10
+  b0:	push   r9
+  b2:	push   r8
+  b4:	push   rdi
+  b5:	push   rsi
+  b6:	push   rbp
+  b7:	push   rbx
+  b8:	push   rdx
+  b9:	push   rcx
+  ba:	push   rax
+  bb:	jmp    5dd <ist_admit>
+
+00000000000000c0 <exception_stub_6>:
+  c0:	push   0x0
+  c2:	push   0x6
+  c4:	push   r15
+  c6:	push   r14
+  c8:	push   r13
+  ca:	push   r12
+  cc:	push   r11
+  ce:	push   r10
+  d0:	push   r9
+  d2:	push   r8
+  d4:	push   rdi
+  d5:	push   rsi
+  d6:	push   rbp
+  d7:	push   rbx
+  d8:	push   rdx
+  d9:	push   rcx
+  da:	push   rax
+  db:	jmp    5dd <ist_admit>
+
+00000000000000e0 <exception_stub_7>:
+  e0:	push   0x0
+  e2:	push   0x7
+  e4:	push   r15
+  e6:	push   r14
+  e8:	push   r13
+  ea:	push   r12
+  ec:	push   r11
+  ee:	push   r10
+  f0:	push   r9
+  f2:	push   r8
+  f4:	push   rdi
+  f5:	push   rsi
+  f6:	push   rbp
+  f7:	push   rbx
+  f8:	push   rdx
+  f9:	push   rcx
+  fa:	push   rax
+  fb:	jmp    5dd <ist_admit>
+
+0000000000000100 <exception_stub_8>:
+ 100:	push   0x8
+ 102:	push   r15
+ 104:	push   r14
+ 106:	push   r13
+ 108:	push   r12
+ 10a:	push   r11
+ 10c:	push   r10
+ 10e:	push   r9
+ 110:	push   r8
+ 112:	push   rdi
+ 113:	push   rsi
+ 114:	push   rbp
+ 115:	push   rbx
+ 116:	push   rdx
+ 117:	push   rcx
+ 118:	push   rax
+ 119:	jmp    5dd <ist_admit>
+
+000000000000011e <exception_stub_9>:
+ 11e:	push   0x0
+ 120:	push   0x9
+ 122:	push   r15
+ 124:	push   r14
+ 126:	push   r13
+ 128:	push   r12
+ 12a:	push   r11
+ 12c:	push   r10
+ 12e:	push   r9
+ 130:	push   r8
+ 132:	push   rdi
+ 133:	push   rsi
+ 134:	push   rbp
+ 135:	push   rbx
+ 136:	push   rdx
+ 137:	push   rcx
+ 138:	push   rax
+ 139:	jmp    5dd <ist_admit>
+
+000000000000013e <exception_stub_10>:
+ 13e:	push   0xa
+ 140:	push   r15
+ 142:	push   r14
+ 144:	push   r13
+ 146:	push   r12
+ 148:	push   r11
+ 14a:	push   r10
+ 14c:	push   r9
+ 14e:	push   r8
+ 150:	push   rdi
+ 151:	push   rsi
+ 152:	push   rbp
+ 153:	push   rbx
+ 154:	push   rdx
+ 155:	push   rcx
+ 156:	push   rax
+ 157:	jmp    5dd <ist_admit>
+
+000000000000015c <exception_stub_11>:
+ 15c:	push   0xb
+ 15e:	push   r15
+ 160:	push   r14
+ 162:	push   r13
+ 164:	push   r12
+ 166:	push   r11
+ 168:	push   r10
+ 16a:	push   r9
+ 16c:	push   r8
+ 16e:	push   rdi
+ 16f:	push   rsi
+ 170:	push   rbp
+ 171:	push   rbx
+ 172:	push   rdx
+ 173:	push   rcx
+ 174:	push   rax
+ 175:	jmp    5dd <ist_admit>
+
+000000000000017a <exception_stub_12>:
+ 17a:	push   0xc
+ 17c:	push   r15
+ 17e:	push   r14
+ 180:	push   r13
+ 182:	push   r12
+ 184:	push   r11
+ 186:	push   r10
+ 188:	push   r9
+ 18a:	push   r8
+ 18c:	push   rdi
+ 18d:	push   rsi
+ 18e:	push   rbp
+ 18f:	push   rbx
+ 190:	push   rdx
+ 191:	push   rcx
+ 192:	push   rax
+ 193:	jmp    5dd <ist_admit>
+
+0000000000000198 <exception_stub_13>:
+ 198:	push   0xd
+ 19a:	push   r15
+ 19c:	push   r14
+ 19e:	push   r13
+ 1a0:	push   r12
+ 1a2:	push   r11
+ 1a4:	push   r10
+ 1a6:	push   r9
+ 1a8:	push   r8
+ 1aa:	push   rdi
+ 1ab:	push   rsi
+ 1ac:	push   rbp
+ 1ad:	push   rbx
+ 1ae:	push   rdx
+ 1af:	push   rcx
+ 1b0:	push   rax
+ 1b1:	jmp    5dd <ist_admit>
+
+00000000000001b6 <exception_stub_14>:
+ 1b6:	push   0xe
+ 1b8:	push   r15
+ 1ba:	push   r14
+ 1bc:	push   r13
+ 1be:	push   r12
+ 1c0:	push   r11
+ 1c2:	push   r10
+ 1c4:	push   r9
+ 1c6:	push   r8
+ 1c8:	push   rdi
+ 1c9:	push   rsi
+ 1ca:	push   rbp
+ 1cb:	push   rbx
+ 1cc:	push   rdx
+ 1cd:	push   rcx
+ 1ce:	push   rax
+ 1cf:	jmp    5dd <ist_admit>
+
+00000000000001d4 <exception_stub_15>:
+ 1d4:	push   0x0
+ 1d6:	push   0xf
+ 1d8:	push   r15
+ 1da:	push   r14
+ 1dc:	push   r13
+ 1de:	push   r12
+ 1e0:	push   r11
+ 1e2:	push   r10
+ 1e4:	push   r9
+ 1e6:	push   r8
+ 1e8:	push   rdi
+ 1e9:	push   rsi
+ 1ea:	push   rbp
+ 1eb:	push   rbx
+ 1ec:	push   rdx
+ 1ed:	push   rcx
+ 1ee:	push   rax
+ 1ef:	jmp    5dd <ist_admit>
+
+00000000000001f4 <exception_stub_16>:
+ 1f4:	push   0x0
+ 1f6:	push   0x10
+ 1f8:	push   r15
+ 1fa:	push   r14
+ 1fc:	push   r13
+ 1fe:	push   r12
+ 200:	push   r11
+ 202:	push   r10
+ 204:	push   r9
+ 206:	push   r8
+ 208:	push   rdi
+ 209:	push   rsi
+ 20a:	push   rbp
+ 20b:	push   rbx
+ 20c:	push   rdx
+ 20d:	push   rcx
+ 20e:	push   rax
+ 20f:	jmp    5dd <ist_admit>
+
+0000000000000214 <exception_stub_17>:
+ 214:	push   0x11
+ 216:	push   r15
+ 218:	push   r14
+ 21a:	push   r13
+ 21c:	push   r12
+ 21e:	push   r11
+ 220:	push   r10
+ 222:	push   r9
+ 224:	push   r8
+ 226:	push   rdi
+ 227:	push   rsi
+ 228:	push   rbp
+ 229:	push   rbx
+ 22a:	push   rdx
+ 22b:	push   rcx
+ 22c:	push   rax
+ 22d:	jmp    5dd <ist_admit>
+
+0000000000000232 <exception_stub_18>:
+ 232:	push   0x0
+ 234:	push   0x12
+ 236:	push   r15
+ 238:	push   r14
+ 23a:	push   r13
+ 23c:	push   r12
+ 23e:	push   r11
+ 240:	push   r10
+ 242:	push   r9
+ 244:	push   r8
+ 246:	push   rdi
+ 247:	push   rsi
+ 248:	push   rbp
+ 249:	push   rbx
+ 24a:	push   rdx
+ 24b:	push   rcx
+ 24c:	push   rax
+ 24d:	jmp    5dd <ist_admit>
+
+0000000000000252 <exception_stub_19>:
+ 252:	push   0x0
+ 254:	push   0x13
+ 256:	push   r15
+ 258:	push   r14
+ 25a:	push   r13
+ 25c:	push   r12
+ 25e:	push   r11
+ 260:	push   r10
+ 262:	push   r9
+ 264:	push   r8
+ 266:	push   rdi
+ 267:	push   rsi
+ 268:	push   rbp
+ 269:	push   rbx
+ 26a:	push   rdx
+ 26b:	push   rcx
+ 26c:	push   rax
+ 26d:	jmp    5dd <ist_admit>
+
+0000000000000272 <exception_stub_20>:
+ 272:	push   0x0
+ 274:	push   0x14
+ 276:	push   r15
+ 278:	push   r14
+ 27a:	push   r13
+ 27c:	push   r12
+ 27e:	push   r11
+ 280:	push   r10
+ 282:	push   r9
+ 284:	push   r8
+ 286:	push   rdi
+ 287:	push   rsi
+ 288:	push   rbp
+ 289:	push   rbx
+ 28a:	push   rdx
+ 28b:	push   rcx
+ 28c:	push   rax
+ 28d:	jmp    5dd <ist_admit>
+
+0000000000000292 <exception_stub_21>:
+ 292:	push   0x15
+ 294:	push   r15
+ 296:	push   r14
+ 298:	push   r13
+ 29a:	push   r12
+ 29c:	push   r11
+ 29e:	push   r10
+ 2a0:	push   r9
+ 2a2:	push   r8
+ 2a4:	push   rdi
+ 2a5:	push   rsi
+ 2a6:	push   rbp
+ 2a7:	push   rbx
+ 2a8:	push   rdx
+ 2a9:	push   rcx
+ 2aa:	push   rax
+ 2ab:	jmp    5dd <ist_admit>
+
+00000000000002b0 <exception_stub_22>:
+ 2b0:	push   0x0
+ 2b2:	push   0x16
+ 2b4:	push   r15
+ 2b6:	push   r14
+ 2b8:	push   r13
+ 2ba:	push   r12
+ 2bc:	push   r11
+ 2be:	push   r10
+ 2c0:	push   r9
+ 2c2:	push   r8
+ 2c4:	push   rdi
+ 2c5:	push   rsi
+ 2c6:	push   rbp
+ 2c7:	push   rbx
+ 2c8:	push   rdx
+ 2c9:	push   rcx
+ 2ca:	push   rax
+ 2cb:	jmp    5dd <ist_admit>
+
+00000000000002d0 <exception_stub_23>:
+ 2d0:	push   0x0
+ 2d2:	push   0x17
+ 2d4:	push   r15
+ 2d6:	push   r14
+ 2d8:	push   r13
+ 2da:	push   r12
+ 2dc:	push   r11
+ 2de:	push   r10
+ 2e0:	push   r9
+ 2e2:	push   r8
+ 2e4:	push   rdi
+ 2e5:	push   rsi
+ 2e6:	push   rbp
+ 2e7:	push   rbx
+ 2e8:	push   rdx
+ 2e9:	push   rcx
+ 2ea:	push   rax
+ 2eb:	jmp    5dd <ist_admit>
+
+00000000000002f0 <exception_stub_24>:
+ 2f0:	push   0x0
+ 2f2:	push   0x18
+ 2f4:	push   r15
+ 2f6:	push   r14
+ 2f8:	push   r13
+ 2fa:	push   r12
+ 2fc:	push   r11
+ 2fe:	push   r10
+ 300:	push   r9
+ 302:	push   r8
+ 304:	push   rdi
+ 305:	push   rsi
+ 306:	push   rbp
+ 307:	push   rbx
+ 308:	push   rdx
+ 309:	push   rcx
+ 30a:	push   rax
+ 30b:	jmp    5dd <ist_admit>
+
+0000000000000310 <exception_stub_25>:
+ 310:	push   0x0
+ 312:	push   0x19
+ 314:	push   r15
+ 316:	push   r14
+ 318:	push   r13
+ 31a:	push   r12
+ 31c:	push   r11
+ 31e:	push   r10
+ 320:	push   r9
+ 322:	push   r8
+ 324:	push   rdi
+ 325:	push   rsi
+ 326:	push   rbp
+ 327:	push   rbx
+ 328:	push   rdx
+ 329:	push   rcx
+ 32a:	push   rax
+ 32b:	jmp    5dd <ist_admit>
+
+0000000000000330 <exception_stub_26>:
+ 330:	push   0x0
+ 332:	push   0x1a
+ 334:	push   r15
+ 336:	push   r14
+ 338:	push   r13
+ 33a:	push   r12
+ 33c:	push   r11
+ 33e:	push   r10
+ 340:	push   r9
+ 342:	push   r8
+ 344:	push   rdi
+ 345:	push   rsi
+ 346:	push   rbp
+ 347:	push   rbx
+ 348:	push   rdx
+ 349:	push   rcx
+ 34a:	push   rax
+ 34b:	jmp    5dd <ist_admit>
+
+0000000000000350 <exception_stub_27>:
+ 350:	push   0x0
+ 352:	push   0x1b
+ 354:	push   r15
+ 356:	push   r14
+ 358:	push   r13
+ 35a:	push   r12
+ 35c:	push   r11
+ 35e:	push   r10
+ 360:	push   r9
+ 362:	push   r8
+ 364:	push   rdi
+ 365:	push   rsi
+ 366:	push   rbp
+ 367:	push   rbx
+ 368:	push   rdx
+ 369:	push   rcx
+ 36a:	push   rax
+ 36b:	jmp    5dd <ist_admit>
+
+0000000000000370 <exception_stub_28>:
+ 370:	push   0x0
+ 372:	push   0x1c
+ 374:	push   r15
+ 376:	push   r14
+ 378:	push   r13
+ 37a:	push   r12
+ 37c:	push   r11
+ 37e:	push   r10
+ 380:	push   r9
+ 382:	push   r8
+ 384:	push   rdi
+ 385:	push   rsi
+ 386:	push   rbp
+ 387:	push   rbx
+ 388:	push   rdx
+ 389:	push   rcx
+ 38a:	push   rax
+ 38b:	jmp    5dd <ist_admit>
+
+0000000000000390 <exception_stub_29>:
+ 390:	push   0x1d
+ 392:	push   r15
+ 394:	push   r14
+ 396:	push   r13
+ 398:	push   r12
+ 39a:	push   r11
+ 39c:	push   r10
+ 39e:	push   r9
+ 3a0:	push   r8
+ 3a2:	push   rdi
+ 3a3:	push   rsi
+ 3a4:	push   rbp
+ 3a5:	push   rbx
+ 3a6:	push   rdx
+ 3a7:	push   rcx
+ 3a8:	push   rax
+ 3a9:	jmp    5dd <ist_admit>
+
+00000000000003ae <exception_stub_30>:
+ 3ae:	push   0x1e
+ 3b0:	push   r15
+ 3b2:	push   r14
+ 3b4:	push   r13
+ 3b6:	push   r12
+ 3b8:	push   r11
+ 3ba:	push   r10
+ 3bc:	push   r9
+ 3be:	push   r8
+ 3c0:	push   rdi
+ 3c1:	push   rsi
+ 3c2:	push   rbp
+ 3c3:	push   rbx
+ 3c4:	push   rdx
+ 3c5:	push   rcx
+ 3c6:	push   rax
+ 3c7:	jmp    5dd <ist_admit>
+
+00000000000003cc <exception_stub_31>:
+ 3cc:	push   0x0
+ 3ce:	push   0x1f
+ 3d0:	push   r15
+ 3d2:	push   r14
+ 3d4:	push   r13
+ 3d6:	push   r12
+ 3d8:	push   r11
+ 3da:	push   r10
+ 3dc:	push   r9
+ 3de:	push   r8
+ 3e0:	push   rdi
+ 3e1:	push   rsi
+ 3e2:	push   rbp
+ 3e3:	push   rbx
+ 3e4:	push   rdx
+ 3e5:	push   rcx
+ 3e6:	push   rax
+ 3e7:	jmp    5dd <ist_admit>
+
+00000000000003ec <irq_stub_0>:
+ 3ec:	push   0x0
+ 3ee:	push   0x20
+ 3f0:	push   rax
+ 3f1:	push   rcx
+ 3f2:	push   rdx
+ 3f3:	push   rbx
+ 3f4:	push   rbp
+ 3f5:	push   rsi
+ 3f6:	push   rdi
+ 3f7:	push   r8
+ 3f9:	push   r9
+ 3fb:	push   r10
+ 3fd:	push   r11
+ 3ff:	push   r12
+ 401:	push   r13
+ 403:	push   r14
+ 405:	push   r15
+ 407:	jmp    5dd <ist_admit>
+
+000000000000040c <irq_stub_1>:
+ 40c:	push   0x0
+ 40e:	push   0x21
+ 410:	push   rax
+ 411:	push   rcx
+ 412:	push   rdx
+ 413:	push   rbx
+ 414:	push   rbp
+ 415:	push   rsi
+ 416:	push   rdi
+ 417:	push   r8
+ 419:	push   r9
+ 41b:	push   r10
+ 41d:	push   r11
+ 41f:	push   r12
+ 421:	push   r13
+ 423:	push   r14
+ 425:	push   r15
+ 427:	jmp    5dd <ist_admit>
+
+000000000000042c <irq_stub_2>:
+ 42c:	push   0x0
+ 42e:	push   0x22
+ 430:	push   rax
+ 431:	push   rcx
+ 432:	push   rdx
+ 433:	push   rbx
+ 434:	push   rbp
+ 435:	push   rsi
+ 436:	push   rdi
+ 437:	push   r8
+ 439:	push   r9
+ 43b:	push   r10
+ 43d:	push   r11
+ 43f:	push   r12
+ 441:	push   r13
+ 443:	push   r14
+ 445:	push   r15
+ 447:	jmp    5dd <ist_admit>
+
+000000000000044c <irq_stub_3>:
+ 44c:	push   0x0
+ 44e:	push   0x23
+ 450:	push   rax
+ 451:	push   rcx
+ 452:	push   rdx
+ 453:	push   rbx
+ 454:	push   rbp
+ 455:	push   rsi
+ 456:	push   rdi
+ 457:	push   r8
+ 459:	push   r9
+ 45b:	push   r10
+ 45d:	push   r11
+ 45f:	push   r12
+ 461:	push   r13
+ 463:	push   r14
+ 465:	push   r15
+ 467:	jmp    5dd <ist_admit>
+
+000000000000046c <irq_stub_4>:
+ 46c:	push   0x0
+ 46e:	push   0x24
+ 470:	push   rax
+ 471:	push   rcx
+ 472:	push   rdx
+ 473:	push   rbx
+ 474:	push   rbp
+ 475:	push   rsi
+ 476:	push   rdi
+ 477:	push   r8
+ 479:	push   r9
+ 47b:	push   r10
+ 47d:	push   r11
+ 47f:	push   r12
+ 481:	push   r13
+ 483:	push   r14
+ 485:	push   r15
+ 487:	jmp    5dd <ist_admit>
+
+000000000000048c <irq_stub_5>:
+ 48c:	push   0x0
+ 48e:	push   0x25
+ 490:	push   rax
+ 491:	push   rcx
+ 492:	push   rdx
+ 493:	push   rbx
+ 494:	push   rbp
+ 495:	push   rsi
+ 496:	push   rdi
+ 497:	push   r8
+ 499:	push   r9
+ 49b:	push   r10
+ 49d:	push   r11
+ 49f:	push   r12
+ 4a1:	push   r13
+ 4a3:	push   r14
+ 4a5:	push   r15
+ 4a7:	jmp    5dd <ist_admit>
+
+00000000000004ac <irq_stub_6>:
+ 4ac:	push   0x0
+ 4ae:	push   0x26
+ 4b0:	push   rax
+ 4b1:	push   rcx
+ 4b2:	push   rdx
+ 4b3:	push   rbx
+ 4b4:	push   rbp
+ 4b5:	push   rsi
+ 4b6:	push   rdi
+ 4b7:	push   r8
+ 4b9:	push   r9
+ 4bb:	push   r10
+ 4bd:	push   r11
+ 4bf:	push   r12
+ 4c1:	push   r13
+ 4c3:	push   r14
+ 4c5:	push   r15
+ 4c7:	jmp    5dd <ist_admit>
+
+00000000000004cc <irq_stub_7>:
+ 4cc:	push   0x0
+ 4ce:	push   0x27
+ 4d0:	push   rax
+ 4d1:	push   rcx
+ 4d2:	push   rdx
+ 4d3:	push   rbx
+ 4d4:	push   rbp
+ 4d5:	push   rsi
+ 4d6:	push   rdi
+ 4d7:	push   r8
+ 4d9:	push   r9
+ 4db:	push   r10
+ 4dd:	push   r11
+ 4df:	push   r12
+ 4e1:	push   r13
+ 4e3:	push   r14
+ 4e5:	push   r15
+ 4e7:	jmp    5dd <ist_admit>
+
+00000000000004ec <irq_stub_8>:
+ 4ec:	push   0x0
+ 4ee:	push   0x28
+ 4f0:	push   rax
+ 4f1:	push   rcx
+ 4f2:	push   rdx
+ 4f3:	push   rbx
+ 4f4:	push   rbp
+ 4f5:	push   rsi
+ 4f6:	push   rdi
+ 4f7:	push   r8
+ 4f9:	push   r9
+ 4fb:	push   r10
+ 4fd:	push   r11
+ 4ff:	push   r12
+ 501:	push   r13
+ 503:	push   r14
+ 505:	push   r15
+ 507:	jmp    5dd <ist_admit>
+
+000000000000050c <irq_stub_9>:
+ 50c:	push   0x0
+ 50e:	push   0x29
+ 510:	push   rax
+ 511:	push   rcx
+ 512:	push   rdx
+ 513:	push   rbx
+ 514:	push   rbp
+ 515:	push   rsi
+ 516:	push   rdi
+ 517:	push   r8
+ 519:	push   r9
+ 51b:	push   r10
+ 51d:	push   r11
+ 51f:	push   r12
+ 521:	push   r13
+ 523:	push   r14
+ 525:	push   r15
+ 527:	jmp    5dd <ist_admit>
+
+000000000000052c <irq_stub_10>:
+ 52c:	push   0x0
+ 52e:	push   0x2a
+ 530:	push   rax
+ 531:	push   rcx
+ 532:	push   rdx
+ 533:	push   rbx
+ 534:	push   rbp
+ 535:	push   rsi
+ 536:	push   rdi
+ 537:	push   r8
+ 539:	push   r9
+ 53b:	push   r10
+ 53d:	push   r11
+ 53f:	push   r12
+ 541:	push   r13
+ 543:	push   r14
+ 545:	push   r15
+ 547:	jmp    5dd <ist_admit>
+
+000000000000054c <irq_stub_11>:
+ 54c:	push   0x0
+ 54e:	push   0x2b
+ 550:	push   rax
+ 551:	push   rcx
+ 552:	push   rdx
+ 553:	push   rbx
+ 554:	push   rbp
+ 555:	push   rsi
+ 556:	push   rdi
+ 557:	push   r8
+ 559:	push   r9
+ 55b:	push   r10
+ 55d:	push   r11
+ 55f:	push   r12
+ 561:	push   r13
+ 563:	push   r14
+ 565:	push   r15
+ 567:	jmp    5dd <ist_admit>
+
+0000000000000569 <irq_stub_12>:
+ 569:	push   0x0
+ 56b:	push   0x2c
+ 56d:	push   rax
+ 56e:	push   rcx
+ 56f:	push   rdx
+ 570:	push   rbx
+ 571:	push   rbp
+ 572:	push   rsi
+ 573:	push   rdi
+ 574:	push   r8
+ 576:	push   r9
+ 578:	push   r10
+ 57a:	push   r11
+ 57c:	push   r12
+ 57e:	push   r13
+ 580:	push   r14
+ 582:	push   r15
+ 584:	jmp    5dd <ist_admit>
+
+0000000000000586 <irq_stub_13>:
+ 586:	push   0x0
+ 588:	push   0x2d
+ 58a:	push   rax
+ 58b:	push   rcx
+ 58c:	push   rdx
+ 58d:	push   rbx
+ 58e:	push   rbp
+ 58f:	push   rsi
+ 590:	push   rdi
+ 591:	push   r8
+ 593:	push   r9
+ 595:	push   r10
+ 597:	push   r11
+ 599:	push   r12
+ 59b:	push   r13
+ 59d:	push   r14
+ 59f:	push   r15
+ 5a1:	jmp    5dd <ist_admit>
+
+00000000000005a3 <irq_stub_14>:
+ 5a3:	push   0x0
+ 5a5:	push   0x2e
+ 5a7:	push   rax
+ 5a8:	push   rcx
+ 5a9:	push   rdx
+ 5aa:	push   rbx
+ 5ab:	push   rbp
+ 5ac:	push   rsi
+ 5ad:	push   rdi
+ 5ae:	push   r8
+ 5b0:	push   r9
+ 5b2:	push   r10
+ 5b4:	push   r11
+ 5b6:	push   r12
+ 5b8:	push   r13
+ 5ba:	push   r14
+ 5bc:	push   r15
+ 5be:	jmp    5dd <ist_admit>
+
+00000000000005c0 <irq_stub_15>:
+ 5c0:	push   0x0
+ 5c2:	push   0x2f
+ 5c4:	push   rax
+ 5c5:	push   rcx
+ 5c6:	push   rdx
+ 5c7:	push   rbx
+ 5c8:	push   rbp
+ 5c9:	push   rsi
+ 5ca:	push   rdi
+ 5cb:	push   r8
+ 5cd:	push   r9
+ 5cf:	push   r10
+ 5d1:	push   r11
+ 5d3:	push   r12
+ 5d5:	push   r13
+ 5d7:	push   r14
+ 5d9:	push   r15
+ 5db:	jmp    5dd <ist_admit>
+
+00000000000005dd <ist_admit>:
+ 5dd:	mov    r12,rsp
+ 5e0:	mov    eax,DWORD PTR [r12+0x90]
+ 5e8:	and    eax,0x3
+ 5eb:	cmp    eax,0x3
+ 5ee:	je     61c <ist_admit.try_owner>
+ 5f0:	test   eax,eax
+ 5f2:	jne    745 <ist_terminal>
+ 5f8:	mov    rax,QWORD PTR [r12+0x88]
+ 600:	lea    rdx,[rip+0xfffffffffffff9f9]        # 0 <exception_stub_0>
+ 607:	cmp    rax,rdx
+ 60a:	jb     61c <ist_admit.try_owner>
+ 60c:	lea    rdx,[rip+0x18a]        # 79d <gxos_ist_entry_end>
+ 613:	cmp    rax,rdx
+ 616:	jb     745 <ist_terminal>
+
+000000000000061c <ist_admit.try_owner>:
+ 61c:	xor    eax,eax
+ 61e:	mov    edx,0x1
+ 623:	lock cmpxchg DWORD PTR [rip+0x0],edx        # 62b <ist_admit.try_owner+0xf>
+			627: IMAGE_REL_AMD64_REL32	gxos_exception_dispatch_active
+ 62b:	jne    745 <ist_terminal>
+ 631:	lea    rdi,[rip+0x3e50]        # 4488 <gxos_ist_entry_end+0x3ceb>
+			634: IMAGE_REL_AMD64_REL32	gxos_exception_stack
+ 638:	cmp    QWORD PTR [r12+0x78],0x20
+ 63e:	jne    647 <ist_admit.work_selected>
+ 640:	lea    rdi,[rip+0x3e50]        # 4497 <gxos_ist_entry_end+0x3cfa>
+			643: IMAGE_REL_AMD64_REL32	gxos_s22r30_irq_stack
+
+0000000000000647 <ist_admit.work_selected>:
+ 647:	mov    r13,r12
+ 64a:	mov    rsi,r12
+ 64d:	mov    r12,rdi
+ 650:	mov    rsp,rdi
+ 653:	mov    ecx,0x16
+ 658:	cld
+ 659:	rep movs QWORD PTR [rdi],QWORD PTR [rsi]
+ 65c:	cmp    QWORD PTR [r12+0x78],0x20
+ 662:	jb     6a6 <ist_admit.exception>
+ 664:	mov    rcx,QWORD PTR [r12+0x78]
+ 669:	sub    ecx,0x20
+ 66c:	mov    rdx,r12
+ 66f:	sub    rsp,0x20
+ 673:	call   678 <ist_admit.work_selected+0x31>
+			674: IMAGE_REL_AMD64_REL32	irq_dispatch
+ 678:	add    rsp,0x20
+ 67c:	mov    DWORD PTR [rip+0xfffffffffffffffc],0x0        # 682 <ist_admit.work_selected+0x3b>
+			67e: IMAGE_REL_AMD64_REL32	gxos_exception_dispatch_active
+ 686:	mov    rsp,r12
+ 689:	pop    r15
+ 68b:	pop    r14
+ 68d:	pop    r13
+ 68f:	pop    r12
+ 691:	pop    r11
+ 693:	pop    r10
+ 695:	pop    r9
+ 697:	pop    r8
+ 699:	pop    rdi
+ 69a:	pop    rsi
+ 69b:	pop    rbp
+ 69c:	pop    rbx
+ 69d:	pop    rdx
+ 69e:	pop    rcx
+ 69f:	pop    rax
+ 6a0:	add    rsp,0x10
+ 6a4:	iretq
+
+00000000000006a6 <ist_admit.exception>:
+ 6a6:	mov    rcx,r12
+ 6a9:	mov    rdx,r13
+ 6ac:	sub    rsp,0x20
+ 6b0:	call   6b5 <ist_admit.exception+0xf>
+			6b1: IMAGE_REL_AMD64_REL32	gxos_native_exception_dispatch
+ 6b5:	add    rsp,0x20
+ 6b9:	mov    DWORD PTR [rip+0xfffffffffffffffc],0x0        # 6bf <ist_admit.exception+0x19>
+			6bb: IMAGE_REL_AMD64_REL32	gxos_exception_dispatch_active
+ 6c3:	test   rax,rax
+ 6c6:	je     6db <ist_admit.return_exception>
+ 6c8:	cmp    rax,0x2
+ 6cc:	je     6fb <ist_admit.protected_recover>
+ 6ce:	mov    rsp,QWORD PTR [rip+0x0]        # 6d5 <ist_admit.exception+0x2f>
+			6d1: IMAGE_REL_AMD64_REL32	gxos_native_fault_recovery_rsp
+ 6d5:	jmp    QWORD PTR [rip+0x0]        # 6db <ist_admit.return_exception>
+			6d7: IMAGE_REL_AMD64_REL32	gxos_native_fault_recovery_rip
+
+00000000000006db <ist_admit.return_exception>:
+ 6db:	mov    rsp,r12
+ 6de:	pop    rax
+ 6df:	pop    rcx
+ 6e0:	pop    rdx
+ 6e1:	pop    rbx
+ 6e2:	pop    rbp
+ 6e3:	pop    rsi
+ 6e4:	pop    rdi
+ 6e5:	pop    r8
+ 6e7:	pop    r9
+ 6e9:	pop    r10
+ 6eb:	pop    r11
+ 6ed:	pop    r12
+ 6ef:	pop    r13
+ 6f1:	pop    r14
+ 6f3:	pop    r15
+ 6f5:	add    rsp,0x10
+ 6f9:	iretq
+
+00000000000006fb <ist_admit.protected_recover>:
+ 6fb:	mov    rsp,QWORD PTR [rip+0x0]        # 702 <ist_admit.protected_recover+0x7>
+			6fe: IMAGE_REL_AMD64_REL32	gxos_protected_task_kernel_resume_rsp
+ 702:	mov    ax,0x10
+ 706:	mov    ds,eax
+ 708:	mov    es,eax
+ 70a:	mov    fs,eax
+ 70c:	mov    gs,eax
+ 70e:	mov    ecx,0xc0000100
+ 713:	mov    rax,QWORD PTR [rip+0x0]        # 71a <ist_admit.protected_recover+0x1f>
+			716: IMAGE_REL_AMD64_REL32	gxos_protected_task_kernel_fs_base
+ 71a:	mov    rdx,rax
+ 71d:	shr    rdx,0x20
+ 721:	wrmsr
+ 723:	mov    ecx,0xc0000101
+ 728:	mov    rax,QWORD PTR [rip+0x0]        # 72f <ist_admit.protected_recover+0x34>
+			72b: IMAGE_REL_AMD64_REL32	gxos_protected_task_kernel_gs_base
+ 72f:	mov    rdx,rax
+ 732:	shr    rdx,0x20
+ 736:	wrmsr
+ 738:	push   QWORD PTR [rip+0x0]        # 73e <ist_admit.protected_recover+0x43>
+			73a: IMAGE_REL_AMD64_REL32	gxos_protected_task_kernel_resume_rflags
+ 73e:	popf
+ 73f:	jmp    QWORD PTR [rip+0x0]        # 745 <ist_terminal>
+			741: IMAGE_REL_AMD64_REL32	gxos_protected_task_kernel_resume_rip
+
+0000000000000745 <ist_terminal>:
+ 745:	cli
+ 746:	xor    eax,eax
+ 748:	mov    edx,0x1
+ 74d:	lock cmpxchg DWORD PTR [rip+0x0],edx        # 755 <ist_terminal+0x10>
+			751: IMAGE_REL_AMD64_REL32	gxos_ist_terminal_capture
+ 755:	jne    79a <ist_terminal.halt>
+ 757:	mov    rax,QWORD PTR [r12+0x78]
+ 75c:	mov    QWORD PTR [rip+0x0],rax        # 763 <ist_terminal+0x1e>
+			75f: IMAGE_REL_AMD64_REL32	gxos_exception_nested_vector
+ 763:	mov    rax,QWORD PTR [r12+0x80]
+ 76b:	mov    QWORD PTR [rip+0x0],rax        # 772 <ist_terminal+0x2d>
+			76e: IMAGE_REL_AMD64_REL32	gxos_exception_nested_error
+ 772:	mov    rax,QWORD PTR [r12+0x88]
+ 77a:	mov    QWORD PTR [rip+0x0],rax        # 781 <ist_terminal+0x3c>
+			77d: IMAGE_REL_AMD64_REL32	gxos_exception_nested_rip
+ 781:	mov    rax,QWORD PTR [r12+0x90]
+ 789:	mov    QWORD PTR [rip+0x0],rax        # 790 <ist_terminal+0x4b>
+			78c: IMAGE_REL_AMD64_REL32	gxos_exception_nested_cs
+ 790:	mov    DWORD PTR [rip+0xfffffffffffffffc],0x2        # 796 <ist_terminal+0x51>
+			792: IMAGE_REL_AMD64_REL32	gxos_ist_terminal_capture
+
+000000000000079a <ist_terminal.halt>:
+ 79a:	hlt
+ 79b:	jmp    79a <ist_terminal.halt>

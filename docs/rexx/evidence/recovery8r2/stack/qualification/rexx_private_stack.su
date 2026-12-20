@@ -1,0 +1,7 @@
+kernel/shell/rexx_private_stack.cpp:115:16:int32_t kernel::shell::{anonymous}::invoke_entry(void*)	8	static
+kernel/shell/rexx_private_stack.cpp:376:16:int32_t kernel::shell::{anonymous}::qualify_compile(void*, uintptr_t, uintptr_t)	464	static
+kernel/shell/rexx_private_stack.cpp:20:16:int rexx_compile_consume_permit(uint64_t, RexxCompileOperation)	8	static
+kernel/shell/rexx_private_stack.cpp:145:8:size_t kernel::shell::rexx_private_stack_capacity_bytes()	8	static
+kernel/shell/rexx_private_stack.cpp:151:6:bool kernel::shell::rexx_guard_page_address_active(uint64_t)	8	static
+kernel/shell/rexx_private_stack.cpp:321:24:kernel::shell::RexxPrivateStackStatus kernel::shell::rexx_run_on_private_stack(RexxPrivateStackEntry, void*, int32_t*, size_t*)	8	static
+kernel/shell/rexx_private_stack.cpp:408:24:kernel::shell::RexxPrivateStackStatus kernel::shell::rexx_qualification_compile(const char*, size_t, RexxQualificationResult*)	224	static

@@ -1,0 +1,2 @@
+tests/rexx_recovery6_cli_usage_test.c against current hosted C sources
+Exit 0. Test executable SHA-256 53aa24525ea31d067038b9839d186fdc5005a1d66fb10e7e1568d0ac8ffda60d

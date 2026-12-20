@@ -1,0 +1,47 @@
+graph: { title: "core/cxx_runtime.cpp"
+node: { title: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "void {anonymous}::merge_with_next(KernelHeapBlock*)\ncore/cxx_runtime.cpp:430:17\n8 bytes (static)" }
+node: { title: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L12kernel_allocEy" label: "void* {anonymous}::kernel_alloc(size_t)\ncore/cxx_runtime.cpp:440:11\n8 bytes (static)" }
+node: { title: "gxos_kernel_text_guard_set_context" label: "void gxos_kernel_text_guard_set_context(const char*, const char*)\ncore/cxx_runtime.cpp:152:6\n8 bytes (static)" }
+node: { title: "__cxa_atexit" label: "int __cxa_atexit(void (*)(void*), void*, void*)\ncore/cxx_runtime.cpp:169:5\n8 bytes (static)" }
+node: { title: "atexit" label: "int atexit(void (*)())\ncore/cxx_runtime.cpp:176:5\n8 bytes (static)" }
+node: { title: "__cxa_pure_virtual" label: "void __cxa_pure_virtual()\ncore/cxx_runtime.cpp:186:6\n80 bytes (static)" }
+node: { title: "_ZN6kernel4arch5amd643inbEt" label: "uint8_t kernel::arch::amd64::inb(uint16_t)\narch/amd64/include/arch/amd64.h:21:9" shape : ellipse }
+edge: { sourcename: "__cxa_pure_virtual" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+node: { title: "_ZN6kernel4arch5amd644outbEth" label: "void kernel::arch::amd64::outb(uint16_t, uint8_t)\narch/amd64/include/arch/amd64.h:22:6" shape : ellipse }
+edge: { sourcename: "__cxa_pure_virtual" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+edge: { sourcename: "__cxa_pure_virtual" targetname: "_ZN6kernel4arch5amd643inbEt" label: "core/include/kernel/serial_debug.h:45:22" }
+edge: { sourcename: "__cxa_pure_virtual" targetname: "_ZN6kernel4arch5amd644outbEth" label: "core/include/kernel/serial_debug.h:46:15" }
+node: { title: "__cxa_guard_acquire" label: "int __cxa_guard_acquire(uint64_t*)\ncore/cxx_runtime.cpp:199:5\n8 bytes (static)" }
+node: { title: "__cxa_guard_release" label: "void __cxa_guard_release(uint64_t*)\ncore/cxx_runtime.cpp:205:6\n8 bytes (static)" }
+node: { title: "__cxa_guard_abort" label: "void __cxa_guard_abort(uint64_t*)\ncore/cxx_runtime.cpp:210:6\n8 bytes (static)" }
+node: { title: "memcpy" label: "void* memcpy(void*, const void*, size_t)\ncore/cxx_runtime.cpp:219:7\n8 bytes (static)" }
+node: { title: "memset" label: "void* memset(void*, int, size_t)\ncore/cxx_runtime.cpp:235:7\n8 bytes (static)" }
+node: { title: "memmove" label: "void* memmove(void*, const void*, size_t)\ncore/cxx_runtime.cpp:250:7\n8 bytes (static)" }
+node: { title: "memcmp" label: "int memcmp(const void*, const void*, size_t)\ncore/cxx_runtime.cpp:273:5\n8 bytes (static)" }
+node: { title: "strlen" label: "size_t strlen(const char*)\ncore/cxx_runtime.cpp:285:8\n8 bytes (static)" }
+node: { title: "strcmp" label: "int strcmp(const char*, const char*)\ncore/cxx_runtime.cpp:295:5\n8 bytes (static)" }
+node: { title: "strncmp" label: "int strncmp(const char*, const char*, size_t)\ncore/cxx_runtime.cpp:307:5\n8 bytes (static)" }
+node: { title: "strchr" label: "char* strchr(const char*, int)\ncore/cxx_runtime.cpp:322:7\n8 bytes (static)" }
+node: { title: "strrchr" label: "char* strrchr(const char*, int)\ncore/cxx_runtime.cpp:333:7\n8 bytes (static)" }
+node: { title: "strstr" label: "char* strstr(const char*, const char*)\ncore/cxx_runtime.cpp:346:7\n8 bytes (static)" }
+node: { title: "_Znwy" label: "void* operator new(size_t)\ncore/cxx_runtime.cpp:500:7\n8 bytes (static)" }
+edge: { sourcename: "_Znwy" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L12kernel_allocEy" label: "core/cxx_runtime.cpp:502:24" }
+node: { title: "_Znay" label: "void* operator new [](size_t)\ncore/cxx_runtime.cpp:505:7\n8 bytes (static)" }
+edge: { sourcename: "_Znay" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L12kernel_allocEy" label: "core/cxx_runtime.cpp:502:24" }
+node: { title: "_ZdlPv" label: "void operator delete(void*)\ncore/cxx_runtime.cpp:510:6\n48 bytes (static)" }
+edge: { sourcename: "_ZdlPv" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:486:24" }
+edge: { sourcename: "_ZdlPv" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:489:28" }
+node: { title: "_ZdaPv" label: "void operator delete [](void*)\ncore/cxx_runtime.cpp:515:6\n48 bytes (static)" }
+edge: { sourcename: "_ZdaPv" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:486:24" }
+edge: { sourcename: "_ZdaPv" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:489:28" }
+node: { title: "_ZdlPvy" label: "void operator delete(void*, size_t)\ncore/cxx_runtime.cpp:520:6\n48 bytes (static)" }
+edge: { sourcename: "_ZdlPvy" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:486:24" }
+edge: { sourcename: "_ZdlPvy" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:489:28" }
+node: { title: "_ZdaPvy" label: "void operator delete [](void*, size_t)\ncore/cxx_runtime.cpp:525:6\n48 bytes (static)" }
+edge: { sourcename: "_ZdaPvy" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:486:24" }
+edge: { sourcename: "_ZdaPvy" targetname: "core/cxx_runtime.cpp:_ZN12_GLOBAL__N_1L15merge_with_nextEPNS_15KernelHeapBlockE" label: "core/cxx_runtime.cpp:489:28" }
+node: { title: "gxos_kernel_heap_total_bytes" label: "size_t gxos_kernel_heap_total_bytes()\ncore/cxx_runtime.cpp:530:19\n8 bytes (static)" }
+node: { title: "gxos_kernel_heap_used_bytes" label: "size_t gxos_kernel_heap_used_bytes()\ncore/cxx_runtime.cpp:535:19\n8 bytes (static)" }
+node: { title: "gxos_kernel_heap_free_bytes" label: "size_t gxos_kernel_heap_free_bytes()\ncore/cxx_runtime.cpp:547:19\n8 bytes (static)" }
+node: { title: "gxos_kernel_heap_largest_free_bytes" label: "size_t gxos_kernel_heap_largest_free_bytes()\ncore/cxx_runtime.cpp:559:19\n8 bytes (static)" }
+}

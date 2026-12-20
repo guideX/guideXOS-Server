@@ -15,6 +15,10 @@ using NativeExceptionFrame = amd64_exception::NormalizedFrame;
 } // namespace kernel
 
 extern "C" uint64_t gxos_native_exception_dispatch(
-    const kernel::native_elf::NativeExceptionFrame* frame);
+    const kernel::native_elf::NativeExceptionFrame* frame
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    , uintptr_t landingFrameAddress
+#endif
+);
 
 #endif // KERNEL_NATIVE_ELF_FAULT_H

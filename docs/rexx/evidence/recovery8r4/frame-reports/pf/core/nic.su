@@ -1,0 +1,12 @@
+core/nic.cpp:257:6:void kernel::nic::set_kernel_physical_base(uint64_t)	8	static
+core/nic.cpp:457:6:bool kernel::nic::init_from_bootinfo(const NicBootInfo*)	160	static
+core/nic.cpp:575:6:void kernel::nic::init()	192	static
+core/nic.cpp:622:6:bool kernel::nic::is_active()	8	static
+core/nic.cpp:627:12:kernel::nic::ProbeState kernel::nic::get_probe_state()	8	static
+core/nic.cpp:632:18:const kernel::nic::NICDevice* kernel::nic::get_device()	8	static
+core/nic.cpp:637:16:const uint8_t* kernel::nic::get_mac_address()	8	static
+core/nic.cpp:642:11:kernel::nic::LinkState kernel::nic::get_link_state()	8	static
+core/nic.cpp:658:8:kernel::nic::Status kernel::nic::send_frame(const uint8_t*, uint16_t)	160	static
+core/nic.cpp:741:8:kernel::nic::Status kernel::nic::receive_frame(uint8_t*, uint16_t, uint16_t*)	40	static
+core/nic.cpp:810:6:void kernel::nic::irq_handler()	80	static
+core/nic.cpp:845:17:const kernel::nic::NetStats* kernel::nic::get_stats()	8	static

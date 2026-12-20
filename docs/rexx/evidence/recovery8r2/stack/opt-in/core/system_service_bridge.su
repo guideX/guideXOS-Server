@@ -1,0 +1,16 @@
+core/system_service_bridge.cpp:41:6:void kernel::system_service_bridge::{anonymous}::serialIrqHandler()	64	static
+core/system_service_bridge.cpp:87:6:void kernel::system_service_bridge::{anonymous}::logAddress(const char*, const gxos::network_settings::IPv4Value&)	112	static
+D:/gx-r8r2/network_settings_contract.h:301:27:gxos::network_settings::ConfigurationField gxos::network_settings::validateCandidate(const NetworkConfigurationCandidate&)	48	static
+../settings_inventory_contract.h:188:13:bool gxos::settings_inventory::validDeviceSnapshot(const DeviceSnapshot&)	72	static
+../settings_inventory_contract.h:220:13:bool gxos::settings_inventory::validStorageSnapshot(const StorageSnapshot&)	96	static
+../system_service_protocol.h:201:13:bool gxos::system_service::validSnapshot(const gxos::network_settings::NetworkSnapshot&, bool)	48	static
+../system_service_protocol.h:276:13:bool gxos::system_service::decodeConfigurationRequest(const uint8_t*, size_t, RequestHeader*, gxos::network_settings::NetworkConfigurationCandidate*)	144	static
+../system_service_protocol.h:354:13:bool gxos::system_service::decodeResponseHeader(const uint8_t*, size_t, ResponseHeader*)	16	static
+../system_service_protocol.h:391:13:bool gxos::system_service::encodeSnapshot(const gxos::network_settings::NetworkSnapshot&, uint8_t*, size_t)	112	static
+../system_service_protocol.h:429:13:bool gxos::system_service::decodeSnapshot(const uint8_t*, size_t, gxos::network_settings::NetworkSnapshot*)	752	static
+../system_service_protocol.h:509:13:bool gxos::system_service::decodeDeviceSnapshot(const uint8_t*, size_t, gxos::settings_inventory::DeviceSnapshot*)	4384	static
+../system_service_protocol.h:550:13:bool gxos::system_service::encodeStorageSnapshot(const gxos::settings_inventory::StorageSnapshot&, uint8_t*, size_t)	96	static
+../system_service_protocol.h:617:13:bool gxos::system_service::decodeStorageSnapshot(const uint8_t*, size_t, gxos::settings_inventory::StorageSnapshot*)	4832	static
+core/system_service_bridge.cpp:99:6:void kernel::system_service_bridge::{anonymous}::serveRequest()	272	static
+core/system_service_bridge.cpp:285:6:void kernel::system_service_bridge::init()	80	static
+core/system_service_bridge.cpp:308:6:void kernel::system_service_bridge::poll()	96	static

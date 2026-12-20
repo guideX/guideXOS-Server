@@ -1,0 +1,11 @@
+0000000000002e80 <rexx_compiler_compile_impl.constprop.0>:
+    2e80:	55                   	push   rbp
+    2e81:	57                   	push   rdi
+    2e82:	56                   	push   rsi
+    2e83:	53                   	push   rbx
+    2e84:	48 81 ec 00 10 00 00 	sub    rsp,0x1000
+    2e8b:	48 83 0c 24 00       	or     QWORD PTR [rsp],0x0
+    2e90:	48 81 ec a8 08 00 00 	sub    rsp,0x8a8
+    2e97:	b8 01 00 00 00       	mov    eax,0x1
+    2e9c:	48 c7 02 00 00 00 00 	mov    QWORD PTR [rdx],0x0
+    2ea3:	48 89 ce             	mov    rsi,rcx

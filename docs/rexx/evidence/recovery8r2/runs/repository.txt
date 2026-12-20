@@ -1,0 +1,9 @@
+Existing integration branch and HEAD
+integration/rexx-recovery8
+4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c
+Integration worktree porcelain unchanged (206 untracked paths)
+Original REXX and Mainline HEAD
+f2877f322dc391eb5677e5ec80c8653b1b3542cd
+b5608484bd0c6be3aa6e2869b364a23bd409648e
+git ls-remote --heads https://github.com/guideX/guideXOS-Server.git refs/heads/integration/rexx-recovery8 refs/heads/integration/rexx-recovery8r2
+edde2c1ea1d93361bbd024ddacee8326b0fdb159	refs/heads/integration/rexx-recovery8

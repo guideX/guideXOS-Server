@@ -1,0 +1,278 @@
+
+D:\gx-r8r3\kernel\build\recovery8r3-optin\obj\rexx-audit\rexx_private_stack.o:     file format pe-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv>:
+   0:	41 56                	push   r14
+   2:	57                   	push   rdi
+   3:	56                   	push   rsi
+   4:	53                   	push   rbx
+   5:	48 81 ec 98 01 00 00 	sub    rsp,0x198
+   c:	48 89 e0             	mov    rax,rsp
+   f:	48 8b 51 10          	mov    rdx,QWORD PTR [rcx+0x10]
+  13:	48 39 d0             	cmp    rax,rdx
+  16:	0f 82 1c 01 00 00    	jb     138 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x138>
+  1c:	4c 8b 41 18          	mov    r8,QWORD PTR [rcx+0x18]
+  20:	4c 39 c0             	cmp    rax,r8
+  23:	0f 83 0f 01 00 00    	jae    138 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x138>
+  29:	48 8b 05 00 00 00 00 	mov    rax,QWORD PTR [rip+0x0]        # 30 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x30>	2c: IMAGE_REL_AMD64_REL32	.bss
+  30:	49 b9 ff ff ff ff ff ff ff 3f 	movabs r9,0x3fffffffffffffff
+  3a:	4c 39 c8             	cmp    rax,r9
+  3d:	0f 84 f5 00 00 00    	je     138 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x138>
+  43:	48 8d 58 01          	lea    rbx,[rax+0x1]
+  47:	48 8b 79 08          	mov    rdi,QWORD PTR [rcx+0x8]
+  4b:	48 8d 4c 24 30       	lea    rcx,[rsp+0x30]
+  50:	48 89 1d 00 00 00 00 	mov    QWORD PTR [rip+0x0],rbx        # 57 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x57>	53: IMAGE_REL_AMD64_REL32	.bss
+  57:	48 89 15 68 00 00 00 	mov    QWORD PTR [rip+0x68],rdx        # c6 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xc6>	5a: IMAGE_REL_AMD64_REL32	.bss
+  5e:	4c 89 05 60 00 00 00 	mov    QWORD PTR [rip+0x60],r8        # c5 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xc5>	61: IMAGE_REL_AMD64_REL32	.bss
+  65:	48 c7 44 24 28 00 00 00 00 	mov    QWORD PTR [rsp+0x28],0x0
+  6e:	48 8b 17             	mov    rdx,QWORD PTR [rdi]
+  71:	4c 8b 47 08          	mov    r8,QWORD PTR [rdi+0x8]
+  75:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 7b <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x7b>	77: IMAGE_REL_AMD64_REL32	.refptr.rexx_lexer_init
+  7b:	85 c0                	test   eax,eax
+  7d:	b8 ff ff ff ff       	mov    eax,0xffffffff
+  82:	74 34                	je     b8 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xb8>
+  84:	48 c7 05 6c 00 00 00 00 00 00 00 	mov    QWORD PTR [rip+0x6c],0x0        # fb <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xfb>	87: IMAGE_REL_AMD64_REL32	.bss
+  8f:	48 c7 05 64 00 00 00 00 00 00 00 	mov    QWORD PTR [rip+0x64],0x0        # fe <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xfe>	92: IMAGE_REL_AMD64_REL32	.bss
+  9a:	48 c7 05 5c 00 00 00 00 00 00 00 	mov    QWORD PTR [rip+0x5c],0x0        # 101 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x101>	9d: IMAGE_REL_AMD64_REL32	.bss
+  a5:	48 81 c4 98 01 00 00 	add    rsp,0x198
+  ac:	5b                   	pop    rbx
+  ad:	5e                   	pop    rsi
+  ae:	5f                   	pop    rdi
+  af:	41 5e                	pop    r14
+  b1:	c3                   	ret
+  b2:	66 0f 1f 44 00 00    	nop    WORD PTR [rax+rax*1+0x0]
+  b8:	4c 8d 4c 24 28       	lea    r9,[rsp+0x28]
+  bd:	48 8d 0c 9d 01 00 00 00 	lea    rcx,[rbx*4+0x1]
+  c5:	48 89 0d 70 00 00 00 	mov    QWORD PTR [rip+0x70],rcx        # 13c <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x13c>	c8: IMAGE_REL_AMD64_REL32	.bss
+  cc:	4c 8d 44 24 30       	lea    r8,[rsp+0x30]
+  d1:	48 8d 94 24 80 00 00 00 	lea    rdx,[rsp+0x80]
+  d9:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # df <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xdf>	db: IMAGE_REL_AMD64_REL32	.refptr.rexx_parser_parse_owned
+  df:	85 c0                	test   eax,eax
+  e1:	89 47 10             	mov    DWORD PTR [rdi+0x10],eax
+  e4:	b8 00 00 00 00       	mov    eax,0x0
+  e9:	75 99                	jne    84 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x84>
+  eb:	48 8d 0c 9d 02 00 00 00 	lea    rcx,[rbx*4+0x2]
+  f3:	48 8b 54 24 28       	mov    rdx,QWORD PTR [rsp+0x28]
+  f8:	4c 8d 47 18          	lea    r8,[rdi+0x18]
+  fc:	48 89 0d 70 00 00 00 	mov    QWORD PTR [rip+0x70],rcx        # 173 <rexx_compile_consume_permit+0x23>	ff: IMAGE_REL_AMD64_REL32	.bss
+ 103:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 109 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x109>	105: IMAGE_REL_AMD64_REL32	.refptr.rexx_compiler_compile_owned
+ 109:	48 8d 0c 9d 03 00 00 00 	lea    rcx,[rbx*4+0x3]
+ 111:	48 8d 94 24 80 00 00 00 	lea    rdx,[rsp+0x80]
+ 119:	89 47 14             	mov    DWORD PTR [rdi+0x14],eax
+ 11c:	48 89 0d 70 00 00 00 	mov    QWORD PTR [rip+0x70],rcx        # 193 <rexx_compile_consume_permit+0x43>	11f: IMAGE_REL_AMD64_REL32	.bss
+ 123:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 129 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x129>	125: IMAGE_REL_AMD64_REL32	.refptr.rexx_parser_dispose_owned
+ 129:	83 f8 01             	cmp    eax,0x1
+ 12c:	19 c0                	sbb    eax,eax
+ 12e:	e9 51 ff ff ff       	jmp    84 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0x84>
+ 133:	0f 1f 44 00 00       	nop    DWORD PTR [rax+rax*1+0x0]
+ 138:	b8 ff ff ff ff       	mov    eax,0xffffffff
+ 13d:	e9 63 ff ff ff       	jmp    a5 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv+0xa5>
+ 142:	0f 1f 00             	nop    DWORD PTR [rax]
+ 145:	66 66 2e 0f 1f 84 00 00 00 00 00 	data16 cs nop WORD PTR [rax+rax*1+0x0]
+
+0000000000000150 <rexx_compile_consume_permit>:
+ 150:	48 85 c9             	test   rcx,rcx
+ 153:	74 0d                	je     162 <rexx_compile_consume_permit+0x12>
+ 155:	48 89 c8             	mov    rax,rcx
+ 158:	89 d2                	mov    edx,edx
+ 15a:	83 e0 03             	and    eax,0x3
+ 15d:	48 39 d0             	cmp    rax,rdx
+ 160:	74 06                	je     168 <rexx_compile_consume_permit+0x18>
+ 162:	31 c0                	xor    eax,eax
+ 164:	c3                   	ret
+ 165:	0f 1f 00             	nop    DWORD PTR [rax]
+ 168:	48 8b 05 70 00 00 00 	mov    rax,QWORD PTR [rip+0x70]        # 1df <_ZN6kernel5shell30rexx_guard_page_address_activeEy+0x1f>	16b: IMAGE_REL_AMD64_REL32	.bss
+ 16f:	48 39 c8             	cmp    rax,rcx
+ 172:	75 ee                	jne    162 <rexx_compile_consume_permit+0x12>
+ 174:	48 89 e2             	mov    rdx,rsp
+ 177:	48 8b 0d 68 00 00 00 	mov    rcx,QWORD PTR [rip+0x68]        # 1e6 <_ZN6kernel5shell30rexx_guard_page_address_activeEy+0x26>	17a: IMAGE_REL_AMD64_REL32	.bss
+ 17e:	48 39 ca             	cmp    rdx,rcx
+ 181:	72 df                	jb     162 <rexx_compile_consume_permit+0x12>
+ 183:	48 8b 0d 60 00 00 00 	mov    rcx,QWORD PTR [rip+0x60]        # 1ea <_ZN6kernel5shell30rexx_guard_page_address_activeEy+0x2a>	186: IMAGE_REL_AMD64_REL32	.bss
+ 18a:	48 39 ca             	cmp    rdx,rcx
+ 18d:	73 d3                	jae    162 <rexx_compile_consume_permit+0x12>
+ 18f:	31 d2                	xor    edx,edx
+ 191:	f0 48 0f b1 15 70 00 00 00 	lock cmpxchg QWORD PTR [rip+0x70],rdx        # 20a <_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy+0x1a>	196: IMAGE_REL_AMD64_REL32	.bss
+ 19a:	0f 94 c0             	sete   al
+ 19d:	0f b6 c0             	movzx  eax,al
+ 1a0:	c3                   	ret
+ 1a1:	0f 1f 40 00          	nop    DWORD PTR [rax+0x0]
+ 1a5:	66 66 2e 0f 1f 84 00 00 00 00 00 	data16 cs nop WORD PTR [rax+rax*1+0x0]
+
+00000000000001b0 <_ZN6kernel5shell33rexx_private_stack_capacity_bytesEv>:
+ 1b0:	b8 00 00 10 00       	mov    eax,0x100000
+ 1b5:	c3                   	ret
+ 1b6:	66 2e 0f 1f 84 00 00 00 00 00 	cs nop WORD PTR [rax+rax*1+0x0]
+
+00000000000001c0 <_ZN6kernel5shell30rexx_guard_page_address_activeEy>:
+ 1c0:	4c 8b 05 58 00 00 00 	mov    r8,QWORD PTR [rip+0x58]        # 21f <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xf>	1c3: IMAGE_REL_AMD64_REL32	.bss
+ 1c7:	8b 05 50 00 00 00    	mov    eax,DWORD PTR [rip+0x50]        # 21d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xd>	1c9: IMAGE_REL_AMD64_REL32	.bss
+ 1cd:	85 c0                	test   eax,eax
+ 1cf:	0f 95 c0             	setne  al
+ 1d2:	4c 39 c1             	cmp    rcx,r8
+ 1d5:	0f 93 c2             	setae  dl
+ 1d8:	20 d0                	and    al,dl
+ 1da:	74 0d                	je     1e9 <_ZN6kernel5shell30rexx_guard_page_address_activeEy+0x29>
+ 1dc:	4c 29 c1             	sub    rcx,r8
+ 1df:	48 81 f9 ff 0f 00 00 	cmp    rcx,0xfff
+ 1e6:	0f 96 c0             	setbe  al
+ 1e9:	c3                   	ret
+ 1ea:	66 0f 1f 44 00 00    	nop    WORD PTR [rax+rax*1+0x0]
+
+00000000000001f0 <_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy>:
+ 1f0:	4d 85 c0             	test   r8,r8
+ 1f3:	74 07                	je     1fc <_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy+0xc>
+ 1f5:	41 c7 00 00 00 00 00 	mov    DWORD PTR [r8],0x0
+ 1fc:	4d 85 c9             	test   r9,r9
+ 1ff:	74 07                	je     208 <_ZN6kernel5shell25rexx_run_on_private_stackEPFiPvyyES1_PiPy+0x18>
+ 201:	49 c7 01 00 00 00 00 	mov    QWORD PTR [r9],0x0
+ 208:	b8 07 00 00 00       	mov    eax,0x7
+ 20d:	c3                   	ret
+ 20e:	66 90                	xchg   ax,ax
+
+0000000000000210 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult>:
+ 210:	41 56                	push   r14
+ 212:	57                   	push   rdi
+ 213:	56                   	push   rsi
+ 214:	53                   	push   rbx
+ 215:	48 81 ec b8 00 00 00 	sub    rsp,0xb8
+ 21c:	4c 89 c3             	mov    rbx,r8
+ 21f:	4d 85 c0             	test   r8,r8
+ 222:	0f 84 9e 01 00 00    	je     3c6 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1b6>
+ 228:	48 b8 01 00 00 00 01 00 00 00 	movabs rax,0x100000001
+ 232:	48 89 4c 24 30       	mov    QWORD PTR [rsp+0x30],rcx
+ 237:	48 8d 4c 24 2e       	lea    rcx,[rsp+0x2e]
+ 23c:	48 89 44 24 40       	mov    QWORD PTR [rsp+0x40],rax
+ 241:	48 8d 44 24 30       	lea    rax,[rsp+0x30]
+ 246:	48 c7 44 24 48 00 00 00 00 	mov    QWORD PTR [rsp+0x48],0x0
+ 24f:	48 89 54 24 38       	mov    QWORD PTR [rsp+0x38],rdx
+ 254:	48 c7 44 24 50 00 00 00 00 	mov    QWORD PTR [rsp+0x50],0x0
+ 25d:	48 c7 44 24 60 00 00 00 00 	mov    QWORD PTR [rsp+0x60],0x0
+ 266:	48 c7 44 24 68 00 00 00 00 	mov    QWORD PTR [rsp+0x68],0x0
+ 26f:	48 89 44 24 58       	mov    QWORD PTR [rsp+0x58],rax
+ 274:	c6 44 24 2e 00       	mov    BYTE PTR [rsp+0x2e],0x0
+ 279:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 27f <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x6f>	27b: IMAGE_REL_AMD64_REL32	.refptr.guidexos_rexx_invocation_try_acquire
+ 27f:	85 c0                	test   eax,eax
+ 281:	0f 95 44 24 2f       	setne  BYTE PTR [rsp+0x2f]
+ 286:	75 18                	jne    2a0 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x90>
+ 288:	b8 04 00 00 00       	mov    eax,0x4
+ 28d:	48 81 c4 b8 00 00 00 	add    rsp,0xb8
+ 294:	5b                   	pop    rbx
+ 295:	5e                   	pop    rsi
+ 296:	5f                   	pop    rdi
+ 297:	41 5e                	pop    r14
+ 299:	c3                   	ret
+ 29a:	66 0f 1f 44 00 00    	nop    WORD PTR [rax+rax*1+0x0]
+ 2a0:	48 8d 4c 24 70       	lea    rcx,[rsp+0x70]
+ 2a5:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 2ab <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x9b>	2a7: IMAGE_REL_AMD64_REL32	.refptr._ZN6kernel6memory28amd64_address_space_platformEv
+ 2ab:	80 3d 47 00 00 00 00 	cmp    BYTE PTR [rip+0x47],0x0        # 2f9 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xe9>	2ad: IMAGE_REL_AMD64_REL32	.bss
+ 2b2:	74 2f                	je     2e3 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xd3>
+ 2b4:	48 8d 54 24 70       	lea    rdx,[rsp+0x70]
+ 2b9:	48 8d 0d 20 00 00 00 	lea    rcx,[rip+0x20]        # 2e0 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xd0>	2bc: IMAGE_REL_AMD64_REL32	.bss
+ 2c0:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 2c6 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xb6>	2c2: IMAGE_REL_AMD64_REL32	.refptr._ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE
+ 2c6:	84 c0                	test   al,al
+ 2c8:	0f 85 5e 01 00 00    	jne    42c <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x21c>
+ 2ce:	c7 05 4c 00 00 00 00 00 00 00 	mov    DWORD PTR [rip+0x4c],0x0        # 324 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x114>	2d0: IMAGE_REL_AMD64_REL32	.bss
+ 2d8:	48 c7 05 54 00 00 00 00 00 00 00 	mov    QWORD PTR [rip+0x54],0x0        # 337 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x127>	2db: IMAGE_REL_AMD64_REL32	.bss
+ 2e3:	4c 8d 05 20 00 00 00 	lea    r8,[rip+0x20]        # 30a <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xfa>	2e6: IMAGE_REL_AMD64_REL32	.bss
+ 2ea:	48 8d 54 24 70       	lea    rdx,[rsp+0x70]
+ 2ef:	b9 01 00 58 52       	mov    ecx,0x52580001
+ 2f4:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 2fa <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0xea>	2f6: IMAGE_REL_AMD64_REL32	.refptr._ZN6kernel6memory29reserve_rexx_supervisor_stackEjRKNS0_20AddressSpacePlatformEPNS0_22GuardedSupervisorStackE
+ 2fa:	84 c0                	test   al,al
+ 2fc:	74 22                	je     320 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x110>
+ 2fe:	80 3d 47 00 00 00 00 	cmp    BYTE PTR [rip+0x47],0x0        # 34c <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x13c>	300: IMAGE_REL_AMD64_REL32	.bss
+ 305:	0f 85 ed 00 00 00    	jne    3f8 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1e8>
+ 30b:	80 7c 24 2f 00       	cmp    BYTE PTR [rsp+0x2f],0x0
+ 310:	0f 85 27 01 00 00    	jne    43d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x22d>
+ 316:	b8 05 00 00 00       	mov    eax,0x5
+ 31b:	e9 6d ff ff ff       	jmp    28d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x7d>
+ 320:	48 8b 05 20 00 00 00 	mov    rax,QWORD PTR [rip+0x20]        # 347 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x137>	323: IMAGE_REL_AMD64_REL32	.bss
+ 327:	48 8b 0d 30 00 00 00 	mov    rcx,QWORD PTR [rip+0x30]        # 35e <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x14e>	32a: IMAGE_REL_AMD64_REL32	.bss
+ 32e:	48 89 05 58 00 00 00 	mov    QWORD PTR [rip+0x58],rax        # 38d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x17d>	331: IMAGE_REL_AMD64_REL32	.bss
+ 335:	48 8b 05 28 00 00 00 	mov    rax,QWORD PTR [rip+0x28]        # 364 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x154>	338: IMAGE_REL_AMD64_REL32	.bss
+ 33c:	c7 05 4c 00 00 00 01 00 00 00 	mov    DWORD PTR [rip+0x4c],0x1        # 392 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x182>	33e: IMAGE_REL_AMD64_REL32	.bss
+ 346:	48 89 44 24 60       	mov    QWORD PTR [rsp+0x60],rax
+ 34b:	48 8d 90 00 00 10 00 	lea    rdx,[rax+0x100000]
+ 352:	48 89 4c 24 68       	mov    QWORD PTR [rsp+0x68],rcx
+ 357:	66 0f 1f 84 00 00 00 00 00 	nop    WORD PTR [rax+rax*1+0x0]
+ 360:	c6 00 a5             	mov    BYTE PTR [rax],0xa5
+ 363:	48 83 c0 02          	add    rax,0x2
+ 367:	c6 40 ff a5          	mov    BYTE PTR [rax-0x1],0xa5
+ 36b:	48 39 d0             	cmp    rax,rdx
+ 36e:	75 f0                	jne    360 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x150>
+ 370:	4c 8d 44 24 50       	lea    r8,[rsp+0x50]
+ 375:	48 8d 15 84 fc ff ff 	lea    rdx,[rip+0xfffffffffffffc84]        # 0 <_ZN6kernel5shell12_GLOBAL__N_1L14invoke_compileEPv>
+ 37c:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 382 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x172>	37e: IMAGE_REL_AMD64_REL32	.refptr.gxos_amd64_rexx_call_on_private_stack
+ 382:	48 8d 54 24 70       	lea    rdx,[rsp+0x70]
+ 387:	48 8d 0d 20 00 00 00 	lea    rcx,[rip+0x20]        # 3ae <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x19e>	38a: IMAGE_REL_AMD64_REL32	.bss
+ 38e:	41 89 c6             	mov    r14d,eax
+ 391:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 397 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x187>	393: IMAGE_REL_AMD64_REL32	.refptr._ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE
+ 397:	0f b6 54 24 2f       	movzx  edx,BYTE PTR [rsp+0x2f]
+ 39c:	84 c0                	test   al,al
+ 39e:	0f 85 a9 00 00 00    	jne    44d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x23d>
+ 3a4:	c7 05 4c 00 00 00 00 00 00 00 	mov    DWORD PTR [rip+0x4c],0x0        # 3fa <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1ea>	3a6: IMAGE_REL_AMD64_REL32	.bss
+ 3ae:	48 c7 05 54 00 00 00 00 00 00 00 	mov    QWORD PTR [rip+0x54],0x0        # 40d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1fd>	3b1: IMAGE_REL_AMD64_REL32	.bss
+ 3b9:	84 d2                	test   dl,dl
+ 3bb:	0f 85 92 00 00 00    	jne    453 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x243>
+ 3c1:	45 85 f6             	test   r14d,r14d
+ 3c4:	74 12                	je     3d8 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1c8>
+ 3c6:	b8 01 00 00 00       	mov    eax,0x1
+ 3cb:	48 81 c4 b8 00 00 00 	add    rsp,0xb8
+ 3d2:	5b                   	pop    rbx
+ 3d3:	5e                   	pop    rsi
+ 3d4:	5f                   	pop    rdi
+ 3d5:	41 5e                	pop    r14
+ 3d7:	c3                   	ret
+ 3d8:	48 8b 44 24 40       	mov    rax,QWORD PTR [rsp+0x40]
+ 3dd:	48 8b 54 24 48       	mov    rdx,QWORD PTR [rsp+0x48]
+ 3e2:	48 89 03             	mov    QWORD PTR [rbx],rax
+ 3e5:	31 c0                	xor    eax,eax
+ 3e7:	48 89 53 08          	mov    QWORD PTR [rbx+0x8],rdx
+ 3eb:	48 81 c4 b8 00 00 00 	add    rsp,0xb8
+ 3f2:	5b                   	pop    rbx
+ 3f3:	5e                   	pop    rsi
+ 3f4:	5f                   	pop    rdi
+ 3f5:	41 5e                	pop    r14
+ 3f7:	c3                   	ret
+ 3f8:	48 8d 54 24 70       	lea    rdx,[rsp+0x70]
+ 3fd:	48 8d 0d 20 00 00 00 	lea    rcx,[rip+0x20]        # 424 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x214>	400: IMAGE_REL_AMD64_REL32	.bss
+ 404:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 40a <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1fa>	406: IMAGE_REL_AMD64_REL32	.refptr._ZN6kernel6memory29release_rexx_supervisor_stackEPNS0_22GuardedSupervisorStackERKNS0_20AddressSpacePlatformE
+ 40a:	84 c0                	test   al,al
+ 40c:	0f b6 44 24 2f       	movzx  eax,BYTE PTR [rsp+0x2f]
+ 411:	74 22                	je     435 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x225>
+ 413:	84 c0                	test   al,al
+ 415:	74 0b                	je     422 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x212>
+ 417:	48 8d 4c 24 2e       	lea    rcx,[rsp+0x2e]
+ 41c:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 422 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x212>	41e: IMAGE_REL_AMD64_REL32	.refptr.guidexos_rexx_invocation_release
+ 422:	b8 06 00 00 00       	mov    eax,0x6
+ 427:	e9 61 fe ff ff       	jmp    28d <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x7d>
+ 42c:	80 7c 24 2f 00       	cmp    BYTE PTR [rsp+0x2f],0x0
+ 431:	74 ef                	je     422 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x212>
+ 433:	eb e2                	jmp    417 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x207>
+ 435:	84 c0                	test   al,al
+ 437:	0f 84 d9 fe ff ff    	je     316 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x106>
+ 43d:	48 8d 4c 24 2e       	lea    rcx,[rsp+0x2e]
+ 442:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 448 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x238>	444: IMAGE_REL_AMD64_REL32	.refptr.guidexos_rexx_invocation_release
+ 448:	e9 c9 fe ff ff       	jmp    316 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x106>
+ 44d:	84 d2                	test   dl,dl
+ 44f:	74 d1                	je     422 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x212>
+ 451:	eb c4                	jmp    417 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x207>
+ 453:	48 8d 4c 24 2e       	lea    rcx,[rsp+0x2e]
+ 458:	ff 15 00 00 00 00    	call   QWORD PTR [rip+0x0]        # 45e <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x24e>	45a: IMAGE_REL_AMD64_REL32	.refptr.guidexos_rexx_invocation_release
+ 45e:	e9 5e ff ff ff       	jmp    3c1 <_ZN6kernel5shellL26rexx_qualification_compileEPKcyP23RexxQualificationResult+0x1b1>
+ 463:	90                   	nop
+ 464:	90                   	nop
+ 465:	90                   	nop
+ 466:	90                   	nop
+ 467:	90                   	nop
+ 468:	90                   	nop
+ 469:	90                   	nop
+ 46a:	90                   	nop
+ 46b:	90                   	nop
+ 46c:	90                   	nop
+ 46d:	90                   	nop
+ 46e:	90                   	nop
+ 46f:	90                   	nop

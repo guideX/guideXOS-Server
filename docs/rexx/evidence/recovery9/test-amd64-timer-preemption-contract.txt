@@ -1,0 +1,4 @@
+PASS: IRQ0 frame layout, CPL3 eligibility, task-state transitions, and IF restoration policy
+LIMIT: hosted contract test only; it does not establish hardware interrupt delivery or guest preemption
+TEST_EXE=D:\gx-r9-evidence\pwsh\test-amd64-timer-preemption-contract\amd64_timer_preemption_contract_test.exe
+TEST_EXE_SHA256=49a2f795d8b7ac8bd9480820c942c41cf5b1905776a1905a7a0660c85abead4b

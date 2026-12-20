@@ -1,0 +1,53 @@
+{
+  "amd64_context_switch_test.exe": {
+    "exit_code": 0,
+    "sha256": "169577f647e218dcd637522e5f709304d935f17cbc323abe47963df6a011aae3",
+    "log": "amd64_context_switch_test.txt"
+  },
+  "amd64_exception_recovery_contract_test.exe": {
+    "exit_code": 0,
+    "sha256": "1d28f1277d9ee77e5502057ff680076fbbcc6857d4cd07990113db452534b8b8",
+    "log": "amd64_exception_recovery_contract_test.txt"
+  },
+  "amd64_memory_foundation_test.exe": {
+    "exit_code": 0,
+    "sha256": "55f160bb25ed29317a97db614643980de860589801447317de4ec661a26cc8a9",
+    "log": "amd64_memory_foundation_test.txt"
+  },
+  "amd64_protected_task_contract_test.exe": {
+    "exit_code": 0,
+    "sha256": "939e9dda05f0c975e89bb9d2bb6553d1d6da5d68fa11767df51f116ba9d0382a",
+    "log": "amd64_protected_task_contract_test.txt"
+  },
+  "amd64_timer_preemption_contract_test.exe": {
+    "exit_code": 0,
+    "sha256": "49a2f795d8b7ac8bd9480820c942c41cf5b1905776a1905a7a0660c85abead4b",
+    "log": "amd64_timer_preemption_contract_test.txt"
+  },
+  "native-elf-security-policy-test.exe": {
+    "log": "native-elf-security-policy.txt",
+    "exit_code": 0,
+    "method": "fresh source rebuild via scripts/test-native-elf-security-policy.ps1",
+    "sha256": "ab198b8c556ac8115dbf81f4f0cd0224ef66149a65c71187ba56dd96c9f9b145"
+  },
+  "rexx_recovery7_stack_probe_test.exe": {
+    "exit_code": 0,
+    "sha256": "1e35a767999adcc5800b1f9b2e15b62e2cfc4ea49a8f1ed6dd4022c40e9eb709",
+    "log": "rexx_recovery7_stack_probe_test.txt"
+  },
+  "rexx_recovery8_entry_gate_test.exe": {
+    "exit_code": 0,
+    "sha256": "60a65b2cd9a8194d6cac018b4eff4541fcc88b5ba82884eb8c6e44a9ecb267b4",
+    "log": "rexx_recovery8_entry_gate_test.txt"
+  },
+  "rexx_recovery8_private_stack_gate_test.exe": {
+    "exit_code": 0,
+    "sha256": "95fa0483d282eb7a53a44fb1558459f5f74c4461a92bcbfca361b154a76831be",
+    "log": "rexx_recovery8_private_stack_gate_test.txt"
+  },
+  "rexx_recovery8r2_ownership_test.exe": {
+    "exit_code": 0,
+    "sha256": "bce777804977510a0bc72122d0b8d8fbf9cd3e7ad879e30281dbfe3a35983cae",
+    "log": "rexx_recovery8r2_ownership_test.txt"
+  }
+}

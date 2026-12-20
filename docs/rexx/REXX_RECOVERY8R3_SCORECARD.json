@@ -1,0 +1,43 @@
+{
+  "schema": "guidexos.rexx.recovery8r3.scorecard.v1",
+  "baseline_commit": "2b147175935a45edd1c29d268a1b0f4ec2c7f6bd",
+  "implementation_commit": "b1617629df68d310a4c42fd3c1ba986d2a2d92e7",
+  "branch": "codex/rexx-recovery8r3",
+  "normal_stack": {
+    "scope": "synchronous_callback_free_amd64_win64_parse_compile_and_disposal",
+    "status": "CLOSED_STATIC_BOUND",
+    "usable_bytes": 1048576,
+    "upper_bound_bytes": 68304,
+    "headroom_bytes": 980272,
+    "guard_bytes": 4096,
+    "verified_static_frames": 60,
+    "weighted_states": 322792,
+    "evidence": "evidence/recovery8r3/stack-bound.json"
+  },
+  "emergency_stack": {
+    "status": "PARTIAL_HOSTED_CONTRACTS_ONLY",
+    "bytes_per_ist_stack": 16384,
+    "native_delivery_qualified": false,
+    "nested_event_qualified": false,
+    "cumulative_bound_qualified": false,
+    "evidence": "REXX_RECOVERY8R3_IST_QUALIFICATION.md"
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "production_execution": "DISABLED",
+    "audit_object_linked": false,
+    "opt_in_amd64_pe_elf": "PASS",
+    "default_off_amd64_pe_elf": "PASS",
+    "default_off_rexx_symbol_matches": 0
+  },
+  "checks": {
+    "ownership_harness": "PASS_HOSTED",
+    "production_gate_checks_passed": 33,
+    "allocation_fault_cases_passed": 17,
+    "bridge_admission_and_rsp_restoration": "PASS_HOSTED",
+    "guarded_memory_probes": "PASS_HOSTED",
+    "exception_and_timer_contracts": "PASS_HOSTED",
+    "negative_verifier_cases_passed": 4
+  }
+}

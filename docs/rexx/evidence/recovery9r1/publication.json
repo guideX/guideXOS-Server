@@ -1,0 +1,20 @@
+{
+  "schema": "guidexos.rexx.recovery9r1.publication.v1",
+  "state": "LOCAL_ONLY_CREDENTIALS_UNAVAILABLE",
+  "target": "refs/heads/integration/rexx-recovery9r1",
+  "attempted_commit": "e28b63b2",
+  "remote": "https://github.com/guideX/guideXOS-Server.git",
+  "remote_ref_before": null,
+  "push_exit_code": 128,
+  "push_error": "fatal: Cannot prompt because user interactivity has been disabled.\nfatal: unable to get password from user",
+  "ssh_read_error": "git@github.com: Permission denied (publickey).",
+  "remote_ref_after": null,
+  "github_integration": "No authorized GitHub connector or gh CLI available in this session.",
+  "remote_updated": false,
+  "note": "This status-only commit follows both attempted checkpoints. The target ref was absent after the final push.",
+  "final_push_attempt": {
+    "commit": "1fd666fd35a8ce407b6c5a7c8a78828b3d8089a9",
+    "exit_code": 128,
+    "error": "fatal: Cannot prompt because user interactivity has been disabled.\nfatal: unable to get password from user"
+  }
+}

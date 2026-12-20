@@ -1,0 +1,137 @@
+kernel/build/recovery8r4-optin/obj/core/interrupts.o
+
+0000000000000000 <irq_stub_0>:
+       0:	push   rax
+       1:	push   rcx
+       2:	push   rdx
+       3:	push   rsi
+       4:	push   rdi
+       5:	push   r8
+       7:	push   r9
+       9:	push   r10
+       b:	push   r11
+       d:	sub    rsp,0x20
+      11:	mov    ecx,0x0
+      16:	call   2650 <irq_dispatch>
+      1b:	add    rsp,0x20
+      1f:	pop    r11
+      21:	pop    r10
+      23:	pop    r9
+      25:	pop    r8
+      27:	pop    rdi
+      28:	pop    rsi
+      29:	pop    rdx
+      2a:	pop    rcx
+      2b:	pop    rax
+      2c:	iretq
+
+
+0000000000001234 <exception_stub_14>:
+    1234:	push   0xe
+    1236:	push   r15
+    1238:	push   r14
+    123a:	push   r13
+    123c:	push   r12
+    123e:	push   r11
+    1240:	push   r10
+    1242:	push   r9
+    1244:	push   r8
+    1246:	push   rdi
+    1247:	push   rsi
+    1248:	push   rbp
+    1249:	push   rbx
+    124a:	push   rdx
+    124b:	push   rcx
+    124c:	push   rax
+    124d:	mov    r12,rsp
+    1250:	xor    eax,eax
+    1252:	mov    edx,0x1
+    1257:	lock cmpxchg DWORD PTR [rip+0x20],edx        # 127f <exception_stub_14+0x4b>	125b: IMAGE_REL_AMD64_REL32	.bss
+    125f:	jne    130e <.nested_exception_fatal_14>
+    1265:	lea    rsp,[rip+0x18040]        # 192ac <_ZN6kernel10interruptsL5s_gdtE+0x10c>	1268: IMAGE_REL_AMD64_REL32	.bss
+    126c:	and    rsp,0xfffffffffffffff0
+    1270:	sub    rsp,0x20
+    1274:	mov    rcx,r12
+    1277:	call   127c <exception_stub_14+0x48>	1278: IMAGE_REL_AMD64_REL32	gxos_native_exception_dispatch
+    127c:	add    rsp,0x20
+    1280:	mov    DWORD PTR [rip+0x1c],0x0        # 12a6 <.exception_return_14+0xf>	1282: IMAGE_REL_AMD64_REL32	.bss
+    128a:	test   rax,rax
+    128d:	je     1297 <.exception_return_14>
+    128f:	cmp    rax,0x2
+    1293:	je     12c4 <.protected_task_recover_14>
+    1295:	jmp    12b7 <.native_exception_recover_14>
+
+
+0000000000001464 <exception_stub_16>:
+    1464:	push   0x0
+    1466:	push   0x10
+    1468:	push   r15
+    146a:	push   r14
+    146c:	push   r13
+    146e:	push   r12
+    1470:	push   r11
+    1472:	push   r10
+    1474:	push   r9
+    1476:	push   r8
+    1478:	push   rdi
+    1479:	push   rsi
+    147a:	push   rbp
+    147b:	push   rbx
+    147c:	push   rdx
+    147d:	push   rcx
+    147e:	push   rax
+    147f:	mov    r12,rsp
+    1482:	xor    eax,eax
+    1484:	mov    edx,0x1
+    1489:	lock cmpxchg DWORD PTR [rip+0x20],edx        # 14b1 <exception_stub_16+0x4d>	148d: IMAGE_REL_AMD64_REL32	.bss
+    1491:	jne    1540 <.nested_exception_fatal_16>
+    1497:	lea    rsp,[rip+0x18040]        # 194de <_ZN6kernel10interruptsL5s_gdtE+0x33e>	149a: IMAGE_REL_AMD64_REL32	.bss
+    149e:	and    rsp,0xfffffffffffffff0
+    14a2:	sub    rsp,0x20
+    14a6:	mov    rcx,r12
+    14a9:	call   14ae <exception_stub_16+0x4a>	14aa: IMAGE_REL_AMD64_REL32	gxos_native_exception_dispatch
+    14ae:	add    rsp,0x20
+    14b2:	mov    DWORD PTR [rip+0x1c],0x0        # 14d8 <.exception_return_16+0xf>	14b4: IMAGE_REL_AMD64_REL32	.bss
+    14bc:	test   rax,rax
+    14bf:	je     14c9 <.exception_return_16>
+    14c1:	cmp    rax,0x2
+    14c5:	je     14f6 <.protected_task_recover_16>
+    14c7:	jmp    14e9 <.native_exception_recover_16>
+
+
+00000000000014c9 <.exception_return_16>:
+    14c9:	mov    rsp,r12
+    14cc:	pop    rax
+    14cd:	pop    rcx
+    14ce:	pop    rdx
+    14cf:	pop    rbx
+    14d0:	pop    rbp
+    14d1:	pop    rsi
+    14d2:	pop    rdi
+    14d3:	pop    r8
+    14d5:	pop    r9
+    14d7:	pop    r10
+    14d9:	pop    r11
+    14db:	pop    r12
+    14dd:	pop    r13
+    14df:	pop    r14
+    14e1:	pop    r15
+    14e3:	add    rsp,0x10
+    14e7:	iretq
+
+
+0000000000001540 <.nested_exception_fatal_16>:
+    1540:	mov    rax,QWORD PTR [r12+0x78]
+    1545:	mov    QWORD PTR [rip+0x18],rax        # 1564 <.nested_exception_fatal_16+0x24>	1548: IMAGE_REL_AMD64_REL32	.bss
+    154c:	mov    rax,QWORD PTR [r12+0x80]
+    1554:	mov    QWORD PTR [rip+0x10],rax        # 156b <.nested_exception_fatal_16+0x2b>	1557: IMAGE_REL_AMD64_REL32	.bss
+    155b:	mov    rax,QWORD PTR [r12+0x88]
+    1563:	mov    QWORD PTR [rip+0x8],rax        # 1572 <.nested_exception_fatal_16+0x32>	1566: IMAGE_REL_AMD64_REL32	.bss
+    156a:	mov    rax,QWORD PTR [r12+0x90]
+    1572:	mov    QWORD PTR [rip+0x0],rax        # 1579 <.nested_exception_fatal_16+0x39>	1575: IMAGE_REL_AMD64_REL32	.bss
+    1579:	cli
+
+
+000000000000157a <.nested_exception_halt_16>:
+    157a:	hlt
+    157b:	jmp    157a <.nested_exception_halt_16>

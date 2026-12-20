@@ -1,0 +1,187 @@
+{
+  "schema": "guidexos.rexx.recovery9r1.verification.v1",
+  "result": "PASS",
+  "tools": {
+    "g++": {
+      "version": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+      "path": "C:\\mingw64\\bin\\g++.exe",
+      "sha256": "d27357cc43a1c95a76b7dba66f1af099b8a154fe04f26636ef4e3d130a46a121"
+    },
+    "gcc": {
+      "version": "gcc (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+      "path": "C:\\mingw64\\bin\\gcc.exe",
+      "sha256": "8263a882177cb7eba69cd941c1f8aa2c02d9079c317e1b54101681516269546e"
+    },
+    "nasm": {
+      "version": "NASM version 2.16.03 compiled on Mar 28 2026",
+      "path": "C:\\mingw64\\bin\\nasm.exe",
+      "sha256": "fd39691c9c62a53986bfe3946bd4937ac1e78312eba39b1c41d68ffe85b8f12d"
+    },
+    "ld": {
+      "version": "GNU ld (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+      "path": "C:\\mingw64\\bin\\ld.exe",
+      "sha256": "b91d72c4dd358c029174ef3cded4128ef90f5da916306a80ea595d691866d0cf"
+    },
+    "objcopy": {
+      "version": "GNU objcopy (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+      "path": "C:\\mingw64\\bin\\objcopy.exe",
+      "sha256": "d49bff3ded189c5b27afb6a881146b65e7a5197f88557f000a4e51538fa85aa7"
+    },
+    "mingw32-make": {
+      "version": "GNU Make 4.4.1",
+      "path": "C:\\mingw64\\bin\\mingw32-make.exe",
+      "sha256": "d2b74cc035f38c36259c2818bdd92693d3f9d37466a2ecb293d721f704915061"
+    }
+  },
+  "checks": {
+    "source_inventory": {
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    "source_set_sha256": {
+      "actual": "534ca8dc141c319c1f8e008d9bfbb0e8b75fdea8f5db41fb09b8f9aeac193fa9",
+      "expected": "534ca8dc141c319c1f8e008d9bfbb0e8b75fdea8f5db41fb09b8f9aeac193fa9",
+      "pass": true
+    },
+    "compiler:g++": {
+      "actual": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+      "expected": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+      "pass": true
+    },
+    "compiler:gcc": {
+      "actual": "gcc (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+      "expected": "gcc (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+      "pass": true
+    },
+    "compiler:nasm": {
+      "actual": "NASM version 2.16.03 compiled on Mar 28 2026",
+      "expected": "NASM version 2.16.03 compiled on Mar 28 2026",
+      "pass": true
+    },
+    "compiler:ld": {
+      "actual": "GNU ld (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+      "expected": "GNU ld (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+      "pass": true
+    },
+    "compiler:objcopy": {
+      "actual": "GNU objcopy (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+      "expected": "GNU objcopy (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+      "pass": true
+    },
+    "compiler:mingw32-make": {
+      "actual": "GNU Make 4.4.1",
+      "expected": "GNU Make 4.4.1",
+      "pass": true
+    },
+    "default:bin/kernel.pe": {
+      "actual": "46338ea3a7048302ea3d590cdb80fddf0c4c4d2d5b94d5d78541f085fe435a60",
+      "expected": "46338ea3a7048302ea3d590cdb80fddf0c4c4d2d5b94d5d78541f085fe435a60",
+      "pass": true
+    },
+    "default:bin/kernel.elf": {
+      "actual": "c711aa12386d965213cca42cb15ac53e95b9681aafe6ffc20db1e542a1b1cdcd",
+      "expected": "c711aa12386d965213cca42cb15ac53e95b9681aafe6ffc20db1e542a1b1cdcd",
+      "pass": true
+    },
+    "default:kernel.map": {
+      "actual": "d272d5dedc108b532ecabd3f1866dd0f75bdeaad5e70921c45e00cedb9003d22",
+      "expected": "d272d5dedc108b532ecabd3f1866dd0f75bdeaad5e70921c45e00cedb9003d22",
+      "pass": true
+    },
+    "default:PE-machine": {
+      "actual": [
+        "4d5a",
+        "50450000",
+        "0x8664"
+      ],
+      "expected": [
+        "4d5a",
+        "50450000",
+        "0x8664"
+      ],
+      "pass": true
+    },
+    "default:ELF-machine": {
+      "actual": [
+        "7f454c46",
+        2,
+        1,
+        62
+      ],
+      "expected": [
+        "7f454c46",
+        2,
+        1,
+        62
+      ],
+      "pass": true
+    },
+    "native:bin/kernel.pe": {
+      "actual": "9106b44133c9970b3deb9e1fa6ab74e4b558b21ff73a1b80432964ed264a5767",
+      "expected": "9106b44133c9970b3deb9e1fa6ab74e4b558b21ff73a1b80432964ed264a5767",
+      "pass": true
+    },
+    "native:bin/kernel.elf": {
+      "actual": "efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb",
+      "expected": "efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb",
+      "pass": true
+    },
+    "native:kernel.map": {
+      "actual": "cdd409456d561c309366297c1e9bd4e90a236d48d5ea33cad437da6690cb3cfe",
+      "expected": "cdd409456d561c309366297c1e9bd4e90a236d48d5ea33cad437da6690cb3cfe",
+      "pass": true
+    },
+    "native:PE-machine": {
+      "actual": [
+        "4d5a",
+        "50450000",
+        "0x8664"
+      ],
+      "expected": [
+        "4d5a",
+        "50450000",
+        "0x8664"
+      ],
+      "pass": true
+    },
+    "native:ELF-machine": {
+      "actual": [
+        "7f454c46",
+        2,
+        1,
+        62
+      ],
+      "expected": [
+        "7f454c46",
+        2,
+        1,
+        62
+      ],
+      "pass": true
+    },
+    "media_files_sha256": {
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    "esp_tree_sha256": {
+      "actual": "12e8ea0d28709ac8e6b5aa43d0e77e1bc3c29c081788227420a161dd0396f068",
+      "expected": "12e8ea0d28709ac8e6b5aa43d0e77e1bc3c29c081788227420a161dd0396f068",
+      "pass": true
+    },
+    "media_kernel_sha256": {
+      "actual": "efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb",
+      "expected": "efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb",
+      "pass": true
+    },
+    "linked_diagnostic_gate": {
+      "actual": 0,
+      "expected": 0,
+      "pass": true
+    }
+  },
+  "linked_gate_stdout": "{\n  \"offline_entry_equivalence\": \"PASS\",\n  \"default_symbols\": \"PASS\",\n  \"hardware_trigger_opcodes\": \"PASS\",\n  \"sites\": {\n    \"gxos_recovery9_guard_site\": \"0x299b47\",\n    \"gxos_recovery9_ud_site\": \"0x175865\",\n    \"gxos_recovery9_nested_ud_site\": \"0x175845\",\n    \"gxos_ist_entry_begin\": \"0x247870\",\n    \"gxos_ist_entry_end\": \"0x24813a\"\n  }\n}\n",
+  "linked_gate_stderr": "",
+  "errors": []
+}

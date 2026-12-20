@@ -1,0 +1,181 @@
+core/desktop.cpp:427:13:bool kernel::desktop::desktop_str_eq(const char*, const char*)	8	static
+core/desktop.cpp:873:13:bool kernel::desktop::point_in_rect(int32_t, int32_t, const DesktopRect&)	8	static
+core/desktop.cpp:880:20:kernel::desktop::DesktopRect kernel::desktop::get_current_taskbar_rect()	8	static
+core/desktop.cpp:887:20:kernel::desktop::DesktopRect kernel::desktop::get_current_work_area()	8	static
+core/desktop.cpp:894:20:kernel::desktop::DesktopRect kernel::desktop::get_start_button_rect()	64	static
+core/desktop.cpp:1145:13:bool kernel::desktop::bare_metal_parse_bool_value(const char*, bool)	64	static
+core/desktop.cpp:1174:20:const char* kernel::desktop::bare_metal_normalize_scale_mode(const char*)	48	static
+core/desktop.cpp:3265:28:const kernel::desktop::StartMenuApp* kernel::desktop::find_start_menu_app(const char*)	80	static
+core/desktop.cpp:3526:13:bool kernel::desktop::is_app_shortcut_pinned_to_desktop(const char*)	64	static
+core/desktop.cpp:3723:13:bool kernel::desktop::is_desktop_folder_renameable_display_index(int)	8	static
+core/desktop.cpp:6456:13:bool kernel::desktop::text_equals(const char*, const char*)	8	static
+core/desktop.cpp:7709:27:const kernel::desktop::DesktopIcon* kernel::desktop::context_menu_filesystem_entry()	8	static
+core/desktop.cpp:8335:12:int kernel::desktop::hit_test_control_panel(int32_t, int32_t)	8	static
+core/desktop.cpp:8579:12:int kernel::desktop::hit_test_network_adapters(int32_t, int32_t)	8	static
+core/desktop.cpp:1522:13:bool kernel::desktop::bare_metal_prepare_desktop_directory(const char*)	384	static
+core/desktop.cpp:6160:13:void kernel::desktop::draw_rect(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)	112	static
+core/desktop.cpp:1410:13:void kernel::desktop::apply_taskbar_layout()	160	static
+core/desktop.cpp:7130:13:void kernel::desktop::draw_volume_widget(TaskbarWidget&)	144	static
+core/desktop.cpp:7112:13:void kernel::desktop::draw_network_widget(TaskbarWidget&)	112	static
+core/desktop.cpp:7721:13:bool kernel::desktop::desktop_context_delete_visible()	208	static
+core/desktop.cpp:6359:13:void kernel::desktop::draw_icon_symbol(uint32_t, uint32_t, uint32_t, const char*)	128	static
+core/desktop.cpp:7301:13:void kernel::desktop::draw_taskbar_buttons(uint32_t, uint32_t, uint32_t)	144	static
+core/desktop.cpp:8794:28:kernel::desktop::ShellWindowGeometry kernel::desktop::get_shell_geometry()	128	static
+core/desktop.cpp:9550:13:void kernel::desktop::draw_shell_window()	240	static
+core/desktop.cpp:416:17:0(uint32_t, uint32_t, uint32_t, uint32_t)	8	static
+core/desktop.cpp:665:13:0(char*, const char*, int)	8	static
+core/desktop.cpp:689:13:0(char*, int*, int, const char*)	8	static
+core/desktop.cpp:962:28:kernel::desktop::TaskbarDockPosition kernel::desktop::parse_taskbar_position(const char*)	48	static
+core/desktop.cpp:2361:13:void kernel::desktop::update_time()	64	static
+core/desktop.cpp:2591:20:const char* kernel::desktop::bare_metal_start_menu_folder_path_for_label(const char*)	48	static
+core/desktop.cpp:2611:13:bool kernel::desktop::bare_metal_open_start_menu_folder(const char*)	480	static
+core/desktop.cpp:3164:13:0(const char*)	48	static
+core/desktop.cpp:3164:13:bool kernel::desktop::bare_metal_desktop_is_reserved_entry_name(const char*)	48	static
+core/desktop.cpp:4212:13:bool kernel::desktop::is_display_icon_selected(int)	8	static
+core/desktop.cpp:6463:13:0(const char*, const char*)	16	static
+core/desktop.cpp:6674:24:const uint32_t* kernel::desktop::get_embedded_desktop_icon_pixels(const char*)	48	static
+core/desktop.cpp:8221:12:0(int32_t, int32_t)	8	static
+core/desktop.cpp:8740:12:0(int32_t, int32_t)	8	static
+core/desktop.cpp:6638:13:bool kernel::desktop::draw_argb_icon_buffer(const uint32_t*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)	176	static
+core/desktop.cpp:7154:13:void kernel::desktop::click_volume_widget(TaskbarWidget&)	48	static
+core/desktop.cpp:7744:12:int kernel::desktop::context_menu_item_count()	64	static
+core/desktop.cpp:7845:13:void kernel::desktop::get_context_menu_geometry(uint32_t&, uint32_t&, uint32_t&)	64	static
+core/desktop.cpp:7858:12:int kernel::desktop::hit_test_context_menu(int32_t, int32_t)	80	static
+core/desktop.cpp:5164:13:bool kernel::desktop::start_menu_item_is_available(const char*)	48	static
+core/desktop.cpp:5176:20:const char* kernel::desktop::start_menu_visible_item_for_index(int)	96	static
+core/desktop.cpp:5196:12:int kernel::desktop::get_start_menu_item_count()	80	static
+core/desktop.cpp:12153:26:kernel::desktop::StartMenuGeometry kernel::desktop::get_start_menu_geometry()	112	static
+core/desktop.cpp:12186:13:bool kernel::desktop::is_point_in_start_menu(int32_t, int32_t)	96	static
+core/desktop.cpp:12263:13:void kernel::desktop::hit_test_start_menu(int32_t, int32_t, int&, int&)	112	static
+core/desktop.cpp:9187:6:0()	64	static
+core/desktop.cpp:7168:13:void kernel::desktop::draw_clock_widget(TaskbarWidget&)	128	static
+core/desktop.cpp:4193:13:void kernel::desktop::sync_selected_icon_after_layout()	8	static
+core/desktop.cpp:2507:13:void kernel::desktop::trim_ascii_whitespace(const char*, char*, int)	8	static
+core/desktop.cpp:1153:13:void kernel::desktop::bare_metal_trim_in_place(char*)	8	static
+core/desktop.cpp:2894:13:bool kernel::desktop::parse_system_icon_setting(const char*, int, const char*, bool)	32	static
+core/desktop.cpp:2847:12:int kernel::desktop::hit_test_app_model_dialog(int32_t, int32_t)	8	static
+core/desktop.cpp:12195:13:bool kernel::desktop::is_point_in_modal_dialog(int32_t, int32_t)	8	static
+core/desktop.cpp:2887:13:bool kernel::desktop::desktop_entry_is_text(const char*)	64	static
+core/desktop.cpp:2875:13:bool kernel::desktop::desktop_entry_is_known_image(const char*)	64	static
+core/desktop.cpp:904:20:kernel::desktop::DesktopRect kernel::desktop::get_show_desktop_rect()	8	static
+core/desktop.cpp:3732:13:0()	80	static
+core/desktop.cpp:665:13:void kernel::desktop::desktop_str_copy(char*, const char*, int)	8	static
+core/desktop.cpp:5044:13:void kernel::desktop::persist_start_menu_recent_programs()	4176	static
+core/desktop.cpp:689:13:void kernel::desktop::desktop_append_text(char*, int*, int, const char*)	8	static
+core/desktop.cpp:698:13:void kernel::desktop::desktop_append_int(char*, int*, int, int32_t)	96	static
+core/desktop.cpp:1825:13:void kernel::desktop::desktop_icon_layout_key(int, char*, int)	96	static
+core/desktop.cpp:7061:13:void kernel::desktop::log_taskbar_widget(TaskbarWidgetType, bool, const char*)	112	static
+core/desktop.cpp:3449:13:void kernel::desktop::persist_app_shortcuts()	8304	static
+core/desktop.cpp:4175:13:void kernel::desktop::log_selection_change(const char*)	128	static
+core/desktop.cpp:4219:13:void kernel::desktop::ClearDesktopIconSelection()	8	static
+core/desktop.cpp:4813:13:void kernel::desktop::SelectDesktopIcon(int, bool)	8	static
+core/desktop.cpp:5925:13:void kernel::desktop::set_gradient_apply_actual_state(DesktopGradientApplyResultV1*, const GradientPersistenceResult*)	8	static
+core/desktop.cpp:5090:13:void kernel::desktop::add_to_start_menu_recent(const char*)	96	static
+core/desktop.cpp:1191:13:constprop(BareMetalDisplayOptionsData&, BareMetalDisplayOptionsLoadSource*)	432	static
+core/desktop.cpp:8916:13:0()	4432	static
+core/desktop.cpp:1272:13:bool kernel::desktop::bare_metal_load_wallpaper_id_file_at_path(const char*, char*, int)	160	static
+core/desktop.cpp:1305:13:bool kernel::desktop::bare_metal_save_display_options(const BareMetalDisplayOptionsData&, int32_t*)	752	static
+core/desktop.cpp:1560:13:bool kernel::desktop::bare_metal_ensure_desktop_backing_directory(char*, int)	240	static
+core/desktop.cpp:1463:13:0()	80	static
+core/desktop.cpp:1497:13:bool kernel::desktop::bare_metal_desktop_is_home_directory()	48	static
+core/desktop.cpp:11780:12:int kernel::desktop::find_nearest_icon_in_direction(int, int)	96	static
+core/desktop.cpp:11751:12:int kernel::desktop::hit_test_icon(int32_t, int32_t)	144	static
+core/desktop.cpp:3352:13:bool kernel::desktop::clamp_icon_position_to_work_area(int32_t&, int32_t&)	128	static
+core/desktop.cpp:8916:13:void kernel::desktop::save_icon_positions()	48	static
+core/desktop.cpp:4929:13:void kernel::desktop::SelectIconsInRectangle(int32_t, int32_t, int32_t, int32_t, bool)	144	static
+core/desktop.cpp:3740:13:void kernel::desktop::begin_desktop_folder_rename(int)	96	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/desktop.cpp:1014:13:bool kernel::desktop::bare_metal_load_display_options_from_ini_path(const char*, BareMetalDisplayOptionsData&, BareMetalDisplayOptionsLoadSource, BareMetalDisplayOptionsLoadSource*)	768	static
+core/desktop.cpp:1241:13:bool kernel::desktop::bare_metal_load_display_options(BareMetalDisplayOptionsData&, BareMetalDisplayOptionsLoadSource*)	80	static
+core/desktop.cpp:1389:13:void kernel::desktop::persist_taskbar_position()	224	static
+core/desktop.cpp:3393:13:bool kernel::desktop::add_shortcut_slot(const char*, const char*, const char*, bool, uint32_t)	112	static
+core/desktop.cpp:3467:13:void kernel::desktop::load_persisted_app_shortcuts()	8672	static
+core/desktop.cpp:5057:13:void kernel::desktop::load_persisted_start_menu_recent_programs()	4304	static
+core/desktop.cpp:6522:20:0(const char*)	512	static
+core/desktop.cpp:6522:20:const char* kernel::desktop::GetDesktopIconLogicalName(const char*)	48	static
+core/desktop.cpp:6920:13:void kernel::desktop::draw_desktop_icon_item(int, uint32_t, uint32_t, bool)	576	static
+core/desktop.cpp:6712:13:bool kernel::desktop::draw_themed_start_menu_icon(uint32_t, uint32_t, const char*)	80	static
+core/desktop.cpp:4969:13:void kernel::desktop::refresh_start_menu_list()	160	static
+core/desktop.cpp:1122:13:void kernel::desktop::bare_metal_log_display_options_backend(const char*)	128	static
+core/desktop.cpp:5623:13:void kernel::desktop::load_persisted_wallpaper_scale_mode()	272	static
+core/desktop.cpp:9144:13:bool kernel::desktop::try_launch_kernel_app(const char*)	288	static
+core/desktop.cpp:12302:13:void kernel::desktop::show_start_menu_notification(const char*)	64	static
+core/desktop.cpp:3298:13:bool kernel::desktop::allocate_desktop_icon_slot(int, int32_t&, int32_t&)	240	static
+core/desktop.cpp:8957:13:bool kernel::desktop::load_icon_positions()	4624	static
+core/desktop.cpp:5670:13:bool kernel::desktop::persist_wallpaper_selection(const char*)	480	static
+core/desktop.cpp:5124:13:bool kernel::desktop::remove_from_start_menu_recent(const char*)	96	static
+core/include/kernel/serial_debug.h:57:13:void kernel::serial::put_hex8(uint8_t)	96	static
+core/include/kernel/serial_debug.h:64:13:void kernel::serial::put_hex32(uint32_t)	128	static
+core/desktop.cpp:3189:13:void kernel::desktop::enumerate_desktop_folder_items()	560	static
+core/desktop.cpp:5316:13:bool kernel::desktop::load_gximg_file(const char*, WallpaperImageCache&)	256	static
+core/desktop.cpp:5521:29:kernel::desktop::WallpaperImageCache* kernel::desktop::load_wallpaper_full_cache(const char*)	64	static
+core/desktop.cpp:5711:13:void kernel::desktop::load_persisted_wallpaper_id()	480	static
+core/desktop.cpp:6203:13:void kernel::desktop::draw_background()	192	static
+core/desktop.cpp:271:6:void perform_shutdown()	48	static
+core/desktop.cpp:313:6:void perform_restart()	48	static
+core/desktop.cpp:374:6:void perform_sleep()	8	static
+core/desktop.cpp:2945:6:void kernel::desktop::reload_persisted_system_desktop_icons()	272	static
+core/desktop.cpp:3989:13:void kernel::desktop::rebuild_desktop_icon_layout(bool)	144	static
+core/desktop.cpp:1709:13:void kernel::desktop::bare_metal_desktop_request_folder_refresh(const char*)	96	static
+core/desktop.cpp:4300:13:bool kernel::desktop::bare_metal_desktop_set_current_directory(const char*, bool)	608	static
+core/desktop.cpp:4100:13:void kernel::desktop::add_to_recent(const char*)	64	static
+core/desktop.cpp:3951:13:bool kernel::desktop::remove_shortcut_from_desktop(const char*, const char*)	96	static
+core/desktop.cpp:3770:13:bool kernel::desktop::commit_desktop_folder_rename()	1376	static
+core/desktop.cpp:2980:29:kernel::desktop::SystemDesktopIconVisibility kernel::desktop::get_system_desktop_icon_visibility()	48	static
+core/desktop.cpp:2986:6:bool kernel::desktop::get_system_desktop_icon_visible(const char*)	48	static
+core/desktop.cpp:3012:34:kernel::desktop::DesktopIconVisibilityApplyStatus kernel::desktop::apply_system_icon_visibility(uint32_t, uint32_t, uint64_t, DesktopIconVisibilityApplyResultV1*)	112	static
+core/desktop.cpp:2997:6:void kernel::desktop::set_system_desktop_icon_visibility(const SystemDesktopIconVisibility&)	160	static
+core/desktop.cpp:3119:6:void kernel::desktop::set_system_desktop_icon_visible(const char*, bool)	112	static
+core/desktop.cpp:3622:6:bool kernel::desktop::pin_filesystem_shortcut_to_desktop(const char*, bool)	576	static
+core/desktop.cpp:4389:6:bool kernel::desktop::sync_live_directory_from_shell_cwd(const char*)	48	static
+core/desktop.cpp:4398:6:void kernel::desktop::refresh_bare_metal_desktop_folders_after_vfs_ready()	528	static
+core/desktop.cpp:5554:6:void kernel::desktop::set_wallpaper_image_pack(const void*, uint64_t)	80	static
+core/desktop.cpp:5611:6:bool kernel::desktop::draw_wallpaper_thumbnail_by_id(const char*, uint32_t, uint32_t, uint32_t, uint32_t)	128	static
+core/desktop.cpp:5868:13:const char* kernel::desktop::get_wallpaper_id()	8	static
+core/desktop.cpp:5875:10:uint32_t kernel::desktop::get_builtin_gradient_preset_count()	8	static
+core/desktop.cpp:5880:6:bool kernel::desktop::get_builtin_gradient_preset(uint32_t, DesktopBuiltInGradientPresetV1*)	192	static
+core/desktop.cpp:5898:10:uint32_t kernel::desktop::get_builtin_wallpaper_preset_count()	8	static
+core/desktop.cpp:5903:6:bool kernel::desktop::get_builtin_wallpaper_preset(uint32_t, DesktopBuiltInWallpaperPresetV1*)	384	static
+core/desktop.cpp:6086:6:bool kernel::desktop::get_appearance_configuration(DesktopAppearanceConfigurationV1*)	288	static
+core/desktop.cpp:5940:35:kernel::desktop::DesktopGradientApplyStatus kernel::desktop::apply_builtin_background(const char*, uint64_t, bool, DesktopGradientApplyResultV1*)	864	static
+core/desktop.cpp:6072:28:kernel::desktop::DesktopGradientApplyStatus kernel::desktop::apply_builtin_gradient_preset(const char*, uint64_t, DesktopGradientApplyResultV1*)	8	static
+core/desktop.cpp:5831:6:void kernel::desktop::set_wallpaper_by_id(const char*)	320	static
+core/desktop.cpp:6079:28:kernel::desktop::DesktopGradientApplyStatus kernel::desktop::apply_builtin_wallpaper(const char*, uint64_t, DesktopGradientApplyResultV1*)	8	static
+core/desktop.cpp:6129:6:void kernel::desktop::reload_persisted_wallpaper()	64	static
+core/desktop.cpp:9187:6:void kernel::desktop::run_test_mode()	8	static
+core/desktop.cpp:9291:6:bool kernel::desktop::is_compositor_available()	48	static
+core/desktop.cpp:9297:6:bool kernel::desktop::is_initialized()	8	static
+core/desktop.cpp:9302:6:void kernel::desktop::reconcile_display_topology(uint32_t, uint32_t, uint32_t, uint32_t)	48	static
+core/desktop.cpp:9319:6:void kernel::desktop::init()	336	static
+core/desktop.cpp:9406:6:void kernel::desktop::tick()	64	static
+core/desktop.cpp:9453:6:void kernel::desktop::record_cpu_busy_ticks(uint64_t)	8	static
+core/desktop.cpp:9461:6:void kernel::desktop::record_cpu_idle_ticks(uint64_t)	8	static
+core/desktop.cpp:9469:22:kernel::desktop::CpuTelemetrySnapshot kernel::desktop::cpu_telemetry_snapshot()	8	static
+core/desktop.cpp:9640:6:void kernel::desktop::draw()	416	static
+core/desktop.cpp:9692:6:void kernel::desktop::show_context_menu(uint32_t, uint32_t)	80	static
+core/desktop.cpp:9786:6:void kernel::desktop::close_context_menu()	8	static
+core/desktop.cpp:9798:6:void kernel::desktop::toggle_start_menu()	48	static
+core/desktop.cpp:9819:6:bool kernel::desktop::is_start_menu_open()	8	static
+core/desktop.cpp:9824:6:void kernel::desktop::dismiss_notification()	8	static
+core/desktop.cpp:9829:6:void kernel::desktop::open_terminal()	48	static
+core/desktop.cpp:9838:6:bool kernel::desktop::launch_app(const char*)	48	static
+core/desktop.cpp:11856:13:0(int)	384	static
+core/desktop.cpp:11479:6:0(uint32_t, uint32_t)	144	static
+core/desktop.cpp:9870:6:void kernel::desktop::record_recent_program(const char*)	8	static
+core/desktop.cpp:9879:6:void kernel::desktop::remove_recent_program(const char*)	8	static
+core/desktop.cpp:11314:6:bool kernel::desktop::is_bare_metal_mode()	8	static
+core/desktop.cpp:11469:5:int kernel::desktop::get_running_app_count()	8	static
+core/desktop.cpp:11474:6:void kernel::desktop::handle_key(uint32_t)	64	static
+core/desktop.cpp:11479:6:void kernel::desktop::handle_key_with_modifiers(uint32_t, uint32_t)	64	static
+core/desktop.cpp:11675:6:void desktop_request_redraw()	8	static
+core/desktop.cpp:11680:6:void desktop_request_folder_refresh()	8	static
+core/desktop.cpp:11689:6:bool kernel::desktop::needs_redraw()	8	static
+core/desktop.cpp:11699:10:uint64_t kernel::desktop::redraw_generation()	8	static
+core/desktop.cpp:11704:6:void kernel::desktop::request_redraw()	8	static
+core/desktop.cpp:12510:6:void kernel::desktop::draw_cursor(int32_t, int32_t)	112	static
+core/desktop.cpp:12537:6:void kernel::desktop::handle_mouse(int32_t, int32_t, uint8_t)	1264	static
+core/desktop.cpp:9508:6:void kernel::desktop::cooperative_yield()	96	static
+core/desktop.cpp:2051:13:void kernel::desktop::desktop_file_operation_progress(const kernel::file_clipboard::FileOperationProgress&)	96	static
+core/desktop.cpp:13608:6:void kernel::desktop::handle_mouse_wheel(int32_t, int32_t, int8_t)	64	static
+core/desktop.cpp:13630:6:void desktop_run_test_mode()	8	static
+core/desktop.cpp:13633:1:cpp)	8	static

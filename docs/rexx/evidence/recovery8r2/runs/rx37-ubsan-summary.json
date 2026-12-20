@@ -1,0 +1,11 @@
+{
+    "Kind":  "Undefined",
+    "Compiler":  "C:\\Program Files\\LLVM\\bin\\clang-cl.exe",
+    "CompilerVersion":  "clang version 22.1.8 (https://github.com/llvm/llvm-project ca7933e47d3a3451d81e72ac174dcb5aa28b59d1)",
+    "EvidenceDir":  "D:\\gx-rx37-r8r2\\build\\rexx\\rx37\\sanitizer-undefined-0628aafd44014b09b833ad825b4d0c03\\logs",
+    "BuildDir":  "D:\\gx-rx37-r8r2\\build\\rexx\\rx37\\sanitizer-undefined-0628aafd44014b09b833ad825b4d0c03\\bin",
+    "RunDir":  "D:\\gx-rx37-r8r2\\build\\rexx\\rx37\\sanitizer-undefined-0628aafd44014b09b833ad825b4d0c03",
+    "DurableEvidence":  "D:\\gx-rx37-r8r2\\docs\\rexx\\evidence\\rx37\\sanitizer-undefined-0628aafd44014b09b833ad825b4d0c03",
+    "InstallationPath":  "C:\\Program Files\\Microsoft Visual Studio\\18\\Community",
+    "VCToolsVersion":  "14.52.37025"
+}

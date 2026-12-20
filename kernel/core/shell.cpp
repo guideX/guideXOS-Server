@@ -28,6 +28,9 @@
     defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
 #include "../shell/rexx_private_stack.h"
 #endif
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+#include "include/kernel/rexx_recovery9_diagnostic.h"
+#endif
 
 // Forward declarations for power functions (defined in desktop.cpp, outside any namespace)
 extern void perform_shutdown();
@@ -2944,6 +2947,26 @@ static void execute_command(const char* cmd) {
         output_string("RECOVERY8 disposable page-fault diagnostic: terminal guard access follows.\n");
         if (!rexx_recovery8_trigger_guard_page_fault())
             output_string("RECOVERY8 page-fault diagnostic could not reserve its guard stack.\n");
+        return;
+    }
+#endif
+
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+    if (str_eq(command, "rexx-recovery9")) {
+        using interrupts::Recovery9Scenario;
+        if (argCount != 2) {
+            output_string("rexx-recovery9 pf|df|ud|nested|nmi|mc\n");
+            return;
+        }
+        Recovery9Scenario scenario;
+        if (str_eq(arg1, "pf")) scenario = Recovery9Scenario::PageFault;
+        else if (str_eq(arg1, "df")) scenario = Recovery9Scenario::DoubleFault;
+        else if (str_eq(arg1, "ud")) scenario = Recovery9Scenario::InvalidOpcode;
+        else if (str_eq(arg1, "nested")) scenario = Recovery9Scenario::Nested;
+        else if (str_eq(arg1, "nmi")) scenario = Recovery9Scenario::Nmi;
+        else if (str_eq(arg1, "mc")) scenario = Recovery9Scenario::MachineCheck;
+        else { output_string("Unknown RECOVERY9 scenario.\n"); return; }
+        interrupts::run_recovery9_diagnostic(scenario);
         return;
     }
 #endif

@@ -1,0 +1,638 @@
+{
+  "profile": "optin",
+  "status": "PASS_OFFLINE_SINGLE_DELIVERY",
+  "stacks": {
+    "IST1": {
+      "base": "0x21987480",
+      "capacity_bytes": 16384,
+      "paths": {
+        "exception_dispatch": 656,
+        "irq": 504
+      },
+      "upper_bound_bytes": 656,
+      "headroom_bytes": 15728
+    },
+    "IST3": {
+      "base": "0x21983470",
+      "capacity_bytes": 16384,
+      "paths": {
+        "exception_entry_and_terminal_stub": 176
+      },
+      "upper_bound_bytes": 176,
+      "headroom_bytes": 16208
+    },
+    "IST4": {
+      "base": "0x2197f470",
+      "capacity_bytes": 16384,
+      "paths": {
+        "exception_entry_and_terminal_stub": 176
+      },
+      "upper_bound_bytes": 176,
+      "headroom_bytes": 16208
+    },
+    "IST5": {
+      "base": "0x2197b470",
+      "capacity_bytes": 16384,
+      "paths": {
+        "exception_entry_and_terminal_stub": 176
+      },
+      "upper_bound_bytes": 176,
+      "headroom_bytes": 16208
+    },
+    "IST6": {
+      "base": "0x21977470",
+      "capacity_bytes": 16384,
+      "paths": {
+        "exception_entry_and_terminal_stub": 176
+      },
+      "upper_bound_bytes": 176,
+      "headroom_bytes": 16208
+    },
+    "IST7": {
+      "base": "0x21973470",
+      "capacity_bytes": 16384,
+      "paths": {
+        "exception_entry_and_terminal_stub": 176
+      },
+      "upper_bound_bytes": 176,
+      "headroom_bytes": 16208
+    }
+  },
+  "hardware_frame_bytes": 40,
+  "irq_hardware_assembly_and_abi_bytes": 152,
+  "exception_dispatch_abi_bytes": 40,
+  "exception_entry_normalized_bytes": 176,
+  "protected_resume_flags_push_off_ist_bytes": 8,
+  "extra_return_allowance_per_graph_frame_bytes": 8,
+  "transient_flags_pushes": {
+    "_ZN6kernel6memory12_GLOBAL__N_1L29enter_memory_critical_sectionEPv": 8
+  },
+  "additional_assembly": {},
+  "checked_irq_stubs": 16,
+  "checked_exception_stubs": 32,
+  "exception_entry_vectors": {
+    "IST3": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      16,
+      17,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "IST4": [
+      14
+    ],
+    "IST5": [
+      8
+    ],
+    "IST6": [
+      2
+    ],
+    "IST7": [
+      18
+    ]
+  },
+  "verified_compiled_frames": 33,
+  "resolved_targets": {
+    "irq_dispatch": [
+      "_ZN6kernel3pit11irq_handlerEv",
+      "_ZN6kernel11ps2keyboard11irq_handlerEv",
+      "_ZN6kernel8ps2mouse11irq_handlerEv",
+      "_ZN6kernel3nic11irq_handlerEv",
+      "_ZN6kernel21system_service_bridge12_GLOBAL__N_1L16serialIrqHandlerEv"
+    ],
+    "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE": [
+      "_ZN6kernel6memory12_GLOBAL__N_1L29enter_memory_critical_sectionEPv",
+      "_ZN6kernel6memory12_GLOBAL__N_1L29leave_memory_critical_sectionEPvy"
+    ]
+  },
+  "registration_sites": {
+    "_ZN6kernel10interrupts12register_irqEhPFvvE": {
+      "linked_importers": [
+        "core/main.o",
+        "core/system_service_bridge.o"
+      ],
+      "sites": [
+        [
+          "_ZN6kernel21system_service_bridge4initEv",
+          "core/system_service_bridge.cpp:299:29"
+        ],
+        [
+          "kernel_main",
+          "core/main.cpp:1348:41"
+        ],
+        [
+          "kernel_main",
+          "core/main.cpp:1560:45"
+        ],
+        [
+          "kernel_main",
+          "core/main.cpp:1657:41"
+        ],
+        [
+          "kernel_main",
+          "core/main.cpp:1663:41"
+        ]
+      ]
+    },
+    "_ZN6kernel6memory22initialize_frame_ownerERKNS0_16FrameOwnerConfigE": {
+      "linked_importers": [
+        "core/amd64_memory_foundation.o"
+      ],
+      "sites": [
+        [
+          "_ZN6kernel6memory28initialize_amd64_task_memoryEPKN8guideXOS8BootInfoE",
+          "core/amd64_memory_foundation.cpp:315:54"
+        ]
+      ]
+    }
+  },
+  "linked_comdat_winners": {
+    "_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE": "core/protected_task.o",
+    "_ZN6kernel6serial4putsEPKc": "core/amd64_memory_foundation.o",
+    "_ZN6kernel6serial9put_hex64Ey": "core/native_elf_baremetal.o"
+  },
+  "ist1_irq_graph": {
+    "bytes": 352,
+    "activation_counts": {
+      "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji": 1,
+      "_ZN6kernel8ps2mouse11irq_handlerEv": 1,
+      "irq_dispatch": 1
+    },
+    "witness": [
+      "irq_dispatch",
+      "_ZN6kernel8ps2mouse11irq_handlerEv",
+      "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji"
+    ]
+  },
+  "graph_peaks": {
+    "gxos_native_exception_dispatch": {
+      "bytes": 616,
+      "activation_counts": {
+        "_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0": 1,
+        "_ZN6kernel4arch5amd643inbEt": 1,
+        "gxos_amd64_record_user_fault": 1,
+        "gxos_native_exception_dispatch": 1
+      },
+      "witness": [
+        "gxos_native_exception_dispatch",
+        "gxos_amd64_record_user_fault",
+        "_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0",
+        "_ZN6kernel4arch5amd643inbEt"
+      ]
+    },
+    "irq_dispatch": {
+      "bytes": 352,
+      "activation_counts": {
+        "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji": 1,
+        "_ZN6kernel8ps2mouse11irq_handlerEv": 1,
+        "irq_dispatch": 1
+      },
+      "witness": [
+        "irq_dispatch",
+        "_ZN6kernel8ps2mouse11irq_handlerEv",
+        "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji"
+      ]
+    },
+    "_ZN6kernel3pit11irq_handlerEv": {
+      "bytes": 152,
+      "activation_counts": {
+        "_ZN6kernel3pit11irq_handlerEv": 1,
+        "_ZN6kernel4arch5amd643inbEt": 1
+      },
+      "witness": [
+        "_ZN6kernel3pit11irq_handlerEv",
+        "_ZN6kernel4arch5amd643inbEt"
+      ]
+    },
+    "_ZN6kernel11ps2keyboard11irq_handlerEv": {
+      "bytes": 104,
+      "activation_counts": {
+        "_ZN6kernel11ps2keyboard11irq_handlerEv": 1,
+        "_ZN6kernel4arch5amd643inbEt": 1
+      },
+      "witness": [
+        "_ZN6kernel11ps2keyboard11irq_handlerEv",
+        "_ZN6kernel4arch5amd643inbEt"
+      ]
+    },
+    "_ZN6kernel8ps2mouse11irq_handlerEv": {
+      "bytes": 216,
+      "activation_counts": {
+        "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji": 1,
+        "_ZN6kernel8ps2mouse11irq_handlerEv": 1
+      },
+      "witness": [
+        "_ZN6kernel8ps2mouse11irq_handlerEv",
+        "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji"
+      ]
+    },
+    "_ZN6kernel3nic11irq_handlerEv": {
+      "bytes": 176,
+      "activation_counts": {
+        "_ZN6kernel10interrupts3eoiEh": 1,
+        "_ZN6kernel3nic11irq_handlerEv": 1,
+        "_ZN6kernel4arch5amd644outbEth": 1
+      },
+      "witness": [
+        "_ZN6kernel3nic11irq_handlerEv",
+        "_ZN6kernel10interrupts3eoiEh",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel21system_service_bridge12_GLOBAL__N_1L16serialIrqHandlerEv": {
+      "bytes": 160,
+      "activation_counts": {
+        "_ZN6kernel10interrupts3eoiEh": 1,
+        "_ZN6kernel21system_service_bridge12_GLOBAL__N_1L16serialIrqHandlerEv": 1,
+        "_ZN6kernel4arch5amd644outbEth": 1
+      },
+      "witness": [
+        "_ZN6kernel21system_service_bridge12_GLOBAL__N_1L16serialIrqHandlerEv",
+        "_ZN6kernel10interrupts3eoiEh",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE": {
+      "bytes": 88,
+      "activation_counts": {
+        "_ZN6kernel4arch5amd6417enable_interruptsEv": 1,
+        "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE": 1,
+        "_ZN6kernel6memory12_GLOBAL__N_1L29leave_memory_critical_sectionEPvy": 1
+      },
+      "witness": [
+        "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE",
+        "_ZN6kernel6memory12_GLOBAL__N_1L29leave_memory_critical_sectionEPvy",
+        "_ZN6kernel4arch5amd6417enable_interruptsEv"
+      ]
+    }
+  },
+  "frames": {
+    "_ZN6kernel10interrupts3eoiEh": {
+      "reported_bytes": 64,
+      "machine_prologue_bytes": 56,
+      "object": "core/interrupts.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel10native_elfL21native_exception_nameEy": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/native_elf_baremetal.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/mouse_input_trace.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel11ps2keyboard11irq_handlerEv": {
+      "reported_bytes": 80,
+      "machine_prologue_bytes": 72,
+      "object": "core/ps2keyboard.o",
+      "same_stack_callees": [
+        "_ZN6kernel11ps2keyboardL14modifier_stateEv",
+        "_ZN6kernel4arch5amd643inbEt"
+      ]
+    },
+    "_ZN6kernel11ps2keyboardL14modifier_stateEv": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/ps2keyboard.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel14file_clipboard23trace_exception_contextEv": {
+      "reported_bytes": 128,
+      "machine_prologue_bytes": 120,
+      "object": "core/file_clipboard.o",
+      "same_stack_callees": [
+        "_ZN6kernel14file_clipboardL22paste_stage_name_localENS0_10PasteStageE",
+        "_ZN6kernel14file_clipboardL26operation_state_name_localENS0_14OperationStateE",
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel14file_clipboardL22paste_stage_name_localENS0_10PasteStageE": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/file_clipboard.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel14file_clipboardL26operation_state_name_localENS0_14OperationStateE": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/file_clipboard.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv": {
+      "reported_bytes": 48,
+      "machine_prologue_bytes": 40,
+      "object": "core/protected_task.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd6418disable_interruptsEv",
+        "_ZN6kernel4arch5amd644haltEv"
+      ]
+    },
+    "_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0": {
+      "reported_bytes": 96,
+      "machine_prologue_bytes": 88,
+      "object": "core/protected_task.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/protected_task.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel21system_service_bridge12_GLOBAL__N_1L16serialIrqHandlerEv": {
+      "reported_bytes": 64,
+      "machine_prologue_bytes": 56,
+      "object": "core/system_service_bridge.o",
+      "same_stack_callees": [
+        "_ZN6kernel10interrupts3eoiEh",
+        "_ZN6kernel4arch5amd643inbEt"
+      ]
+    },
+    "_ZN6kernel3nic11irq_handlerEv": {
+      "reported_bytes": 80,
+      "machine_prologue_bytes": 72,
+      "object": "core/nic.o",
+      "same_stack_callees": [
+        "_ZN6kernel10interrupts3eoiEh",
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel3pit11irq_handlerEv": {
+      "reported_bytes": 128,
+      "machine_prologue_bytes": 120,
+      "object": "core/pit.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel4arch5amd6417enable_interruptsEv": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd6418disable_interruptsEv": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd643inbEt": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd644haltEv": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd644outbEth": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd648read_cr2Ev": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd648read_cr3Ev": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel4arch5amd649write_cr3Ey": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "arch/arch.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel5shell30rexx_guard_page_address_activeEy": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "rexx/rexx_private_stack.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE": {
+      "reported_bytes": 48,
+      "machine_prologue_bytes": 40,
+      "object": "core/physical_frame_owner.o",
+      "same_stack_callees": [
+        "_ZN6kernel6memory12_GLOBAL__N_1L29enter_memory_critical_sectionEPv",
+        "_ZN6kernel6memory12_GLOBAL__N_1L29leave_memory_critical_sectionEPvy"
+      ]
+    },
+    "_ZN6kernel6memory12_GLOBAL__N_1L29enter_memory_critical_sectionEPv": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/amd64_memory_foundation.o",
+      "same_stack_callees": []
+    },
+    "_ZN6kernel6memory12_GLOBAL__N_1L29leave_memory_critical_sectionEPvy": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/amd64_memory_foundation.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd6417enable_interruptsEv"
+      ]
+    },
+    "_ZN6kernel6serial4putsEPKc": {
+      "reported_bytes": 80,
+      "machine_prologue_bytes": 72,
+      "object": "core/amd64_memory_foundation.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel6serial9put_hex64Ey": {
+      "reported_bytes": 128,
+      "machine_prologue_bytes": 120,
+      "object": "core/native_elf_baremetal.o",
+      "same_stack_callees": [
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "_ZN6kernel8ps2mouse11irq_handlerEv": {
+      "reported_bytes": 192,
+      "machine_prologue_bytes": 184,
+      "object": "core/ps2mouse.o",
+      "same_stack_callees": [
+        "_ZN6kernel11mouse_trace10record_irqEjNS0_5StageEiihiiji",
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth"
+      ]
+    },
+    "gxos_amd64_protected_task_context_active": {
+      "reported_bytes": 8,
+      "machine_prologue_bytes": 0,
+      "object": "core/protected_task.o",
+      "same_stack_callees": []
+    },
+    "gxos_amd64_record_user_fault": {
+      "reported_bytes": 272,
+      "machine_prologue_bytes": 264,
+      "object": "core/protected_task.o",
+      "same_stack_callees": [
+        "_ZN6kernel14protected_task12_GLOBAL__N_1L12halt_foreverEv",
+        "_ZN6kernel14protected_taskL17reject_user_faultEPKc.isra.0",
+        "_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE",
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth",
+        "_ZN6kernel4arch5amd648read_cr3Ev",
+        "_ZN6kernel4arch5amd649write_cr3Ey",
+        "_ZN6kernel6memory11query_frameEyPNS0_9FrameInfoE",
+        "_ZN6kernel6serial4putsEPKc"
+      ]
+    },
+    "gxos_native_exception_dispatch": {
+      "reported_bytes": 208,
+      "machine_prologue_bytes": 200,
+      "object": "core/native_elf_baremetal.o",
+      "same_stack_callees": [
+        "_ZN6kernel10native_elfL21native_exception_nameEy",
+        "_ZN6kernel14file_clipboard23trace_exception_contextEv",
+        "_ZN6kernel4arch5amd6418disable_interruptsEv",
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644haltEv",
+        "_ZN6kernel4arch5amd644outbEth",
+        "_ZN6kernel4arch5amd648read_cr2Ev",
+        "_ZN6kernel4arch5amd648read_cr3Ev",
+        "_ZN6kernel5shell30rexx_guard_page_address_activeEy",
+        "_ZN6kernel6serial4putsEPKc",
+        "_ZN6kernel6serial9put_hex64Ey",
+        "gxos_amd64_protected_task_context_active",
+        "gxos_amd64_record_user_fault"
+      ]
+    },
+    "irq_dispatch": {
+      "reported_bytes": 128,
+      "machine_prologue_bytes": 120,
+      "object": "core/interrupts.o",
+      "same_stack_callees": [
+        "_ZN6kernel11ps2keyboard11irq_handlerEv",
+        "_ZN6kernel21system_service_bridge12_GLOBAL__N_1L16serialIrqHandlerEv",
+        "_ZN6kernel3nic11irq_handlerEv",
+        "_ZN6kernel3pit11irq_handlerEv",
+        "_ZN6kernel4arch5amd643inbEt",
+        "_ZN6kernel4arch5amd644outbEth",
+        "_ZN6kernel8ps2mouse11irq_handlerEv"
+      ]
+    }
+  },
+  "machine_reference_checks": {
+    "linker_resolved_references": 67,
+    "local_function_references": 13,
+    "register_calls_with_graph_targets": 542,
+    "resolved_indirect_slot_transfers": 1
+  },
+  "reviewed_source_sha256_lf": {
+    "core/interrupts.cpp": "01d9997e1e09b593feebc6832e72c782080d0a89c2e93998b45912085dd77e89",
+    "core/main.cpp": "1890272eaa94c51fec4162bf3b9f06c0675463068205429302e60eefa003b266",
+    "core/system_service_bridge.cpp": "d54b37b537f91160f4306e4d4c6aa138e62cfeb293a4cb258e0b1a292daad1be",
+    "core/physical_frame_owner.cpp": "4928305135c2258a7496d27b81019ccfcc29f7d5c6adbaf38075ec48dc91c5ef",
+    "core/amd64_memory_foundation.cpp": "cf64fa0a67cf9f2d35bb603c0599fcb1d0a932cab4fb8176b4c93f71a38ab1ea",
+    "core/native_elf_baremetal.cpp": "7e0fe4b76b9b5f6fa910b2919f5a50bfd53793ab88b07e0c034663eb4cc50b33",
+    "core/protected_task.cpp": "64561f9df2b34f49df4f9c66bc58ae6b1ba2ab0d8df2e3b2fb4ca9f5b22c87e7",
+    "core/include/kernel/amd64_recovery7_exception_entry.h": "71891472e01a4c03c94067d5e1de7cfffcbe917709ccfbc47fa267c0e3aeaa11",
+    "arch/amd64/protected_task.asm": "0d724d8dec33f5afe5cd57be2e4a0842693397b3df803c4de6249ece354062ea",
+    "arch/amd64/native_elf_call.asm": "7ae26287d8bf9bbf1060038ff61686566a2757926cc479c90a769d246e4a5f0e"
+  },
+  "inputs_sha256": {
+    "arch/arch.ci": "5726eb44ef0d8b22d28e5165b04078111a31d1efcaa20938d1e2a2bbd128be31",
+    "arch/arch.o": "7c045c090a660a33fd67ac3c0c4c2b92f46db278b83dea67b91abce3dda76870",
+    "arch/arch.su": "1f06946e64a1d4fe99d0819017b4443cebc21aa68150c2413a6141b031a01dea",
+    "core/amd64_memory_foundation.ci": "a78c8e94fad77bd7b5b195a5f5678baf02765c4c992c8f0586adc24eb1f1cafb",
+    "core/amd64_memory_foundation.o": "e4d386aa256d6aa6742a781519e2c7aaa403a8355769c40697edcd83c2320f4e",
+    "core/amd64_memory_foundation.su": "3b59674fc85cf14cf1f3f594487666040716c3b52e7b89ee76b61cadf7987852",
+    "core/desktop.ci": "56ceb24041db894ea0aa6e0b32832bf0bcf74fb4f969d2635fa8f1e74bc3e831",
+    "core/desktop.o": "b9b09fdff742865b1dfe39e4c26afc5aaf3f4771515f739b297c7a2f18f00883",
+    "core/desktop.su": "9a7f6022ccce28dfd3974ccc97b369934cc4d2ebc7b183e3df8f47c21660a736",
+    "core/file_clipboard.ci": "b62f0892bc6d4c5b1f67fd15244bf4a6510b55b8141f5612691bf77e9cc546e3",
+    "core/file_clipboard.o": "a6f85c383bfc63eb5558715cc969f5219325ba02e726b55f8ec87b8840bdc8e5",
+    "core/file_clipboard.su": "cf011a3270695e090491f2990b0e914986dca501126282519366b58f9885b156",
+    "core/interrupts.ci": "b9a7287bb8dcc2875e8154d13f5966bac4b159954df6b590f04bd2e73421c791",
+    "core/interrupts.o": "8d3282afd60f9079d9dda09ae3204f001f797dfce81d5016c37388e838158eb4",
+    "core/interrupts.su": "9a281500e630355a2dc6efc3f3e34637e69762b1b610ae5fb293fb1090c8c667",
+    "core/kernel_apps.ci": "601d12c9d181bc36bd355df513305a5fb1b857c827697f3ecd7b64634d2a9a48",
+    "core/kernel_apps.o": "51a2f6d934d7bda6d584a0570977ad339d1463071f37da22893ec866addb6ed2",
+    "core/kernel_apps.su": "b6bfdf485de56e8089a91cbc92482bb6af44b4eb1eb2e2571e405b31c5bebecd",
+    "core/main.ci": "44cf1aa345020072d491b0f3baaae9bb4b0e5ff045bb07b78fc563c9c0319a24",
+    "core/main.o": "b879cc27e8aac661f7e77bae52daeb1348ea9719e89b244c411e20d5f21a506f",
+    "core/main.su": "ec52f1eb65f09338aa7c1c7d1e8b30b74cb7372c6496afe79e3305595696078f",
+    "core/mouse_input_trace.ci": "118e3558647dd3afab2ac411323544d50993d5c6a68b24d587e8c145aa71e8a1",
+    "core/mouse_input_trace.o": "244b7f44432706be0407931c77599af1fe9d7e092cffb137ebd29de233858bca",
+    "core/mouse_input_trace.su": "40511dc96a4dadb408d30a6bbd7f7a95fcd9520307324edc6f8592653f49e450",
+    "core/native_elf_baremetal.ci": "85e8228065a8b2c724b196ff8729e9583af8256329b9a38a0c91915c97b27e5e",
+    "core/native_elf_baremetal.o": "f713851f3774c6c102477b19059171d0eddd0d2fc6a00798faa9a47fe4f6964b",
+    "core/native_elf_baremetal.su": "e8d681084530a5aa5ba346c59acbc0efc86aa6694f19f3854384fe07c5461b0e",
+    "core/nic.ci": "8773fd07452ba35d854cd78b3cdbecb812519a42aa379368b04129eef8bf8ccb",
+    "core/nic.o": "51c1367599bea13281c58e037554d2ab9a361693d340634395edd93248b8027a",
+    "core/nic.su": "0d1fb12d041cbbd38dd0c20f9d310b5a388ce616d290991aad952b67661132a3",
+    "core/physical_frame_owner.ci": "4b0055c40e37f28613b6a54b5809d0bfffc85ddcb633736ef8fdd3be75ee8450",
+    "core/physical_frame_owner.o": "990d59669bd2f6856356aff06c58f06e2929429ac691a3ccfb23fccfc66975e4",
+    "core/physical_frame_owner.su": "fa35fb8522e6277252f44f7266dd13335223a3a5d2a9fd9c757d0f63f19b886e",
+    "core/pit.ci": "9d22d6d3af8effaf456018bda876fb16682f0b880a895d9a995e8ebe43c79baf",
+    "core/pit.o": "cb0964491780f9873a646a78b9854167b9026b9a3864e49254be22a5e078c359",
+    "core/pit.su": "bb3d1b539120bcc60fdb1e61d001f3bb43e9cb0fb323c784477ec64e85e53a0b",
+    "core/protected_task.ci": "b888e987c459155eeeaa2885d7e1f185c4338b1041a8bb39f012c66fe79bbcac",
+    "core/protected_task.o": "ce800c76fea9bbbd58ea4912d5a9894256483b58506a16b439b3c713755ece3e",
+    "core/protected_task.su": "2f8b132cdff6e0e78f7ad15afab2c8dfd2f06c6261ee4a4fa94a61a2a73d8f56",
+    "core/ps2keyboard.ci": "ea382f752ca0d6713b24edaa5982b0dd1e63d601d376965f8dc2647ced5a2e5a",
+    "core/ps2keyboard.o": "2ac5445ff0f8046ff1dfbf2c0ed02c1daec2993e38e75d5fb8954c661f8745f0",
+    "core/ps2keyboard.su": "aa116530e8788c7c759fbd8e1192253bb3bb393e2362d6a8c03a905d46f15f82",
+    "core/ps2mouse.ci": "8e5182801b215c09f26e615b5f04c23b26373e5b6216287581c7a0486317e857",
+    "core/ps2mouse.o": "9dab7019734f79dfe820cc7f2d05c9f96fec112c41212828db83da6e8bde8ded",
+    "core/ps2mouse.su": "8dd29c7c7e9bab9425d910d44a96b67bc6a39d37582b61bc6d2cc7d7cff5fdb5",
+    "core/system_service_bridge.ci": "99d18949280cbd21bd2ba98feb2c93f70327a1cc97e4acfc69bc35605c5572b9",
+    "core/system_service_bridge.o": "3802864329992a00c8dda9da398f68523352df450b635cfaec0c69e46b1a9a53",
+    "core/system_service_bridge.su": "218ed9a6e70c549dda9b252ad1d8c1bc4586a919e4da16ddbb12a15f8824f852",
+    "rexx/rexx_private_stack.ci": "f282b1a138d6d970ec2bb2be706004bbf89ed2b417f84ad69737620afcf44c30",
+    "rexx/rexx_private_stack.o": "e13e325757a62932d9f4e6cc2e6461898c663002b880d9ae0081011d5be66d91",
+    "rexx/rexx_private_stack.su": "e771971250c5575636bbee8e62bcf8dbc4e84873e9d4a41cdbe5f4b58acc53c6"
+  },
+  "kernel_pe_sha256": "7f522e443605bb1c92b36d7a6042afbcb1ddb6a4315952ccd4d8868beef929eb",
+  "link_map_sha256": "31c5fe600b841cf41b94feeb6c00807733d1f8d94bfbf26bc156ef4f10d69386"
+}

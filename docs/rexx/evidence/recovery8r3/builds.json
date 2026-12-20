@@ -1,0 +1,36 @@
+{
+  "implementation_commit": "b1617629df68d310a4c42fd3c1ba986d2a2d92e7",
+  "implementation_tree": "04bca0a6b8039b59307f03224805ded18d9298ce",
+  "default_off_build_rexx_matches": 0,
+  "optin_kernel_link_uses_audit_object": false,
+  "artifacts": {
+    "optin/kernel.pe": {
+      "format": "pei-x86-64",
+      "bytes": 3155700,
+      "sha256": "7b8bf32a58ed2970ba2a868635e872cfc1c1ece8136cae3070b43b9697023fb8",
+      "rexx_symbol_matches": 393,
+      "audit_or_qualification_symbol_matches": 0
+    },
+    "optin/kernel.elf": {
+      "format": "elf64-x86-64",
+      "bytes": 3022784,
+      "sha256": "bb6266cafe1772e3db2b90631be8e013a2e2c66d10ee2818685f6a2d9f0a205b",
+      "rexx_symbol_matches": 393,
+      "audit_or_qualification_symbol_matches": 0
+    },
+    "default/kernel.pe": {
+      "format": "pei-x86-64",
+      "bytes": 2974701,
+      "sha256": "45d4fcd11250679ca808223e4fa49d3125a3805048031cc931de3d85b42ee22c",
+      "rexx_symbol_matches": 0,
+      "audit_or_qualification_symbol_matches": 0
+    },
+    "default/kernel.elf": {
+      "format": "elf64-x86-64",
+      "bytes": 2850152,
+      "sha256": "d7c801794f10ec5ebc7566e079d86abfd0a06f3618f581fb5e3b95600bb074ec",
+      "rexx_symbol_matches": 0,
+      "audit_or_qualification_symbol_matches": 0
+    }
+  }
+}

@@ -1,0 +1,15 @@
+ .text$_ZN6kernel6serial4putsEPKc
+                0x00000000002975e0       0x80 build/recovery8r4-pf/obj/core/amd64_memory_foundation.o
+                0x00000000002975e0                kernel::serial::puts(char const*)
+ .text$_ZN6kernel6serial9put_hex64Ey
+                0x00000000002a6a60       0x90 build/recovery8r4-pf/obj/core/native_elf_baremetal.o
+                0x00000000002a6a60                kernel::serial::put_hex64(unsigned long long)
+ .text$_ZN6kernel15amd64_exception29diagnostic_recovery_rejectionERKNS0_16RecoveryContractE
+                0x00000000002a6d60      0x340 build/recovery8r4-pf/obj/core/protected_task.o
+                0x00000000002a6d60                kernel::amd64_exception::diagnostic_recovery_rejection(kernel::amd64_exception::RecoveryContract const&)
+                0x0000000021974470                gxos_rexx_machine_check_emergency_stack
+                0x0000000021978470                gxos_rexx_nmi_emergency_stack
+                0x000000002197c470                gxos_rexx_double_fault_emergency_stack
+                0x0000000021980470                gxos_rexx_page_fault_emergency_stack
+                0x0000000021984470                gxos_rexx_general_exception_entry_stack
+                0x0000000021988480                gxos_exception_stack

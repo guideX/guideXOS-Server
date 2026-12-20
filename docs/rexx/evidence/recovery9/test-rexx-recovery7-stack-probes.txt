@@ -1,0 +1,8 @@
+RECOVERY7_STACK_PROBES=PASS
+PASS: fixed 12 KiB frame probes each intervening page
+PASS: dynamic alloca probes each page and the residual range
+PASS: Win64 private-stack call alignment, five-argument shadow space, and return values
+PASS: inaccessible lower page terminates the hosted child with STATUS_ACCESS_VIOLATION
+PASS: freestanding probe object has no undefined runtime symbols
+TEST_EXE=D:\gx-r9-evidence\pwsh\test-rexx-recovery7-stack-probes\rexx_recovery7_stack_probe_test.exe
+TEST_EXE_SHA256=1e35a767999adcc5800b1f9b2e15b62e2cfc4ea49a8f1ed6dd4022c40e9eb709

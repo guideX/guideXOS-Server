@@ -1,0 +1,6 @@
+RECOVERY8_ENTRY_GATE=PASS checks=33 failures=0
+RECOVERY8_PRIVATE_STACK_GATE=PASS callback=not-invoked
+TEST_EXE=D:\gx-r8r4-evidence\gates\rexx_recovery8_entry_gate_test.exe
+TEST_EXE_SHA256=a6ac499ade7c0dbd40a6c1f3b2123f07b1dd5d667912ccb4b7451292b54ec87e
+STACK_GATE_TEST_EXE=D:\gx-r8r4-evidence\gates\rexx_recovery8_private_stack_gate_test.exe
+STACK_GATE_TEST_EXE_SHA256=ccd7bd7acdc0d184952c25507e6e49a14921f578009bb07d6e2d99bb7bdf67af

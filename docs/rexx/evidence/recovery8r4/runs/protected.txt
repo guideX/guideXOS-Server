@@ -1,0 +1,2 @@
+TEST_EXE=D:\gx-r8r4-evidence\protected\amd64_protected_task_contract_test.exe
+TEST_EXE_SHA256=8ccd8c6b17aacc33d76ea6c2c4f2b5af6f87df2dc535c0376c9b4e8dc0e360f5

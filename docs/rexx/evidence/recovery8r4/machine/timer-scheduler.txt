@@ -1,0 +1,30 @@
+kernel/build/recovery8r4-timer/obj/arch/protected_task.o
+
+0000000000000036 <gxos_amd64_call_s22r30_scheduler_stack>:
+  36:	push   rbp
+  37:	push   rbx
+  38:	push   rsi
+  39:	push   rdi
+  3a:	push   r12
+  3c:	push   r13
+  3e:	push   r14
+  40:	push   r15
+  42:	mov    r15,rsp
+  45:	mov    r12,rcx
+  48:	mov    r13,rdx
+  4b:	mov    r14,r8
+  4e:	mov    rsp,r14
+  51:	and    rsp,0xfffffffffffffff0
+  55:	sub    rsp,0x20
+  59:	mov    rcx,r13
+  5c:	call   r12
+  5f:	mov    rsp,r15
+  62:	pop    r15
+  64:	pop    r14
+  66:	pop    r13
+  68:	pop    r12
+  6a:	pop    rdi
+  6b:	pop    rsi
+  6c:	pop    rbx
+  6d:	pop    rbp
+  6e:	ret

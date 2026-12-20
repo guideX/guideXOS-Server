@@ -1,0 +1,54 @@
+{
+  "schema": "guidexos.rexx.recovery8r5.scorecard.v1",
+  "baseline_commit": "5fd1d921307f0508ac75956ad913deeeb61d1d46",
+  "implementation_commit": "6d0f8c2b501509c0a0db2c23cc0bd20cb4460556",
+  "branch": "codex/rexx-recovery8r5",
+  "offline_ist": {
+    "status": "CLOSED_SINGLE_CPU_COMPLETED_DELIVERY_MODEL",
+    "capacity_bytes": 16384,
+    "landing_reservation_bytes": 256,
+    "normalized_frame_bytes": 176,
+    "ordinary_ist1_upper_bytes": 1104,
+    "pf_ist1_upper_bytes": 1088,
+    "timer_ist1_upper_bytes": 1120,
+    "timer_ist2_upper_bytes": 920,
+    "ist3_through_ist7_upper_bytes_each": 256,
+    "timer_scheduler_upper_bytes": 320,
+    "ordered_vector_pairs_per_profile": 2304,
+    "nested_cases_ordinary_and_pf_each": 25344,
+    "nested_cases_timer": 27648,
+    "negative_controls_passed": 5,
+    "evidence": "evidence/recovery8r5"
+  },
+  "normal_compile_stack": {
+    "status": "CLOSED_SYNCHRONOUS_STATIC_BOUND",
+    "upper_bytes": 68304,
+    "capacity_bytes": 1048576
+  },
+  "native": {
+    "delivery": "OPEN",
+    "nesting_and_iret_qualification": "OPEN",
+    "smp": "UNSUPPORTED",
+    "gaps": "REXX_RECOVERY8R5_NATIVE_GAPS.md"
+  },
+  "regressions": {
+    "amd64_pe_elf": ["default", "optin", "pf", "timer"],
+    "default_rexx_and_ist_entry_symbols": 0,
+    "hosted_contracts": "PASS",
+    "guarded_ownership": "PASS",
+    "entry_gate_checks": 33,
+    "allocation_fault_cases": 17,
+    "bridge_unsanitized": "PASS",
+    "llvm_hosted_compile_and_cli_address": "PASS",
+    "llvm_hosted_compile_and_cli_undefined": "PASS",
+    "full_rx37_corpus": "NOT_RERUN_HARNESS_NOT_TRACKED",
+    "mingw_sanitizers": "UNAVAILABLE_MISSING_LIBASAN_LIBUBSAN",
+    "superseded_recovery4_stack_test": "LINK_FAILED_OBSOLETE_HARNESS"
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "execution": "DISABLED"
+  },
+  "excluded": ["QAC", "QEMU", "guest boot", "release ISO", "Mainline merge"]
+}

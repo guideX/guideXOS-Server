@@ -8,6 +8,13 @@
 
 #include "rexx_compiler.h"
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
+#define REXX_KERNEL_PROFILE 1
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+#include "kernel/shell/rexx_compile_owner.h"
+#endif
+#endif
+
 #include <stdlib.h>
 #include <string.h>
 
@@ -1558,7 +1565,7 @@ static int rexx_compiler_compile_clause_list(RexxCompiler *compiler,
     return compiler->status == REXX_COMPILER_STATUS_OK;
 }
 
-void rexx_bytecode_chunk_free(RexxBytecodeChunk *chunk)
+static void rexx_compiler_free_chunk(RexxBytecodeChunk *chunk)
 {
     size_t index;
     if (chunk == NULL) return;
@@ -1590,24 +1597,17 @@ static size_t rexx_compiler_source_line_count(const char *source,
     return lines;
 }
 
-RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
-                                         RexxBytecodeChunk **chunk,
-                                         RexxCompilerError *error)
+#if defined(REXX_KERNEL_PROFILE)
+/* Enter the large frame only after consuming a permit on the guarded stack. */
+__attribute__((noinline))
+#endif
+static RexxCompilerStatus rexx_compiler_compile_impl(const RexxAstProgram *program,
+                                                     RexxBytecodeChunk **chunk,
+                                                     RexxCompilerError *error)
 {
     RexxCompiler compiler;
     RexxBytecodeChunk *result;
 
-#if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION)
-    /* Until stack ownership is qualified, direct compilation is unsupported. */
-    (void)program;
-    if (chunk != NULL) *chunk = NULL;
-    if (error != NULL) {
-        memset(error, 0, sizeof(*error));
-        error->status = REXX_COMPILER_STATUS_RESOURCE_LIMIT;
-        error->message = rexx_compiler_message_resource_limit;
-    }
-    return REXX_COMPILER_STATUS_RESOURCE_LIMIT;
-#endif
     if (chunk == NULL) {
         if (error != NULL) {
             memset(error, 0, sizeof(*error));
@@ -1647,7 +1647,7 @@ RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
                 error->status = REXX_COMPILER_STATUS_RESOURCE_LIMIT;
                 error->message = rexx_compiler_message_resource_limit;
             }
-            rexx_bytecode_chunk_free(result);
+            rexx_compiler_free_chunk(result);
             return REXX_COMPILER_STATUS_RESOURCE_LIMIT;
         }
         result->source_text = (char *)rexx_compiler_malloc(
@@ -1657,7 +1657,7 @@ RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
                 error->status = REXX_COMPILER_STATUS_OUT_OF_MEMORY;
                 error->message = rexx_compiler_message_out_of_memory;
             }
-            rexx_bytecode_chunk_free(result);
+            rexx_compiler_free_chunk(result);
             return REXX_COMPILER_STATUS_OUT_OF_MEMORY;
         }
         if (program->source_length != 0u)
@@ -1676,13 +1676,13 @@ RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
             rexx_compiler_index_list_free(&compiler.loops[loop_index].breaks);
             rexx_compiler_index_list_free(&compiler.loops[loop_index].continues);
         }
-        rexx_bytecode_chunk_free(result);
+        rexx_compiler_free_chunk(result);
         return compiler.status;
     }
 
     (void)rexx_compiler_emit(&compiler, OP_HALT, 0u, 0u, 0u, NULL);
     if (compiler.status != REXX_COMPILER_STATUS_OK) {
-        rexx_bytecode_chunk_free(result);
+        rexx_compiler_free_chunk(result);
         return compiler.status;
     }
     result->instruction_capacity = compiler.instruction_capacity;
@@ -1693,6 +1693,53 @@ RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
     result->parse_plan_capacity = compiler.parse_plan_capacity;
     *chunk = result;
     return REXX_COMPILER_STATUS_OK;
+}
+
+RexxCompilerStatus rexx_compiler_compile(const RexxAstProgram *program,
+                                         RexxBytecodeChunk **chunk,
+                                         RexxCompilerError *error)
+{
+#if defined(REXX_KERNEL_PROFILE)
+    (void)program;
+    if (chunk != NULL) *chunk = NULL;
+    if (error != NULL) {
+        memset(error, 0, sizeof(*error));
+        error->status = REXX_COMPILER_STATUS_RESOURCE_LIMIT;
+        error->message = rexx_compiler_message_resource_limit;
+    }
+    return REXX_COMPILER_STATUS_RESOURCE_LIMIT;
+#else
+    return rexx_compiler_compile_impl(program, chunk, error);
+#endif
+}
+
+#if defined(REXX_KERNEL_PROFILE) && defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+RexxCompilerStatus rexx_compiler_compile_owned(uint64_t permit,
+                                              const RexxAstProgram *program,
+                                              size_t *instruction_count)
+{
+    RexxBytecodeChunk *chunk;
+    RexxCompilerStatus status;
+    if (!rexx_compile_consume_permit(permit, REXX_COMPILE_BYTECODE))
+        return REXX_COMPILER_STATUS_RESOURCE_LIMIT;
+    *instruction_count = 0u;
+    status = rexx_compiler_compile_impl(program, &chunk, NULL);
+    if (status == REXX_COMPILER_STATUS_OK) {
+        *instruction_count = chunk->instruction_count;
+        rexx_compiler_free_chunk(chunk);
+    }
+    return status;
+}
+#endif
+
+void rexx_bytecode_chunk_free(RexxBytecodeChunk *chunk)
+{
+#if defined(REXX_KERNEL_PROFILE)
+    /* Kernel-profile chunks stay within the owned transaction. */
+    (void)chunk;
+#else
+    rexx_compiler_free_chunk(chunk);
+#endif
 }
 
 const char *rexx_compiler_status_name(RexxCompilerStatus status)

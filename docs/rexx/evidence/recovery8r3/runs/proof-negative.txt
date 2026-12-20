@@ -1,0 +1,4 @@
+PASS missing-target: REXX stack audit failed: Missing or nonstatic reachable frame: __indirect_call
+PASS uncharged-cycle: REXX stack audit failed: Reachable cycle without a nesting charge at rexx_lexer_init
+PASS frame-disagreement: REXX stack audit failed: GCC stack-usage and callgraph frames disagree for rexx/rexx_compiler.o
+PASS machine-disagreement: REXX stack audit failed: Unwind and GCC stack usage disagree at D:/gx-r8r3/rexx_compiler.c:1604:27

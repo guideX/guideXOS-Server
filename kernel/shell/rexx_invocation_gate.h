@@ -8,12 +8,13 @@
 extern "C" {
 #endif
 
-// Returns nonzero only when the caller atomically changes the shared gate
-// from idle to owned. Contenders fail immediately; they never spin or wait.
-int guidexos_rexx_invocation_try_acquire(void);
+// The synchronous caller supplies the address of its private, live scope.
+// Contenders fail immediately; they never spin or wait.
+int guidexos_rexx_invocation_try_acquire(const void* owner);
 
-// Release a gate previously acquired by the current synchronous operation.
-void guidexos_rexx_invocation_release(void);
+// Releases only on an exact owner match. The address is local to the caller
+// and remains live until release. Admission alone confers no compile permit.
+int guidexos_rexx_invocation_release(const void* owner);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,5 @@
+Executable: amd64_context_switch_test.exe
+SHA-256: 169577f647e218dcd637522e5f709304d935f17cbc323abe47963df6a011aae3
+Exit code: 0
+
+No console output.

@@ -1,0 +1,5 @@
+Executable: amd64_exception_recovery_contract_test.exe
+SHA-256: 1d28f1277d9ee77e5502057ff680076fbbcc6857d4cd07990113db452534b8b8
+Exit code: 0
+
+No console output.

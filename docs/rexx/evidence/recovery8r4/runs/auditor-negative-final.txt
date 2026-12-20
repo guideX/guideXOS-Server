@@ -1,0 +1,4 @@
+PASS old-mf-stub: REXX IST audit failed: Wrong entry frame for vector 16
+PASS unknown-indirect: REXX IST audit failed: Missing or nonstatic reachable frame: __indirect_call
+PASS extra-irq-registration: REXX IST audit failed: Unreviewed IRQ registrations
+PASS wrong-diagnostic-image: REXX IST audit failed: Wrong kernel image for the requested profile

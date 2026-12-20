@@ -1,0 +1,5 @@
+Executable: rexx_recovery8_private_stack_gate_test.exe
+SHA-256: 95fa0483d282eb7a53a44fb1558459f5f74c4461a92bcbfca361b154a76831be
+Exit code: 0
+
+RECOVERY8_PRIVATE_STACK_GATE=PASS callback=not-invoked

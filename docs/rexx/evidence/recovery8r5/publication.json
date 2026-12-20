@@ -1,0 +1,13 @@
+{
+  "schema": "guidexos.rexx.recovery8r5.publication.v1",
+  "branch": "codex/rexx-recovery8r5",
+  "state": "LOCAL_ONLY",
+  "remote": "https://github.com/guideX/guideXOS-Server.git",
+  "remote_integration_ref": "refs/heads/integration/rexx-recovery8",
+  "remote_integration_commit": "edde2c1ea1d93361bbd024ddacee8326b0fdb159",
+  "remote_r5_branch_present": false,
+  "https_read": "PASS",
+  "ssh_read": "FAILED_PUBLICKEY",
+  "https_push_dry_run": "FAILED_NO_NONINTERACTIVE_CREDENTIALS",
+  "remote_ref_updated": false
+}

@@ -1,0 +1,52 @@
+core/file_clipboard.cpp:134:20:const char* kernel::file_clipboard::paste_stage_name_local(PasteStage)	8	static
+core/file_clipboard.cpp:152:20:const char* kernel::file_clipboard::paste_result_name_local(PasteResult)	8	static
+core/file_clipboard.cpp:209:20:const char* kernel::file_clipboard::operation_state_name_local(OperationState)	8	static
+core/file_clipboard.cpp:312:20:const char* kernel::file_clipboard::fat_status_for_vfs_status(kernel::vfs::Status)	8	static
+core/file_clipboard.cpp:480:13:bool kernel::file_clipboard::read_directory_entry_at(const char*, size_t, kernel::vfs::DirEntry*)	272	static
+core/file_clipboard.cpp:896:13:bool kernel::file_clipboard::verify_entry_tree(const char*, const char*, const kernel::vfs::FileInfo&, uint32_t)	1104	static
+core/file_clipboard.cpp:335:13:bool kernel::file_clipboard::append_decimal(char*, size_t, size_t&, int)	48	static
+core/file_clipboard.cpp:954:31:const kernel::vfs::MountPoint* kernel::file_clipboard::mount_for_path(const char*)	80	static
+core/file_clipboard.cpp:51:13:bool kernel::file_clipboard::copy_text(char*, size_t, const char*)	8	static
+core/file_clipboard.cpp:168:13:void kernel::file_clipboard::trace_u64(const char*, uint64_t)	128	static
+core/file_clipboard.cpp:184:13:void kernel::file_clipboard::trace_text(const char*, const char*)	80	static
+core/file_clipboard.cpp:281:13:void kernel::file_clipboard::set_diagnostic_stage(PasteStage)	96	static
+core/file_clipboard.cpp:175:13:void kernel::file_clipboard::trace_status(const char*, kernel::vfs::Status)	112	static
+core/file_clipboard.cpp:291:13:void kernel::file_clipboard::set_diagnostic_failure(PasteStage, PasteResult, kernel::vfs::Status, const char*)	96	static
+core/file_clipboard.cpp:223:13:void kernel::file_clipboard::trace_trash_operation_entry(uint64_t, const char*, bool)	160	static
+core/file_clipboard.cpp:969:13:bool kernel::file_clipboard::trash_root_for_path(const char*, char*, size_t)	48	static
+core/file_clipboard.cpp:391:13:bool kernel::file_clipboard::canonical_compare_path(const char*, char*, size_t)	576	static
+core/file_clipboard.cpp:424:13:bool kernel::file_clipboard::same_path(const char*, const char*)	576	static
+core/file_clipboard.cpp:439:13:bool kernel::file_clipboard::same_or_descendant_path(const char*, const char*)	592	static
+core/file_clipboard.cpp:556:13:bool kernel::file_clipboard::make_candidate_name(const char*, int, char*, size_t)	144	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/file_clipboard.cpp:191:13:void kernel::file_clipboard::trace_marker(const char*)	128	static
+core/file_clipboard.cpp:815:20:kernel::file_clipboard::PasteResult kernel::file_clipboard::remove_entry_tree(const char*, uint32_t)	672	static
+core/file_clipboard.cpp:90:20:kernel::file_clipboard::PasteResult kernel::file_clipboard::finish_operation(PasteResult)	496	static
+core/file_clipboard.cpp:847:20:kernel::file_clipboard::PasteResult kernel::file_clipboard::copy_entry_tree(const char*, const char*, const kernel::vfs::FileInfo&, uint32_t)	1024	static
+core/include/kernel/serial_debug.h:57:13:void kernel::serial::put_hex8(uint8_t)	96	static
+core/file_clipboard.cpp:1087:6:bool kernel::file_clipboard::is_trash_metadata_name(const char*)	8	static
+core/file_clipboard.cpp:1101:6:bool kernel::file_clipboard::trash_metadata_path_for(const char*, char*, size_t)	336	static
+core/file_clipboard.cpp:1066:13:void kernel::file_clipboard::remove_trash_metadata(const char*)	320	static
+core/file_clipboard.cpp:1129:6:bool kernel::file_clipboard::set_file(const char*, Operation)	896	static
+core/file_clipboard.cpp:1183:6:void kernel::file_clipboard::clear()	8	static
+core/file_clipboard.cpp:1191:6:bool kernel::file_clipboard::has_pending_file()	8	static
+core/file_clipboard.cpp:1195:11:kernel::file_clipboard::Operation kernel::file_clipboard::pending_operation()	8	static
+core/file_clipboard.cpp:1199:6:void kernel::file_clipboard::set_progress_callback(ProgressCallback)	8	static
+core/file_clipboard.cpp:1203:6:bool kernel::file_clipboard::operation_active()	8	static
+core/file_clipboard.cpp:1207:16:kernel::file_clipboard::OperationState kernel::file_clipboard::operation_state()	8	static
+core/file_clipboard.cpp:1211:30:const kernel::file_clipboard::FileOperationProgress& kernel::file_clipboard::progress()	8	static
+core/file_clipboard.cpp:1215:10:uint64_t kernel::file_clipboard::operation_generation()	8	static
+core/file_clipboard.cpp:1219:10:uint64_t kernel::file_clipboard::trash_operation_generation()	8	static
+core/file_clipboard.cpp:1224:6:void kernel::file_clipboard::trace_exception_context()	128	static
+core/file_clipboard.cpp:1241:6:bool kernel::file_clipboard::can_paste_to(const char*)	496	static
+core/file_clipboard.cpp:1255:13:kernel::file_clipboard::PasteResult kernel::file_clipboard::paste_to_directory(const char*)	1408	static
+core/file_clipboard.cpp:1476:13:kernel::file_clipboard::PasteResult kernel::file_clipboard::move_to_trash(const char*, char*, size_t)	2736	static
+core/file_clipboard.cpp:1778:6:bool kernel::file_clipboard::create_unique_folder_ex(const char*, char*, size_t, kernel::vfs::Status*)	1280	static
+core/file_clipboard.cpp:1773:6:bool kernel::file_clipboard::create_unique_folder(const char*, char*, size_t)	8	static
+core/file_clipboard.cpp:1944:13:const char* kernel::file_clipboard::paste_stage_name(PasteStage)	8	static
+core/file_clipboard.cpp:1948:24:const kernel::file_clipboard::PasteDiagnostic& kernel::file_clipboard::last_paste_diagnostic()	8	static
+core/file_clipboard.cpp:1952:13:const char* kernel::file_clipboard::paste_diagnostic_message()	48	static
+core/file_clipboard.cpp:1938:13:const char* kernel::file_clipboard::paste_result_message(PasteResult)	8	static
+core/file_clipboard.cpp:1982:6:bool kernel::file_clipboard::begin_paste_refresh()	48	static
+core/file_clipboard.cpp:1991:6:void kernel::file_clipboard::note_paste_refresh(bool)	64	static
+core/file_clipboard.cpp:2020:6:void kernel::file_clipboard::note_trash_refresh(bool)	144	static

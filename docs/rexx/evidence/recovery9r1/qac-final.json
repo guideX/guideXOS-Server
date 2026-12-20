@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-20T14:30:30.1025045Z",
+  "status": "Coordinator: Online\r\nName: guideXOS QAC\r\nVersion: 2.0.0\r\nPID: 13268\r\nStarted (UTC): 2026-12-20T14:12:04.1021266+00:00\r\nUptime: 1106s\r\nQEMU processes: 0 (0 foreign)\r\nManaged development limit: 2\r\nManaged sessions: 1; queued: 0; blocked: 1\r\nRecovery: Required — Coordinator restarted while reservation ownership was uncertain.\r\n",
+  "list": "Coordinator: Online (guideXOS QAC 2.0.0)\r\nReservations: 1\r\n  a8fb667bd6e2476f83511e107fa0e64f | guideXOSServer | acceptance | Recovery Required | queue 0 | LEON2_RDT\\guideX (PID 11064) | owner Exited\r\n    Reason: Coordinator restarted while reservation ownership was uncertain.\r\nManaged sessions: 1\r\nCoordinator warning: Coordinator restarted while reservation ownership was uncertain.\r\nManaged session: a8fb667bd6e2476f83511e107fa0e64f | Recovery Required | guideXOSServer · LEON2_RDT\\guideX (PID 11064)\r\n",
+  "queue": "Queued reservations: 0\r\n",
+  "reservation": {
+    "id": "a8fb667bd6e2476f83511e107fa0e64f",
+    "project": "guideXOSServer",
+    "owner": "LEON2_RDT\\guideX (PID 11064)",
+    "mode": "acceptance",
+    "state": "Recovery Required",
+    "requestedAtUtc": "2026-12-19T12:50:33.5162534-08:00",
+    "grantedAtUtc": "2026-12-19T12:50:33.5162748-08:00",
+    "queuePosition": 0,
+    "processId": null,
+    "processStartTimeUtc": null,
+    "processIdentity": null,
+    "durationSeconds": 63597,
+    "reason": "Coordinator restarted while reservation ownership was uncertain.",
+    "degraded": false,
+    "ownerProcessStartedAtUtc": "2026-12-19T12:50:33.3729531-08:00",
+    "ownerLiveness": "Exited",
+    "retainReservationOnChildExit": false
+  },
+  "qemuProcesses": [],
+  "taskOwnedReservations": 0,
+  "taskOwnedChildren": 0
+}

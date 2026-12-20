@@ -1,0 +1,75 @@
+{
+  "schema": "guidexos.rexx.recovery8r2.scorecard.v1",
+  "outcome": "A_OFFLINE_PARSER_COMPILER_OWNERSHIP",
+  "qualification_scope": "hosted_guarded_win64_stack_and_production_profile_rejection",
+  "baseline_commit": "4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c",
+  "implementation_commit": "9f4e0a45b3539d5d7c4ab707b9270027ee331f2a",
+  "implementation_tree": "22f79e12f320a0b2350cdb6ff7292ecd7a8c6dc7",
+  "local_branch": "codex/rexx-recovery8r2",
+  "preservation": {
+    "integration_checkpoint_branch": "integration/rexx-recovery8",
+    "integration_existing_untracked_paths": 206,
+    "original_rexx_head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+    "mainline_head": "b5608484bd0c6be3aa6e2869b364a23bd409648e",
+    "git_integrity": "PASS"
+  },
+  "production": {
+    "execution": "DISABLED",
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "qualification_launcher_linked": false
+  },
+  "ownership": {
+    "authorized_parser_compiler_and_disposal": "PASS_HOSTED",
+    "guarded_stack_usable_bytes": 1048576,
+    "lower_guard_bytes": 4096,
+    "kernel_profile_entry_checks_passed": 33,
+    "wrong_stack_concurrent_rejections": 3,
+    "allocator_callback_reentries_rejected": 2,
+    "stale_wrong_operation_and_direct_entry": "PASS",
+    "foreign_release_and_registration_mutation": "PASS",
+    "malformed_and_depth_limits": "PASS",
+    "parser_allocation_failures_checked": 8,
+    "compiler_allocation_failures_checked": 9,
+    "rsp_restoration_release_and_retry": "PASS",
+    "native_authorized_execution": "NOT_RUN_OUT_OF_SCOPE"
+  },
+  "stack": {
+    "normal": "PARTIAL_NO_CUMULATIVE_BOUND",
+    "emergency": "PARTIAL_NO_CUMULATIVE_BOUND_OR_NATIVE_DELIVERY",
+    "emergency_stack_bytes_each": 16384,
+    "opt_in_reported_translation_units": 27,
+    "hosted_qualification_reported_translation_units": 7,
+    "historical_49376_bytes_certified": false,
+    "high_water_used_as_bound": false,
+    "inventory": "evidence/recovery8r2/stack/frame-inventory.json"
+  },
+  "regression": {
+    "rx37_hosted": "PASS",
+    "rx37_output_assertions_passed": 4203,
+    "hosted_cli_cases_passed": 28,
+    "long_argv0_cli": "PASS",
+    "rx37_asan": { "builds_passed": 36, "hosted_tests_passed": 36, "corpus_local_expected_exits": 196 },
+    "rx37_ubsan": { "builds_passed": 36, "hosted_tests_passed": 36, "corpus_local_expected_exits": 196 },
+    "regina_reference_runs": 0,
+    "regina_status": "UNAVAILABLE",
+    "integration_bridge": "PASS",
+    "private_stack_admission": "PASS",
+    "guarded_memory_foundation": "PASS_HOSTED",
+    "stack_switch_and_probes": "PASS_HOSTED",
+    "exception_timer_and_protected_task_contracts": "PASS_HOSTED",
+    "opt_in_amd64_pe_elf": "PASS",
+    "default_off_amd64_pe_elf_and_isolation": "PASS",
+    "artifact_hashes": "evidence/recovery8r2/builds.json"
+  },
+  "publication": {
+    "status": "LOCAL_ONLY_AUTHENTICATION_FAILED",
+    "target_ref": "refs/heads/integration/rexx-recovery8r2",
+    "target_remote_commit": null,
+    "existing_recovery8_remote_ref": "refs/heads/integration/rexx-recovery8",
+    "existing_recovery8_remote_commit": "edde2c1ea1d93361bbd024ddacee8326b0fdb159",
+    "remote_verification": "public HTTPS git ls-remote",
+    "ssh": "PUBLICKEY_DENIED",
+    "https": "NO_USABLE_NONINTERACTIVE_CREDENTIAL"
+  }
+}

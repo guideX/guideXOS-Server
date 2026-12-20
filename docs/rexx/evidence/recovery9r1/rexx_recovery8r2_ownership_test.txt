@@ -1,0 +1,6 @@
+Executable: rexx_recovery8r2_ownership_test.exe
+SHA-256: bce777804977510a0bc72122d0b8d8fbf9cd3e7ad879e30281dbfe3a35983cae
+Exit code: 0
+
+PASS guarded RSP, single-use permits, wrong stack, callback reentry, mutation and concurrency
+PASS RSP restoration, malformed input, depth limits, release/retry, and OOM sweep (8 parser, 9 compiler)

@@ -1,0 +1,64 @@
+{
+  "implementation_commit": "c4b42bafbf9787816739e1b2581deed0b4e2d074",
+  "implementation_tree": "76811d3bba46a8d7ac9120e125f31213bab77345",
+  "default_off_build_rexx_matches": 0,
+  "audit_launcher_linked": false,
+  "artifacts": {
+    "optin/kernel.pe": {
+      "format": "pei-x86-64",
+      "bytes": 3155700,
+      "sha256": "7f522e443605bb1c92b36d7a6042afbcb1ddb6a4315952ccd4d8868beef929eb",
+      "rexx_symbol_matches": 393,
+      "qualification_symbol_matches": 0
+    },
+    "optin/kernel.elf": {
+      "format": "elf64-x86-64",
+      "bytes": 3022784,
+      "sha256": "0a3fcee45608c953c7edc184e59baf78623884db63a5d10e818be14771547e31",
+      "rexx_symbol_matches": 393,
+      "qualification_symbol_matches": 0
+    },
+    "timer/kernel.pe": {
+      "format": "pei-x86-64",
+      "bytes": 3200117,
+      "sha256": "1063cc59312bfb946f0c3f804abcef914879e5820bcf53081fa0dcb444b370f2",
+      "rexx_symbol_matches": 393,
+      "qualification_symbol_matches": 0
+    },
+    "timer/kernel.elf": {
+      "format": "elf64-x86-64",
+      "bytes": 3064968,
+      "sha256": "656aac32d45947975b72cad4ccc17c5b76124c3834a306a932859033abe91e5b",
+      "rexx_symbol_matches": 393,
+      "qualification_symbol_matches": 0
+    },
+    "pf/kernel.pe": {
+      "format": "pei-x86-64",
+      "bytes": 3159442,
+      "sha256": "dec7b83117cdf59ab0a652670b2226f0b2ea58877ba26d35c7e0a9ea763e9103",
+      "rexx_symbol_matches": 404,
+      "qualification_symbol_matches": 0
+    },
+    "pf/kernel.elf": {
+      "format": "elf64-x86-64",
+      "bytes": 3027672,
+      "sha256": "2d4f672b1a8b4bc19e19ebe034ad55f578f129c016effaa127e9600e288156d1",
+      "rexx_symbol_matches": 404,
+      "qualification_symbol_matches": 0
+    },
+    "default/kernel.pe": {
+      "format": "pei-x86-64",
+      "bytes": 2974701,
+      "sha256": "98f6a6e8ba74fa74a697fc5d77a084dee36285ae795915d82bb2159ced942d1e",
+      "rexx_symbol_matches": 0,
+      "qualification_symbol_matches": 0
+    },
+    "default/kernel.elf": {
+      "format": "elf64-x86-64",
+      "bytes": 2850152,
+      "sha256": "21b3f8a67dafb94a0ce7f2a7b23cb61acbd93bf480a5cfd3b75987a1b629da03",
+      "rexx_symbol_matches": 0,
+      "qualification_symbol_matches": 0
+    }
+  }
+}

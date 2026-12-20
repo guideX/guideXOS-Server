@@ -1,0 +1,117 @@
+{
+  "schema": "guidexos.rexx.recovery9.scorecard.v1",
+  "outcome": "OFFLINE_ONLY_NATIVE_PENDING",
+  "outcome_a": false,
+  "baseline_commit": "4264e0cfa869da5eb261b250dcab85835aca5b72",
+  "branch": "codex/rexx-recovery9",
+  "candidate": {
+    "source_set_sha256": "534ca8dc141c319c1f8e008d9bfbb0e8b75fdea8f5db41fb09b8f9aeac193fa9",
+    "native_pe_sha256": "9106b44133c9970b3deb9e1fa6ab74e4b558b21ff73a1b80432964ed264a5767",
+    "native_elf_sha256": "efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb",
+    "esp_tree_sha256": "12e8ea0d28709ac8e6b5aa43d0e77e1bc3c29c081788227420a161dd0396f068",
+    "build_manifest": "evidence/recovery9/builds.json",
+    "media_manifest": "evidence/recovery9/media.json"
+  },
+  "offline": {
+    "default_off_build": "PASS",
+    "native_diagnostic_build": "PASS",
+    "default_symbol_gate": "PASS",
+    "diagnostic_build_gate": "PASS",
+    "entry_source_equivalence": "PASS",
+    "trigger_opcode_inspection": "PASS",
+    "hosted_exception_context_memory_task_timer_contracts": "PASS",
+    "native_elf_security_policy": "PASS",
+    "rexx_stack_and_ownership": "PASS",
+    "shell_rc_127": "PASS",
+    "bridge": "PASS"
+  },
+  "normal_stack": {
+    "status": "INHERITED_R5_NOT_REAUDITED",
+    "upper_bytes": 68304,
+    "capacity_bytes": 1048576
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "rexx_execution": "DISABLED",
+    "release_iso": "NOT_CREATED"
+  },
+  "qac": {
+    "status": "BLOCKED_EXISTING_RECOVERY_REQUIRED",
+    "launches": 0,
+    "reservation_acquired": false,
+    "release": "NOT_APPLICABLE",
+    "qemu_cleanup": "NOT_APPLICABLE_NO_CHILD",
+    "preflight": "evidence/recovery9/qac-preflight.json"
+  },
+  "native_scenarios": {
+    "page_fault": {
+      "native_status": "NOT_RUN",
+      "reason": "QAC recovery required; no guest launched",
+      "serial_evidence": null
+    },
+    "double_fault": {
+      "native_status": "NOT_RUN",
+      "reason": "QAC recovery required; no guest launched",
+      "serial_evidence": null
+    },
+    "general_invalid_opcode": {
+      "native_status": "NOT_RUN",
+      "reason": "QAC recovery required; no guest launched",
+      "serial_evidence": null
+    },
+    "same_ist_nested": {
+      "native_status": "NOT_RUN",
+      "reason": "QAC recovery required; no guest launched",
+      "serial_evidence": null
+    },
+    "nmi": {
+      "native_status": "NOT_RUN",
+      "reason": "QAC recovery required; QMP injection not attempted",
+      "serial_evidence": null
+    },
+    "machine_check": {
+      "native_status": "NOT_RUN",
+      "reason": "No qualified machine-check injection mechanism configured",
+      "serial_evidence": null
+    },
+    "different_ist_and_entry_windows": {
+      "native_status": "NOT_RUN",
+      "reason": "No native injection or boundary evidence",
+      "serial_evidence": null
+    },
+    "iret_and_nmi_blocking": {
+      "native_status": "NOT_RUN",
+      "reason": "No native return or NMI-blocking evidence",
+      "serial_evidence": null
+    },
+    "cpl3_exit_and_fault_recovery": {
+      "native_status": "NOT_RUN",
+      "reason": "QAC recovery required; hosted contracts passed",
+      "serial_evidence": null
+    },
+    "native_elf_policy_and_lifecycle": {
+      "native_status": "NOT_RUN",
+      "reason": "Hosted policy and task contracts passed; native run pending",
+      "serial_evidence": null
+    },
+    "irq_rsp0_exit_gate_and_timer": {
+      "native_status": "NOT_RUN",
+      "reason": "Hosted contracts passed; native routing and timer untested",
+      "serial_evidence": null
+    },
+    "smp": {
+      "native_status": "NOT_RUN",
+      "reason": "Unsupported by the single-CPU design",
+      "serial_evidence": null
+    }
+  },
+  "mainline": {
+    "commit": "798ba6aa64aa510e293937c2088c6495864942e4",
+    "merged": false,
+    "audit": "evidence/recovery9/mainline-audit.json"
+  },
+  "publication": {
+    "record": "evidence/recovery9/publication.json"
+  }
+}

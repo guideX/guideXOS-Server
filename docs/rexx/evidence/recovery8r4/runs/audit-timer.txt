@@ -1,0 +1,8 @@
+timer IST1: 672 of 16,384 bytes
+timer IST2: 664 of 16,384 bytes
+timer IST3: 176 of 16,384 bytes
+timer IST4: 176 of 16,384 bytes
+timer IST5: 176 of 16,384 bytes
+timer IST6: 176 of 16,384 bytes
+timer IST7: 176 of 16,384 bytes
+timer scheduler: 320 of 16,384 bytes

@@ -1,0 +1,9 @@
+kernel/build/recovery8r4-optin/obj/core/amd64_memory_foundation.o
+
+00000000000001a0 <_ZN6kernel6memory12_GLOBAL__N_1L29enter_memory_critical_sectionEPv>:
+ 1a0:	pushf
+ 1a1:	pop    rax
+ 1a2:	cli
+ 1a3:	ret
+ 1a4:	nop
+ 1a5:	data16 cs nop WORD PTR [rax+rax*1+0x0]

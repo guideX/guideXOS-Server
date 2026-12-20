@@ -1,0 +1,562 @@
+core/include/kernel/kernel_app.h:209:18:virtual bool kernel::app::KernelApp::initWithParam(const char*)	8	static
+core/include/kernel/kernel_app.h:211:18:virtual void kernel::app::KernelApp::update()	8	static
+core/include/kernel/kernel_app.h:214:18:virtual void kernel::app::KernelApp::onMouseMove(int, int)	8	static
+core/include/kernel/kernel_app.h:215:18:virtual void kernel::app::KernelApp::onMouseDown(int, int, uint8_t)	8	static
+core/include/kernel/kernel_app.h:216:18:virtual void kernel::app::KernelApp::onMouseUp(int, int, uint8_t)	8	static
+core/include/kernel/kernel_app.h:217:18:virtual void kernel::app::KernelApp::onMouseWheel(int, int, int)	8	static
+core/include/kernel/kernel_app.h:218:18:virtual void kernel::app::KernelApp::onKeyDown(uint32_t)	8	static
+core/include/kernel/kernel_app.h:219:18:virtual void kernel::app::KernelApp::onKeyUp(uint32_t)	8	static
+core/include/kernel/kernel_app.h:220:18:virtual void kernel::app::KernelApp::onKeyChar(char)	8	static
+core/include/kernel/kernel_app.h:221:18:virtual void kernel::app::KernelApp::onWidgetClick(int)	8	static
+core/include/kernel/kernel_app.h:222:18:virtual void kernel::app::KernelApp::onWindowClose()	8	static
+core/include/kernel/kernel_app.h:227:18:virtual void kernel::app::KernelApp::onDisplayConfigurationChanged(uint32_t)	8	static
+core/include/kernel/kernel_app.h:229:18:virtual void kernel::app::KernelApp::onDesktopAppearanceChanged(uint64_t)	8	static
+core/include/kernel/settings_native_provider.h:389:13:bool kernel::settings_native::rejectSettingsMutation(void*, const gxos::apps::settings::OperationRequest*)	8	static
+core/kernel_apps.cpp:234:13:void kernel::apps::strcopy(char*, const char*, int)	8	static
+core/kernel_apps.cpp:275:13:bool kernel::apps::streq_local(const char*, const char*)	8	static
+core/kernel_apps.cpp:764:20:const char* kernel::apps::kernel_vfs_status_text(kernel::vfs::Status)	8	static
+core/kernel_apps.cpp:1262:6:virtual bool kernel::apps::NotepadApp::init()	8	static
+core/kernel_apps.cpp:1302:6:virtual void kernel::apps::NotepadApp::shutdown()	8	static
+core/kernel_apps.cpp:2497:6:virtual void kernel::apps::DisplayOptionsApp::shutdown()	8	static
+core/kernel_apps.cpp:2544:6:virtual void kernel::apps::DisplayOptionsApp::onWindowClose()	8	static
+core/kernel_apps.cpp:3680:6:virtual void kernel::apps::DisplayOptionsApp::onMouseUp(int, int, uint8_t)	8	static
+core/kernel_apps.cpp:3801:6:virtual void kernel::apps::CalculatorApp::shutdown()	8	static
+core/kernel_apps.cpp:4158:6:virtual void kernel::apps::ClockApp::shutdown()	8	static
+core/kernel_apps.cpp:4341:6:virtual void kernel::apps::TaskManagerApp::shutdown()	8	static
+core/kernel_apps.cpp:4908:6:virtual void kernel::apps::FileExplorerApp::shutdown()	8	static
+core/kernel_apps.cpp:6267:6:virtual void kernel::apps::DiskManagerApp::shutdown()	8	static
+core/kernel_apps.cpp:6624:6:virtual void kernel::apps::TrashApp::shutdown()	8	static
+core/kernel_apps.cpp:7138:6:virtual bool kernel::apps::ImageViewerApp::init()	8	static
+core/kernel_apps.cpp:7502:6:virtual void kernel::apps::NavigatorApp::shutdown()	8	static
+core/kernel_apps.cpp:8903:6:virtual void kernel::apps::NavigatorApp::onKeyUp(uint32_t)	8	static
+core/kernel_apps.cpp:9936:13:bool kernel::apps::nav_tag_at(const char*, const char*)	8	static
+core/kernel_apps.cpp:9972:20:const char* kernel::apps::nav_find_close_tag(const char*, const char*)	32	static
+core/kernel_apps.cpp:10059:13:bool kernel::apps::nav_attr_name_at(const char*, const char*)	8	static
+core/kernel_apps.cpp:10070:13:void kernel::apps::nav_extract_attr(const char*, const char*, const char*, char*, int)	96	static
+core/kernel_apps.cpp:10096:13:bool kernel::apps::nav_has_attr(const char*, const char*, const char*)	80	static
+core/kernel_apps.cpp:10176:13:void kernel::apps::nav_trim_lower_copy(const char*, const char*, char*, int)	24	static
+core/kernel_apps.cpp:11050:13:bool kernel::apps::parse_numeric_ipv4_local(const char*, const char*, uint32_t*)	32	static
+core/kernel_apps.cpp:11078:13:bool kernel::apps::nav_hostname_is_valid(const char*, const char*)	8	static
+core/kernel_apps.cpp:11611:20:const char* kernel::apps::kernel_http_error_name(int)	8	static
+core/kernel_apps.cpp:16870:10:virtual void kernel::apps::SettingsNativeApp::onDesktopAppearanceChanged(uint64_t)	8	static
+core/kernel_apps.cpp:17039:17:static bool kernel::apps::SettingsNativeApp::getWindowConstraints(void*, gxos::apps::settings::SettingsWindowConstraints*)	8	static
+core/kernel_apps.cpp:17101:17:static bool kernel::apps::SettingsNativeApp::readCapabilitySnapshot(void*, gxos::apps::settings::CapabilityId, gxos::apps::settings::CapabilitySnapshot*)	8	static
+core/kernel_apps.cpp:17130:17:static bool kernel::apps::SettingsNativeApp::pollOperationResult(void*, gxos::apps::settings::OperationResult*)	8	static
+core/kernel_apps.cpp:18831:13:bool kernel::apps::nav_smoke_text_equals(const char*, const char*)	8	static
+core/kernel_apps.cpp:1259:1:kernel::apps::NotepadApp::~NotepadApp()	8	static
+core/kernel_apps.cpp:2427:1:kernel::apps::DisplayOptionsApp::~DisplayOptionsApp()	8	static
+core/kernel_apps.cpp:3752:1:kernel::apps::CalculatorApp::~CalculatorApp()	8	static
+core/kernel_apps.cpp:4129:1:kernel::apps::ClockApp::~ClockApp()	8	static
+core/kernel_apps.cpp:4312:1:kernel::apps::TaskManagerApp::~TaskManagerApp()	8	static
+core/kernel_apps.cpp:4724:1:kernel::apps::FileExplorerApp::~FileExplorerApp()	8	static
+core/kernel_apps.cpp:6236:1:kernel::apps::DiskManagerApp::~DiskManagerApp()	8	static
+core/kernel_apps.cpp:6570:1:kernel::apps::TrashApp::~TrashApp()	8	static
+core/kernel_apps.cpp:16661:7:virtual kernel::apps::SettingsNativeApp::~SettingsNativeApp()	8	static
+core/kernel_apps.cpp:1259:1:virtual kernel::apps::NotepadApp::~NotepadApp()	64	static
+core/kernel_apps.cpp:2427:1:virtual kernel::apps::DisplayOptionsApp::~DisplayOptionsApp()	64	static
+core/kernel_apps.cpp:3752:1:virtual kernel::apps::CalculatorApp::~CalculatorApp()	64	static
+core/kernel_apps.cpp:4129:1:virtual kernel::apps::ClockApp::~ClockApp()	64	static
+core/kernel_apps.cpp:4312:1:virtual kernel::apps::TaskManagerApp::~TaskManagerApp()	64	static
+core/kernel_apps.cpp:4724:1:virtual kernel::apps::FileExplorerApp::~FileExplorerApp()	64	static
+core/kernel_apps.cpp:6236:1:virtual kernel::apps::DiskManagerApp::~DiskManagerApp()	64	static
+core/kernel_apps.cpp:6570:1:virtual kernel::apps::TrashApp::~TrashApp()	64	static
+core/kernel_apps.cpp:16661:7:virtual kernel::apps::SettingsNativeApp::~SettingsNativeApp()	64	static
+core/kernel_apps.cpp:4263:17:void kernel::apps::{anonymous}::drawRoundedPanel(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)	112	static
+core/kernel_apps.cpp:456:13:void kernel::apps::drawChar(uint32_t, uint32_t, char, uint32_t)	112	static
+core/kernel_apps.cpp:904:13:void kernel::apps::appDrawText(uint32_t, uint32_t, const char*, uint32_t)	80	static
+core/kernel_apps.cpp:4563:6:virtual void kernel::apps::TaskManagerApp::onMouseDown(int, int, uint8_t)	8	static
+core/kernel_apps.cpp:6538:6:virtual void kernel::apps::DiskManagerApp::onMouseDown(int, int, uint8_t)	8	static
+core/kernel_apps.cpp:2708:12:int kernel::apps::qemu_logical_display_mode_index(const gxos::display::DisplayConfigurationOutput&)	64	static
+core/kernel_apps.cpp:6618:6:virtual bool kernel::apps::TrashApp::initWithParam(const char*)	64	static
+core/kernel_apps.cpp:18867:13:bool kernel::apps::nav_smoke_read_vfs_text_file(const char*, const char*, char*, int, bool)	768	static
+core/kernel_apps.cpp:7163:6:virtual void kernel::apps::ImageViewerApp::shutdown()	48	static
+core/kernel_apps.cpp:7134:1:kernel::apps::ImageViewerApp::~ImageViewerApp()	48	static
+core/kernel_apps.cpp:76:31:kernel::apps::{anonymous}::NavigatorToolbarLayout kernel::apps::{anonymous}::navigatorToolbarLayout(int)	96	static
+core/kernel_apps.cpp:11253:13:void kernel::apps::kernel_tcp_http_byte_stream_close(void*)	48	static
+core/kernel_apps.cpp:11245:12:int kernel::apps::kernel_tcp_http_byte_stream_write(void*, const uint8_t*, int)	8	static
+core/kernel_apps.cpp:11235:12:int kernel::apps::kernel_tcp_http_byte_stream_read(void*, uint8_t*, int)	160	static
+core/../../guide_web_document_storage.h:172:17:static bool gxos::web::BoundedDocumentStorage::writeDecoderByte(void*, uint8_t)	64	static
+core/kernel_apps.cpp:16864:10:virtual void kernel::apps::SettingsNativeApp::onDisplayConfigurationChanged(uint32_t)	8	static
+core/kernel_apps.cpp:250:13:0(const char*, char*, int)	8	static
+core/kernel_apps.cpp:669:13:0(uint64_t, char*, int)	64	static
+core/kernel_apps.cpp:2668:13:0(uint32_t, char*, uint32_t)	64	static
+core/kernel_apps.cpp:9210:13:0(int, char*, int)	64	static
+core/kernel_apps.cpp:9228:13:0(int64_t, char*, int)	80	static
+core/kernel_apps.cpp:10112:12:0(const char*)	8	static
+core/kernel_apps.cpp:17052:17:static bool kernel::apps::SettingsNativeApp::pollInput(void*, gxos::apps::settings::SettingsInputEvent*)	8	static
+core/kernel_apps.cpp:1067:13:void kernel::apps::appDrawRect(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)	112	static
+core/kernel_apps.cpp:2503:6:virtual void kernel::apps::DisplayOptionsApp::onDesktopAppearanceChanged(uint64_t)	96	static
+core/kernel_apps.cpp:7505:6:virtual void kernel::apps::NavigatorApp::update()	64	static
+core/kernel_apps.cpp:12879:40:gxos::apps::NavigatorResourceClassification kernel::apps::nav_classify_kernel_http_failure(const KernelHttpResponse&)	80	static
+core/../../guide_web_document_storage.h:177:17:static bool gxos::web::BoundedDocumentStorage::prepareDecoderHistory(void*, uint8_t**, int*)	48	static
+core/kernel_apps.cpp:17062:17:static bool kernel::apps::SettingsNativeApp::readProviderSnapshot(void*, gxos::apps::settings::CapabilityId, void*, size_t, size_t*, uint64_t*)	80	static
+core/kernel_apps.cpp:1859:6:0(char*, int) const	8	static
+core/kernel_apps.cpp:2098:6:0()	8	static
+core/kernel_apps.cpp:6161:6:void kernel::apps::FileExplorerApp::joinPath(const char*, const char*, char*, int) const	16	static
+core/kernel_apps.cpp:6194:6:void kernel::apps::FileExplorerApp::formatSize(uint64_t, char*, int) const	96	static
+core/kernel_apps.cpp:16947:10:virtual void kernel::apps::SettingsNativeApp::onMouseDown(int, int, uint8_t)	48	static
+core/kernel_apps.cpp:17593:19:static size_t kernel::apps::SettingsNativeApp::focusControlCount(void*, gxos::apps::settings::FocusControl)	8	static
+core/kernel_apps.cpp:18108:17:0(char*, size_t, const char*)	8	static
+core/kernel_apps.cpp:14560:13:constprop(const KernelHttpResponse*, char**, const char**)	80	static
+core/kernel_apps.cpp:10161:12:constprop(const char*, bool&)	8	static
+core/kernel_apps.cpp:12299:13:bool kernel::apps::kernel_http_error_contains_too_large(const char*)	8	static
+core/kernel_apps.cpp:184:32:kernel::apps::NavigatorSmokePathProbe kernel::apps::probe_navigator_smoke_path(const char*, bool)	512	static
+core/kernel_apps.cpp:18910:13:bool kernel::apps::nav_smoke_read_vfs_uint32_file(const char*, const char*, uint32_t*)	112	static
+core/kernel_apps.cpp:13388:35:kernel::apps::NavigatorApp::updateViewportResourceAdmission()::<lambda()>	8	static
+core/kernel_apps.cpp:16960:10:virtual void kernel::apps::SettingsNativeApp::onMouseMove(int, int)	8	static
+core/kernel_apps.cpp:16938:10:virtual void kernel::apps::SettingsNativeApp::onKeyChar(char)	48	static
+core/kernel_apps.cpp:10318:28:gxos::web::WebStyle kernel::apps::nav_style_for_tag(const char*, const char*, const char*, const gxos::web::WebStyle&, const NavCssRule*, int)	144	static
+core/kernel_apps.cpp:1203:22:kernel::apps::{anonymous}::GalleryLayout kernel::apps::{anonymous}::makeGalleryLayout(int, int, int)	24	static
+core/kernel_apps.cpp:3665:6:virtual void kernel::apps::DisplayOptionsApp::onMouseMove(int, int)	112	static
+core/kernel_apps.cpp:3684:6:virtual void kernel::apps::DisplayOptionsApp::onMouseWheel(int, int, int)	128	static
+core/kernel_apps.cpp:7134:1:virtual kernel::apps::ImageViewerApp::~ImageViewerApp()	48	static
+core/kernel_apps.cpp:9908:13:bool kernel::apps::nav_starts_with(const char*, const char*)	8	static
+core/kernel_apps.cpp:11324:13:bool kernel::apps::kernel_https_policy_fixture_match(const KernelHttpUrl&)	8	static
+core/kernel_apps.cpp:11276:13:void kernel::apps::kernel_tls_smoke_poll(void*)	64	static
+core/kernel_apps.cpp:10822:42:void __tcf_ZN6kernel4appsL27s_kernelHttpDocumentStorageE()	64	static
+core/kernel_apps.cpp:15182:13:bool kernel::apps::nav_form_append_encoded(char*, int, int&, const char*)	32	static
+core/kernel_apps.cpp:659:13:0(char*, const char*, int)	8	static
+core/kernel_apps.cpp:286:13:0(const char*, const char*)	16	static
+core/kernel_apps.cpp:12833:13:0(const char*)	560	static
+core/kernel_apps.cpp:12846:13:bool kernel::apps::nav_url_path_ends_with_jpeg(const char*)	576	static
+core/kernel_apps.cpp:968:12:int kernel::apps::navigatorLineHeight(const gxos::web::WebStyle&)	64	static
+core/include/kernel/kernel_apps.h:1187:28:static kernel::app::KernelApp* kernel::apps::DiskManagerApp::create()	48	static
+core/include/kernel/kernel_apps.h:235:28:static kernel::app::KernelApp* kernel::apps::ClockApp::create()	48	static
+core/include/kernel/kernel_apps.h:548:28:static kernel::app::KernelApp* kernel::apps::ImageViewerApp::create()	48	static
+core/kernel_apps.cpp:976:12:0(const char*, int, int, int, const gxos::web::WebStyle&)	128	static
+core/kernel_apps.cpp:1001:12:0(const char*, int, const gxos::web::WebStyle&)	128	static
+core/kernel_apps.cpp:15973:5:int kernel::apps::NavigatorApp::blockHeight(const DocBlock&, int) const	64	static
+core/include/kernel/kernel_apps.h:1234:28:static kernel::app::KernelApp* kernel::apps::TrashApp::create()	48	static
+core/include/kernel/kernel_apps.h:201:28:static kernel::app::KernelApp* kernel::apps::CalculatorApp::create()	48	static
+core/kernel_apps.cpp:3805:6:virtual void kernel::apps::CalculatorApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	160	static
+core/kernel_apps.cpp:5173:6:virtual void kernel::apps::FileExplorerApp::onKeyChar(char)	8	static
+core/kernel_apps.cpp:15201:13:bool kernel::apps::nav_form_append_field(char*, int, int&, const char*, const char*)	64	static
+core/kernel_apps.cpp:15794:13:0(char (*)[512], int&, const char*)	16	static
+core/kernel_apps.cpp:16696:28:static kernel::app::KernelApp* kernel::apps::SettingsNativeApp::create()	64	static
+core/kernel_apps.cpp:1077:13:void kernel::apps::serial_put_dec(uint32_t)	96	static
+core/kernel_apps.cpp:8937:13:void kernel::apps::serial_put_dec64(uint64_t)	112	static
+core/kernel_apps.cpp:12859:13:0(const char*, const char*)	560	static
+core/kernel_apps.cpp:11473:13:void kernel::apps::kernel_http_apply_transport_policy(KernelHttpResponse*, const gxos::web::HttpTransportPolicyDecision&, const char*)	8	static
+core/kernel_apps.cpp:3755:6:virtual bool kernel::apps::CalculatorApp::init()	304	static
+core/kernel_apps.cpp:957:12:int kernel::apps::navigatorTextWidth(const gxos::web::WebStyle&, const char*, int)	80	static
+core/kernel_apps.cpp:16981:10:virtual void kernel::apps::SettingsNativeApp::onWindowBlur()	96	static
+core/kernel_apps.cpp:16876:10:virtual void kernel::apps::SettingsNativeApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	96	static
+core/kernel_apps.cpp:2760:25:kernel::apps::DisplayOptionsApp::drawDisplayTab(uint32_t, uint32_t, uint32_t, uint32_t)::<lambda(uint32_t, uint32_t, uint32_t, const char*, bool)>	96	static
+core/kernel_apps.cpp:12947:13:bool kernel::apps::nav_mime_is(const char*, const char*)	8	static
+core/kernel_apps.cpp:12311:13:void kernel::apps::kernel_http_mark_tls_failure(KernelHttpResponse*, gxos::web::HttpByteStreamTlsStatus, const char*, int)	8	static
+core/kernel_apps.cpp:11653:13:void kernel::apps::kernel_http_set_stream_error(KernelHttpResponse*, const char*, gxos::web::HttpByteStreamTlsStatus)	8	static
+core/kernel_apps.cpp:11671:13:bool kernel::apps::kernel_http_send_all(gxos::web::HttpByteStream*, const char*, int, KernelHttpResponse*)	144	static
+core/kernel_apps.cpp:7053:6:void kernel::apps::TrashApp::basenameOf(const char*, char*, int) const	8	static
+core/kernel_apps.cpp:16801:10:virtual void kernel::apps::SettingsNativeApp::shutdown()	96	static
+core/kernel_apps.cpp:1042:13:0(uint32_t, uint32_t, const char*, uint32_t, const gxos::web::WebStyle&)	192	static
+core/kernel_apps.cpp:4278:17:void kernel::apps::{anonymous}::drawHistoryGraph(uint32_t, uint32_t, uint32_t, uint32_t, const uint8_t*, int, int, uint32_t)	144	static
+core/kernel_apps.cpp:16156:6:constprop(char*, int) const	464	static
+core/kernel_apps.cpp:4232:6:virtual void kernel::apps::ClockApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	144	static
+core/kernel_apps.cpp:659:13:void kernel::apps::strappend(char*, const char*, int)	16	static
+core/kernel_apps.cpp:9087:6:0(const char*, const char*)	96	static
+core/kernel_apps.cpp:19634:13:void kernel::apps::navigator_https_compatibility_path_for_target(const NavigatorHttpsCompatibilityTargetInfo&, const char*, char*, int)	8	static
+core/kernel_apps.cpp:19321:13:void kernel::apps::navigator_https_policy_url(const gxos::GxosValidatedHttpsPolicyInfo&, const char*, char*, int)	24	static
+core/kernel_apps.cpp:12326:13:void kernel::apps::kernel_http_finalize_tls_status(KernelHttpResponse*, bool)	64	static
+core/kernel_apps.cpp:10132:13:constprop(const char*, uint32_t&)	96	static
+core/kernel_apps.cpp:509:13:void kernel::apps::nav_make_safe_download_filename(const char*, char*, int)	144	static
+core/kernel_apps.cpp:709:13:void kernel::apps::kernel_trash_root_for_mount(const char*, char*, int)	16	static
+core/kernel_apps.cpp:736:13:bool kernel::apps::kernel_trash_exists()	528	static
+core/kernel_apps.cpp:7077:6:void kernel::apps::TrashApp::formatSize(uint64_t, char*, int) const	96	static
+core/kernel_apps.cpp:3706:6:0()	496	static
+core/kernel_apps.cpp:11700:13:bool kernel::apps::parse_https_url_kernel(const char*, KernelHttpUrl*)	80	static
+core/kernel_apps.cpp:11110:13:bool kernel::apps::parse_http_url_kernel(const char*, KernelHttpUrl*)	80	static
+core/kernel_apps.cpp:7171:6:constprop(const char*)	304	static
+core/kernel_apps.cpp:7142:6:virtual bool kernel::apps::ImageViewerApp::initWithParam(const char*)	64	static
+core/kernel_apps.cpp:9996:13:void kernel::apps::nav_copy_clean_text(const char*, const char*, char*, int, bool)	72	static
+core/kernel_apps.cpp:2736:13:void kernel::apps::format_qemu_logical_resolution(const gxos::display::DisplayConfigurationOutput&, char*, uint32_t)	96	static
+core/kernel_apps.cpp:4375:6:virtual void kernel::apps::TaskManagerApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	640	static
+core/kernel_apps.cpp:797:13:bool kernel::apps::kernel_join_path_within_base(const char*, const char*, char*, int)	848	static
+core/kernel_apps.cpp:6852:6:0(int*)	656	static
+D:/gx-r8r4/guide_web_content_decoder.h:65:13:void gxos::web::httpSharedDecoderCopyLiteral(const char*, char*, int)	8	static
+D:/gx-r8r4/guide_web_content_decoder.h:78:13:bool gxos::web::httpSharedDecoderTokenEquals(const char*, const char*, const char*)	24	static
+D:/gx-r8r4/guide_web_content_decoder.h:205:13:bool gxos::web::httpSharedBuildHuffman(HttpContentDecoderHuffmanTable*, const uint8_t*, int, bool)	176	static
+D:/gx-r8r4/guide_web_content_decoder.h:290:13:bool gxos::web::httpSharedDeflateReadBits(HttpSharedDeflateReader*, int, uint32_t*)	16	static
+D:/gx-r8r4/guide_web_content_decoder.h:301:13:bool gxos::web::httpSharedDeflateDecodeSymbol(HttpSharedDeflateReader*, const HttpContentDecoderHuffmanTable*, int*)	40	static
+D:/gx-r8r4/guide_web_content_decoder.h:340:13:bool gxos::web::httpSharedDeflateWriteByte(HttpSharedDeflateReader*, uint8_t)	64	static
+D:/gx-r8r4/guide_web_content_decoder.h:410:13:bool gxos::web::httpSharedDeflateDecode(const uint8_t*, int, uint8_t*, int, int, int*, int*, HttpContentDecoderWorkspace*, HttpContentDecoderSink*, int)	400	static
+D:/gx-r8r4/guide_web_content_decoder.h:614:32:gxos::web::HttpContentDecodeResult gxos::web::httpSharedDecodeContent(const uint8_t*, int, HttpContentCoding, uint8_t*, int, int*, HttpContentDecoderWorkspace*, char*, int, HttpContentDecoderSink*)	192	static
+D:/gx-r8r4/guide_web_http_shared.h:144:13:bool gxos::web::httpSharedEqualsInsensitive(const char*, const char*)	16	static
+core/kernel_apps.cpp:18935:37:0()	144	static
+D:/gx-r8r4/guide_web_http_shared.h:216:13:bool gxos::web::httpSharedHeaderHasToken(const char*, const char*)	48	static
+D:/gx-r8r4/guide_web_http_shared.h:269:13:bool gxos::web::httpSharedParseChunkSize(const char*, const char*, int*)	8	static
+core/kernel_apps.cpp:11783:13:bool kernel::apps::kernel_http_parse_response(KernelHttpResponse*, int)	368	static
+D:/gx-r8r4/navigator_resource_diagnostics.h:310:20:const char* gxos::apps::navigatorResourceClassificationName(NavigatorResourceClassification)	8	static
+core/kernel_apps.cpp:13165:30:kernel::apps::NavigatorApp::admitImageResource(uint32_t)::<lambda(gxos::apps::NavigatorResourceClassification, const char*)>	64	static
+core/kernel_apps.cpp:13591:30:kernel::apps::NavigatorApp::prepareImageResources()::<lambda(kernel::apps::NavigatorApp::DocBlock&, gxos::apps::NavigatorResourceClassification, const char*)>	240	static
+core/kernel_apps.cpp:13602:34:kernel::apps::NavigatorApp::prepareImageResources()::<lambda(kernel::apps::NavigatorApp::DocBlock&, gxos::gui::ImageLoadStatus, bool)>	64	static
+core/include/kernel/serial_debug.h:42:13:void kernel::serial::putc(char)	64	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/kernel_apps.cpp:20681:13:bool kernel::apps::printNavigatorRuntimeSmokePreamble()	1168	static
+core/kernel_apps.cpp:11489:47:constprop(const KernelHttpUrl&, char*, int)	400	static
+core/kernel_apps.cpp:12444:28:kernel::apps::KernelHttpResponse* kernel::apps::kernel_http_request_once_internal(const char*, const char*, const char*, int, const char*, const char*)	2736	static
+core/kernel_apps.cpp:12807:13:bool kernel::apps::kernel_tls_smoke_request_once(const char*, const char*, KernelHttpResponse*, gxos::GxosTlsLocalHandshakeResult*)	96	static
+core/kernel_apps.cpp:21443:13:bool kernel::apps::printNavigatorPolicyValidatedWrongHostnameFailureCase()	1344	static
+core/kernel_apps.cpp:20310:13:bool kernel::apps::printNavigatorLocalTlsWrongHostnameFailureCase()	1120	static
+core/kernel_apps.cpp:21589:13:bool kernel::apps::printNavigatorPublicPilotDecisionCase()	1248	static
+core/kernel_apps.cpp:12688:28:kernel::apps::KernelHttpResponse* kernel::apps::kernel_http_request(const char*, const char*, const char*, int, const char*)	4400	static
+core/../../built_in_app_metadata.h:47:13:bool gxos::apps::detail::builtInTextEquals(const char*, const char*)	8	static
+core/kernel_apps.cpp:1239:1:kernel::apps::NotepadApp::NotepadApp()	48	static
+core/include/kernel/kernel_apps.h:91:28:static kernel::app::KernelApp* kernel::apps::NotepadApp::create()	64	static
+core/kernel_apps.cpp:1578:6:void kernel::apps::NotepadApp::insertChar(char)	24	static
+core/kernel_apps.cpp:1592:6:void kernel::apps::NotepadApp::deleteChar()	24	static
+core/kernel_apps.cpp:1603:6:void kernel::apps::NotepadApp::clearText()	8	static
+core/kernel_apps.cpp:1609:6:void kernel::apps::NotepadApp::moveCursor(int)	8	static
+core/kernel_apps.cpp:1615:5:int kernel::apps::NotepadApp::getLineCount() const	8	static
+core/kernel_apps.cpp:1623:5:int kernel::apps::NotepadApp::getLineStart(int) const	8	static
+core/kernel_apps.cpp:1725:6:void kernel::apps::NotepadApp::refreshSaveDialog()	240	static
+core/kernel_apps.cpp:1686:6:void kernel::apps::NotepadApp::openSaveAsDialog()	48	static
+core/kernel_apps.cpp:1708:6:void kernel::apps::NotepadApp::openOpenFileDialog()	64	static
+core/kernel_apps.cpp:1767:6:void kernel::apps::NotepadApp::drawSaveAsDialog(uint32_t, uint32_t, uint32_t, uint32_t)	176	static
+core/kernel_apps.cpp:1838:6:void kernel::apps::NotepadApp::navigateSaveDialog(const char*)	8	static
+core/kernel_apps.cpp:1847:6:void kernel::apps::NotepadApp::saveDialogGoUp()	320	static
+core/kernel_apps.cpp:1859:6:void kernel::apps::NotepadApp::buildSavePath(char*, int) const	8	static
+core/kernel_apps.cpp:1893:6:void kernel::apps::NotepadApp::handleSaveDialogChar(char)	8	static
+core/kernel_apps.cpp:1372:6:virtual void kernel::apps::NotepadApp::onKeyChar(char)	80	static
+core/kernel_apps.cpp:2055:6:void kernel::apps::NotepadApp::updateTitle()	80	static
+core/kernel_apps.cpp:1637:6:bool kernel::apps::NotepadApp::loadFile(const char*)	80	static
+core/kernel_apps.cpp:1665:6:bool kernel::apps::NotepadApp::saveFileAs(const char*)	48	static
+core/kernel_apps.cpp:1677:6:void kernel::apps::NotepadApp::newFile()	8	static
+core/kernel_apps.cpp:1266:6:virtual bool kernel::apps::NotepadApp::initWithParam(const char*)	80	static
+core/kernel_apps.cpp:1657:6:bool kernel::apps::NotepadApp::saveFile()	64	static
+core/kernel_apps.cpp:1878:6:bool kernel::apps::NotepadApp::saveToDialogTarget()	320	static
+core/kernel_apps.cpp:1910:6:0(uint32_t)	320	static
+core/kernel_apps.cpp:1910:6:void kernel::apps::NotepadApp::handleSaveDialogKey(uint32_t)	8	static
+core/kernel_apps.cpp:1972:6:bool kernel::apps::NotepadApp::handleSaveDialogClick(int, int)	320	static
+core/kernel_apps.cpp:2081:6:void kernel::apps::NotepadApp::backspace()	24	static
+core/kernel_apps.cpp:2085:6:void kernel::apps::NotepadApp::selectAll()	8	static
+core/kernel_apps.cpp:2089:6:void kernel::apps::NotepadApp::cut()	8	static
+core/kernel_apps.cpp:2098:6:void kernel::apps::NotepadApp::copy()	8	static
+core/kernel_apps.cpp:2109:6:void kernel::apps::NotepadApp::paste()	72	static
+core/kernel_apps.cpp:1390:6:virtual void kernel::apps::NotepadApp::onKeyDown(uint32_t)	112	static
+core/kernel_apps.cpp:2125:6:void kernel::apps::NotepadApp::drawMenuBar(uint32_t, uint32_t, uint32_t)	144	static
+core/kernel_apps.cpp:2155:6:void kernel::apps::NotepadApp::drawFileMenu(uint32_t, uint32_t)	192	static
+core/kernel_apps.cpp:2185:6:void kernel::apps::NotepadApp::drawEditMenu(uint32_t, uint32_t)	176	static
+core/kernel_apps.cpp:2215:6:void kernel::apps::NotepadApp::drawContextMenu(uint32_t, uint32_t)	176	static
+core/kernel_apps.cpp:1306:6:virtual void kernel::apps::NotepadApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	160	static
+core/kernel_apps.cpp:2249:6:bool kernel::apps::NotepadApp::handleMenuClick(int, int)	48	static
+core/kernel_apps.cpp:1503:6:virtual void kernel::apps::NotepadApp::onMouseDown(int, int, uint8_t)	160	static
+core/kernel_apps.cpp:2329:6:bool kernel::apps::NotepadApp::handleContextMenuClick(int, int)	48	static
+core/kernel_apps.cpp:1568:6:virtual void kernel::apps::NotepadApp::onMouseUp(int, int, uint8_t)	64	static
+core/kernel_apps.cpp:2354:6:bool kernel::apps::NotepadApp::updateMenuHover(int, int)	8	static
+core/kernel_apps.cpp:1497:6:virtual void kernel::apps::NotepadApp::onMouseMove(int, int)	48	static
+core/kernel_apps.cpp:2421:1:kernel::apps::DisplayOptionsApp::DisplayOptionsApp()	64	static
+core/include/kernel/kernel_apps.h:269:28:static kernel::app::KernelApp* kernel::apps::DisplayOptionsApp::create()	64	static
+core/kernel_apps.cpp:2554:6:int& kernel::apps::DisplayOptionsApp::activeGalleryScrollOffset()	8	static
+core/kernel_apps.cpp:2558:5:int kernel::apps::DisplayOptionsApp::activeGalleryItemCount() const	8	static
+core/kernel_apps.cpp:2564:5:int kernel::apps::DisplayOptionsApp::activeSelectionIndex() const	8	static
+core/kernel_apps.cpp:2568:6:void kernel::apps::DisplayOptionsApp::syncActiveSelectionMirror()	8	static
+core/kernel_apps.cpp:2574:6:void kernel::apps::DisplayOptionsApp::clampSelectionToCurrentTab()	8	static
+core/kernel_apps.cpp:2602:6:void kernel::apps::DisplayOptionsApp::clampActiveScrollOffset()	96	static
+core/kernel_apps.cpp:2609:6:void kernel::apps::DisplayOptionsApp::ensureActiveSelectionVisible()	112	static
+core/kernel_apps.cpp:2549:6:void kernel::apps::DisplayOptionsApp::setActiveTab(int)	64	static
+core/kernel_apps.cpp:2630:6:void kernel::apps::DisplayOptionsApp::setActiveSelectionIndex(int)	8	static
+core/kernel_apps.cpp:2646:6:void kernel::apps::DisplayOptionsApp::setActiveTabAndClamp(int)	64	static
+core/kernel_apps.cpp:2750:6:void kernel::apps::DisplayOptionsApp::drawDisplayTab(uint32_t, uint32_t, uint32_t, uint32_t)	352	static
+core/kernel_apps.cpp:2936:6:bool kernel::apps::DisplayOptionsApp::queryPendingTopologyChange()	896	static
+core/kernel_apps.cpp:2874:6:bool kernel::apps::DisplayOptionsApp::queryDisplayConfiguration()	928	static
+core/kernel_apps.cpp:2430:6:void kernel::apps::DisplayOptionsApp::loadSelection()	96	static
+core/kernel_apps.cpp:2468:6:virtual bool kernel::apps::DisplayOptionsApp::init()	80	static
+core/kernel_apps.cpp:2951:6:bool kernel::apps::DisplayOptionsApp::previewPendingTopologyChange()	912	static
+core/kernel_apps.cpp:2979:6:bool kernel::apps::DisplayOptionsApp::applyPendingTopologyChange()	912	static
+core/kernel_apps.cpp:3020:6:bool kernel::apps::DisplayOptionsApp::dismissPendingTopologyChange()	912	static
+core/kernel_apps.cpp:3048:6:bool kernel::apps::DisplayOptionsApp::refreshPendingTopologyChange()	896	static
+core/kernel_apps.cpp:3064:6:bool kernel::apps::DisplayOptionsApp::injectPendingTopologyForTest(uint32_t)	48	static
+core/kernel_apps.cpp:3087:6:bool kernel::apps::DisplayOptionsApp::submitDisplayConfiguration(bool)	960	static
+core/kernel_apps.cpp:3176:6:void kernel::apps::DisplayOptionsApp::cancelDisplayConfiguration()	80	static
+core/kernel_apps.cpp:3321:5:int kernel::apps::DisplayOptionsApp::hitWallpaper(int, int) const	112	static
+core/kernel_apps.cpp:3318:5:int kernel::apps::DisplayOptionsApp::hitBackground(int, int) const	8	static
+core/kernel_apps.cpp:3342:5:int kernel::apps::DisplayOptionsApp::hitGradient(int, int) const	112	static
+core/kernel_apps.cpp:3363:5:int kernel::apps::DisplayOptionsApp::hitGalleryScrollbar(int, int) const	128	static
+core/kernel_apps.cpp:3378:5:int kernel::apps::DisplayOptionsApp::hitDesktopIconCheckbox(int, int) const	8	static
+core/kernel_apps.cpp:3386:6:void kernel::apps::DisplayOptionsApp::drawCheckbox(uint32_t, uint32_t, const char*, bool)	96	static
+core/kernel_apps.cpp:3191:6:virtual void kernel::apps::DisplayOptionsApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	304	static
+core/kernel_apps.cpp:3393:6:void kernel::apps::DisplayOptionsApp::toggleDesktopIconCheckbox(int)	96	static
+core/kernel_apps.cpp:3509:6:virtual void kernel::apps::DisplayOptionsApp::onMouseDown(int, int, uint8_t)	128	static
+core/kernel_apps.cpp:3706:6:void kernel::apps::DisplayOptionsApp::applySelected()	64	static
+core/kernel_apps.cpp:3410:6:bool kernel::apps::DisplayOptionsApp::handleGalleryKey(uint32_t)	128	static
+core/kernel_apps.cpp:3482:6:virtual void kernel::apps::DisplayOptionsApp::onKeyDown(uint32_t)	80	static
+core/kernel_apps.cpp:3501:6:virtual void kernel::apps::DisplayOptionsApp::onKeyChar(char)	8	static
+core/kernel_apps.cpp:3702:6:virtual void kernel::apps::DisplayOptionsApp::onWidgetClick(int)	8	static
+core/kernel_apps.cpp:3744:1:kernel::apps::CalculatorApp::CalculatorApp()	48	static
+core/kernel_apps.cpp:3997:6:void kernel::apps::CalculatorApp::updateDisplay()	8	static
+core/kernel_apps.cpp:4001:6:void kernel::apps::CalculatorApp::calculate()	64	static
+core/kernel_apps.cpp:3886:6:void kernel::apps::CalculatorApp::handleButton(char)	64	static
+core/kernel_apps.cpp:3853:6:virtual void kernel::apps::CalculatorApp::onWidgetClick(int)	8	static
+core/kernel_apps.cpp:3877:6:virtual void kernel::apps::CalculatorApp::onKeyChar(char)	8	static
+core/kernel_apps.cpp:4056:6:void kernel::apps::CalculatorApp::clear()	8	static
+core/kernel_apps.cpp:4065:6:void kernel::apps::CalculatorApp::clearEntry()	8	static
+core/kernel_apps.cpp:4120:1:kernel::apps::ClockApp::ClockApp()	48	static
+core/kernel_apps.cpp:4174:6:void kernel::apps::ClockApp::refreshSnapshot()	176	static
+core/kernel_apps.cpp:4133:6:virtual bool kernel::apps::ClockApp::init()	64	static
+core/kernel_apps.cpp:4163:6:virtual void kernel::apps::ClockApp::update()	48	static
+core/kernel_apps.cpp:4302:1:kernel::apps::TaskManagerApp::TaskManagerApp()	48	static
+core/include/kernel/kernel_apps.h:355:28:static kernel::app::KernelApp* kernel::apps::TaskManagerApp::create()	64	static
+core/kernel_apps.cpp:4616:6:void kernel::apps::TaskManagerApp::refreshList()	80	static
+core/kernel_apps.cpp:4315:6:virtual bool kernel::apps::TaskManagerApp::init()	80	static
+core/kernel_apps.cpp:4345:6:virtual void kernel::apps::TaskManagerApp::update()	112	static
+core/kernel_apps.cpp:4591:6:virtual void kernel::apps::TaskManagerApp::onWidgetClick(int)	64	static
+core/kernel_apps.cpp:4692:1:kernel::apps::FileExplorerApp::FileExplorerApp()	48	static
+core/include/kernel/kernel_apps.h:405:28:static kernel::app::KernelApp* kernel::apps::FileExplorerApp::create()	64	static
+core/kernel_apps.cpp:4727:6:static bool kernel::apps::FileExplorerApp::textEquals(const char*, const char*)	8	static
+core/kernel_apps.cpp:4737:6:static bool kernel::apps::FileExplorerApp::endsWithIgnoreCase(const char*, const char*)	8	static
+core/kernel_apps.cpp:7098:13:const char* kernel::apps::TrashApp::iconForEntry(const TrashEntry&) const	64	static
+core/kernel_apps.cpp:7108:13:const char* kernel::apps::TrashApp::typeForEntry(const TrashEntry&) const	64	static
+core/kernel_apps.cpp:4819:13:const char* kernel::apps::FileExplorerApp::fileLogicalIcon(const Entry&) const	64	static
+core/kernel_apps.cpp:6218:13:const char* kernel::apps::FileExplorerApp::fileType(const Entry&) const	64	static
+core/kernel_apps.cpp:4752:17:static const uint32_t* kernel::apps::FileExplorerApp::getEmbeddedIconPixels(const char*)	64	static
+core/kernel_apps.cpp:4775:6:static bool kernel::apps::FileExplorerApp::drawArgbIconBuffer(const uint32_t*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)	176	static
+core/kernel_apps.cpp:4808:6:static bool kernel::apps::FileExplorerApp::drawThemedIcon(uint32_t, uint32_t, uint32_t, const char*)	96	static
+core/kernel_apps.cpp:4814:6:static void kernel::apps::FileExplorerApp::drawPlaceholderIcon(uint32_t, uint32_t, uint32_t)	80	static
+core/kernel_apps.cpp:4819:13:const char* kernel::apps::FileExplorerApp::fileLogicalIcon(const Entry&) const	8	static
+core/kernel_apps.cpp:5479:6:bool kernel::apps::FileExplorerApp::canCreateFolderHere() const	224	static
+core/kernel_apps.cpp:5491:6:void kernel::apps::FileExplorerApp::updateActionButtons()	128	static
+core/kernel_apps.cpp:5534:5:int kernel::apps::FileExplorerApp::visibleRowCount() const	8	static
+core/kernel_apps.cpp:5542:5:int kernel::apps::FileExplorerApp::maxScrollRows() const	8	static
+core/kernel_apps.cpp:5547:6:bool kernel::apps::FileExplorerApp::isScrollbarVisible() const	8	static
+core/kernel_apps.cpp:5551:5:int kernel::apps::FileExplorerApp::scrollbarLeft() const	8	static
+core/kernel_apps.cpp:5556:5:int kernel::apps::FileExplorerApp::scrollbarTrackTop() const	8	static
+core/kernel_apps.cpp:5560:5:int kernel::apps::FileExplorerApp::scrollbarTrackHeight() const	8	static
+core/kernel_apps.cpp:5568:5:int kernel::apps::FileExplorerApp::scrollbarThumbHeight() const	8	static
+core/kernel_apps.cpp:5579:5:int kernel::apps::FileExplorerApp::scrollbarThumbTop() const	64	static
+core/kernel_apps.cpp:5591:6:void kernel::apps::FileExplorerApp::ensureSelectedVisible()	8	static
+core/kernel_apps.cpp:5617:6:void kernel::apps::FileExplorerApp::clampSelectionAndScroll()	8	static
+core/kernel_apps.cpp:5346:6:void kernel::apps::FileExplorerApp::refresh()	432	static
+core/kernel_apps.cpp:5415:6:void kernel::apps::FileExplorerApp::navigate(const char*)	208	static
+core/kernel_apps.cpp:5284:6:bool kernel::apps::FileExplorerApp::handleNavigationPaneClick(int, int)	80	static
+core/kernel_apps.cpp:5804:6:0()	448	static
+core/kernel_apps.cpp:5917:6:0(const char*)	96	static
+core/kernel_apps.cpp:5632:6:void kernel::apps::FileExplorerApp::scrollByRows(int)	8	static
+core/kernel_apps.cpp:5278:6:virtual void kernel::apps::FileExplorerApp::onMouseWheel(int, int, int)	8	static
+core/kernel_apps.cpp:5646:6:void kernel::apps::FileExplorerApp::scrollToPosition(int)	80	static
+core/kernel_apps.cpp:5667:6:bool kernel::apps::FileExplorerApp::isWheelTarget(int, int) const	8	static
+core/kernel_apps.cpp:5678:6:void kernel::apps::FileExplorerApp::beginCreateFolder()	48	static
+core/kernel_apps.cpp:5695:6:void kernel::apps::FileExplorerApp::commitCreateFolder()	480	static
+core/kernel_apps.cpp:5728:6:void kernel::apps::FileExplorerApp::cancelCreateFolder()	64	static
+core/kernel_apps.cpp:5736:6:void kernel::apps::FileExplorerApp::beginRenameSelected()	48	static
+core/kernel_apps.cpp:5748:6:void kernel::apps::FileExplorerApp::commitRename()	592	static
+core/kernel_apps.cpp:5773:6:void kernel::apps::FileExplorerApp::cancelRename()	64	static
+core/kernel_apps.cpp:5781:6:void kernel::apps::FileExplorerApp::showDeleteConfirmation()	112	static
+core/kernel_apps.cpp:5804:6:void kernel::apps::FileExplorerApp::confirmDelete()	48	static
+core/kernel_apps.cpp:5838:6:void kernel::apps::FileExplorerApp::cancelDelete()	64	static
+core/kernel_apps.cpp:5845:6:void kernel::apps::FileExplorerApp::pinSelectedToDesktop()	368	static
+core/kernel_apps.cpp:5857:6:void kernel::apps::FileExplorerApp::showPropertiesForSelected()	352	static
+core/kernel_apps.cpp:5876:6:void kernel::apps::FileExplorerApp::closeProperties()	8	static
+core/kernel_apps.cpp:5881:6:void kernel::apps::FileExplorerApp::beginCopySelected()	352	static
+core/kernel_apps.cpp:5897:6:void kernel::apps::FileExplorerApp::beginMoveSelected()	352	static
+core/kernel_apps.cpp:5913:6:void kernel::apps::FileExplorerApp::pasteClipboard()	48	static
+core/kernel_apps.cpp:5917:6:void kernel::apps::FileExplorerApp::pasteClipboardTo(const char*)	64	static
+core/kernel_apps.cpp:5932:6:bool kernel::apps::FileExplorerApp::contextMenuHasFileOperations() const	8	static
+core/kernel_apps.cpp:5937:6:bool kernel::apps::FileExplorerApp::contextMenuHasFolderPaste() const	8	static
+core/kernel_apps.cpp:5945:6:bool kernel::apps::FileExplorerApp::contextMenuHasCurrentDirectoryPaste() const	8	static
+core/kernel_apps.cpp:5950:6:bool kernel::apps::FileExplorerApp::contextMenuHasCurrentDirectoryCreateFolder() const	8	static
+core/kernel_apps.cpp:5955:5:int kernel::apps::FileExplorerApp::contextMenuItemCount() const	8	static
+core/kernel_apps.cpp:5966:13:const char* kernel::apps::FileExplorerApp::contextMenuItemLabel(int) const	8	static
+core/kernel_apps.cpp:4912:6:virtual void kernel::apps::FileExplorerApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	240	static
+core/kernel_apps.cpp:6025:5:int kernel::apps::FileExplorerApp::hitTestContextMenu(int, int) const	48	static
+core/kernel_apps.cpp:5186:6:virtual void kernel::apps::FileExplorerApp::onMouseMove(int, int)	48	static
+core/kernel_apps.cpp:6093:5:int kernel::apps::FileExplorerApp::hitTestEntryRow(int, int) const	8	static
+core/kernel_apps.cpp:6102:6:void kernel::apps::FileExplorerApp::closeTransientUi()	8	static
+core/kernel_apps.cpp:6110:6:bool kernel::apps::FileExplorerApp::launchApplicationLikeFile(const char*, const Entry&)	96	static
+core/kernel_apps.cpp:6120:6:bool kernel::apps::FileExplorerApp::openDiskImage(const char*, const Entry&)	96	static
+core/kernel_apps.cpp:6134:6:void kernel::apps::FileExplorerApp::setStatus(const char*)	8	static
+core/kernel_apps.cpp:6138:6:bool kernel::apps::FileExplorerApp::isTextFile(const char*) const	32	static
+core/kernel_apps.cpp:5433:6:void kernel::apps::FileExplorerApp::openSelected()	336	static
+core/kernel_apps.cpp:6032:6:0(int, int)	320	static
+core/kernel_apps.cpp:6032:6:bool kernel::apps::FileExplorerApp::handleContextMenuClick(int, int)	80	static
+core/kernel_apps.cpp:5196:6:virtual void kernel::apps::FileExplorerApp::onMouseDown(int, int, uint8_t)	352	static
+core/kernel_apps.cpp:6161:6:void kernel::apps::FileExplorerApp::joinPath(const char*, const char*, char*, int) const	8	static
+core/kernel_apps.cpp:6177:6:void kernel::apps::FileExplorerApp::parentPath(const char*, char*, int) const	8	static
+core/kernel_apps.cpp:4833:6:virtual bool kernel::apps::FileExplorerApp::initWithParam(const char*)	1344	static
+core/kernel_apps.cpp:4829:6:virtual bool kernel::apps::FileExplorerApp::init()	8	static
+core/kernel_apps.cpp:5465:6:void kernel::apps::FileExplorerApp::goUp()	304	static
+core/kernel_apps.cpp:5070:6:virtual void kernel::apps::FileExplorerApp::onKeyDown(uint32_t)	64	static
+core/kernel_apps.cpp:5322:6:virtual void kernel::apps::FileExplorerApp::onWidgetClick(int)	64	static
+core/kernel_apps.cpp:6194:6:void kernel::apps::FileExplorerApp::formatSize(uint64_t, char*, int) const	8	static
+core/kernel_apps.cpp:6218:13:const char* kernel::apps::FileExplorerApp::fileType(const Entry&) const	8	static
+core/kernel_apps.cpp:6231:1:kernel::apps::DiskManagerApp::DiskManagerApp()	48	static
+core/kernel_apps.cpp:6349:13:const char* kernel::apps::DiskManagerApp::detectFs(uint8_t, uint32_t)	1088	static
+core/kernel_apps.cpp:6324:6:void kernel::apps::DiskManagerApp::readMBR(DiskEntry&)	592	static
+core/kernel_apps.cpp:6271:6:void kernel::apps::DiskManagerApp::scanDisks()	144	static
+core/kernel_apps.cpp:6239:6:virtual bool kernel::apps::DiskManagerApp::init()	112	static
+core/kernel_apps.cpp:6553:6:virtual void kernel::apps::DiskManagerApp::onWidgetClick(int)	96	static
+core/kernel_apps.cpp:6377:6:void kernel::apps::DiskManagerApp::formatSize(uint64_t, char*, int) const	144	static
+core/kernel_apps.cpp:6405:6:virtual void kernel::apps::DiskManagerApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	304	static
+core/kernel_apps.cpp:6561:1:kernel::apps::TrashApp::TrashApp()	48	static
+core/kernel_apps.cpp:6772:6:void kernel::apps::TrashApp::refreshEntries()	1840	static
+core/kernel_apps.cpp:6852:6:bool kernel::apps::TrashApp::purgeContents(int*)	64	static
+core/kernel_apps.cpp:6918:6:void kernel::apps::TrashApp::updateButtons()	128	static
+core/kernel_apps.cpp:6629:6:virtual void kernel::apps::TrashApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	288	static
+core/kernel_apps.cpp:6574:6:virtual bool kernel::apps::TrashApp::init()	112	static
+core/kernel_apps.cpp:7023:6:bool kernel::apps::TrashApp::deleteEntryPermanently(const TrashEntry&)	592	static
+core/kernel_apps.cpp:6987:6:void kernel::apps::TrashApp::deleteSelectedPermanently()	96	static
+core/kernel_apps.cpp:7036:6:void kernel::apps::TrashApp::parentPathOf(const char*, char*, int) const	8	static
+core/kernel_apps.cpp:7053:6:void kernel::apps::TrashApp::basenameOf(const char*, char*, int) const	8	static
+core/kernel_apps.cpp:7061:6:void kernel::apps::TrashApp::makeUniqueRestorePath(const char*, char*, int) const	704	static
+core/kernel_apps.cpp:7002:6:bool kernel::apps::TrashApp::restoreEntry(const TrashEntry&)	864	static
+core/kernel_apps.cpp:6939:6:void kernel::apps::TrashApp::restoreSelected()	96	static
+core/kernel_apps.cpp:6954:6:void kernel::apps::TrashApp::restoreAll()	128	static
+core/kernel_apps.cpp:6704:6:virtual void kernel::apps::TrashApp::onWidgetClick(int)	96	static
+core/kernel_apps.cpp:7077:6:void kernel::apps::TrashApp::formatSize(uint64_t, char*, int) const	8	static
+core/kernel_apps.cpp:7098:13:const char* kernel::apps::TrashApp::iconForEntry(const TrashEntry&) const	8	static
+core/kernel_apps.cpp:7108:13:const char* kernel::apps::TrashApp::typeForEntry(const TrashEntry&) const	8	static
+core/kernel_apps.cpp:7122:1:kernel::apps::ImageViewerApp::ImageViewerApp()	48	static
+core/kernel_apps.cpp:7171:6:void kernel::apps::ImageViewerApp::loadImage(const char*)	64	static
+core/kernel_apps.cpp:7251:6:void kernel::apps::ImageViewerApp::drawPlaceholder(uint32_t, uint32_t, uint32_t, uint32_t) const	128	static
+core/kernel_apps.cpp:7264:6:virtual void kernel::apps::ImageViewerApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	160	static
+core/kernel_apps.cpp:7331:1:kernel::apps::NavigatorApp::NavigatorApp()	416	static
+core/include/kernel/kernel_apps.h:594:28:static kernel::app::KernelApp* kernel::apps::NavigatorApp::create()	64	static
+core/kernel_apps.cpp:8953:6:void kernel::apps::NavigatorApp::setStatus(const char*)	8	static
+core/kernel_apps.cpp:8959:6:void kernel::apps::NavigatorApp::updateButtons()	144	static
+core/kernel_apps.cpp:8972:6:void kernel::apps::NavigatorApp::loadChromeImages()	256	static
+core/kernel_apps.cpp:9012:6:void kernel::apps::NavigatorApp::setButtonIcon(int, const gxos::gui::ImageBitmap&)	48	static
+core/kernel_apps.cpp:9035:6:void kernel::apps::NavigatorApp::addBlock(BlockKind, const char*, const char*, const gxos::web::WebStyle*)	4080	static
+core/kernel_apps.cpp:10437:25:kernel::apps::NavigatorApp::parseHtmlDocument(const char*, const char*, const char*, const char*, int, const char*, const char*, int, const kernel::apps::KernelHttpResponse*, int)::<lambda(kernel::apps::NavigatorApp::BlockKind, const char*)>	160	static
+core/kernel_apps.cpp:14633:46:kernel::apps::NavigatorApp::loadHttpResponse(const char*, kernel::apps::KernelHttpResponse*)::<lambda(const char*, const char*)>	480	static
+core/kernel_apps.cpp:9051:6:void kernel::apps::NavigatorApp::addImageBlock(const char*, const char*, const char*, int, int, const gxos::web::WebStyle*)	4192	static
+core/kernel_apps.cpp:9079:6:void kernel::apps::NavigatorApp::loadDefaultBookmarks()	64	static
+core/kernel_apps.cpp:9087:6:void kernel::apps::NavigatorApp::addBookmark(const char*, const char*)	8	static
+core/kernel_apps.cpp:9102:6:void kernel::apps::NavigatorApp::rememberDownload(const DownloadRecord&)	40	static
+core/kernel_apps.cpp:9118:6:void kernel::apps::NavigatorApp::clearPageDownloadMetadata()	8	static
+core/kernel_apps.cpp:9158:6:void kernel::apps::NavigatorApp::buildDownloadsDocument()	80	static
+core/kernel_apps.cpp:9173:6:void kernel::apps::NavigatorApp::buildDownloadResultDocument(const DownloadRecord&)	464	static
+core/kernel_apps.cpp:9245:6:void kernel::apps::NavigatorApp::buildPageInfoDocument()	784	static
+core/kernel_apps.cpp:9541:6:void kernel::apps::NavigatorApp::buildViewSourceDocument()	400	static
+core/kernel_apps.cpp:9568:6:void kernel::apps::NavigatorApp::buildRuntimeDocument()	2240	static
+core/kernel_apps.cpp:9855:6:void kernel::apps::NavigatorApp::buildErrorDocument(const char*, const char*)	80	static
+core/kernel_apps.cpp:9871:6:void kernel::apps::NavigatorApp::buildHttpsUnsupportedDocument(const char*, bool, const char*)	96	static
+core/kernel_apps.cpp:9885:6:void kernel::apps::NavigatorApp::buildUnsupportedContentEncodingDocument(const char*, const char*)	432	static
+core/kernel_apps.cpp:10331:6:void kernel::apps::NavigatorApp::resolveHref(const char*, const char*, char*, int) const	96	static
+core/kernel_apps.cpp:10896:6:void kernel::apps::NavigatorApp::rememberPageMetadata(const char*, const char*, const char*, const char*, const char*, const char*, int, const gxos::web::CssDiagnostics*, const gxos::web::WebStyle*, int, const char*, int, const kernel::apps::KernelHttpResponse*)	192	static
+core/kernel_apps.cpp:9125:6:void kernel::apps::NavigatorApp::buildAboutNavigatorDocument()	144	static
+core/kernel_apps.cpp:9146:6:void kernel::apps::NavigatorApp::buildBookmarksDocument()	160	static
+core/kernel_apps.cpp:12955:10:uint32_t kernel::apps::NavigatorApp::countLiveResourceReferences() const	8	static
+core/kernel_apps.cpp:12967:10:uint32_t kernel::apps::NavigatorApp::countDuplicateOwners() const	8	static
+core/kernel_apps.cpp:12980:10:uint32_t kernel::apps::NavigatorApp::countLiveImagePointers() const	8	static
+core/kernel_apps.cpp:13026:6:void kernel::apps::NavigatorApp::finishLifecycleGeneration()	80	static
+core/kernel_apps.cpp:13063:6:void kernel::apps::NavigatorApp::releaseImageResources()	112	static
+core/kernel_apps.cpp:7469:1:kernel::apps::NavigatorApp::~NavigatorApp()	64	static
+core/kernel_apps.cpp:12989:6:void kernel::apps::NavigatorApp::beginLifecycleGeneration(const char*)	464	static
+core/kernel_apps.cpp:7469:1:virtual kernel::apps::NavigatorApp::~NavigatorApp()	48	static
+core/kernel_apps.cpp:13101:6:bool kernel::apps::NavigatorApp::evictImageResource(uint32_t, uint8_t)	144	static
+core/kernel_apps.cpp:13156:6:bool kernel::apps::NavigatorApp::admitImageResource(uint32_t)	784	static
+core/kernel_apps.cpp:15240:6:bool kernel::apps::NavigatorApp::setFormControlValue(const char*, const char*)	80	static
+core/kernel_apps.cpp:15254:6:bool kernel::apps::NavigatorApp::setFormCheckbox(const char*, bool)	80	static
+core/kernel_apps.cpp:15278:6:bool kernel::apps::NavigatorApp::selectFormOption(const char*, const char*)	128	static
+core/kernel_apps.cpp:15841:6:void kernel::apps::NavigatorApp::normalizeUrl(const char*, char*, int) const	80	static
+core/kernel_apps.cpp:15864:6:void kernel::apps::NavigatorApp::focusAddressBar()	8	static
+core/kernel_apps.cpp:15872:6:void kernel::apps::NavigatorApp::blurAddressBar()	8	static
+core/kernel_apps.cpp:15887:6:bool kernel::apps::NavigatorApp::hitAddressBar(int, int) const	112	static
+core/kernel_apps.cpp:15895:6:bool kernel::apps::NavigatorApp::isFormBlock(const DocBlock&) const	8	static
+core/kernel_apps.cpp:15905:6:bool kernel::apps::NavigatorApp::isFocusableFormBlock(const DocBlock&) const	8	static
+core/kernel_apps.cpp:15910:5:int kernel::apps::NavigatorApp::formControlHeight(const DocBlock&) const	8	static
+core/kernel_apps.cpp:15945:6:void kernel::apps::NavigatorApp::focusFormBlock(int)	8	static
+core/kernel_apps.cpp:15954:6:void kernel::apps::NavigatorApp::blurFormBlock()	8	static
+core/kernel_apps.cpp:15960:6:void kernel::apps::NavigatorApp::focusNextFormBlock()	8	static
+core/kernel_apps.cpp:15973:5:int kernel::apps::NavigatorApp::blockHeight(const DocBlock&, int) const	8	static
+core/kernel_apps.cpp:15991:6:bool kernel::apps::NavigatorApp::isSelectableBlock(const DocBlock&) const	8	static
+core/kernel_apps.cpp:16000:6:void kernel::apps::NavigatorApp::clearSelection()	8	static
+core/kernel_apps.cpp:16015:6:bool kernel::apps::NavigatorApp::hasSelection() const	8	static
+core/kernel_apps.cpp:16023:6:void kernel::apps::NavigatorApp::blockTextForSelection(const DocBlock&, char*, int) const	8	static
+core/kernel_apps.cpp:16156:6:bool kernel::apps::NavigatorApp::selectedText(char*, int) const	8	static
+core/kernel_apps.cpp:16196:6:bool kernel::apps::NavigatorApp::copySelectionToClipboard()	2112	static
+core/kernel_apps.cpp:16205:6:void kernel::apps::NavigatorApp::selectAllDocumentText()	336	static
+core/kernel_apps.cpp:16229:5:int kernel::apps::NavigatorApp::blockY(int, int) const	96	static
+core/kernel_apps.cpp:13585:6:void kernel::apps::NavigatorApp::prepareImageResources()	864	static
+core/kernel_apps.cpp:14212:6:void kernel::apps::NavigatorApp::refreshImageResourceMetadata()	1952	static
+core/kernel_apps.cpp:10369:6:void kernel::apps::NavigatorApp::parseHtmlDocument(const char*, const char*, const char*, const char*, int, const char*, const char*, int, const kernel::apps::KernelHttpResponse*, int)	592	static
+core/kernel_apps.cpp:14589:6:void kernel::apps::NavigatorApp::loadHttpResponse(const char*, kernel::apps::KernelHttpResponse*)	3392	static
+core/kernel_apps.cpp:14550:6:void kernel::apps::NavigatorApp::loadHttpUrl(const char*)	80	static
+core/kernel_apps.cpp:14986:6:void kernel::apps::NavigatorApp::submitFormsLitePost(const char*, const char*, int, const char*)	96	static
+core/kernel_apps.cpp:15374:6:static bool kernel::apps::NavigatorApp::smokeFormsLitePost(const char*, int*, char*, int, int*, int*, char*, int, char*, int, int*, int*)	448	static
+core/kernel_apps.cpp:20542:13:bool kernel::apps::printNavigatorFormsLitePostSmokeCase(const char*, const char*, const char*, int, const char*)	576	static
+core/kernel_apps.cpp:15617:6:void kernel::apps::NavigatorApp::loadFileUrl(const char*)	656	static
+core/kernel_apps.cpp:15678:6:void kernel::apps::NavigatorApp::loadUrl(const char*)	672	static
+core/kernel_apps.cpp:7473:6:virtual bool kernel::apps::NavigatorApp::init()	48	static
+core/kernel_apps.cpp:15087:6:static bool kernel::apps::NavigatorApp::smokeControlledLocalHttpsNavigation(const char*, int*, char*, int, int*, int*, char*, int, char*, int, int*, int*, int*, uint32_t*, char*, int, char*, int, char*, int, char*, int, char*, int, bool*, bool*, bool*, char*, int)	128	static
+core/kernel_apps.cpp:19993:13:bool kernel::apps::printNavigatorLocalTlsSmokeCase()	1120	static
+core/kernel_apps.cpp:20173:13:bool kernel::apps::printNavigatorLocalTlsRedirectCase()	1088	static
+core/kernel_apps.cpp:15743:6:static bool kernel::apps::NavigatorApp::smokeHttpsUnsupportedDocument(const char*, const char*, int, int, char*, int, char*, int, char*, int, int*, int*)	208	static
+core/kernel_apps.cpp:19952:13:bool kernel::apps::printNavigatorHttpsUnsupportedSmokeCase(const char*, const char*, const char*, int, int)	656	static
+core/kernel_apps.cpp:15804:6:void kernel::apps::NavigatorApp::navigateTo(const char*)	576	static
+core/kernel_apps.cpp:15294:6:void kernel::apps::NavigatorApp::submitFormForBlock(int)	8928	static
+core/kernel_apps.cpp:15210:6:void kernel::apps::NavigatorApp::activateFormControl(int)	96	static
+core/kernel_apps.cpp:8908:6:virtual void kernel::apps::NavigatorApp::onKeyChar(char)	80	static
+core/kernel_apps.cpp:15265:6:bool kernel::apps::NavigatorApp::selectFormRadio(const char*, const char*)	112	static
+core/kernel_apps.cpp:15880:6:void kernel::apps::NavigatorApp::commitAddressBar()	576	static
+core/kernel_apps.cpp:15462:6:static bool kernel::apps::NavigatorApp::smokeInteractiveFormsLitePost(const char*, int*, char*, int, int*, int*, char*, int, int*)	160	static
+core/kernel_apps.cpp:15568:6:static bool kernel::apps::NavigatorApp::smokeInteractiveFormsLiteGet(const char*, char*, int, int*, char*, int)	128	static
+core/kernel_apps.cpp:15815:6:void kernel::apps::NavigatorApp::goBack()	576	static
+core/kernel_apps.cpp:15828:6:void kernel::apps::NavigatorApp::goForward()	576	static
+core/kernel_apps.cpp:8759:6:virtual void kernel::apps::NavigatorApp::onWidgetClick(int)	64	static
+core/kernel_apps.cpp:13305:6:void kernel::apps::NavigatorApp::updateViewportResourceAdmission()	768	static
+core/kernel_apps.cpp:15921:6:void kernel::apps::NavigatorApp::formControlRect(int, int&, int&, int&, int&) const	64	static
+core/kernel_apps.cpp:15934:5:int kernel::apps::NavigatorApp::hitFormBlockIndex(int, int) const	144	static
+core/kernel_apps.cpp:16033:33:kernel::apps::NavigatorApp::SelectionPosition kernel::apps::NavigatorApp::textPositionFromPoint(int, int, bool) const	512	static
+core/kernel_apps.cpp:16121:6:void kernel::apps::NavigatorApp::beginSelection(int, int)	48	static
+core/kernel_apps.cpp:16135:6:void kernel::apps::NavigatorApp::updateSelection(int, int)	48	static
+core/kernel_apps.cpp:16146:6:void kernel::apps::NavigatorApp::finalizeSelection(int, int)	48	static
+core/kernel_apps.cpp:16248:5:int kernel::apps::NavigatorApp::hitLinkIndex(int, int) const	112	static
+core/kernel_apps.cpp:8729:6:virtual void kernel::apps::NavigatorApp::onMouseUp(int, int, uint8_t)	80	static
+core/kernel_apps.cpp:16265:6:void kernel::apps::NavigatorApp::drawWrappedText(uint32_t, uint32_t, const char*, uint32_t, int, int&, const gxos::web::WebStyle&) const	240	static
+core/kernel_apps.cpp:16306:6:void kernel::apps::NavigatorApp::drawDocument(uint32_t, uint32_t, uint32_t, uint32_t)	336	static
+core/kernel_apps.cpp:7609:6:static bool kernel::apps::NavigatorApp::smokeTypographyPhase7A()	4304	static
+core/kernel_apps.cpp:15018:6:static bool kernel::apps::NavigatorApp::smokeHttpFetch(const char*, int*, char*, int, int*, int*, char*, int, char*, int, int*, int*, int*, int*)	4192	static
+core/kernel_apps.cpp:20433:13:bool kernel::apps::printNavigatorHttpSmokeCase(const char*, const char*, int, const char*, bool, bool, bool, int, int, int, const char*)	608	static
+core/kernel_apps.cpp:8122:28:kernel::apps::NavigatorApp::smokePersistentNavigationLifecycle()::<lambda(const char*, bool)>	160	static
+core/kernel_apps.cpp:7956:23:kernel::apps::NavigatorApp::smokePersistentNavigationLifecycle()::<lambda(const char*, bool)>	336	static
+core/kernel_apps.cpp:16519:5:int kernel::apps::NavigatorApp::maxScroll() const	96	static
+core/kernel_apps.cpp:8778:6:virtual void kernel::apps::NavigatorApp::onKeyDown(uint32_t)	80	static
+core/kernel_apps.cpp:16539:5:int kernel::apps::NavigatorApp::maxScrollX() const	8	static
+core/kernel_apps.cpp:16547:6:void kernel::apps::NavigatorApp::clampScroll()	48	static
+core/kernel_apps.cpp:16552:6:void kernel::apps::NavigatorApp::clampScrollOffsets()	48	static
+core/kernel_apps.cpp:16558:6:bool kernel::apps::NavigatorApp::rootScrollbarGeometry(bool, int&, int&, int&, int&, int&, int&) const	64	static
+core/kernel_apps.cpp:7516:6:virtual void kernel::apps::NavigatorApp::draw(uint32_t, uint32_t, uint32_t, uint32_t)	2512	static
+core/kernel_apps.cpp:7720:6:0()	4800	static
+core/kernel_apps.cpp:7720:6:static bool kernel::apps::NavigatorApp::smokeScrollbarPointerInput()	80	static
+core/kernel_apps.cpp:8233:34:kernel::apps::NavigatorApp::smokePersistentNavigationLifecycle()::<lambda(const char*, int)>	208	static
+core/kernel_apps.cpp:7925:6:static bool kernel::apps::NavigatorApp::smokePersistentNavigationLifecycle()	4336	static
+core/kernel_apps.cpp:8534:6:virtual void kernel::apps::NavigatorApp::onMouseMove(int, int)	144	static
+core/kernel_apps.cpp:16599:6:bool kernel::apps::NavigatorApp::rootScrollbarHit(int, int, bool&, bool&, int&, int&, int&, int&, int&, int&) const	160	static
+core/kernel_apps.cpp:8605:6:virtual void kernel::apps::NavigatorApp::onMouseDown(int, int, uint8_t)	240	static
+core/kernel_apps.cpp:16649:6:void kernel::apps::NavigatorApp::updateScrollViewport()	48	static
+core/kernel_apps.cpp:17214:10:bool kernel::apps::SettingsNativeApp::refreshPersonalizationSnapshot()	496	static
+core/kernel_apps.cpp:16698:10:virtual bool kernel::apps::SettingsNativeApp::init()	176	static
+core/kernel_apps.cpp:16970:10:virtual void kernel::apps::SettingsNativeApp::onWindowFocus()	96	static
+core/kernel_apps.cpp:17439:10:void kernel::apps::SettingsNativeApp::choosePendingGradient(int)	96	static
+core/kernel_apps.cpp:17461:10:void kernel::apps::SettingsNativeApp::choosePendingWallpaper(int)	96	static
+core/kernel_apps.cpp:17537:10:void kernel::apps::SettingsNativeApp::movePendingBackground(uint32_t)	112	static
+core/kernel_apps.cpp:17649:10:void kernel::apps::SettingsNativeApp::setInitialPersonalizationFocus()	64	static
+core/kernel_apps.cpp:17182:10:bool kernel::apps::SettingsNativeApp::selectSupportedCategory(gxos::apps::settings::CategoryId, const char*)	112	static
+core/kernel_apps.cpp:17706:10:void kernel::apps::SettingsNativeApp::cancelPendingGradient()	80	static
+core/kernel_apps.cpp:17720:10:void kernel::apps::SettingsNativeApp::applyPendingDesktopIcons()	128	static
+core/kernel_apps.cpp:17813:10:void kernel::apps::SettingsNativeApp::applyPendingBackground()	688	static
+core/kernel_apps.cpp:17543:10:void kernel::apps::SettingsNativeApp::activateFocusedPersonalizationControl()	112	static
+core/kernel_apps.cpp:16893:10:virtual void kernel::apps::SettingsNativeApp::onKeyDownWithModifiers(uint32_t, uint32_t)	160	static
+core/kernel_apps.cpp:16888:10:virtual void kernel::apps::SettingsNativeApp::onKeyDown(uint32_t)	8	static
+core/kernel_apps.cpp:17933:9:int kernel::apps::SettingsNativeApp::personalizationControlAt(int, int) const	784	static
+core/kernel_apps.cpp:17968:10:bool kernel::apps::SettingsNativeApp::handlePersonalizationClick(int, int)	800	static
+core/kernel_apps.cpp:16830:10:virtual void kernel::apps::SettingsNativeApp::update()	464	static
+core/kernel_apps.cpp:18197:10:void kernel::apps::SettingsNativeApp::drawDisplayInformation(uint32_t, uint32_t, uint32_t)	704	static
+core/kernel_apps.cpp:18301:10:void kernel::apps::SettingsNativeApp::drawPersonalizationInformation(uint32_t, uint32_t, uint32_t, const gxos::apps::settings::native_layout::PersonalizationLayout&)	480	static
+core/kernel_apps.cpp:18633:10:void kernel::apps::SettingsNativeApp::drawSystemAboutInformation(uint32_t, uint32_t, uint32_t, bool)	576	static
+core/kernel_apps.cpp:18690:10:void kernel::apps::SettingsNativeApp::drawPresentation(const gxos::apps::settings::SettingsPresentationCore&)	864	static
+core/kernel_apps.cpp:17135:17:static bool kernel::apps::SettingsNativeApp::present(void*, const gxos::apps::settings::SettingsPresentationCore*)	48	static
+core/kernel_apps.cpp:18793:6:void kernel::apps::registerKernelApps()	128	static
+core/kernel_apps.cpp:19342:6:static void kernel::apps::NavigatorApp::smokeCaptureHttpsNavigation(const char*, char*, int, int*, char*, int, int*, int*, char*, int, char*, int, int*, int*, int*, uint32_t*, char*, int, char*, int, char*, int, char*, int, char*, int, bool*, bool*, bool*, char*, int, char*, int, bool*, char*, int, char*, int, char*, int, char*, int, char*, int, char*, int, bool*, bool*, bool*, bool*, int*, int*, int*, int*, int*, char*, int, int*, bool*, bool*, int*, char*, int, int*, int*)	672	static
+core/kernel_apps.cpp:21623:13:bool kernel::apps::printNavigatorRealPublicHttpsProbeCase()	6864	static
+core/kernel_apps.cpp:21164:13:bool kernel::apps::printNavigatorLocalTlsBlockedHostCase()	1520	static
+core/kernel_apps.cpp:21019:13:bool kernel::apps::printNavigatorPolicyValidatedTlsSmokeCase()	1744	static
+core/kernel_apps.cpp:21340:13:bool kernel::apps::printNavigatorPolicyValidatedRedirectCase()	1712	static
+core/kernel_apps.cpp:21260:13:bool kernel::apps::printNavigatorPolicyValidatedScopeBlockedRedirectCase()	1536	static
+core/kernel_apps.cpp:21503:13:bool kernel::apps::printNavigatorPolicyValidatedDowngradeCase()	1696	static
+core/kernel_apps.cpp:22253:13:bool kernel::apps::printNavigatorPublicPilotFixtureCase()	1696	static
+core/kernel_apps.cpp:19708:13:bool kernel::apps::printNavigatorHttpsCompatibilityCase(const char*, const char*, int, const char*, int, const char*, const char*, const char*, const char*, bool, bool, bool)	2464	static
+core/kernel_apps.cpp:22508:13:bool kernel::apps::printNavigatorHttpSmokeCases()	1840	static
+core/kernel_apps.cpp:22715:6:void kernel::apps::printNavigatorRuntimeSmokeReport()	96	static
+core/kernel_apps.cpp:22734:6:void kernel::apps::printNavigatorHttpRuntimeSmokeReport()	112	static
+core/kernel_apps.cpp:22745:1:cpp)	8	static

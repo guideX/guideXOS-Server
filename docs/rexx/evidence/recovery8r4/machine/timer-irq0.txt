@@ -1,0 +1,45 @@
+kernel/build/recovery8r4-timer/obj/core/interrupts.o
+
+0000000000000000 <irq_stub_0>:
+       0:	push   0x0
+       2:	push   0x20
+       4:	push   rax
+       5:	push   rcx
+       6:	push   rdx
+       7:	push   rbx
+       8:	push   rbp
+       9:	push   rsi
+       a:	push   rdi
+       b:	push   r8
+       d:	push   r9
+       f:	push   r10
+      11:	push   r11
+      13:	push   r12
+      15:	push   r13
+      17:	push   r14
+      19:	push   r15
+      1b:	mov    r12,rsp
+      1e:	and    rsp,0xfffffffffffffff0
+      22:	sub    rsp,0x20
+      26:	mov    ecx,0x0
+      2b:	mov    rdx,r12
+      2e:	cld
+      2f:	call   2930 <irq_dispatch>
+      34:	mov    rsp,r12
+      37:	pop    r15
+      39:	pop    r14
+      3b:	pop    r13
+      3d:	pop    r12
+      3f:	pop    r11
+      41:	pop    r10
+      43:	pop    r9
+      45:	pop    r8
+      47:	pop    rdi
+      48:	pop    rsi
+      49:	pop    rbp
+      4a:	pop    rbx
+      4b:	pop    rdx
+      4c:	pop    rcx
+      4d:	pop    rax
+      4e:	add    rsp,0x10
+      52:	iretq

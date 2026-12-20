@@ -47,7 +47,7 @@ bool rexx_guard_page_address_active(uint64_t faultAddress);
     defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
 // Diagnostic-image-only, one-shot CPL0 read of the active guarded-stack page.
 // The expected exception is terminal; the function must not return on success.
-bool rexx_recovery8_trigger_guard_page_fault();
+bool rexx_recovery8_trigger_guard_page_fault(bool double_fault = false);
 #endif
 
 } // namespace shell

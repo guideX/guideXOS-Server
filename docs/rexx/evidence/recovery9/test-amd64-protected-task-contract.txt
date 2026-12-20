@@ -1,0 +1,2 @@
+TEST_EXE=D:\gx-r9-evidence\pwsh\test-amd64-protected-task-contract\amd64_protected_task_contract_test.exe
+TEST_EXE_SHA256=939e9dda05f0c975e89bb9d2bb6553d1d6da5d68fa11767df51f116ba9d0382a

@@ -1,0 +1,6 @@
+RECOVERY4_DEEP_ERROR_STACK_HIGH_WATER_BYTES=80704
+RECOVERY7_PRIVATE_STACK=PASS
+PASS: private-stack ABI, exact RSP restoration, repeat calls, and cleanup
+PASS: invocation admission, non-reentrant rejection, callback ownership, and failure unwind
+TEST_EXE=D:\gx-r8r2\docs\rexx\evidence\recovery7\private-stack-9751a92b66c34136a4f0e9cc2a2f49f3\rexx_recovery7_private_stack_test.exe
+TEST_EXE_SHA256=729e04180e9399453b75b17e0f052d486d5e461a3903622da571292db039fe4c

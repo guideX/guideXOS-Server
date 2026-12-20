@@ -1,0 +1,11 @@
+core/physical_frame_owner.cpp:176:13:kernel::memory::FrameStatus kernel::memory::initialize_frame_owner(const FrameOwnerConfig&)	128	static
+core/physical_frame_owner.cpp:262:6:bool kernel::memory::frame_owner_initialized()	8	static
+core/physical_frame_owner.cpp:267:13:kernel::memory::FrameStatus kernel::memory::allocate_task_frame(FrameKind, uint32_t, uint64_t*)	112	static
+core/physical_frame_owner.cpp:295:13:kernel::memory::FrameStatus kernel::memory::reserve_frame_range(uint64_t, uint64_t, FrameKind)	80	static
+core/physical_frame_owner.cpp:324:13:kernel::memory::FrameStatus kernel::memory::query_frame(uint64_t, FrameInfo*)	48	static
+core/physical_frame_owner.cpp:341:13:kernel::memory::FrameStatus kernel::memory::transfer_frame_ownership(uint64_t, FrameKind, FrameKind, uint32_t)	80	static
+core/physical_frame_owner.cpp:361:13:kernel::memory::FrameStatus kernel::memory::release_task_frame(uint64_t, FrameKind, uint32_t)	80	static
+core/physical_frame_owner.cpp:384:13:kernel::memory::FrameStatus kernel::memory::set_task_frame_mapped(uint64_t, FrameKind, uint32_t, bool)	96	static
+core/physical_frame_owner.cpp:403:7:void* kernel::memory::task_frame_pointer(uint64_t, FrameKind, uint32_t)	80	static
+core/physical_frame_owner.cpp:416:6:void kernel::memory::get_frame_accounting(FrameAccounting*)	80	static
+core/physical_frame_owner.cpp:441:13:const char* kernel::memory::frame_status_name(FrameStatus)	8	static

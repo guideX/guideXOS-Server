@@ -1,0 +1,75 @@
+{
+  "remote_ref": "refs/heads/main",
+  "commit": "798ba6aa64aa510e293937c2088c6495864942e4",
+  "method": "isolated depth-one bare fetch, read-only file inspection; no merge",
+  "files": {
+    "kernel/Makefile": {
+      "main_present": true,
+      "main_sha256": "3c7535f6a0cfc2d9ad20ac4f207f8b0ecfa214e87ab3a1edcd43d992440f0804",
+      "baseline_present": true,
+      "same_as_baseline": false
+    },
+    "kernel/core/interrupts.cpp": {
+      "main_present": true,
+      "main_sha256": "3f3b7a50d5029a7c7b4613a0af1d29d46bde57e283310cea41ac90689ca691fb",
+      "baseline_present": true,
+      "same_as_baseline": false,
+      "markers": {
+        "0x80": true,
+        "ist1": true,
+        "ist3": true,
+        "ist4": true,
+        "gxos_amd64_user_exit_stub": true,
+        "configure_rexx_exception_ists": false
+      }
+    },
+    "kernel/core/native_elf_baremetal.cpp": {
+      "main_present": true,
+      "main_sha256": "60b0467efdd5fc559cfde5d2d0d1682f0885d15ce69a4ce63b0735569c1415c2",
+      "baseline_present": true,
+      "same_as_baseline": false
+    },
+    "kernel/arch/amd64/rexx_ist_entry.asm": {
+      "main_present": false,
+      "main_sha256": null,
+      "baseline_present": true,
+      "same_as_baseline": false
+    },
+    "kernel/shell/rexx_private_stack.cpp": {
+      "main_present": false,
+      "main_sha256": null,
+      "baseline_present": true,
+      "same_as_baseline": false
+    },
+    "kernel/core/include/kernel/amd64_recovery7_exception_entry.h": {
+      "main_present": false,
+      "main_sha256": null,
+      "baseline_present": true,
+      "same_as_baseline": false
+    },
+    "kernel/core/include/kernel/amd64_protected_task_contract.h": {
+      "main_present": true,
+      "main_sha256": "258f8be69f50e18cecea0fecc811e653ac1a13cd984c75cb2cc8e3422c6acfe1",
+      "baseline_present": true,
+      "same_as_baseline": false
+    },
+    "kernel/core/include/kernel/native_elf_security_policy.h": {
+      "main_present": true,
+      "main_sha256": "24fdf5d9acf539fded9c58077e647a425907baf119d59c5b1cca21e5c6fb3fb4",
+      "baseline_present": true,
+      "same_as_baseline": true
+    },
+    "kernel/core/protected_task.cpp": {
+      "main_present": true,
+      "main_sha256": "40c890b39a3bcc2be3d3c3efc3d904a3f0c46457ec35ab3c613e5d7b9f07d791",
+      "baseline_present": true,
+      "same_as_baseline": false,
+      "markers": {
+        "gxos_protected_task_kernel_resume_rsp": true,
+        "rsp0": true,
+        "0x80": true,
+        "run_cpl3_fault_recovery_diagnostic": true
+      }
+    }
+  }
+}

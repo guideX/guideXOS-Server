@@ -1,0 +1,30 @@
+{
+  "schema": "guidexos.rexx.recovery9.qac-preflight.v1",
+  "utc": "2026-12-20T05:06:40.328461+00:00",
+  "commands": {
+    "status": {
+      "exit_code": 0,
+      "stdout": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 6984\nStarted (UTC): 2026-12-15T21:08:12.7501355+00:00\nUptime: 374307s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 1\nRecovery: Required \u00e2\u20ac\u201d Coordinator lost contact during launch; process identity was never recorded.\n",
+      "stderr": ""
+    },
+    "list": {
+      "exit_code": 0,
+      "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 1\n  a8fb667bd6e2476f83511e107fa0e64f | guideXOSServer | acceptance | Recovery Required | queue 0 | LEON2_RDT\\guideX (PID 11064) | owner Exited\n    Reason: Coordinator lost contact during launch; process identity was never recorded.\nManaged sessions: 1\nCoordinator warning: Coordinator lost contact during launch; process identity was never recorded.\nManaged session: a8fb667bd6e2476f83511e107fa0e64f | Recovery Required | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 11064)\n",
+      "stderr": ""
+    },
+    "queue": {
+      "exit_code": 0,
+      "stdout": "Queued reservations: 0\n",
+      "stderr": ""
+    },
+    "inspect a8fb667bd6e2476f83511e107fa0e64f": {
+      "exit_code": 0,
+      "stdout": "{\"id\":\"a8fb667bd6e2476f83511e107fa0e64f\",\"project\":\"guideXOSServer\",\"owner\":\"LEON2_RDT\\\\guideX (PID 11064)\",\"mode\":\"acceptance\",\"state\":\"Recovery Required\",\"requestedAtUtc\":\"2026-12-19T20:50:33.5162534+00:00\",\"grantedAtUtc\":\"2026-12-19T20:50:33.5162748+00:00\",\"queuePosition\":0,\"processId\":null,\"processStartTimeUtc\":null,\"processIdentity\":null,\"durationSeconds\":29766,\"reason\":\"Coordinator lost contact during launch; process identity was never recorded.\",\"degraded\":false,\"ownerProcessStartedAtUtc\":\"2026-12-19T20:50:33.3729531+00:00\",\"ownerLiveness\":\"Exited\",\"retainReservationOnChildExit\":false}\n",
+      "stderr": ""
+    }
+  },
+  "admission": "BLOCKED_EXISTING_RECOVERY_REQUIRED",
+  "launches": 0,
+  "reservation_acquired": false,
+  "foreign_reservation_modified": false
+}

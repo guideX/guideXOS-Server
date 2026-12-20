@@ -1,0 +1,11 @@
+graph: { title: "D:/gx-r8r2/rexx_output.c"
+node: { title: "D:/gx-r8r2/rexx_output.c:append_unsigned.constprop.0" label: "append_unsigned.constprop\nD:/gx-r8r2/rexx_output.c:34:12\n64 bytes (static)" }
+node: { title: "rexx_output_init" label: "rexx_output_init\nD:/gx-r8r2/rexx_output.c:135:6\n8 bytes (static)" }
+node: { title: "rexx_output_write" label: "rexx_output_write\nD:/gx-r8r2/rexx_output.c:144:5\n8 bytes (static)" }
+node: { title: "rexx_output_flush" label: "rexx_output_flush\nD:/gx-r8r2/rexx_output.c:190:5\n8 bytes (static)" }
+node: { title: "rexx_output_format" label: "rexx_output_format\nD:/gx-r8r2/rexx_output.c:206:5\n608 bytes (static)" }
+edge: { sourcename: "rexx_output_format" targetname: "D:/gx-r8r2/rexx_output.c:append_unsigned.constprop.0" label: "D:/gx-r8r2/rexx_output.c:65:12" }
+edge: { sourcename: "rexx_output_format" targetname: "D:/gx-r8r2/rexx_output.c:append_unsigned.constprop.0" label: "D:/gx-r8r2/rexx_output.c:116:30" }
+edge: { sourcename: "rexx_output_format" targetname: "D:/gx-r8r2/rexx_output.c:append_unsigned.constprop.0" label: "D:/gx-r8r2/rexx_output.c:119:33" }
+edge: { sourcename: "rexx_output_format" targetname: "D:/gx-r8r2/rexx_output.c:append_unsigned.constprop.0" label: "D:/gx-r8r2/rexx_output.c:122:29" }
+}

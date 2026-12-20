@@ -1,0 +1,56 @@
+{
+  "source_commit": "9f4e0a45b3539d5d7c4ab707b9270027ee331f2a",
+  "source_tree": "22f79e12f320a0b2350cdb6ff7292ecd7a8c6dc7",
+  "source_sha256": {
+    "kernel/shell/rexx_alloc.cpp": "89c7286fba96110a8aee3e3acecd9fe771f5bfcd940ce8e0682f4ea01556a93f",
+    "kernel/shell/rexx_compile_owner.h": "c642e6c05efbd5717e93579f0ea80bee596e40c4001b895331b671c1abedb844",
+    "kernel/shell/rexx_invocation_gate.cpp": "1268c25165712f7b952643e5eb99b1caba3523e6181daab65958e49340e94d95",
+    "kernel/shell/rexx_invocation_gate.h": "c55c07ff99686939fd71b8defd66222ea6128b656559c4f99505260cd7912164",
+    "kernel/shell/rexx_private_stack.cpp": "facf040fdf598445a334b9985abb8f5673753b220f88d2fcf2b6d7a968750aec",
+    "rexx_compiler.c": "f910961e42b62ea51b17657b8a49ff74e3e2da55192c1b979819252d6d8ec5ed",
+    "rexx_os_io.c": "878589e53f95a31f4047d4617bdaa1503d90916cc92f9c936a4388fd7300ec4a",
+    "rexx_parser.c": "e41ccfb1d32a7e7687d956e4f4e49eb93fd17f2c9201e179602b4292ebe10fee",
+    "scripts/test-rexx-recovery8-entry-gate.ps1": "d021538fe095c996143fbaa10ce806439c559e4162c8a0cd2a32fbc2b1aff01f",
+    "scripts/test-rexx-recovery8r2-ownership.ps1": "f52886b4e14a462fe1e756da173200d6a98ce9aa8f8e09893807614c4473b89f",
+    "tests/rexx_recovery8_entry_gate_test.c": "d28df6256ac5498b97a8eddb7ba7810603d14eacf5a59ae2a99a648c554b1935",
+    "tests/rexx_recovery8r2_ownership_test.cpp": "81f4a639cb1990f37e79bc7a31587177292ceff76f22d9c12decde824221cbcc",
+    "tests/rexx_recovery8r2_ownership_test_support.h": "2f74173dc0e1e916276a0bdf9ed0dccb9a17474844af0ac340c161fd14527edc"
+  },
+  "default_off": {
+    "make_variable_default": 0,
+    "dry_run_rexx_matches": 0,
+    "actual_build_rexx_matches": 0,
+    "dry_run_lines": 1517,
+    "actual_build_lines": 1146
+  },
+  "artifacts": {
+    "optin/kernel.pe": {
+      "bytes": 3155700,
+      "sha256": "303aebeb8ccd8ec16d2a7d29e90a4be02d1b567d67ac756744db662b3753304a",
+      "format": "pei-x86-64",
+      "rexx_symbol_matches": 393,
+      "qualification_symbol_matches": 0
+    },
+    "optin/kernel.elf": {
+      "bytes": 3022784,
+      "sha256": "bb6266cafe1772e3db2b90631be8e013a2e2c66d10ee2818685f6a2d9f0a205b",
+      "format": "elf64-x86-64",
+      "rexx_symbol_matches": 393,
+      "qualification_symbol_matches": 0
+    },
+    "default/kernel.pe": {
+      "bytes": 2974701,
+      "sha256": "6036c4e0eab799cacb6108036c6007e4d42f8af484b44848bac3e4c21ddfa88b",
+      "format": "pei-x86-64",
+      "rexx_symbol_matches": 0,
+      "qualification_symbol_matches": 0
+    },
+    "default/kernel.elf": {
+      "bytes": 2850152,
+      "sha256": "d7c801794f10ec5ebc7566e079d86abfd0a06f3618f581fb5e3b95600bb074ec",
+      "format": "elf64-x86-64",
+      "rexx_symbol_matches": 0,
+      "qualification_symbol_matches": 0
+    }
+  }
+}

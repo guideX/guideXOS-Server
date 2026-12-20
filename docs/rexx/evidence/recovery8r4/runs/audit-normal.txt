@@ -1,0 +1,1 @@
+REXX synchronous upper bound 68,304 bytes of 1,048,576

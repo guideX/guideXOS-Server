@@ -1,0 +1,6 @@
+../kernel/shell/rexx_alloc.cpp:59:18:void* guidexos_rexx_malloc(size_t)	48	static
+../kernel/shell/rexx_alloc.cpp:77:18:void* guidexos_rexx_calloc(size_t, size_t)	64	static
+../kernel/shell/rexx_alloc.cpp:105:17:void guidexos_rexx_free(void*)	8	static
+../kernel/shell/rexx_alloc.cpp:86:18:void* guidexos_rexx_realloc(void*, size_t)	64	static
+../kernel/shell/rexx_alloc.cpp:118:19:size_t guidexos_rexx_live_allocations()	8	static
+../kernel/shell/rexx_alloc.cpp:123:19:size_t guidexos_rexx_live_bytes()	8	static

@@ -26,6 +26,9 @@
 #include "sdk/include/guidexos/abi.h"
 #include "sdk/include/guidexos/app.h"
 #include "include/kernel/native_elf_security_policy.h"
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+#include "include/kernel/rexx_recovery9_diagnostic.h"
+#endif
 #if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include <psa/crypto.h>
 #endif
@@ -2500,7 +2503,17 @@ static const char* exception_code_region(Runtime* runtime, uint64_t rip) {
     return "outside known ranges";
 }
 
-extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* frame) {
+extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* frame
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    , uintptr_t landingFrameAddress
+#endif
+) {
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    (void)landingFrameAddress;
+#endif
+#if defined(GXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC)
+    if (frame) interrupts::observe_recovery9_exception(frame, landingFrameAddress);
+#endif
     if (!frame) {
         serial::puts("[NATIVE-ELF-FAULT] missing exception frame; kernel halted\n");
         for (;;) arch::halt();
@@ -2518,7 +2531,7 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
         ::kernel::shell::rexx_guard_page_address_active(arch::read_cr2())) {
 #if defined(GXOS_BARE_METAL) && defined(GXOS_REXX_INTEGRATION) && \
     defined(GXOS_REXX_RECOVERY8_PF_DIAGNOSTIC) && defined(__x86_64__)
-        const uintptr_t frameAddress = reinterpret_cast<uintptr_t>(frame);
+        const uintptr_t frameAddress = landingFrameAddress;
         const uintptr_t ist4Low = reinterpret_cast<uintptr_t>(gxos_rexx_page_fault_emergency_stack);
         const uintptr_t ist4Top = ist4Low + 16u * 1024u;
         const bool ist4Frame = frameAddress >= ist4Low &&
@@ -2591,10 +2604,15 @@ extern "C" uint64_t gxos_native_exception_dispatch(const NativeExceptionFrame* f
         for (;;) arch::halt();
     }
 
+#if defined(GXOS_REXX_RECOVERY7_GUARDED_STACK)
+    const uint64_t interruptedRsp = frame->userRsp;
+    const uint16_t ss = static_cast<uint16_t>(frame->userSs);
+#else
     const uint64_t interruptedRsp = reinterpret_cast<uintptr_t>(frame) +
         offsetof(NativeExceptionFrame, userRsp);
     uint16_t ss = 0;
     asm volatile ("mov %%ss, %0" : "=r"(ss));
+#endif
     const uint64_t cr2 = arch::read_cr2();
     const uint64_t cr3 = arch::read_cr3();
     const bool stackInRuntime = runtime && address_in_range(interruptedRsp,

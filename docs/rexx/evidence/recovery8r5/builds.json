@@ -1,0 +1,45 @@
+{
+  "schema": "guidexos.rexx.recovery8r5.builds.v1",
+  "baseline": "5fd1d921307f0508ac75956ad913deeeb61d1d46",
+  "implementation_commit": "6d0f8c2b501509c0a0db2c23cc0bd20cb4460556",
+  "profiles": {
+    "default": {
+      "pe_sha256": "0d01e59f432fc51ec5ef9b7acc2049ac4ab7ee6bae309b090209ecb34ec8d3e5",
+      "elf_sha256": "c711aa12386d965213cca42cb15ac53e95b9681aafe6ffc20db1e542a1b1cdcd",
+      "map_sha256": "2f88eae6c7b60481dfd4295b772ae7c63acc1d6c31009042ed32086228bc67e1"
+    },
+    "optin": {
+      "pe_sha256": "6038288673142cdba54ef08fea52e993f2dd6b258b681c21f841506842ac7188",
+      "elf_sha256": "a552d033cae752b68a1614a79a454c45a91b6c9b506d76d29d664d7e697fccab",
+      "map_sha256": "8fc8377278d0d477e638deb6d33163c64392ce76d074bb41323dcedf5de26ee7",
+      "entry_object_sha256": "f953cb68902d8362f03555ce3eabdac1600cd3445cbe21929fa3fd0a00ce8438"
+    },
+    "pf": {
+      "pe_sha256": "f08e309a535e6ea9d71e02399dc602a101b20d61b32fde2b63fb1bc4c610ba03",
+      "elf_sha256": "19ec83e6a2841d1dd81b6470c75f18f96dbf4f949d544f4cb4f1f890aa1cb3db",
+      "map_sha256": "886b5e7f2e23b878339f2bb89e66fb48ccc98ed5d43c7a0bd37bb29a34bfd6d9",
+      "entry_object_sha256": "e57d3d10ee536871f5d6b32c77d7cdcf3f18903067b2b15a96bcf725028aaa3b"
+    },
+    "timer": {
+      "pe_sha256": "64a2f6028b32b06b660f6e8b84aed1d20dfa3422697a20acb3fd1d09d9ef219b",
+      "elf_sha256": "b124caf7897950dd6a5b3c520e8edfb940fdd943cea049b0010fd0a6914b9e3d",
+      "map_sha256": "5f20425c23f66444b96ab315bbcfcf0792e84cd5e568d17f45eac83a72ef435e",
+      "entry_object_sha256": "d0c6f8005afe6225363b3af5fe65812e402d49110c07702d22d1468b352ba140"
+    }
+  },
+  "tools": {
+    "g++": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+    "nasm": "NASM version 2.16.03 compiled on Mar 28 2026",
+    "objdump": "GNU objdump (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+    "python": "Python 3.12.10"
+  },
+  "flags": {
+    "common": "ARCH=amd64 SHELL=cmd.exe .SHELLFLAGS=/d /s /c",
+    "link": "-Tarch/amd64/linker.ld -no-pie --image-base=0x100000 -Map=<profile>.map",
+    "optin": "REXX_INTEGRATION=1 EXTRA_CFLAGS=-fstack-usage -fcallgraph-info=su",
+    "pf": "optin plus -DGXOS_REXX_RECOVERY8_PF_DIAGNOSTIC",
+    "timer": "optin plus CPL3_DIAGNOSTIC=1 CPL3_FAULT_RECOVERY_DIAGNOSTIC=1 S22R30_TIMER_PREEMPTION_DIAGNOSTIC=1",
+    "default": "REXX_INTEGRATION omitted"
+  },
+  "hosted_sanitizers": "LLVM clang-cl 22.1.8, MSVC 19.52, address and undefined; hosted compile and CLI usage only"
+}

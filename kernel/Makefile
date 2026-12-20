@@ -147,6 +147,16 @@ CFLAGS += $(ARCH_CFLAGS)
 # probes and the kernel-owned guarded supervisor mapping; the default profile
 # keeps both the code and the compiler flag out of the build.
 REXX_INTEGRATION ?= 0
+REXX_NATIVE_QUALIFICATION ?= 0
+REXX_IST_ASM := arch/amd64/rexx_ist_entry.asm
+ifeq ($(REXX_NATIVE_QUALIFICATION),1)
+ifneq ($(ARCH):$(REXX_INTEGRATION),amd64:1)
+$(error REXX_NATIVE_QUALIFICATION=1 requires ARCH=amd64 and REXX_INTEGRATION=1)
+endif
+CFLAGS += -DGXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC -DGXOS_REXX_RECOVERY8_PF_DIAGNOSTIC
+ASFLAGS += -DGXOS_REXX_RECOVERY9_NATIVE_DIAGNOSTIC=1
+REXX_IST_ASM := arch/amd64/rexx_ist_entry_recovery9.asm
+endif
 ifeq ($(ARCH),amd64)
 ifeq ($(REXX_INTEGRATION),1)
 CFLAGS += -DGXOS_REXX_INTEGRATION -DGXOS_REXX_RECOVERY7_GUARDED_STACK
@@ -168,7 +178,7 @@ REXX_CPP_SOURCES := ../kernel/shell/rexx_shell_cmd.cpp \
 	../kernel/shell/rexx_invocation_gate.cpp \
 	../kernel/shell/rexx_private_stack.cpp \
 	core/guarded_supervisor_stack.cpp
-REXX_ASM_SOURCE := arch/amd64/rexx_private_stack.asm
+REXX_ASM_SOURCE := arch/amd64/rexx_private_stack.asm $(REXX_IST_ASM)
 endif
 endif
 
@@ -193,7 +203,7 @@ LDFLAGS := $(LINKER_SCRIPT_FLAG)arch/$(ARCH)/linker.ld $(ARCH_LDFLAGS)
 CORE_SOURCES := $(filter-out core/guarded_supervisor_stack.cpp,$(wildcard core/*.cpp))
 SETTINGS_PRESENTATION_SOURCE := $(GUIDEXOS_REPO_ROOT)/settings_presentation_core.cpp
 ARCH_SOURCES := $(wildcard arch/$(ARCH)/*.cpp)
-ASM_SOURCES := $(filter-out arch/$(ARCH)/rexx_private_stack.asm,$(wildcard arch/$(ARCH)/*.asm)) $(wildcard arch/$(ARCH)/*.s)
+ASM_SOURCES := $(filter-out arch/$(ARCH)/rexx_private_stack.asm arch/$(ARCH)/rexx_ist_entry.asm arch/$(ARCH)/rexx_ist_entry_recovery9.asm,$(wildcard arch/$(ARCH)/*.asm)) $(wildcard arch/$(ARCH)/*.s)
 ASM_SOURCES += $(REXX_ASM_SOURCE)
 MBEDTLS_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_LINK_ENABLED)),$(MBEDTLS_GUIDEXOS_C_SOURCES))
 MBEDTLS_COMPILE_PROBE_C_SOURCES := $(if $(filter 1,$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED)),$(MBEDTLS_GUIDEXOS_COMPILE_PROBE_C_SOURCES))
@@ -344,5 +354,21 @@ info:
 	@echo "Linker: $(LD)"
 	@echo "Build directory: $(BUILD_DIR)"
 	@echo "Kernel output: $(KERNEL)"
+
+ifeq ($(ARCH):$(REXX_INTEGRATION),amd64:1)
+# Build the callback-free compile continuation as a separate audit object.
+# Use a fresh BUILD_DIR and EXTRA_CFLAGS="-fstack-usage -fcallgraph-info=su".
+# The regular kernel link never consumes this object.
+REXX_COMPILE_AUDIT_OBJ := $(OBJ_DIR)/rexx-audit/rexx_private_stack.o
+.PHONY: rexx-compile-stack-audit
+rexx-compile-stack-audit: $(REXX_COMPILE_AUDIT_OBJ) $(OBJ_DIR)/arch/rexx_private_stack.o
+rexx-compile-stack-audit: $(addprefix $(OBJ_DIR)/rexx/,rexx_lexer.o rexx_parser.o rexx_compiler.o rexx_alloc.o) $(OBJ_DIR)/core/cxx_runtime.o
+
+$(REXX_COMPILE_AUDIT_OBJ): ../kernel/shell/rexx_private_stack.cpp
+	@$(call MKDIR,$(OBJ_DIR)/rexx-audit)
+	$(CXX) $(CFLAGS) $(REXX_STACK_PROBE_FLAGS) -DGXOS_REXX_COMPILE_STACK_AUDIT $(DEPFLAGS) -c $< -o $@
+
+-include $(REXX_COMPILE_AUDIT_OBJ:.o=.d)
+endif
 
 -include $(DEPFILES)

@@ -1,0 +1,58 @@
+{
+  "schema": "guidexos.rexx.recovery8r4.scorecard.v1",
+  "baseline_commit": "24eae68afd2457e55e6099187a0dbb3274d88fe9",
+  "implementation_commit": "c4b42bafbf9787816739e1b2581deed0b4e2d074",
+  "branch": "codex/rexx-recovery8r4",
+  "offline_ist": {
+    "status": "CLOSED_SINGLE_DELIVERY",
+    "capacity_bytes_each": 16384,
+    "error_code_normalization": "PASS_INCLUDES_MF_VECTOR_16_FIX",
+    "ordinary": {
+      "ist1_exception_bytes": 656,
+      "ist1_irq_bytes": 504,
+      "ist3_through_ist7_entry_bytes_each": 176,
+      "evidence": "evidence/recovery8r4/ist-optin.json"
+    },
+    "page_fault_diagnostic": {
+      "ist1_exception_bytes": 656,
+      "ist1_irq_bytes": 504,
+      "ist3_through_ist7_entry_bytes_each": 176,
+      "evidence": "evidence/recovery8r4/ist-pf.json"
+    },
+    "timer_diagnostic": {
+      "ist1_exception_bytes": 672,
+      "ist1_nonzero_irq_bytes": 568,
+      "ist2_irq0_bytes": 664,
+      "ist2_at_scheduler_switch_bytes": 520,
+      "ist3_through_ist7_entry_bytes_each": 176,
+      "separate_scheduler_stack_bytes": 320,
+      "evidence": "evidence/recovery8r4/ist-timer.json"
+    }
+  },
+  "native": {
+    "delivery_status": "OPEN",
+    "nesting_and_same_top_reuse_status": "OPEN",
+    "evidence": "REXX_RECOVERY8R4_NATIVE_GAPS.md"
+  },
+  "normal_compile_stack": {
+    "status": "CLOSED_STATIC_BOUND",
+    "upper_bound_bytes": 68304,
+    "capacity_bytes": 1048576
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "execution": "DISABLED",
+    "default_off_rexx_symbols": 0,
+    "audit_launcher_linked": false,
+    "amd64_pe_elf_profiles_passed": ["default", "optin", "pf", "timer"]
+  },
+  "checks": {
+    "hosted_exception_timer_protected_task_native_elf_contracts": "PASS",
+    "memory_and_stack_probes": "PASS",
+    "bridge_and_guarded_ownership": "PASS",
+    "production_gate_checks_passed": 33,
+    "allocation_fault_cases_passed": 17,
+    "negative_verifier_cases_passed": 4
+  }
+}

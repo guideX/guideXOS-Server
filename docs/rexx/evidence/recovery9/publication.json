@@ -1,0 +1,31 @@
+{
+  "schema": "guidexos.rexx.recovery9.publication.v1",
+  "branch": "codex/rexx-recovery9",
+  "state": "LOCAL_ONLY_CREDENTIALS_UNAVAILABLE",
+  "remote": "https://github.com/guideX/guideXOS-Server.git",
+  "remote_integration_rexx_recovery8": "edde2c1ea1d93361bbd024ddacee8326b0fdb159",
+  "remote_main": "798ba6aa64aa510e293937c2088c6495864942e4",
+  "attempts": [
+    {
+      "remote": "origin",
+      "exit_code": 128,
+      "stdout": "",
+      "stderr": "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n"
+    },
+    {
+      "remote": "https://github.com/guideX/guideXOS-Server.git",
+      "exit_code": 128,
+      "stdout": "",
+      "stderr": "fatal: Cannot prompt because user interactivity has been disabled.\nfatal: could not read Username for 'https://github.com': terminal prompts disabled\n"
+    }
+  ],
+  "head_attempted": "dad4cd45ade99bd520b65c238a5db8945d4eebd6",
+  "remote_branch_commit": null,
+  "remote_read_after": {
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "remote_ref_updated": false,
+  "record_note": "Publication status commit follows the attempted checkpoint."
+}

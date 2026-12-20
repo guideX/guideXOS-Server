@@ -1,0 +1,3 @@
+# Preserve the exact GCC report bytes recorded in stack-bound.json.
+*.ci -text whitespace=cr-at-eol
+*.su -text whitespace=cr-at-eol

@@ -1,0 +1,11 @@
+core/main.cpp:216:13:void {anonymous}::serial_put_u32_decimal(uint32_t)	96	static
+core/main.cpp:1625:40:kernel_main(void*, uint32_t)::<lambda(const char*, const gxos::network_settings::IPv4Value&)>	112	static
+core/main.cpp:579:13:void {anonymous}::log_framebuffer_descriptor(const char*, uint32_t, uint32_t, uint32_t, uint64_t, uint64_t, uint32_t, uint32_t, uint32_t, uint32_t, const char*)	176	static
+core/include/kernel/serial_debug.h:31:13:void kernel::serial::init()	48	static
+core/include/kernel/serial_debug.h:42:13:void kernel::serial::putc(char)	64	static
+core/include/kernel/serial_debug.h:49:13:void kernel::serial::puts(const char*)	80	static
+core/main.cpp:150:13:void mount_navigator_smoke_alias_if_available(const char*, const char*, const char*, const char*, const char*, const char*)	240	static
+core/main.cpp:637:13:void {anonymous}::log_framebuffer_summary(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t)	96	static
+core/include/kernel/serial_debug.h:57:13:void kernel::serial::put_hex8(uint8_t)	96	static
+core/include/kernel/serial_debug.h:64:13:void kernel::serial::put_hex32(uint32_t)	128	static
+core/main.cpp:1172:17:void kernel_main(void*, uint32_t)	896	static

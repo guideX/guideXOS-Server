@@ -1,0 +1,118 @@
+{
+  "schema": "guidexos.rexx.recovery9r1.scorecard.v1",
+  "outcome": "OFFLINE_ONLY_NATIVE_BLOCKED",
+  "outcome_a": false,
+  "baseline": "31e89bd094f43b0070a10bebf76818a4a3adf6c8",
+  "branch": "codex/rexx-recovery9r1",
+  "candidate": {
+    "verification": "evidence/recovery9r1/candidate-verification.json",
+    "build_manifest": "evidence/recovery9/builds.json",
+    "media_manifest": "evidence/recovery9/media.json",
+    "native_pe_sha256": "9106b44133c9970b3deb9e1fa6ab74e4b558b21ff73a1b80432964ed264a5767",
+    "native_elf_sha256": "efecb2bf911775ed27dbd81df6e0196be26591ad72b1af3e12730d1caf670feb",
+    "source_set_sha256": "534ca8dc141c319c1f8e008d9bfbb0e8b75fdea8f5db41fb09b8f9aeac193fa9",
+    "esp_tree_sha256": "12e8ea0d28709ac8e6b5aa43d0e77e1bc3c29c081788227420a161dd0396f068"
+  },
+  "offline": {
+    "candidate_verification": "PASS",
+    "hosted_regressions": "PASS",
+    "native_elf_policy": "PASS_HOSTED",
+    "bridge": "PASS",
+    "shell_rc_127": "PASS_HOSTED"
+  },
+  "native": {
+    "guard_pf": {
+      "status": "NOT_RUN",
+      "scope": "CPL0 #PF, IST4, CR2, error, RIP, saved RSP, selectors and terminal policy",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "double_fault": {
+      "status": "NOT_RUN",
+      "scope": "#DF through IST5",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "general_ud": {
+      "status": "NOT_RUN",
+      "scope": "Hardware #UD through IST3",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "nested_same_ist": {
+      "status": "NOT_RUN",
+      "scope": "Nested entry and same-IST reuse protection",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "nmi": {
+      "status": "NOT_RUN",
+      "scope": "NMI through IST6",
+      "reason": "QAC recovery required; QMP injection not attempted",
+      "serial_log": null
+    },
+    "machine_check": {
+      "status": "NOT_RUN",
+      "scope": "#MC through IST7",
+      "reason": "No qualified machine-check injection mechanism configured",
+      "serial_log": null
+    },
+    "cpl3_exit_fault_recovery": {
+      "status": "NOT_RUN",
+      "scope": "CPL3 exit and fault recovery",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "native_elf_lifecycle": {
+      "status": "NOT_RUN",
+      "scope": "Native ELF policy and task lifecycle",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "irq_rsp0_80_timer": {
+      "status": "NOT_RUN",
+      "scope": "IRQ routing, RSP0, 0x80 and timer",
+      "reason": "QAC recovery required",
+      "serial_log": null
+    },
+    "different_ist_entry_release": {
+      "status": "NOT_RUN",
+      "scope": "Different IST and entry/release windows",
+      "reason": "No qualified boundary injection configured",
+      "serial_log": null
+    },
+    "iret_nmi_blocking": {
+      "status": "NOT_RUN",
+      "scope": "IRET and NMI blocking",
+      "reason": "No qualified boundary injection configured",
+      "serial_log": null
+    },
+    "smp": {
+      "status": "NOT_RUN",
+      "scope": "SMP",
+      "reason": "Single-CPU design",
+      "serial_log": null
+    }
+  },
+  "qac": {
+    "status": "BLOCKED_UNPROVEN_LAUNCH",
+    "reservation": "a8fb667bd6e2476f83511e107fa0e64f",
+    "fresh_grants": 0,
+    "guests_launched": 0,
+    "owned_releases": 0,
+    "evidence": "evidence/recovery9r1/qac-preflight.json"
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "execution": "DISABLED",
+    "normal_stack_bound": "INCOMPLETE"
+  },
+  "remote": {
+    "main": "798ba6aa64aa510e293937c2088c6495864942e4",
+    "integration_rexx_recovery8": "4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c",
+    "baseline_is_descendant": true,
+    "main_merged": false
+  },
+  "publication": "evidence/recovery9r1/publication.json"
+}
