@@ -1,0 +1,11 @@
+{
+  "id": "com.guidexos.manifestviewer",
+  "bytes": 8212,
+  "sha256": "5523c8dfed4d31b439fb2f8aa575febca13d3a1ad3a8142e2ee9ef042172e5a6",
+  "defaultEnabled": false,
+  "capabilities": [
+    "resource.pacman-manifest.read",
+    "diagnostic.serial.write",
+    "window.access"
+  ]
+}

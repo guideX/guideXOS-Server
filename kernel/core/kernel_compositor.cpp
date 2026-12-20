@@ -5,6 +5,7 @@
 //
 
 #include "include/kernel/kernel_compositor.h"
+#include "include/kernel/protected_window_service.h"
 #include "include/kernel/kernel_ipc.h"
 #include "include/kernel/framebuffer.h"
 #include "include/kernel/image_adapter.h"
@@ -318,6 +319,16 @@ static void log_close_target(const char* prefix, const app::KernelWindow* win)
 #endif
 
 void KernelCompositor::setFocus(uint32_t windowId) {
+    if (!windowId) {
+        app::KernelWindow* old=getFocusedWindow();
+        if (old && protected_window_service::owns_window(old->owner)) {
+            old->flags &= ~app::WF_FOCUSED;
+            old->dirty=true;
+            s_focusedWindowId=0;
+            old->owner->onWindowBlur();
+        }
+        return;
+    }
     app::KernelWindow* newWin = getWindow(windowId);
     if (!newWin) return;
 
@@ -368,6 +379,8 @@ void KernelCompositor::bringToFront(uint32_t windowId) {
 void KernelCompositor::minimizeWindow(uint32_t windowId) {
     app::KernelWindow* win = getWindow(windowId);
     if (win) {
+        if ((win->flags & app::WF_FOCUSED) && protected_window_service::owns_window(win->owner))
+            setFocus(0);
         win->flags |= app::WF_MINIMIZED;
         win->dirty = true;
     }
@@ -414,6 +427,8 @@ void KernelCompositor::minimizeWindowsForShowDesktop() {
         app::KernelWindow* win = s_windows[i].window;
         if ((win->flags & app::WF_VISIBLE) && !(win->flags & app::WF_MINIMIZED)) {
             s_showDesktopMinimized[s_showDesktopMinimizedCount++] = win->id;
+            if ((win->flags & app::WF_FOCUSED) && protected_window_service::owns_window(win->owner))
+                setFocus(0);
             win->flags |= app::WF_MINIMIZED;
             win->dirty = true;
             if (s_showDesktopMinimizedCount >= MAX_WINDOWS) break;
@@ -471,6 +486,7 @@ bool KernelCompositor::requestCloseWindow(uint32_t windowId) {
     serial::put_hex32(win->id);
     serial::putc('\n');
     #endif
+    if (protected_window_service::request_close(win->owner)) return true;
     win->owner->requestClose();
     return true;
 }

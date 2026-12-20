@@ -1,0 +1,30 @@
+#include "../kernel/core/include/kernel/protected_window_state.h"
+#include <cassert>
+#include <cstdio>
+using namespace kernel::protected_window_abi;
+using namespace kernel::protected_window_contract;
+int main() {
+    UploadHeader h{1,1,2,2,8};
+    assert(upload_size(h,4,4,36));
+    assert(!upload_size(h,4,4,35));
+    assert(!upload_size({UINT32_MAX,0,2,1,8},4,4,28));
+    assert(!upload_size({0,0,1,UINT32_MAX,UINT32_MAX},4,4,512));
+    assert(!upload_size({0,0,1,1,3},4,4,23));
+    uint32_t pixels[16]{};
+    const uint8_t data[]={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
+    if (upload_size(h,4,4,36)) apply_upload(pixels,4,h,data);
+    assert(pixels[5]==0x04030201 && pixels[6]==0x08070605);
+    assert(pixels[9]==0x0c0b0a09 && pixels[10]==0x100f0e0d && pixels[4]==0);
+    EventQueue q; Event e{};
+    assert(!q.peek(e) && e.type==0);
+    for (unsigned i=0;i<kMaximumEvents;++i) assert(q.push({3,0,0,i,0}));
+    assert(!q.push({3,0,0,999,0}));
+    for (unsigned i=0;i<kMaximumEvents;++i) { assert(q.peek(e) && e.value==i); q.pop(); }
+    q.push({3,0,0,42,0}); q.reset(); q.push({2,0,0,0,0});
+    assert(q.peek(e) && e.type==2 && e.value==0);
+    assert(!valid_handle(4,4,{1,1},{2,1},true));
+    assert(!valid_handle(4,4,{1,1},{1,2},true));
+    assert(!valid_handle(5,4,{1,1},{1,1},true));
+    assert(!valid_transfer(UINT64_MAX,4) && !valid_transfer(4096,513));
+    std::puts("protected window runtime state: PASS");
+}

@@ -1,0 +1,204 @@
+#include "include/kernel/protected_window_service.h"
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS) && defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC) && defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE) && (defined(__x86_64__) || defined(_M_X64))
+#include "include/kernel/protected_window_state.h"
+#include "include/kernel/protected_task.h"
+#include "include/kernel/protected_launch_policy.h"
+#include "include/kernel/kernel_app.h"
+#include "include/kernel/kernel_compositor.h"
+#include "include/kernel/desktop.h"
+#include "include/kernel/framebuffer.h"
+
+namespace kernel { namespace protected_window_service {
+namespace {
+using namespace protected_window_abi;
+using namespace protected_window_contract;
+using namespace amd64_protected_resource_syscall;
+using protected_resource_service::Caller;
+
+class Window final : public app::KernelApp {
+public:
+    uint32_t identity=0, generation=0, width=0, height=0;
+    uint64_t token=0;
+    uint32_t* pixels=nullptr;
+    EventQueue queue;
+    bool registered=false;
+    ~Window() override {
+        if (m_window) compositor::KernelCompositor::unregisterWindow(m_window);
+        delete[] pixels;
+    }
+    bool init() override { return true; }
+    void shutdown() override {}
+    void push(EventType type, int x=0, int y=0, uint32_t value=0, uint32_t modifiers=0) {
+        queue.push({static_cast<uint32_t>(type),x,y,value,modifiers});
+    }
+    void onWindowFocus() override { queue.reset(); push(EventType::Focus); }
+    void onWindowBlur() override { queue.reset(); push(EventType::Blur); }
+    bool focused() const { return m_window && (m_window->flags & app::WF_FOCUSED) &&
+        (m_window->flags & app::WF_VISIBLE) && !(m_window->flags & app::WF_MINIMIZED); }
+    void onKeyDownWithModifiers(uint32_t key,uint32_t modifiers) override {
+        if (focused()) push(EventType::KeyDown,0,0,key,modifiers);
+    }
+    void onKeyChar(char c) override {
+        if (focused()) push(EventType::KeyChar,0,0,static_cast<uint8_t>(c));
+    }
+    void onMouseMove(int x,int y) override { mouse(EventType::MouseMove,x,y,0); }
+    void onMouseDown(int x,int y,uint8_t b) override { mouse(EventType::MouseDown,x,y,b); }
+    void onMouseUp(int x,int y,uint8_t b) override { mouse(EventType::MouseUp,x,y,b); }
+    void onMouseWheel(int x,int y,int d) override { mouse(EventType::Wheel,x,y,static_cast<uint32_t>(d)); }
+    void mouse(EventType type,int x,int y,uint32_t v) {
+        if (focused() && x>=0 && y>=0 && static_cast<uint32_t>(x)<width &&
+            static_cast<uint32_t>(y)<height) push(type,x,y,v);
+    }
+    void draw(uint32_t x,uint32_t y,uint32_t w,uint32_t h) override {
+        if (!pixels) return;
+        const uint32_t sw=framebuffer::get_width(), sh=framebuffer::get_height();
+        if (x>=sw || y>=sh) return;
+        if (w>width) w=width;
+        if (h>height) h=height;
+        if (w>sw-x) w=sw-x;
+        if (h>sh-y) h=sh-y;
+        for (uint32_t row=0;row<h;++row)
+            for (uint32_t col=0;col<w;++col)
+                framebuffer::put_pixel(x+col,y+row,0xff000000u | (pixels[row*width+col]&0xffffffu));
+    }
+    bool create(uint32_t w,uint32_t h) {
+        const uint32_t sw=framebuffer::get_width(), sh=framebuffer::get_height();
+        if (!valid_surface(w,h) || w<200 || h+compositor::TITLEBAR_HEIGHT>sh || w>sw) return false;
+        width=w; height=h;
+        pixels=new uint32_t[w*h];
+        if (!pixels) return false;
+        for (uint32_t i=0;i<w*h;++i) pixels[i]=0xff202830u;
+        m_window=new app::KernelWindow();
+        if (!m_window) return false;
+        m_window->owner=this;
+        m_window->w=w; m_window->h=h+compositor::TITLEBAR_HEIGHT;
+        m_window->x=(sw-w)/2; m_window->y=(sh-m_window->h)/2;
+        m_window->flags=app::WF_VISIBLE|app::WF_TITLEBAR|app::WF_CLOSABLE;
+        setTitle("Protected Manifest Viewer");
+        if (!compositor::KernelCompositor::registerWindow(m_window)) return false;
+        registered=true;
+        desktop_request_redraw();
+        return true;
+    }
+};
+
+Window* slots[kMaximumWindows]{};
+uint64_t sequence=1;
+bool authorized(const Caller& c) {
+    return c.identity && c.generation && c.addressSpace &&
+        (c.grants & protected_launch::WindowAccess) &&
+        c.capability==protected_resource_service::Capability::S22R40ManifestViewer;
+}
+Window* lookup(uint64_t token,const Caller& c,int64_t& error) {
+    error=kBadHandle;
+    for (auto* w:slots) if (w && w->token==token) {
+        if (w->identity!=c.identity || w->generation!=c.generation) {
+            error=kPermissionDenied; return nullptr;
+        }
+        return w;
+    }
+    return nullptr;
+}
+void retire(unsigned i) {
+    Window* w=slots[i];
+    if (!w) return;
+    slots[i]=nullptr;
+    // Base destructor unregisters the window before releasing its storage.
+    delete w;
+    desktop_request_redraw();
+}
+}
+bool operation(uint64_t n) { return n>=Create && n<=Close; }
+int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
+                 uint64_t buffer,uint64_t length) {
+    if (!authorized(c)) return kPermissionDenied;
+    if (version!=Version) return kInvalidArgument;
+    if (n==Create) {
+        if (object>UINT32_MAX || buffer>UINT32_MAX || length ||
+            !valid_surface(static_cast<uint32_t>(object),static_cast<uint32_t>(buffer)))
+            return kInvalidArgument;
+        unsigned freeSlot=kMaximumWindows;
+        for (unsigned i=0;i<kMaximumWindows;++i) {
+            if (slots[i] && slots[i]->identity==c.identity && slots[i]->generation==c.generation)
+                return kTooManyOpenFiles;
+            if (!slots[i]) freeSlot=i;
+        }
+        if (freeSlot==kMaximumWindows || sequence==0 || sequence>0x0000ffffffffffffull)
+            return kTooManyOpenFiles;
+        Window* w=new Window();
+        if (!w) return kIoError;
+        w->identity=c.identity; w->generation=c.generation;
+        w->token=0x5757000000000000ull | sequence++;
+        if (!w->create(static_cast<uint32_t>(object),static_cast<uint32_t>(buffer))) {
+            delete w; return kIoError;
+        }
+        slots[freeSlot]=w;
+        return static_cast<int64_t>(w->token);
+    }
+    int64_t error;
+    Window* w=lookup(object,c,error);
+    if (!w) return error;
+    if (n==Upload) {
+        if (length<sizeof(UploadHeader) || length>kMaximumTransferBytes) return kInvalidArgument;
+        alignas(4) uint8_t staging[kMaximumTransferBytes];
+        if (!protected_resource_service::copy_from_user(c,buffer,staging,static_cast<uint32_t>(length)))
+            return kBadAddress;
+        UploadHeader h{};
+        for (unsigned i=0;i<sizeof(h);++i) reinterpret_cast<uint8_t*>(&h)[i]=staging[i];
+        if (!upload_size(h,w->width,w->height,static_cast<uint32_t>(length))) return kInvalidArgument;
+        apply_upload(w->pixels,w->width,h,staging+sizeof(h));
+        w->invalidate();
+        return 0;
+    }
+    if (n==Poll) {
+        if (length!=sizeof(Event) || !buffer) return kInvalidArgument;
+        Event e{};
+        const bool available=w->queue.peek(e);
+        if (!protected_resource_service::copy_to_user(c,buffer,&e,sizeof(e))) return kBadAddress;
+        if (!available) return 0;
+        w->queue.pop();
+        return 1;
+    }
+    if (buffer || length) return kInvalidArgument;
+    if (n==Redraw) { w->invalidate(); return 0; }
+    if (n==Close) {
+        for (unsigned i=0;i<kMaximumWindows;++i) if (slots[i]==w) retire(i);
+        return 0;
+    }
+    return kNotImplemented;
+}
+bool close_task(uint32_t id,uint32_t gen) {
+    for (unsigned i=0;i<kMaximumWindows;++i)
+        if (slots[i] && slots[i]->identity==id && slots[i]->generation==gen) retire(i);
+    return true;
+}
+uint32_t owned_count(uint32_t id,uint32_t gen) {
+    uint32_t n=0;
+    for (auto* w:slots) if (w && w->identity==id && w->generation==gen) ++n;
+    return n;
+}
+uint32_t window_count() { uint32_t n=0; for (auto* w:slots) if (w) ++n; return n; }
+bool owns_window(const void* owner) {
+    for (auto* w:slots) if (w && static_cast<const app::KernelApp*>(w)==owner) return true;
+    return false;
+}
+bool request_close(const void* owner) {
+    for (unsigned i=0;i<kMaximumWindows;++i)
+        if (slots[i] && static_cast<const app::KernelApp*>(slots[i])==owner) {
+            protected_task::cancel_window_pilot(slots[i]->identity,slots[i]->generation);
+            retire(i); return true;
+        }
+    return false;
+}
+} }
+#else
+namespace kernel { namespace protected_window_service {
+bool operation(uint64_t) { return false; }
+int64_t dispatch(const protected_resource_service::Caller&,uint64_t,uint64_t,uint64_t,uint64_t,uint64_t) { return -38; }
+bool close_task(uint32_t,uint32_t) { return true; }
+uint32_t owned_count(uint32_t,uint32_t) { return 0; }
+uint32_t window_count() { return 0; }
+bool request_close(const void*) { return false; }
+bool owns_window(const void*) { return false; }
+} }
+#endif

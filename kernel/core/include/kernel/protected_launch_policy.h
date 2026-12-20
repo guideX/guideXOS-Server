@@ -6,7 +6,8 @@ namespace kernel { namespace protected_launch {
 // Kernel-owned policy. Capability bits are an ABI between the kernel modules.
 static const uint32_t ResourceRead = 1u;
 static const uint32_t DiagnosticWrite = 2u;
-static const uint32_t KnownCapabilities = ResourceRead | DiagnosticWrite;
+static const uint32_t WindowAccess = 4u;
+static const uint32_t KnownCapabilities = ResourceRead | DiagnosticWrite | WindowAccess;
 static const uint32_t KernelOwner = 1u;
 struct Limits {
     uint32_t handles, transferBytes, outputBytes, codePages, dataPages, stackPages;

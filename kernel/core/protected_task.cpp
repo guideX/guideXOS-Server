@@ -7,6 +7,9 @@
 #include "include/kernel/protected_elf_loader.h"
 #include "include/kernel/protected_elf_execution_contract.h"
 extern "C" uint32_t gxos_s22r38_active = 0u;
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+extern "C" { uint64_t gxos_s22r42_resume_frame = 0u; }
+#endif
 #endif
 #include "include/kernel/amd64_exception_contract.h"
 #include "include/kernel/amd64_protected_task_contract.h"
@@ -28,6 +31,7 @@ extern "C" uint32_t gxos_s22r38_active = 0u;
 #include "include/kernel/amd64_task_termination_contract.h"
 #endif
 #include "include/kernel/arch.h"
+#include "include/kernel/protected_window_service.h"
 #include "include/kernel/interrupts.h"
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/physical_frame_owner.h"
@@ -245,6 +249,13 @@ struct S22R32TaskSlot {
 #endif
 #endif
 };
+
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+static bool s_s22r42Slice = false;
+static bool s_s22r42Live[2]{};
+static bool s_s22r42Started[2]{};
+static uint32_t s_s22r42NextIdentity = 0x524200u;
+#endif
 
 struct S22R32Counters {
     uint64_t irqEntries;
@@ -1008,6 +1019,7 @@ static bool cleanup_task_selective(const memory::AddressSpacePlatform& platform)
     memory::FrameAccounting before{};
     memory::get_frame_accounting(&before);
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+    if (!protected_window_service::close_task(s_task.identity, s_task.generation)) return false;
     if (!protected_resource_service::close_task(s_task.identity, s_task.generation)) {
         serial::puts("[S22R36-RESOURCE] lifecycle cleanup failed\n");
         return false;
@@ -1600,6 +1612,7 @@ static bool cleanup_task(const memory::AddressSpacePlatform& platform,
         return false;
     }
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+    if (!protected_window_service::close_task(s_task.identity, s_task.generation)) return false;
     if (!protected_resource_service::close_task(s_task.identity, s_task.generation)) {
         serial::puts("[S22R36-RESOURCE] lifecycle cleanup failed\n");
         return false;
@@ -3704,7 +3717,8 @@ static bool reap_s22r32_task(S22R32TaskSlot* slot,
     }
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
     if (slot->process.state!=protected_launch::State::Empty) {
-        slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation);
+        slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation)
+            + protected_window_service::owned_count(slot->task.identity,slot->task.generation);
         if (slot->task.terminalStatus==TerminalStatus::Faulted) {
             slot->process.state=protected_launch::State::Faulted;
             slot->process.reason=slot->task.savedFault.frame.vector;
@@ -3733,7 +3747,8 @@ static bool reap_s22r32_task(S22R32TaskSlot* slot,
     if (!ok || slot->task.state != amd64_protected_task::TaskState::Reaped) return false;
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
     if (slot->process.state!=protected_launch::State::Empty) {
-        slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation);
+        slot->process.ownedHandles=protected_resource_service::owned_handle_count(slot->task.identity,slot->task.generation)
+            + protected_window_service::owned_count(slot->task.identity,slot->task.generation);
         if (!protected_launch::finish_cleanup(slot->process) ||
             !protected_launch::finish_cleanup(slot->process)) return false;
         protected_launch::Process check{};
@@ -4774,7 +4789,11 @@ static protected_launch::Policy manifest_viewer_policy()
     for (unsigned i=0; i<sizeof(id); ++i) p.manifest.application[i]=id[i];
     for (unsigned i=0; i<32; ++i) p.manifest.imageDigest[i]=protected_elf::kDigest[i];
     p.manifest.imageBytes=protected_elf::kFileBytes;
-    p.manifest.declarations=protected_launch::ResourceRead | protected_launch::DiagnosticWrite;
+    p.manifest.declarations=protected_launch::ResourceRead | protected_launch::DiagnosticWrite
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+        | protected_launch::WindowAccess
+#endif
+        ;
     p.manifest.limits={3u,512u,128u,1u,1u,1u};
     p.allowed=p.manifest.declarations;
     return p;
@@ -4818,7 +4837,8 @@ static bool query_process(const S22R32TaskSlot& slot, protected_launch::ProcessI
                           uint32_t owner, protected_launch::Process* out)
 {
     if (!protected_launch::query(slot.process,id,owner,out)) return false;
-    out->ownedHandles=protected_resource_service::owned_handle_count(id.identity,id.generation);
+    out->ownedHandles=protected_resource_service::owned_handle_count(id.identity,id.generation)
+        + protected_window_service::owned_count(id.identity,id.generation);
     return true;
 }
 #endif
@@ -5115,7 +5135,9 @@ static void run_diagnostic_cycles(void*)
 #endif
 #endif
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
-#if defined(GXOS_S22R40_MANIFEST_VIEWER)
+#if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    // The graphical pilot is launched from the desktop after boot.
+#elif defined(GXOS_S22R40_MANIFEST_VIEWER)
     if (!s_cycleFailed && (!native_elf::launch("com.guidexos.manifestviewer") ||
         !run_s22r38_execution(ElfScenario::Fault) ||
         !run_s22r38_execution(ElfScenario::Cancel) ||
@@ -5147,15 +5169,171 @@ static void run_fault_recovery_stage(void* context)
 }
 #endif
 
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS) && defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+static bool s22r42_launch()
+{
+    const uint64_t flags=s22r32_mask_interrupts();
+    unsigned i=0;
+    while (i<2 && s_s22r42Live[i]) ++i;
+    if (i==2 || s_s22r42NextIdentity==UINT32_MAX || !s_s22r34StateInitialized ||
+        s_activeTask || s_s22r32MultitaskActive) {
+        s22r32_restore_interrupts(flags); return false;
+    }
+    static uint8_t snapshot[protected_elf::kFileBytes];
+    uint8_t digest[32]{};
+    const auto policy=manifest_viewer_policy();
+    protected_launch::Grant grant{};
+    const auto platform=memory::amd64_address_space_platform();
+    bool ok=protected_elf::read_s22r37_image(snapshot,sizeof(snapshot)) &&
+        native_elf::protected_snapshot_digest(snapshot,sizeof(snapshot),digest) &&
+        protected_launch::authorize(&policy,&policy.manifest,digest,sizeof(snapshot),&grant)==
+            protected_launch::Result::Ok &&
+        initialize_s22r32_task(&s_s22r32Tasks[i],s_s22r42NextIdentity++,
+            DiagnosticKind::AuthenticatedElf,platform,snapshot);
+    s22r34_zero_bytes(snapshot,sizeof(snapshot));
+    if (ok) {
+        auto& slot=s_s22r32Tasks[i];
+        ok=protected_launch::initialize(slot.process,process_id(slot),
+            protected_launch::KernelOwner,policy.manifest,grant);
+        if (!ok) halt_forever();
+        slot.process.state=protected_launch::State::Running;
+        s_s22r42Live[i]=true; s_s22r42Started[i]=false;
+        serial::puts("[S22R42] launch=authorized task=0x");
+        serial::put_hex32(slot.task.identity); serial::putc('\n');
+    }
+    s22r32_restore_interrupts(flags);
+    return ok;
+}
+
+struct WindowReap { S22R32TaskSlot* slot; bool ok; };
+static void s22r42_reap_on_stack(void* arg)
+{
+    auto& request=*static_cast<WindowReap*>(arg);
+    auto& slot=*request.slot;
+    const auto old=s_task;
+    s_task=slot.task;
+    request.ok=cleanup_task_selective(memory::amd64_address_space_platform());
+    slot.task=s_task; s_task=old;
+    if (!request.ok) return;
+    slot.process.ownedHandles=protected_resource_service::owned_handle_count(
+        slot.task.identity,slot.task.generation)+protected_window_service::owned_count(
+        slot.task.identity,slot.task.generation);
+    request.ok=protected_launch::finish_cleanup(slot.process);
+    if (request.ok) s22r34_clear_task_resources(slot);
+}
+
+static void s22r42_suspend(const amd64_timer_preemption::InterruptContext* context)
+{
+    auto& slot=s_s22r32Tasks[s_s22r32CurrentSlot];
+    if (!context || s_activeTask!=&slot.task ||
+        !amd64_timer_preemption::valid_user_irq0_context({context,slot.task.identity,
+            s_activeTask->identity,slot.task.state,slot.task.addressSpace.rootPhysicalAddress,
+            arch::read_cr3(),memory::kTaskUserCodeAddress,memory::kOwnedFrameBytes,
+            memory::kTaskUserStackAddress,memory::kOwnedFrameBytes}) ||
+        !transition_descriptor(slot.task,amd64_protected_task::TaskState::Ready))
+        s22r32_scheduler_fail("window-slice-context",context);
+    slot.context.interrupt=*context;
+    slot.context.cr3=arch::read_cr3();
+    slot.context.identity=slot.task.identity;
+    slot.context.generation=slot.task.generation;
+    slot.context.valid=1;
+    s_activeTask=nullptr;
+    s_s22r42Slice=false;
+    s_s22r32MultitaskActive=false;
+    s_s22r30PreemptionActive=false;
+    if (!interrupts::set_kernel_fallback_entry_stack()) halt_forever();
+    gxos_amd64_abandon_irq0_to_kernel_continuation(slot.task.kernelCr3);
+}
+#endif
+
 } // namespace
 
 #if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS) && defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+bool cancel_window_pilot(uint32_t id,uint32_t generation)
+{
+    const uint64_t flags=s22r32_mask_interrupts();
+    bool ok=false;
+    for (unsigned i=0;i<2;++i) if (s_s22r42Live[i]) {
+        auto& slot=s_s22r32Tasks[i];
+        if (slot.task.identity==id && slot.task.generation==generation)
+            ok=protected_launch::request_cancel(slot.process,{id,generation},protected_launch::KernelOwner);
+    }
+    s22r32_restore_interrupts(flags);
+    return ok;
+}
+
+void window_pilot_tick()
+{
+    const uint64_t flags=s22r32_mask_interrupts();
+    if (s_activeTask || s_s22r32MultitaskActive) {
+        s22r32_restore_interrupts(flags); return;
+    }
+    for (unsigned i=0;i<2;++i) {
+        if (!s_s22r42Live[i]) continue;
+        auto& slot=s_s22r32Tasks[i];
+        if (slot.process.cancelRequested) {
+            slot.process.state=protected_launch::State::Cancelled;
+            slot.task.terminalStatus=TerminalStatus::Terminated;
+        } else if (slot.task.state==amd64_protected_task::TaskState::Ready) {
+            if (!s22r34_task_state_valid(slot) || !s22r34_install_task_stack(slot) ||
+                !s22r34_select_user_bases_for_entry(slot) ||
+                !transition_descriptor(slot.task,amd64_protected_task::TaskState::Running))
+                halt_forever();
+            s_activeTask=&slot.task;
+            s_s22r32CurrentSlot=static_cast<uint8_t>(i);
+            s_s22r32MultitaskActive=true;
+            s_s22r30PreemptionActive=true;
+            s_s22r34ExtendedActive=true;
+            s_s22r42Slice=true;
+            gxos_s22r38_active=1;
+            gxos_s22r42_resume_frame=s_s22r42Started[i] ?
+                reinterpret_cast<uintptr_t>(&slot.context.interrupt) : 0;
+            s_s22r42Started[i]=true;
+            gxos_amd64_s22r34_save_state(gxos_s22r34_kernel_state_buffer);
+            arch::write_cr3(slot.context.cr3);
+            gxos_amd64_s22r34_restore_state(reinterpret_cast<void*>(
+                static_cast<uintptr_t>(slot.processorState.address)));
+            gxos_amd64_enter_user(protected_elf::kCode,slot.task.expectedUserRsp,
+                                  slot.task.expectedUserRflags);
+            gxos_s22r42_resume_frame=0;
+            gxos_s22r38_active=0;
+            s_s22r34ExtendedActive=false;
+            s_s22r42Slice=false;
+            s_s22r32MultitaskActive=false;
+            s_s22r30PreemptionActive=false;
+        }
+        if (slot.process.cancelRequested ||
+            slot.task.state==amd64_protected_task::TaskState::Exited ||
+            slot.task.state==amd64_protected_task::TaskState::Faulted) {
+            if (slot.task.state==amd64_protected_task::TaskState::Exited)
+                slot.process.state=protected_launch::State::Exited;
+            if (slot.task.state==amd64_protected_task::TaskState::Faulted) {
+                slot.process.state=protected_launch::State::Faulted;
+                slot.process.reason=slot.task.savedFault.frame.vector;
+            }
+            WindowReap request{&slot,false};
+            gxos_amd64_call_on_lifecycle_stack(&s22r42_reap_on_stack,&request);
+            if (!request.ok) halt_forever();
+            s_s22r42Live[i]=false;
+            serial::puts("[S22R42] cleanup=complete task=0x");
+            serial::put_hex32(slot.task.identity); serial::putc('\n');
+        }
+    }
+    s22r32_restore_interrupts(flags);
+}
+#endif
+
 bool launch_manifest_viewer()
 {
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    return s22r42_launch();
+#else
     serial::puts("[S22R41] launch=com.guidexos.manifestviewer policy=kernel-owned\n");
     const bool okay = run_s22r38_execution(ElfScenario::Normal);
     serial::puts(okay ? "[S22R40] launch-result=PASS\n" : "[S22R40] launch-result=FAIL\n");
     return okay;
+#endif
 }
 #endif
 
@@ -5409,6 +5587,12 @@ void handle_s22r30_irq0(const amd64_timer_preemption::InterruptContext* context)
 {
 #if defined(GXOS_ENABLE_S22R30_TIMER_PREEMPTION_DIAGNOSTIC)
 #if defined(GXOS_ENABLE_S22R32_MULTITASK_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    if (s_s22r42Slice) {
+        s22r42_suspend(context);
+        return;
+    }
+#endif
     if (s_s22r32MultitaskActive) {
         s22r32_handle_irq0(context);
         return;
@@ -5439,6 +5623,26 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
         halt_forever();
     }
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    if (s_s22r42Slice && frame->rax==amd64_protected_resource_syscall::kExit) {
+        S22R32TaskSlot* slot=s22r34_current_slot();
+        const uint8_t* code=slot ? static_cast<const uint8_t*>(memory::task_frame_pointer(
+            slot->task.codeFrame,memory::FrameKind::TaskPrivateCode,slot->task.identity)) : nullptr;
+        if (!slot || !s22r36_validate_user_service_entry(frame,*slot) ||
+            !protected_elf::valid_fixture_exit(*frame,code,slot->task.expectedUserRsp) ||
+            !s22r34_capture_user_bases(*slot) ||
+            !transition_descriptor(slot->task,amd64_protected_task::TaskState::Exited))
+            s22r32_scheduler_fail("window-exit-contract",nullptr);
+        slot->task.terminalStatus=TerminalStatus::Exited;
+        s_activeTask=nullptr;
+        s_s22r42Slice=false;
+        s_s22r32MultitaskActive=false;
+        s_s22r30PreemptionActive=false;
+        if (!interrupts::set_kernel_fallback_entry_stack()) halt_forever();
+        arch::write_cr3(slot->task.kernelCr3);
+        return 0u;
+    }
+#endif
     S22R32TaskSlot* elfSlot = s22r34_current_slot();
     if (elfSlot && elfSlot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf &&
         frame->rax == amd64_protected_resource_syscall::kExit) {
@@ -5557,6 +5761,16 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             frame->rax == kDiagnosticWrite;
         Request request{};
         int64_t result = kNotImplemented;
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+        if (protected_window_service::operation(frame->rax)) {
+            result = protected_window_service::dispatch(caller,frame->rax,frame->rdi,
+                                                       frame->rsi,frame->rdx,frame->rcx);
+            frame->rax=static_cast<uint64_t>(result);
+            if (capturedBases && !s22r34_restore_user_bases(*slot))
+                s22r32_scheduler_fail("window-user-bases-return",nullptr);
+            return 1u;
+        } else
+#endif
         if (knownOperation && !decode_request(*frame, &request)) {
             result = kInvalidArgument;
         } else if (knownOperation && !resourceCaller) {
@@ -5901,6 +6115,26 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t cr2, uint64_t taskCr3)
 {
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    if (s_s22r42Slice) {
+        S22R32TaskSlot* slot=s22r34_current_slot();
+        if (!slot || !frame || !amd64_exception::normalized_frame_valid(*frame) ||
+            (taskCr3 & kCr3AddressMask)!=(slot->task.addressSpace.rootPhysicalAddress & kCr3AddressMask) ||
+            !amd64_protected_task::is_user_origin(frame->cs) ||
+            !amd64_exception::preserve_fault_record(&slot->task.savedFault,slot->task.identity,
+                                                   *frame,cr2,taskCr3) ||
+            !transition_descriptor(slot->task,amd64_protected_task::TaskState::Faulted))
+            return reject_user_fault("window-fault-ownership");
+        slot->task.terminalStatus=TerminalStatus::Faulted;
+        s_activeTask=nullptr;
+        s_s22r42Slice=false;
+        s_s22r32MultitaskActive=false;
+        s_s22r30PreemptionActive=false;
+        if (!interrupts::set_kernel_fallback_entry_stack()) halt_forever();
+        arch::write_cr3(slot->task.kernelCr3);
+        return slot->task.identity;
+    }
+#endif
     if (s_elfScenario == ElfScenario::Fault && s_elfFaultArmed && s_s22r32MultitaskActive) {
         S22R32TaskSlot& a = s_s22r32Tasks[0];
         S22R32TaskSlot& b = s_s22r32Tasks[1];

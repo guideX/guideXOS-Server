@@ -1491,7 +1491,10 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $pilotIdentity = $env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R40_MANIFEST_VIEWER(\s|$)' -and
         (Get-Item -LiteralPath $source).Length -eq 8212 -and
         $diagnosticHash -eq '542FF9533A79669CBFA8E4038B69FD392F40A0A6DF14D68FC2ED5DA63EF0AFDA'
-    if (-not $legacyIdentity -and -not $pilotIdentity) {
+    $windowIdentity = $env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS(\s|$)' -and
+        (Get-Item -LiteralPath $source).Length -eq 8212 -and
+        $diagnosticHash -eq '5523C8DFED4D31B439FB2F8AA575FEBCA13D3A1AD3A8142E2EE9EF042172E5A6'
+    if (-not $legacyIdentity -and -not $pilotIdentity -and -not $windowIdentity) {
         throw 'S22R37 diagnostic ELF identity mismatch'
     }
     $target = Join-Path $OutputDir 'Diagnostics\APP.ELF'

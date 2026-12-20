@@ -218,6 +218,16 @@ ASFLAGS += -DGXOS_RAMDISK_INTEGRITY_DIAGNOSTICS=1
 endif
 CFLAGS += -I. -I.. -Icore/include -Iarch/$(ARCH)/include
 CFLAGS += $(EXTRA_CFLAGS)
+ifneq ($(findstring -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS,$(EXTRA_CFLAGS)),)
+ifeq ($(findstring -DGXOS_S22R40_MANIFEST_VIEWER,$(EXTRA_CFLAGS)),)
+$(error S22R42 windows require the authenticated Manifest Viewer profile)
+endif
+ifeq ($(S22R38_PROTECTED_EXECUTION_DIAGNOSTIC),1)
+ASFLAGS += -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS=1
+else
+$(error S22R42 windows require the S22R38 diagnostic build)
+endif
+endif
 ifneq ($(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED),0)
 CFLAGS += $(MBEDTLS_GUIDEXOS_CFLAGS)
 endif

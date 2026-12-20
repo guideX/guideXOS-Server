@@ -48,6 +48,9 @@ extern "C" void kernel_ramdisk_attachment_checkpoint(const void* ramdiskBase,
 #endif
 #endif
 #include "include/kernel/native_elf_baremetal.h"
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+#include "include/kernel/protected_task.h"
+#endif
 #if defined(GXOS_BARE_METAL)
 #include "include/kernel/app_launch_target_resolver.h"
 #endif
@@ -9407,6 +9410,9 @@ static void update_clock_during_file_operation()
 
 void tick()
 {
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    protected_task::window_pilot_tick();
+#endif
     s_tickCounter++;
     reset_alt_f4_shortcut_state();
     

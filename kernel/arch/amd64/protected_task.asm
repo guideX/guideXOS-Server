@@ -295,6 +295,16 @@ gxos_amd64_enter_user:
     wrmsr
 %endif
 
+%ifdef GXOS_ENABLE_S22R42_PROTECTED_WINDOWS
+    ; A desktop slice resumes only a kernel-owned, previously validated IRQ frame.
+    extern gxos_s22r42_resume_frame
+    cmp qword [rel gxos_s22r42_resume_frame], 0
+    je .s22r42_initial
+    mov rcx, [rel gxos_s22r42_resume_frame]
+    mov rdx, cr3
+    jmp gxos_amd64_resume_s22r32_context
+.s22r42_initial:
+%endif
     push qword 0x1B       ; user SS (RPL3)
     push r13              ; user RSP
     push r14              ; validated RFLAGS: reserved bit 1, IOPL=0

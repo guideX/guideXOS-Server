@@ -11,6 +11,10 @@ namespace protected_task {
 
 #if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
 bool launch_manifest_viewer();
+#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+void window_pilot_tick();
+bool cancel_window_pilot(uint32_t identity, uint32_t generation);
+#endif
 #endif
 
 // Runs the bounded CPL3 exit diagnostic only in a build configured with
