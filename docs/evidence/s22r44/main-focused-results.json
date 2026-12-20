@@ -1,0 +1,34 @@
+[
+  {
+    "test": "test-s22r37-protected-elf",
+    "exitCode": 0
+  },
+  {
+    "test": "test-s22r38-protected-execution",
+    "exitCode": 0
+  },
+  {
+    "test": "test-s22r41-launch-policy",
+    "exitCode": 0
+  },
+  {
+    "test": "test-s22r42-window-contract",
+    "exitCode": 0
+  },
+  {
+    "test": "test-amd64-extended-state-contract",
+    "exitCode": 0
+  },
+  {
+    "test": "test-native-elf-security-policy",
+    "exitCode": 0
+  },
+  {
+    "test": "run-vfs-hosted-read-test",
+    "exitCode": 0
+  },
+  {
+    "test": "run-vfs-mount-table-integrity-test",
+    "exitCode": 0
+  }
+]

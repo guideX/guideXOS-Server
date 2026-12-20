@@ -1,0 +1,8 @@
+{
+  "defaultNoMapper": true,
+  "diagnosticMapper": true,
+  "defaultNoWindowTick": true,
+  "diagnosticWindowTick": true,
+  "diagnosticHeap": true,
+  "defaultNoHeapDiagnostic": true
+}
