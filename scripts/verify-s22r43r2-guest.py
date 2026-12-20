@@ -13,11 +13,11 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     a=p.parse_args()
-    iso=a.root/"final-image/S22R43R2-SECURITY-NOT-PUBLIC.iso"
+    iso=a.root/"final-image-v2/S22R43R2-SECURITY-NOT-PUBLIC.iso"
     digest=sha(iso)
     report={"isoSha256":digest,"profiles":{}}
     for profile in ("fxsave","xsave"):
-        folder=a.root/(profile+"-final")
+        folder=a.root/(profile+"-v2")
         summary=json.loads((folder/"summary.json").read_text())
         assert summary["isoSha256"]==digest
         assert summary["outcome"]=="SCENARIOS_COMPLETED", summary.get("failure")

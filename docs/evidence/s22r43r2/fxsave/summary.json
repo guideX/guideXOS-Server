@@ -1,0 +1,329 @@
+{
+  "profile": "fxsave",
+  "application": "tally",
+  "isoSha256": "fee11bf39ef25ed51d26b4a503e27f3d5bb9a590fea26487d6be6758af5fb63d",
+  "command": [
+    "D:\\dev\\QAC\\src\\GuideXOS.QAC.Cli\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Cli.exe",
+    "run",
+    "--project",
+    "guideXOSServer",
+    "--mode",
+    "acceptance",
+    "--",
+    "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "-machine",
+    "pc,accel=tcg",
+    "-cpu",
+    "qemu64,-xsave,-avx",
+    "-smp",
+    "1,maxcpus=1",
+    "-m",
+    "2048M",
+    "-vga",
+    "std",
+    "-display",
+    "none",
+    "-drive",
+    "if=pflash,format=raw,readonly=on,file=C:\\Program Files\\qemu\\share\\edk2-x86_64-code.fd",
+    "-drive",
+    "if=none,id=releasecdrom,file=D:\\CodexArtifacts\\S22R43R2\\final-image-v2\\S22R43R2-SECURITY-NOT-PUBLIC.iso,media=cdrom,readonly=on,format=raw",
+    "-device",
+    "ide-cd,drive=releasecdrom,bootindex=1",
+    "-drive",
+    "if=none,id=userdata,file=D:\\CodexArtifacts\\S22R43R2\\fxsave-v2\\userdata.img,format=raw,cache=writeback",
+    "-device",
+    "ide-hd,drive=userdata,serial=GXOS-DATA-V1",
+    "-boot",
+    "order=d",
+    "-net",
+    "none",
+    "-serial",
+    "file:D:\\CodexArtifacts\\S22R43R2\\fxsave-v2\\serial.log",
+    "-rtc",
+    "base=utc,clock=host",
+    "-no-reboot",
+    "-no-shutdown",
+    "-monitor",
+    "none",
+    "-qmp",
+    "tcp:127.0.0.1:63943,server=on,wait=off",
+    "-name",
+    "guideXOS-S22R43R2-3a1f1710",
+    "-S"
+  ],
+  "gates": {
+    "keyboardCounter": true,
+    "mouseCounter": true,
+    "crossOwnerLookup": true,
+    "guestSecurity": true,
+    "ownerContinues": true,
+    "movement": true,
+    "exposureFocus": true,
+    "titlebarCancellation": true,
+    "independentInstances": true,
+    "faultCleanup": true,
+    "closeRelaunch": true,
+    "boundedCycles": true,
+    "legacyFocus": true
+  },
+  "screenshots": {
+    "counter-000": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21146,
+      "counterForegroundPixels": 1786,
+      "sha256": "e860107576f8d4db71fd1476bd28ed9c1e78889cd11e56db0e3d99d05efddd73"
+    },
+    "counter-001": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21155,
+      "counterForegroundPixels": 1777,
+      "sha256": "e826a33921a8d6d565c7d92d302cc1ddf83748234311ca7d4b14d165ae283564"
+    },
+    "counter-decrement": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21146,
+      "counterForegroundPixels": 1786,
+      "sha256": "e860107576f8d4db71fd1476bd28ed9c1e78889cd11e56db0e3d99d05efddd73"
+    },
+    "counter-reset": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21146,
+      "counterForegroundPixels": 1786,
+      "sha256": "1319d4f334ac8db97f2e0b8ad9919c9931afff1ef2c42199d713b1f0a93b3565"
+    },
+    "before-mouse-click": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21168,
+      "counterForegroundPixels": 1764,
+      "sha256": "7990e2fa86873a43a6f3d20883d497410be0f05c17f0aabc0189ae9219b66a7b"
+    },
+    "counter-mouse-plus": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21177,
+      "counterForegroundPixels": 1755,
+      "sha256": "2871325febd874cc4f1ddab54a0ec61ad8fa34c9c740b75e95d4c1bd5f1f815b"
+    },
+    "second-overlap": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21168,
+      "counterForegroundPixels": 1764,
+      "sha256": "5a166565116265e92d3922259411bdffef7c0fc50e29e369cfadd4f9e8faac64"
+    },
+    "second-increment": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21177,
+      "counterForegroundPixels": 1755,
+      "sha256": "d2bd11461fcb1c5b86f5875ded64c502ded2689e02ab695a5ca19172676d3640"
+    },
+    "security-recreated": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21177,
+      "counterForegroundPixels": 1755,
+      "sha256": "d2bd11461fcb1c5b86f5875ded64c502ded2689e02ab695a5ca19172676d3640"
+    },
+    "security-owner-resumed": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21173,
+      "counterForegroundPixels": 1759,
+      "sha256": "fa53865918888d7854f8e93ad356706357fdb50f18c50b8be197e9576b74b99f"
+    },
+    "second-moved": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 38345,
+      "counterForegroundPixels": 3304,
+      "sha256": "46ba7845583c218f449e3e5963a4609b26d60d5846e6cef9a76d72965159ac27"
+    },
+    "first-exposed": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 39937,
+      "counterForegroundPixels": 3290,
+      "sha256": "5262b6ad6386e623f0147e13e709e902a0a8c13b654ab0304de1d55dc90c9cc5"
+    },
+    "first-increment-after-exposure": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 39933,
+      "counterForegroundPixels": 3294,
+      "sha256": "4243a71229f8e391b4316c25e2794fe145bcdd5f5b62e03bf7fee54bc258a311"
+    },
+    "after-cancellation": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21259,
+      "counterForegroundPixels": 1781,
+      "sha256": "d738079c2043cfdddc4235b14600c36f84777910a9074bc678cc5fab5067a1c5"
+    },
+    "survivor-increment": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21258,
+      "counterForegroundPixels": 1782,
+      "sha256": "14acc4d807007decb72d8fa4a228defe5606fe14896129a6ed218a31e92bd3fe"
+    },
+    "after-fault": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "229e1a2a84ee1e37f58db00dc9156d2a7d0437a2a175254b565b9f99975836db"
+    },
+    "relaunched": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21254,
+      "counterForegroundPixels": 1786,
+      "sha256": "232b53270cae52970d684e7c717da7d6f62c2235ecf144d7f9b305b2f33f8185"
+    },
+    "after-close": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "229e1a2a84ee1e37f58db00dc9156d2a7d0437a2a175254b565b9f99975836db"
+    },
+    "legacy-explorer": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "00592b5dd4b3b9616e819c62ffabc36c92b1bd15b89908ba08020cd84b14213a"
+    },
+    "protected-over-legacy": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21254,
+      "counterForegroundPixels": 1786,
+      "sha256": "d1bbe9bac85c22490b55535c5a46666673c6884d30315b4c45e4581e125fae78"
+    },
+    "legacy-focused": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "04222088d40b618e0eee3bb8d00d2f3529ba26053dce575dba118037a4f75c83"
+    },
+    "legacy-mouse-selection": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "0ea15570e85d1ac361945fdf6358e822d93b59170d7a3f5808a9c0adef72e4a7"
+    },
+    "legacy-key-down": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "a8ed37653cd43f83b1f492266f40fd65fc25225f9348b5bf202f5152f593500a"
+    },
+    "protected-refocused": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21254,
+      "counterForegroundPixels": 1786,
+      "sha256": "6ffd068b807561a222fa4c872ad6894ccde2455bc0c55388b247c19c7d4284c4"
+    },
+    "protected-refocused-increment": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 21263,
+      "counterForegroundPixels": 1777,
+      "sha256": "01a973f54434286a26c7945d30ff12abd7226798960a6644d0feda9a684b6a12"
+    }
+  },
+  "outcome": "SCENARIOS_COMPLETED",
+  "initialQacStatus": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 9846s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+  "admittedQacList": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 17636 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-20T21:08:06.9631252+00:00 | managed\n  Note: Reservation afe8399674b546508566aeeb20ed84eb \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  afe8399674b546508566aeeb20ed84eb | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 15660) | owner Verified | child PID 17636\nManaged sessions: 1\nManaged session: afe8399674b546508566aeeb20ed84eb | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 15660)\n",
+  "reservationInspection": {
+    "id": "afe8399674b546508566aeeb20ed84eb",
+    "project": "guideXOSServer",
+    "owner": "LEON2_RDT\\guideX (PID 15660)",
+    "mode": "acceptance",
+    "state": "Running",
+    "requestedAtUtc": "2026-12-20T21:08:06.9261381+00:00",
+    "grantedAtUtc": "2026-12-20T21:08:06.9261638+00:00",
+    "queuePosition": 0,
+    "processId": 17636,
+    "processStartTimeUtc": "2026-12-20T21:08:06.9631252+00:00",
+    "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "durationSeconds": 0,
+    "reason": null,
+    "degraded": false,
+    "ownerProcessStartedAtUtc": "2026-12-20T21:08:06.7890462+00:00",
+    "ownerLiveness": "Verified",
+    "retainReservationOnChildExit": false
+  },
+  "liveChildIdentity": {
+    "start": "2026-12-20T21:08:06.9631252Z",
+    "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+  },
+  "ownedQmpQuit": true,
+  "qacExitCode": 0,
+  "sourceDataUnchanged": true,
+  "finalQacStatus": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 9977s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+  "finalQacList": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+  "finalQacQueue": "Queued reservations: 0\n",
+  "reservationReleased": true
+}

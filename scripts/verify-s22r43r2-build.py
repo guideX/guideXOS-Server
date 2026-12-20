@@ -21,14 +21,14 @@ def main():
     diagnostic = receipt("diagnostic-build-identity.txt")
     assert default["buildStatus"] == diagnostic["buildStatus"] == "success"
     assert default["sourceWorktreeCleanAtBuildStart"] == diagnostic["sourceWorktreeCleanAtBuildStart"] == "true"
-    assert default["sourceCommit"] == diagnostic["sourceCommit"] == "f7e41586bf47eb9dfd61ca70cb2f72fbdde87d9c"
+    assert default["sourceCommit"] == diagnostic["sourceCommit"] == "037ee9fcd9bbe91e456438538dde8b646fb6417e"
     assert default["kernelProfileFlags"] == "-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE"
     for kind, r in (("default", default), ("diagnostic", diagnostic)):
         for filename, key in ((kind+"-kernel.elf", "artifact.kernel.sha256"),
                               (kind+"-BOOTX64.EFI", "artifact.bootloader.sha256")):
             assert sha(d / filename) == r[key], filename
     iso = d / "S22R43R2-SECURITY-NOT-PUBLIC.iso"
-    assert sha(iso) == "f5df55a5a44b5e6b5da30ce62fd34c3833d26d6a232f768efdca90903972af2a"
+    assert sha(iso) == "fee11bf39ef25ed51d26b4a503e27f3d5bb9a590fea26487d6be6758af5fb63d"
     report = json.loads((d / "diagnostic-iso-report.json").read_text())
     with iso.open("rb") as f:
         f.seek(report["bootImageLba"] * 2048)

@@ -1,0 +1,32 @@
+[
+  {
+    "source": "counter-001.ppm",
+    "sourceSha256": "8872f7ee2b17b6eb5fcd4f1e1001b026bc6e5761c2970e1322f9bf70033f877a",
+    "png": "counter-001.png",
+    "pngSha256": "1d52ffd5049bcbfa1cfd8b63b2f418ec811d306868c6be04d9cbdf4d5aac803b"
+  },
+  {
+    "source": "second-moved.ppm",
+    "sourceSha256": "47e25ef09612daaa31b360d6fb83bce0ebd7e648369c62c2e08b08dc3fdd7e98",
+    "png": "second-moved.png",
+    "pngSha256": "28b668d0f2fd98ab7ed6cc32e0b86f222ef834a5495bdc32143dbd2ac3c2268b"
+  },
+  {
+    "source": "security-owner-resumed.ppm",
+    "sourceSha256": "e9f255cbb46bf7a5e8aad2584029e59731493e289446d05ddca62f72537a1f37",
+    "png": "security-owner-resumed.png",
+    "pngSha256": "321e5afc40516985804888a597006fab177dd12a0c33355355f3137be47c6976"
+  },
+  {
+    "source": "after-fault.ppm",
+    "sourceSha256": "0d68464a475ac3085ba107161fc2ad6d7b80bf58bb0334fac30957e0d465739b",
+    "png": "after-fault.png",
+    "pngSha256": "d3f4c4c99e4335dd10e9845358fe224068fb3cb17183427aaec7184338b7a328"
+  },
+  {
+    "source": "legacy-focused.ppm",
+    "sourceSha256": "03f744124766586b4557614c641fca66f3646369a2631402f4ab6b679b241658",
+    "png": "legacy-focused.png",
+    "pngSha256": "90e2580cde542de47d4f839e10a39d79ac274f0eadc35e3668c6d41ad486cd23"
+  }
+]

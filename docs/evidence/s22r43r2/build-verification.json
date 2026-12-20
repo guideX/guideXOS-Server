@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "source": "037ee9fcd9bbe91e456438538dde8b646fb6417e",
+  "isoSha256": "fee11bf39ef25ed51d26b4a503e27f3d5bb9a590fea26487d6be6758af5fb63d",
+  "embeddedImageSha256": "95899f4d04ad755a2fc2674591ce6a33562e75bfbdffbd88d5a473ccaed9d69d",
+  "fatFilesVerified": 16,
+  "defaultFlags": "-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE",
+  "defaultKernelSha256": "0878946d5f2b82c1c04e74745a3d4052d2101cf694bd881f257c31587d3fb873",
+  "defaultLoaderSha256": "2eaa9df62b641c2d1567c7a1bca7cc9a065a209f680c26b235d908db252c5b1a",
+  "counterSha256": "014a2994d227c83792a42edfa9a3c859cbf08a1d2f7c0f6c0bde250931d69792"
+}
