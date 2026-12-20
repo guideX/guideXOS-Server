@@ -90,3 +90,25 @@ Then recheck status and the exact package hashes before running A–C. D–F nee
 their controlled guest scenarios and separate evidence. Production time
 authorization, production TLS and CRL authorization, and public HTTPS must
 remain disabled throughout.
+
+## Retry after the checkout advanced
+
+The branch advanced to `0a6ee9cecc50022b84d6ed8d2ece4cdd490c49ce`.
+That commit records a separate live qualification using a different kernel.
+The retry retained the original NAVHTTPS30 package specified above. Its
+source input record was checked against current files and the exact recorded
+bytes of two changed files from `ac70d7ec5508eda42356c1856a56a21a0ba327f1`.
+The original package, loader and kernel hashes matched. No rebuild occurred.
+
+QAC initially reported zero reservations. Before the launch request, the
+second check reported reservation `891e89514c15452c833a3b554fa16c25`,
+verified owner PID 14236 and managed QEMU PID 19324 for a separate S22R43
+session. The retry stopped. The controlled fixture had reported readiness and
+was terminated by its owning runner, with no exchanges recorded. No QAC run
+was requested and the other session was untouched. The cleanup check still
+showed that session running.
+
+Retry evidence is in
+`out/navhttps31-guest-qualification/875000e219324286bc1fd2016ff1c429/`.
+All A–C remain BLOCKED and D–F remain NOT_RUN. No guest serial or packet trace
+was produced. Production authorization and I219-LM tracking remain unchanged.

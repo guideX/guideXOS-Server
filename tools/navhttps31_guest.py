@@ -9,16 +9,45 @@ import subprocess
 import sys
 import time
 import uuid
+from unittest.mock import patch
 
 from build_output_guard import REPO, check_output
 from navhttps30_guest import QEMU, OVMF, qac_path, qemu_owners, stop_owned_guest
-from navhttps30_package import PACKAGE, MANIFEST, verify, sha, pe_info, elf_info
+import navhttps30_package as package
+from navhttps30_package import PACKAGE, MANIFEST, sha, pe_info, elf_info
+import navhttps30_sources as sources
 from navhttps30_verify_transcript import verify as verify_transcript
 
 ROOT = REPO / 'out/navhttps31-guest-qualification'
 MANIFEST_SHA = '4e620431181f34d4b0c0db8a91f1922e611ee5844ac3d34afd1166398bf7f8e9'
 KERNEL_SHA = '63bfbca3a4957f652d8e61efb77362f319e58935a489edcb08516ee7beaf6168'
 EFI_SHA = '82802425dcf56e4c3a1322247e75023302b800549544c1d9bdbf9f94d8f70afd'
+SNAPSHOT = 'ac70d7ec5508eda42356c1856a56a21a0ba327f1'
+SOURCE_SHA = 'e78acd8aa7d94b3447ebe15f329272d5723048f409035791289ab60d0c2d73a1'
+
+
+def verify_snapshot():
+    """Check the original build inputs against current files or the verified snapshot."""
+    if sha(sources.RECORD) != SOURCE_SHA:
+        raise ValueError('Source input record hash mismatch')
+    recorded = json.loads(sources.RECORD.read_text(encoding='utf-8'))['files']
+    current = sources.inputs()
+    if [r['path'] for r in recorded] != [r['path'] for r in current]:
+        raise ValueError('Source input inventory changed')
+    historical = []
+    for old, now in zip(recorded, current):
+        if old == now:
+            continue
+        path = old['path']
+        # The original checkout contains both LF and CRLF files. Accept only
+        # the exact recorded bytes from the blob or Git's checkout filter.
+        versions = (subprocess.check_output(['git', 'cat-file', mode, f'{SNAPSHOT}:{path}'], cwd=REPO)
+                    for mode in ('-p', '--filters'))
+        if not any(len(data) == old['size'] and hashlib.sha256(data).hexdigest() == old['sha256']
+                   for data in versions):
+            raise ValueError(f'Original input cannot be verified: {path}')
+        historical.append(path)
+    return historical
 
 
 def write_json(path, value):
@@ -50,7 +79,9 @@ def main():
     folder = check_output(ROOT / uuid.uuid4().hex, ROOT)
     folder.mkdir()
     print('Evidence:', folder, flush=True)
-    failures = verify()
+    historical = verify_snapshot()
+    with patch.object(package, 'verify_sources', lambda: None):
+        failures = package.verify()
     if failures:
         write_json(folder / 'verification.json', dict(failures=failures))
         raise RuntimeError('Package verification failed')
@@ -66,6 +97,7 @@ def main():
     if efi['subsystem'] != 10 or not efi['entry']:
         raise RuntimeError('Not a bootable x64 UEFI application')
     write_json(folder / 'verification.json', dict(manifest_sha256=sha(MANIFEST), files=copied,
+               source_snapshot=SNAPSHOT, historical_source_files=historical,
                source_inputs_sha256=sha(PACKAGE.parent / 'evidence/source-inputs.json'), efi=efi,
                qemu_sha256=sha(QEMU), firmware_sha256=sha(OVMF)))
     qac = qac_path()
@@ -100,7 +132,7 @@ def main():
         command = [str(qac), 'run', '--project', 'guideXOSServer', '--mode', 'acceptance', '--', str(QEMU),
             '-machine', 'pc', '-m', '1024M', '-vga', 'std', '-display', 'none',
             '-drive', f'if=pflash,format=raw,readonly=on,file={OVMF.as_posix()}',
-            '-drive', f'file=fat:ro:{esp.as_posix()},format=raw,if=ide,index=0',
+            '-drive', f'file=fat:rw:{esp.as_posix()},format=raw,if=ide,index=0',
             '-serial', f'file:{serial.as_posix()}', '-no-reboot', '-rtc', 'base=utc,clock=host',
             '-netdev', 'user,id=net0', '-device', 'e1000,netdev=net0',
             '-object', f'filter-dump,id=capture,netdev=net0,file={folder.as_posix()}/network.pcap',
