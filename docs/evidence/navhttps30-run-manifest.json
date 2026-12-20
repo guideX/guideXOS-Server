@@ -1,0 +1,241 @@
+{
+  "schema": "guidexos.navhttps30.host-evidence.v1",
+  "source_head": "fa619614196b186d20105da6e5fd7a0fb370c383",
+  "branch": "NAVIGATOR_GENERAL_IMPROVEMENTS",
+  "outcome": "NAVHTTPS30_GUEST_QUALIFICATION_BLOCKED",
+  "logs": [
+    {
+      "path": "out/navhttps30-20261220-01/roughtime.log",
+      "sha256": "19a37f79f3e888e5df768ec8a6754375f7341958a5d24d5edc62b302e488b414",
+      "exit_code": 0,
+      "command": "python -B -m unittest discover -s tests -p 'test_roughtime*.py' -v"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/navhttps.log",
+      "sha256": "b7321a4e64acad41a0b987e04d21de867faf2236540779ce157d6393e11763b8",
+      "exit_code": 0,
+      "command": "python -B -m unittest discover -s tests -p 'test_navhttps*.py' -v (initial run used historical default output; see incident)"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/navhttps-isolated.log",
+      "sha256": "9addfbd5244ac25ad5420c087cfa17eef3d28e99a1e76fc4e6e9cca1792140b1",
+      "exit_code": 0,
+      "command": "NAVHTTPS25_OUTPUT_ROOT=out/navhttps30-20261220-01/isolated-navhttps25; python -B -m unittest discover -s tests -p 'test_navhttps*.py' -v"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/navhttps25-safe-default.log",
+      "sha256": "25f41f90c088ce12bdf8b34c80f1351863f2634435d693e3c6c7d0a337d15889",
+      "exit_code": 0,
+      "command": "python -B -m unittest discover -s tests -p 'test_navhttps25_revocation.py' -v"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/ed25519.log",
+      "sha256": "968ca6f22dc13f71133595d195b73393911997acec978fc3be1cfc020de89b41",
+      "exit_code": 0,
+      "command": "python -B tests/test_ed25519_strict.py"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-contract.log",
+      "sha256": "767331c616a13a3c0ba35a8448a12652ac49dffcc6379878ad394528c8e1b1a8",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/test-navigator-https-qualification-contract.ps1"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-nav19.log",
+      "sha256": "75d88a5d979b4f1cc4f0ed576f9558edb804ac6b1dc5be9b333adaa7fbf2a595",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/test-navhttps19-name-constraints.ps1 -BuildDir D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-20261220-01\\native-nav19"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-nav21.log",
+      "sha256": "31b5ab1ec6c4c978238dc488950257bdb3aed9410782011d10348a9b5ad83bf0",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/test-navhttps21-distrust-after.ps1 -BuildDir D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-20261220-01\\native-nav21"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-clock.log",
+      "sha256": "383d7c7f9deef2ef60f71958bf49fb3ec0a80afab2aa36b3e19a788d0845d11c",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/test-clock-assurance.ps1"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-random.log",
+      "sha256": "0ad437acee0a0d00f9b5d7ad6e1e3d0df029529662bdd162fa232e0ba864d602",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/smoke-secure-random-contract.ps1"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-dns.log",
+      "sha256": "b8b7812136e05a3722fb44b660fa1e3526e5c33a5bb2d7d37c9e9e1addd29ad3",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/smoke-dns-resolution.ps1"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-udp.log",
+      "sha256": "8d496ddf0bab120242038ce17ad004d430cf570d46c9f0779075b85cd10afb5e",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/smoke-udp-wire-bounds.ps1"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-tcp.log",
+      "sha256": "fc7b3afffe541f018e3fc2ba8d0fd231d38a0d8c87813e2ece9f73d8b50bd9aa",
+      "exit_code": 0,
+      "command": "pwsh -NoLogo -NoProfile -File scripts/smoke-tcp-connect-cleanup.ps1"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/regression-nav23.log",
+      "sha256": "9c64b968b2c0c544901f8ebd244ced8fcac0662402151b1bed9fc4c0d8e39da4",
+      "exit_code": 0,
+      "command": "cmake.exe -S tests/navhttps23 -B D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-20261220-01\\native-nav23 -G Ninja -DGUIDEXOS_REPO_ROOT=D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL -DMBEDTLS_ROOT=D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\third_party\\mbedtls; cmake.exe --build D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-20261220-01\\native-nav23 --target navhttps23_mbedtls_verifier --parallel 6; navhttps23_mbedtls_verifier <pinned inputs and times from scripts/test-navhttps23-digicert-offline.ps1>",
+      "verifier_arguments": [
+        "tests/fixtures/navhttps23/valid_g5_chain.pem",
+        "tests/fixtures/navhttps23/expired_g5_chain.pem",
+        "tests/fixtures/navhttps23/alternate_global_g3_chain.pem",
+        "tests/fixtures/navhttps23/alternate_candidate_only_chain.pem",
+        "tests/fixtures/navhttps23/g5_root.pem",
+        "tests/fixtures/navhttps23/global_root_g3.pem",
+        "tests/fixtures/navhttps18/isrg-root-x1.pem",
+        "tests/fixtures/navhttps23/tampered_leaf_chain.pem",
+        "tests/fixtures/navhttps23/tampered_issuing_ca_chain.pem",
+        "1795089600",
+        "1794614399"
+      ]
+    },
+    {
+      "path": "out/navhttps30-20261220-01/ordinary-build.log",
+      "sha256": "f4db48618588427c3adc6ebc4cade35e743f2a5b252eca4bb00b4ac639949464",
+      "exit_code": 0,
+      "command": "mingw32-make -C kernel ARCH=amd64 BUILD_DIR=D:/dev/guideXOSServer_NAVIGATOR_GENERAL/out/navhttps30-20261220-01/ordinary SHELL=cmd.exe -j4",
+      "argv": [
+        "mingw32-make",
+        "-C",
+        "kernel",
+        "ARCH=amd64",
+        "BUILD_DIR=D:/dev/guideXOSServer_NAVIGATOR_GENERAL/out/navhttps30-20261220-01/ordinary",
+        "SHELL=cmd.exe",
+        "-j4"
+      ]
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qualification-build.log",
+      "sha256": "064c86decce5c1ffa0b3fad609671d0522d4b413528cd47414c721ffb172e550",
+      "exit_code": 0,
+      "command": "mingw32-make -C kernel ARCH=amd64 BUILD_DIR=D:/dev/guideXOSServer_NAVIGATOR_GENERAL/out/navhttps30-20261220-01/qualification SHELL=cmd.exe -j4 EXTRA_CFLAGS=-DGXOS_NAVIGATOR_HTTP_SMOKE_ACTIVE -DGXOS_NAVIGATOR_TLS_CAPABILITY_CONTRACT_NEGATIVE_TEST_ACTIVE -DGXOS_KERNEL_TEXT_WRITE_GUARD -DGXOS_NAVHTTPS13_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS15_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE",
+      "argv": [
+        "mingw32-make",
+        "-C",
+        "kernel",
+        "ARCH=amd64",
+        "BUILD_DIR=D:/dev/guideXOSServer_NAVIGATOR_GENERAL/out/navhttps30-20261220-01/qualification",
+        "SHELL=cmd.exe",
+        "-j4",
+        "EXTRA_CFLAGS=-DGXOS_NAVIGATOR_HTTP_SMOKE_ACTIVE -DGXOS_NAVIGATOR_TLS_CAPABILITY_CONTRACT_NEGATIVE_TEST_ACTIVE -DGXOS_KERNEL_TEXT_WRITE_GUARD -DGXOS_NAVHTTPS13_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS15_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE"
+      ]
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qac-status.log",
+      "sha256": "6df190187e00be0a22428f6d0f417dfd29094c5d913b4a2c7fcce54c02e5069d",
+      "exit_code": 0,
+      "command": "GuideXOS.QAC.Cli.exe status"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qac-list.log",
+      "sha256": "3130645cad8a5b0d06746a3a23432f6e47e0257f24c175dcb825598559f64743",
+      "exit_code": 0,
+      "command": "GuideXOS.QAC.Cli.exe list"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qac-queue.log",
+      "sha256": "98763caf3aa5c68c5453634fa65bebdb1f984a57fab0f413d2d9018daca37cac",
+      "exit_code": 0,
+      "command": "GuideXOS.QAC.Cli.exe queue"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qac-inspect.log",
+      "sha256": "443211d425ca30e068b311c24d28aadedb36a9bfee8c872f90b6baa78fa6c3a4",
+      "exit_code": 0,
+      "command": "GuideXOS.QAC.Cli.exe inspect a8fb667bd6e2476f83511e107fa0e64f"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/git-fsck.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit_code": 0,
+      "command": "git fsck --connectivity-only --no-dangling"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/navhttps-final.log",
+      "sha256": "625e7d122cebbe7f2c1f4bbe5e70f5ad1bbc88008f3462e66ed0df0eaafc9ff1",
+      "exit_code": 0,
+      "command": "python -B -m unittest discover -s tests -p 'test_navhttps*.py' -v"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "out/navhttps30-20261220-01/ordinary/bin/kernel.elf",
+      "bytes": 2951824,
+      "sha256": "163859b666d69fc1ba14fbbf166f80e31f0c9159bcb48ec90e71dd48426c7fa6"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/ordinary/bin/kernel.pe",
+      "bytes": 3064132,
+      "sha256": "5aaa6ca19e21ff9e5d32473bb0bd1743c4cbd8c2a069196b83478d414c56d5fc"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qualification/bin/kernel.elf",
+      "bytes": 2979080,
+      "sha256": "074b4f0ec02fa81c8afa47a375498b8a2ade11c632f1244773a483aed678e6dd"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/qualification/bin/kernel.pe",
+      "bytes": 3091921,
+      "sha256": "79f58d0b7434b443a21d1c0224f942e2eae1b75d435013d388ca6a4441da121e"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/bootloader-retry/bin/guideXOSBootLoader.exe",
+      "bytes": 70656,
+      "sha256": "01ec0a06e55794ba4e9e7527ecde5e68ec5a1a56bb293de9093235a1a39e5ff2"
+    },
+    {
+      "path": "out/navhttps30-20261220-01/operators-final/report.json",
+      "bytes": 21875,
+      "sha256": "20b75d1b051afbce12807a4d83c78071310bc5cb190181724a98e78fff907b01"
+    }
+  ],
+  "guest_runs": 0,
+  "owned_reservations": [],
+  "remote_check_exit": 128,
+  "remote_tip_verified": false,
+  "additional_commands": [
+    {
+      "command": "python -B scripts/qualify-navhttps30-operators.py --output out/navhttps30-20261220-01/operators-final",
+      "exit_code": 0
+    },
+    {
+      "command": "python -B -m unittest discover -s tests -p 'test_navhttps30_host_report.py' -v",
+      "exit_code": 0
+    },
+    {
+      "command": "MSBuild.exe guideXOSBootLoader/guideXOSBootLoader.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:OutDir=<isolated>/bin/ /p:IntDir=<isolated>/obj/ /nologo /v:minimal",
+      "exit_code": 1,
+      "log": "out/navhttps30-20261220-01/bootloader/build.log",
+      "sha256": "0e2e9fe872890343767183ba02790afec9589124b65fd1de18ff227a5e374429"
+    },
+    {
+      "command": "MSBuild.exe guideXOSBootLoader/guideXOSBootLoader.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:OutDir=<isolated>/bin/ /p:IntDir=<isolated>/obj/ /nologo /v:minimal",
+      "environment": {
+        "CL": "/Gs9999999"
+      },
+      "exit_code": 0,
+      "log": "out/navhttps30-20261220-01/bootloader-retry/build.log",
+      "sha256": "58fa5c663550e09a702da0e50eaf5e61575f4219eb349eca2007f8591daddf2d"
+    },
+    {
+      "command": "git ls-remote origin refs/heads/NAVIGATOR_GENERAL_IMPROVEMENTS",
+      "environment": {
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_SSH_COMMAND": "ssh -o BatchMode=yes -o ConnectTimeout=8"
+      },
+      "exit_code": 128
+    }
+  ]
+}

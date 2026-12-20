@@ -292,11 +292,14 @@ class Navhttps25RevocationTests(unittest.TestCase):
             raise unittest.SkipTest("NAVHTTPS25 host qualification needs cmake, ninja, and openssl")
 
         configured_output_root = os.environ.get("NAVHTTPS25_OUTPUT_ROOT")
-        cls.output_root = (
-            Path(configured_output_root).resolve()
-            if configured_output_root
-            else ROOT / "out" / "navhttps25-20261201"
-        )
+        if configured_output_root:
+            cls.output_root = Path(configured_output_root).resolve()
+        else:
+            # The historical output directory contains qualification evidence.
+            # Default test runs must never overwrite its generated fixtures.
+            temporary_output = tempfile.TemporaryDirectory(prefix="navhttps25-")
+            cls.addClassCleanup(temporary_output.cleanup)
+            cls.output_root = Path(temporary_output.name).resolve()
         cls.build_dir = cls.output_root / "crl-test-build"
         cls.output_root.mkdir(parents=True, exist_ok=True)
         output_root = cls.output_root.resolve()
