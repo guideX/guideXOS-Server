@@ -41,7 +41,8 @@ def main():
         assert len(restored)>=7, len(restored)
         assert "[S22R43R2-ACCOUNT] baseline-restored=FAIL" not in serial
         assert serial.count("[S22R43R2-ACCOUNT] baseline-restored=PASS")>=7
-        assert any(r.get("processes",0)==2 and r.get("surfaces",0)==2 for r in accounts)
+        assert serial.count("[S22R42] window-created=PASS") >= 2
+        assert any(r.get("processes",0)==1 and r.get("surfaces",0)==1 for r in accounts)
         assert all(summary["gates"].get(k) for k in
                    ("guestSecurity","ownerContinues","boundedCycles","keyboardCounter","mouseCounter",
                     "movement","exposureFocus","titlebarCancellation","faultCleanup","closeRelaunch","legacyFocus"))
