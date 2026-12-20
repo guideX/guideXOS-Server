@@ -1,5 +1,14 @@
 # DM38 — Physical Storage Readiness and Non-Destructive Qualification
 
+## DM38-5 — USB input and storage isolation
+
+The owner reports a successful SPARE-CAR-PC desktop boot without USB keyboard
+or mouse input. The read-only PCI diagnostic preserves the DM38-4 storage
+quarantine. Native xHCI remains disabled pending qualified DMA isolation.
+See [DM38-5](DISK_MANAGER_PHASE_DM38_5_MODERN_INPUT_INTEGRATION.md) for the
+cross-branch assessment and diagnostic package. Physical HID and storage
+operations remain unauthorized. `.phase` stays at DM37 to DM38.
+
 **Latest disposition (2026-11-06): Outcome B — `DM38_AHCI_DMA_SAFETY_BLOCKER`.**
 
 The DM38-1 and DM38-2 findings below are retained as historical qualification

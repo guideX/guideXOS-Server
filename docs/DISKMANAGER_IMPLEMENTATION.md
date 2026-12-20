@@ -1,5 +1,15 @@
 # Disk Manager: Current Implementation Status
 
+## DM38-5 — Modern Input assessment
+
+Outcome B — `DM38_MODERN_INPUT_DMA_BLOCKED`. AMD64 reconnaissance boots now
+report bounded PCI USB controller identity and bus-master state before driver
+startup. The diagnostic does not initialize xHCI or authorize storage access.
+The Server keyboard transport and UEFI capability probe were reviewed, with
+hardware DMA isolation and native mouse delivery still outstanding. See the
+[DM38-5 assessment](DISK_MANAGER_PHASE_DM38_5_MODERN_INPUT_INTEGRATION.md).
+DM37 remains accepted and DM38 remains active.
+
 **Current phase status (2026-11-07): DM37 is formally accepted and closed;
 DM38 is active.** `.phase` remains `last_completed=DM37`,
 `next_expected=DM38`. DM38-4 adds the explicit UEFI
