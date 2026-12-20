@@ -104,6 +104,8 @@ release, mapping lifetime, global invalidation, concurrent retirement,
 memory-map rejection and independent AHCI candidates. Its synthetic
 publisher and pool initialization exist only under
 `GXOS_IOMMU_HOSTED_TEST`.
+The final hosted suite passed **70 checks**. The R17R4 and R17R5 baselines
+passed 977 and 27 checks respectively.
 
 Existing regression results include VT-d image 52, qualification 48, Intel
 DMAR 92, xHCI 330, USB HID 27, keyboard 56, input manager 25, Modern Input
@@ -123,9 +125,63 @@ process before new admission. No coordinator restart, reservation
 modification or guest launch was attempted. Guest gates A–I and repeatability
 remain unqualified. Only QAC-managed boots may qualify them.
 
+## Freestanding build
+
+The source commit was `f65723f77593ae2266ff68e763d01e83114697a9`.
+The isolated AMD64 build passed with MinGW GCC 15.2.0 and the kernel
+Makefile's freestanding C++14, no-exceptions and no-RTTI flags. The command
+was
+
+```powershell
+mingw32-make -C kernel ARCH=amd64 BUILD_DIR=../out/input3d-r17r6/kernel-final 'SHELL=cmd.exe' 'EXTRA_CFLAGS=-DGXOS_INPUT3D_DIAGNOSTICS=1 -DGXOS_INPUT3D_SKIP_PCI_AUDIO=1' -j4
+```
+
+The kernel is 2,953,832 bytes, SHA-256
+`db24c63c0fb05140f030076cb7fd3a4f5bc3daed9a701fac229f1edcf0afeebc`.
+Symbol inspection found both route observers, revalidation and pool
+initialization in the linked kernel. The service object has no dynamic
+initialization or exception-runtime symbols. The PE import directory is
+empty. The ELF symbol table retains the same 50 undefined entries as R17R5
+after PE-to-ELF conversion. The service object's only external references
+are the linked image bounds and the two route observers.
+
+## Static ISO
+
+The canonical release packager ran in an isolated detached worktree under
+`out/input3d-r17r6/package-checkout`. The original ESP was preserved.
+The generated identity and fresh kernel identify the source commit above.
+The loader and ramdisk were reused from the preserved ESP. The loader hash
+matches its previous identity and the bootloader source has no changes
+since that identity's source revision. Packaging recorded the generated
+identity as a modified worktree file.
+
+| Payload | SHA-256 |
+|---|---|
+| Kernel | `db24c63c0fb05140f030076cb7fd3a4f5bc3daed9a701fac229f1edcf0afeebc` |
+| UEFI loader | `192000a42ccbe12f42317c74f3acd549d538d4d439ce76619ee4bff827f4a3c2` |
+| Ramdisk | `9063e2ec738915f2eead944da30139a8b5a9a95224e7c1eecb9088731d0671b9` |
+
+The ISO is
+`dist/guideXOS-ModernInput-INPUT3D-R17R6-TrustedOwnership-QAC.iso`,
+91,293,696 bytes, SHA-256
+`9970893bf3fce84f166d64d9199a6c5af86eee60fb1acc4e140ce7ae67011694`.
+The adjacent manifest and checksum accompany it. Static verification passed
+for ISO9660, UEFI El Torito, FAT32, all 12 embedded files, identity and
+diagnostic flags. Six static safety tests passed. No guest was launched.
+
 ## Closeout
 
-Build, artifact and Git results are recorded in the final closeout below.
+Final QAC census remained zero QEMU processes, one preexisting
+recovery-required reservation and zero queued reservations. This task
+owned no reservation. The first Gate E blocker remains unknown SATA
+firmware ownership and command/engine drain. Shared DMA accounting and
+hardware isolation also remain unqualified.
+
+The source commit is followed by a documentation-only closeout commit on
+`MODERN_INPUT`. Fresh remote verification again failed with SSH public-key
+authentication denied. No push was attempted and synchronization remains
+unverified. The phase marker and ESP identity remain unchanged.
+
 R17R7 should qualify guest service and memory evidence after legitimate QAC
 admission, complete lifecycle integration and PCI arbitration, and establish
 the private AHCI ownership procedure. Physical testing remains held.
