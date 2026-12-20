@@ -8,6 +8,8 @@ The requested baseline was `31e89bd094f43b0070a10bebf76818a4a3adf6c8`. The check
 
 Git SSH credentials failed in the earlier checkpoint. The authorized GitHub connector reconstructed tree `99cd2b0c2af00c6b42368eaee2a0a37a851e0832` as commit `6256afba30fe57d554cbcc68822640cf78a6d03e` with parent `4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c`. GitHub comparison confirmed that parent as the merge base. The new branch is `integration/rexx-recovery9r1`. The original local history remains intact. The connector uses a reconstructed checkpoint commit, so its commit IDs differ from the local history. Mainline was untouched.
 
+The native qualification tree `0b8989a6e40fc1237dbd890214c0669cc4d5a46c` was subsequently published as `7a81482203129943fe4bc9afe6127d154af5430c` by a non-forced fast-forward. The [publication record](evidence/recovery9r1-native/publication-current.json) records the verified remote refs. A status-only follow-up records this publication.
+
 ## QAC admission and cleanup
 
 The historical blocked reservation `a8fb667bd6e2476f83511e107fa0e64f` recorded account `LEON2_RDT\guideX`, PID 11064 and its start time. The owner had exited and no child identity was recorded. The documented recovery contract quarantines that uncertain launch. No ownership of a child or authorization to release that reservation was established. No journal edits, forced release, coordinator restart or process termination were performed by this task.

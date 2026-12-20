@@ -64,8 +64,9 @@
   },
   "publication": {
     "target": "integration/rexx-recovery9r1",
-    "published_checkpoint": "6256afba30fe57d554cbcc68822640cf78a6d03e",
-    "published_tree": "99cd2b0c2af00c6b42368eaee2a0a37a851e0832",
+    "published_checkpoint": "7a81482203129943fe4bc9afe6127d154af5430c",
+    "published_tree": "0b8989a6e40fc1237dbd890214c0669cc4d5a46c",
+    "publication_record": "evidence/recovery9r1-native/publication-current.json",
     "method": "GITHUB_RECONSTRUCTED_TREE",
     "main_merged": false
   }

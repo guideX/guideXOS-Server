@@ -1,0 +1,13 @@
+{
+  "method": "GITHUB_RECONSTRUCTED_TREE",
+  "local_checkpoint": "bdf3ac7bc15f1fa34254db48c5d3837a062b55f3",
+  "verified_tree": "0b8989a6e40fc1237dbd890214c0669cc4d5a46c",
+  "remote_branch": "integration/rexx-recovery9r1",
+  "remote_checkpoint": "7a81482203129943fe4bc9afe6127d154af5430c",
+  "remote_parent": "6256afba30fe57d554cbcc68822640cf78a6d03e",
+  "update": "FAST_FORWARD_NO_FORCE",
+  "remote_main": "798ba6aa64aa510e293937c2088c6495864942e4",
+  "remote_integration_rexx_recovery8": "4e2a1b4386fd701caa7b391d4a8ba08a9d0e1f9c",
+  "status": "PUBLISHED",
+  "note": "Status-only follow-up records the preceding verified publication."
+}
