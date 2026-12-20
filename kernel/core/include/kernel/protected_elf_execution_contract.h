@@ -3,7 +3,10 @@
 #include "amd64_protected_task_contract.h"
 
 namespace kernel { namespace protected_elf {
-#if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+static const size_t kExitInstructionOffset = 583u;
+static const size_t kGuardReadInstructionOffset = 552u;
+#elif defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
 static const size_t kExitInstructionOffset = 0x207u;
 static const size_t kGuardReadInstructionOffset = 0x1d5u;
 #elif defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)

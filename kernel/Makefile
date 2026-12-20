@@ -218,6 +218,11 @@ ASFLAGS += -DGXOS_RAMDISK_INTEGRITY_DIAGNOSTICS=1
 endif
 CFLAGS += -I. -I.. -Icore/include -Iarch/$(ARCH)/include
 CFLAGS += $(EXTRA_CFLAGS)
+ifneq ($(findstring -DGXOS_ENABLE_S22R43_TALLY_COUNTER,$(EXTRA_CFLAGS)),)
+ifeq ($(findstring -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS,$(EXTRA_CFLAGS)),)
+$(error S22R43 tally counter requires S22R42 protected windows)
+endif
+endif
 ifneq ($(findstring -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS,$(EXTRA_CFLAGS)),)
 ifeq ($(findstring -DGXOS_S22R40_MANIFEST_VIEWER,$(EXTRA_CFLAGS)),)
 $(error S22R42 windows require the authenticated Manifest Viewer profile)

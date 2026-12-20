@@ -4785,15 +4785,23 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 static protected_launch::Policy manifest_viewer_policy()
 {
     protected_launch::Policy p{};
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+    const char id[] = "com.guidexos.tallycounter";
+#else
     const char id[] = "com.guidexos.manifestviewer";
+#endif
     for (unsigned i=0; i<sizeof(id); ++i) p.manifest.application[i]=id[i];
     for (unsigned i=0; i<32; ++i) p.manifest.imageDigest[i]=protected_elf::kDigest[i];
     p.manifest.imageBytes=protected_elf::kFileBytes;
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+    p.manifest.declarations=protected_launch::WindowAccess;
+#else
     p.manifest.declarations=protected_launch::ResourceRead | protected_launch::DiagnosticWrite
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
         | protected_launch::WindowAccess
 #endif
         ;
+#endif
     p.manifest.limits={3u,512u,128u,1u,1u,1u};
     p.allowed=p.manifest.declarations;
     return p;
@@ -5708,7 +5716,11 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
             slot && slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf ?
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+                protected_resource_service::Capability::S22R43TallyCounter :
+#else
                 protected_resource_service::Capability::S22R40ManifestViewer :
+#endif
 #else
                 protected_resource_service::Capability::S22R39AuthenticatedElf :
 #endif

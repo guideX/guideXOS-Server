@@ -75,7 +75,11 @@ public:
         m_window->w=w; m_window->h=h+compositor::TITLEBAR_HEIGHT;
         m_window->x=(sw-w)/2; m_window->y=(sh-m_window->h)/2;
         m_window->flags=app::WF_VISIBLE|app::WF_TITLEBAR|app::WF_CLOSABLE;
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+        setTitle("Tally Counter");
+#else
         setTitle("Protected Manifest Viewer");
+#endif
         if (!compositor::KernelCompositor::registerWindow(m_window)) return false;
         registered=true;
         desktop_request_redraw();
@@ -88,7 +92,11 @@ uint64_t sequence=1;
 bool authorized(const Caller& c) {
     return c.identity && c.generation && c.addressSpace &&
         (c.grants & protected_launch::WindowAccess) &&
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+        c.capability==protected_resource_service::Capability::S22R43TallyCounter;
+#else
         c.capability==protected_resource_service::Capability::S22R40ManifestViewer;
+#endif
 }
 Window* lookup(uint64_t token,const Caller& c,int64_t& error) {
     error=kBadHandle;

@@ -14,7 +14,8 @@ enum class Capability : uint8_t {
     None = 0,
     S22R36ReadOnlyDiagnostic,
     S22R39AuthenticatedElf,
-    S22R40ManifestViewer
+    S22R40ManifestViewer,
+    S22R43TallyCounter
 };
 
 struct Caller {
