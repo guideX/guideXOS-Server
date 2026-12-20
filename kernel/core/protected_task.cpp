@@ -5853,8 +5853,8 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
 #if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
         // Only the authenticated fixture in the managed window scheduler can
         // request a temporary denial or obtain a peer token for this test.
-        if (slot && s_s22r42Slice && frame->rax==0x11f0 && frame->rdi==1 &&
-            !frame->rdx && !frame->rcx) {
+        // Control commands have no user buffer and never dereference RDX/RCX.
+        if (slot && s_s22r42Slice && frame->rax==0x11f0 && frame->rdi==1) {
             int64_t answer=-22;
             if (frame->rsi==3 && !slot->diagnosticGrantWithdrawn) {
                 answer=static_cast<int64_t>(protected_window_service::diagnostic_peer_token(
