@@ -32,6 +32,9 @@
 #include "icon_theme_manager.h"
 #include "wallpaper_registry.h"
 #include "display_model.h"
+#include "taskbar_visual_core.h"
+#include "kernel/core/include/kernel/startmenubutton_img.h"
+#include "kernel/core/include/kernel/start_logo_layers.h"
 #include <sstream>
 #include <array>
 #include <algorithm>
@@ -86,6 +89,16 @@ namespace gxos {
         static std::string g_taskbarPreviewAppId;
         static uint64_t g_taskbarPreviewWindowId = 0;
         static uint64_t g_taskbarPreviewHoverTicks = 0;
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        // TASKBAR-VISUAL1: Start logo hover spin and taskbar pointer feedback.
+        // The spin timer exists only while a rotation runs.
+        static constexpr UINT_PTR kHostedStartLogoTimerId = 0x47585034u;
+        static gxos::gui::StartLogoSpinAnimator g_startLogoSpin;
+        static gxos::gui::TaskbarPressTracker g_taskbarPress;
+        static uint32_t g_taskbarPointerVisualKey = 0xFFFFFFFFu;
+        static HWND g_startButtonPaintHwnd = nullptr;
+        static RECT g_startButtonClientRect{};
+#endif
 
         static ImageBitmap loadCachedUiImage(const std::string& path) {
             auto cached = g_uiImageCache.find(path);
@@ -1817,6 +1830,21 @@ namespace gxos {
             return hover ? hoverColor : (focused ? activeColor : idleColor);
         }
 
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        // TASKBAR-VISUAL1: keeps the existing idle/hover/focused colours and adds
+        // a distinct focused-and-hovered tone plus a darker pressed tone.
+        static uint32_t hostedTaskbarItemVisualFill(const DesktopTheme& theme, gxos::gui::TaskbarButtonVisual visual,
+                                                    bool minimized, bool tombstoned) {
+            using gxos::gui::TaskbarButtonVisual;
+            const bool focused = gxos::gui::TaskbarVisualIsActive(visual);
+            const bool hover = visual == TaskbarButtonVisual::Hover || visual == TaskbarButtonVisual::ActiveHover;
+            uint32_t fill = hostedTaskbarItemFillColor(theme, focused, hover && !focused, minimized, tombstoned);
+            if (focused && hover) fill = WindowRenderer::BlendThemeColor(fill, theme.accent, hostedSciFiTheme(theme) ? 18 : 30);
+            if (gxos::gui::TaskbarVisualIsPressed(visual)) fill = WindowRenderer::BlendThemeColor(fill, 0xFF000000u, 24);
+            return fill;
+        }
+#endif
+
         static uint32_t hostedTaskbarItemBorderColor(const DesktopTheme& theme, bool focused, bool hover) {
             if (!hostedSciFiTheme(theme)) {
                 return theme.taskbarBorder;
@@ -1879,6 +1907,91 @@ namespace gxos {
             return RECT{ tb.left + theme.taskbarPadding, tb.top + (thickness - buttonSize) / 2,
                 tb.left + theme.taskbarPadding + buttonSize, tb.top + (thickness + buttonSize) / 2 };
         }
+
+#if defined(_WIN32) && !defined(GXOS_BARE_METAL)
+        // ---- TASKBAR-VISUAL1 helpers ----
+
+        static uint32_t hostedVisualNowMs() {
+            return static_cast<uint32_t>(nowMs());
+        }
+
+        // Honors the Windows "Animation effects" setting (the OS reduced-motion
+        // switch). GXOS_REDUCED_MOTION=1 forces reduced motion for testing.
+        static bool hostedReducedMotionPreferred() {
+            const char* forced = std::getenv("GXOS_REDUCED_MOTION");
+            if (forced && forced[0] == '1') return true;
+            BOOL animations = TRUE;
+            if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0)) return animations == FALSE;
+            return false;
+        }
+
+        // Hosted taskbar hit tests treat the Start rectangle as inclusive of its
+        // right and bottom edges; keep the visual state consistent with clicks.
+        static gxos::gui::TaskbarVisualRect hostedInclusiveVisualRect(const RECT& rect) {
+            return {static_cast<int>(rect.left), static_cast<int>(rect.top),
+                    static_cast<int>(rect.right) + 1, static_cast<int>(rect.bottom) + 1};
+        }
+
+        static uint32_t hostedStartButtonVisualFill(const DesktopTheme& theme, gxos::gui::TaskbarButtonVisual visual) {
+            using gxos::gui::TaskbarButtonVisual;
+            const bool open = gxos::gui::TaskbarVisualIsActive(visual);
+            const bool hover = visual == TaskbarButtonVisual::Hover || visual == TaskbarButtonVisual::ActiveHover;
+            uint32_t fill;
+            if (hostedSciFiTheme(theme)) {
+                fill = hostedStartButtonFillColor(theme, hover, open);
+                if (open && hover) fill = WindowRenderer::BlendThemeColor(fill, theme.accent, 10);
+            } else if (open) {
+                fill = hover ? WindowRenderer::BlendThemeColor(theme.accent, 0xFFFFFFFFu, 10) : theme.accent;
+            } else {
+                fill = hover ? WindowRenderer::BlendThemeColor(theme.mutedAccent, theme.accent, 35) : theme.mutedAccent;
+            }
+            if (gxos::gui::TaskbarVisualIsPressed(visual)) fill = WindowRenderer::BlendThemeColor(fill, 0xFF000000u, 22);
+            return fill;
+        }
+
+        // Draws the pinwheel of the guideXOS Start logo centred on its hub in
+        // the (square) hosted Start button, over the button fill. The dot
+        // matrix is omitted: it does not fit the square hosted button.
+        static void drawHostedStartLogo(HDC dc, const RECT& button, uint32_t fill, uint32_t angleSteps, bool pressed) {
+            const int bw = static_cast<int>(button.right - button.left);
+            const int bh = static_cast<int>(button.bottom - button.top);
+            if (bw < 8 || bh < 8) return;
+            gxos::gui::StartLogoLayers logo;
+            logo.argb = kStartBtnImg;
+            logo.width = static_cast<int>(kStartBtnImgW);
+            logo.height = static_cast<int>(kStartBtnImgH);
+            logo.rotatingMask = kStartLogoRotatingMask;
+            logo.hubXQ8 = kStartLogoHubXQ8;
+            logo.hubYQ8 = kStartLogoHubYQ8;
+            logo.quarterSineQ14 = kStartLogoQuarterSineQ14;
+            // Place the hub on the button centre (pixel-centre coordinates, Q8).
+            const int offsetX = (bw * 128 - 128 - kStartLogoHubXQ8 + 128) >> 8;
+            const int offsetY = ((bh * 128 - 128 - kStartLogoHubYQ8 + 128) >> 8) + (pressed ? 1 : 0);
+            std::vector<uint32_t> frame(static_cast<size_t>(bw) * static_cast<size_t>(bh), 0u);
+            gxos::gui::ComposeStartLogoFrame(logo, angleSteps, false, frame.data(), bw, bh,
+                offsetX, offsetY, 1, 1, bw - 1, bh - 1, pressed ? 216u : 256u);
+            for (uint32_t& pixel : frame) pixel = gxos::gui::StartLogoBlendOverOpaque(pixel, fill & 0x00FFFFFFu);
+            BITMAPINFO info{};
+            info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            info.bmiHeader.biWidth = bw;
+            info.bmiHeader.biHeight = -bh; // top-down
+            info.bmiHeader.biPlanes = 1;
+            info.bmiHeader.biBitCount = 32;
+            info.bmiHeader.biCompression = BI_RGB;
+            SetDIBitsToDevice(dc, button.left, button.top, static_cast<DWORD>(bw), static_cast<DWORD>(bh),
+                0, 0, 0, static_cast<UINT>(bh), frame.data(), &info, DIB_RGB_COLORS);
+        }
+
+        // Invalidates only the Start button for a spin frame. Returns false
+        // when no painted Start button is known yet (caller repaints fully).
+        static bool invalidateHostedStartButton() {
+            if (g_startButtonPaintHwnd && IsWindow(g_startButtonPaintHwnd) &&
+                g_startButtonClientRect.right > g_startButtonClientRect.left) {
+                return InvalidateRect(g_startButtonPaintHwnd, &g_startButtonClientRect, FALSE) != FALSE;
+            }
+            return false;
+        }
+#endif
 
         static const bool kEnableStartMenuIcons = true;
         static const int kStartMenuIconSize = 16;
@@ -4822,6 +4935,47 @@ namespace gxos {
             const std::vector<TaskbarButtonRect> buttons = hostedTaskbarButtonLayout(entries, tb, theme);
             return HitTestTaskbarButton(buttons, mx, my);
         }
+        void Compositor::updateHostedTaskbarPointerVisuals(HWND h, int mx, int my, bool pointerInside, bool primaryHeld,
+            const DisplayVirtualDesktop& desktop, const DisplayViewport& viewport, int fallbackWidth, int fallbackHeight) {
+            if (!primaryHeld) g_taskbarPress.pointerUp();
+            const bool taskbarVisible = pointerInside && hostedPrimaryTaskbarVisibleInViewport(desktop, viewport) &&
+                g_taskbarAutoHideController.visible();
+            bool startHover = false;
+            bool startPressed = false;
+            size_t hoveredEntry = static_cast<size_t>(-1);
+            size_t pressedEntry = static_cast<size_t>(-1);
+            if (taskbarVisible) {
+                const DesktopTheme& theme = GetCurrentDesktopTheme();
+                const WorkRect tb = taskbarWorkRectForViewport(desktop, viewport, fallbackWidth, fallbackHeight);
+                const gxos::gui::TaskbarVisualRect startRect = hostedInclusiveVisualRect(hostedStartButtonRect(theme, tb));
+                startHover = startRect.contains(mx, my);
+                startPressed = g_taskbarPress.pressed(startRect, mx, my);
+                // Only lay out application buttons while the pointer is on the bar.
+                if (!startHover && mx >= tb.left && mx < tb.right && my >= tb.top && my < tb.bottom) {
+                    const std::vector<TaskbarApplicationEntry> entries = taskbarApplications();
+                    const std::vector<TaskbarButtonRect> buttons = hostedTaskbarButtonLayout(entries, tb, theme);
+                    for (const TaskbarButtonRect& button : buttons) {
+                        const gxos::gui::TaskbarVisualRect rect{button.left, button.top, button.right, button.bottom};
+                        if (!rect.contains(mx, my)) continue;
+                        hoveredEntry = button.entryIndex;
+                        if (g_taskbarPress.pressed(rect, mx, my)) pressedEntry = button.entryIndex;
+                        break;
+                    }
+                }
+            }
+            const uint32_t now = hostedVisualNowMs();
+            if (startHover && !g_startLogoSpin.hovered()) g_startLogoSpin.setReducedMotion(hostedReducedMotionPreferred());
+            if (g_startLogoSpin.updateHover(startHover, now) && h) {
+                SetTimer(h, kHostedStartLogoTimerId, gxos::gui::kStartLogoSpinFrameIntervalMs, nullptr);
+            }
+            const uint32_t key = (startHover ? 1u : 0u) | (startPressed ? 2u : 0u) |
+                ((static_cast<uint32_t>(hoveredEntry + 1u) & 0xFFFu) << 2) |
+                ((static_cast<uint32_t>(pressedEntry + 1u) & 0xFFFu) << 14);
+            if (key != g_taskbarPointerVisualKey) {
+                g_taskbarPointerVisualKey = key;
+                requestRepaint();
+            }
+        }
         struct HostedWindowCreateInfo {
             int targetIndex{1};
         };
@@ -5212,6 +5366,13 @@ namespace gxos {
                     }
                     return 0;
                 }
+                if (w == kHostedStartLogoTimerId) {
+                    // Spin frame: repaint only the Start button. The timer is
+                    // killed once the rotation finishes, after a final upright frame.
+                    if (!g_startLogoSpin.step(hostedVisualNowMs())) KillTimer(h, kHostedStartLogoTimerId);
+                    if (!invalidateHostedStartButton()) requestRepaint();
+                    return 0;
+                }
                 if (w == kHostedTaskbarVisibilityTimerId) {
                     RECT cr{};
                     GetClientRect(h, &cr);
@@ -5508,9 +5669,21 @@ namespace gxos {
                     cursor = viewportCursor;
                     startBtn = hostedStartButtonRect(theme, tb);
                     const bool startHover = (cursor.x >= startBtn.left && cursor.x <= startBtn.right && cursor.y >= startBtn.top && cursor.y <= startBtn.bottom);
-                    HBRUSH sbg = CreateSolidBrush(colorFromTheme(hostedStartButtonFillColor(theme, startHover, g_startMenuVisible)));
+                    // TASKBAR-VISUAL1: hover / pressed / open feedback and logo spin.
+                    const bool startPressed = g_taskbarPress.pressed(hostedInclusiveVisualRect(startBtn), cursor.x, cursor.y);
+                    const gxos::gui::TaskbarButtonVisual startVisual =
+                        gxos::gui::DecideTaskbarButtonVisual(startHover, startPressed, g_startMenuVisible);
+                    const uint32_t startFill = hostedStartButtonVisualFill(theme, startVisual);
+                    HBRUSH sbg = CreateSolidBrush(colorFromTheme(startFill));
                     FillRect(dc, &startBtn, sbg);
                     DeleteObject(sbg);
+                    if (g_startBtnBmp) {
+                        // A deployment-supplied bitmap keeps its static presentation.
+                        drawBitmapCentered(dc, g_startBtnBmp, startBtn);
+                    } else {
+                        drawHostedStartLogo(dc, startBtn, startFill, g_startLogoSpin.angleSteps(hostedVisualNowMs()),
+                            gxos::gui::TaskbarVisualIsPressed(startVisual));
+                    }
                     if (sciFiTheme) {
                         HPEN startBorder = CreatePen(PS_SOLID, 1, colorFromTheme(hostedStartButtonBorderColor(theme, startHover, g_startMenuVisible)));
                         HGDIOBJ oldStartPen = SelectObject(dc, startBorder);
@@ -5522,7 +5695,9 @@ namespace gxos {
                     } else {
                         FrameRect(dc, &startBtn, (HBRUSH)GetStockObject(WHITE_BRUSH));
                     }
-                    drawBitmapCentered(dc, g_startBtnBmp, startBtn);
+                    g_startButtonPaintHwnd = h;
+                    g_startButtonClientRect = RECT{ startBtn.left - viewport.originX - 1, startBtn.top - viewport.originY - 1,
+                        startBtn.right - viewport.originX + 2, startBtn.bottom - viewport.originY + 2 };
                     // Search box placeholder (after start button)
                     if (!taskbarVertical && g_taskbarSizeMode != TaskbarSizeMode::Compact)
                         drawTaskbarSearchBox(dc, tb.left + 48, tb.top + std::max(2, (taskbarH - 24) / 2),
@@ -5554,8 +5729,12 @@ namespace gxos {
                         const bool hover = cursor.x >= button.left && cursor.x < button.right &&
                             cursor.y >= button.top && cursor.y < button.bottom;
                         RECT br{button.left, button.top, button.right, button.bottom};
-                        const uint32_t fillColor = hostedTaskbarItemFillColor(
-                            theme, focusedWindow != 0, hover, allMinimized, entry.missingApplication);
+                        const bool pressed = g_taskbarPress.pressed(
+                            gxos::gui::TaskbarVisualRect{button.left, button.top, button.right, button.bottom},
+                            cursor.x, cursor.y);
+                        const uint32_t fillColor = hostedTaskbarItemVisualFill(theme,
+                            gxos::gui::DecideTaskbarButtonVisual(hover, pressed, focusedWindow != 0),
+                            allMinimized, entry.missingApplication);
                         HBRUSH bbg = CreateSolidBrush(colorFromTheme(fillColor));
                         FillRect(dc, &br, bbg);
                         DeleteObject(bbg);
@@ -6085,6 +6264,9 @@ namespace gxos {
                 g_taskbarPointerY = my;
                 g_taskbarPointerKnown = true;
                 if (updateHostedTaskbarAutoHide(mx, my, desktop, viewport)) requestRepaint();
+                g_taskbarPress.pointerDown(mx, my);
+                updateHostedTaskbarPointerVisuals(h, mx, my, true, true,
+                    desktop, viewport, cr.right - cr.left, cr.bottom - cr.top);
                 const TaskbarRect clickReveal = TaskbarRevealRect(
                     hostedTaskbarAutoHideRect(desktop, viewport),
                     static_cast<TaskbarDock>(g_taskbarPosition));
@@ -6529,6 +6711,8 @@ namespace gxos {
                 const DisplayVirtualDesktop desktop = buildDisplayVirtualDesktop(g_cfg);
                 const DisplayViewport viewport = hostedViewportForWindow(h, desktop, cr.right - cr.left, cr.bottom - cr.top);
                 mapHostedInputPointToVirtual(mx, my, desktop, viewport);
+                updateHostedTaskbarPointerVisuals(h, mx, my, true, false,
+                    desktop, viewport, cr.right - cr.left, cr.bottom - cr.top);
                 if (g_iconSelectionDragActive || g_iconSelectionDragPending) {
                     if (g_iconSelectionDragActive) {
                         RECT selectionRect = normalizedRect(g_iconSelectionStartX, g_iconSelectionStartY, mx, my);
@@ -6594,6 +6778,8 @@ namespace gxos {
                 TrackMouseEvent(&trackMouse);
 #endif
                 if (updateHostedTaskbarAutoHide(mx, my, desktop, viewport)) requestRepaint();
+                updateHostedTaskbarPointerVisuals(h, mx, my, true, (w & MK_LBUTTON) != 0,
+                    desktop, viewport, cr.right - cr.left, cr.bottom - cr.top);
                 { std::lock_guard<std::mutex> lk(g_lock); if (blockInputBehindModal(mx, my)) { requestRepaint( ); return 0; } }
                 if (RightClickMenu::IsVisible()) {
                     if (RightClickMenu::ContainsPoint(mx, my) || RightClickMenu::IsStartMenuAppMenuVisible()) {
@@ -6714,6 +6900,10 @@ namespace gxos {
                         h, desktop, cr.right - cr.left, cr.bottom - cr.top);
                     if (updateHostedTaskbarAutoHide(
                             g_taskbarPointerX, g_taskbarPointerY, desktop, viewport)) requestRepaint();
+                    // Pointer left the window: clear hover/pressed feedback. A
+                    // running spin still finishes upright on its own timer.
+                    updateHostedTaskbarPointerVisuals(h, g_taskbarPointerX, g_taskbarPointerY, false, false,
+                        desktop, viewport, cr.right - cr.left, cr.bottom - cr.top);
                 }
                 return 0;
             case WM_KEYDOWN: case WM_SYSKEYDOWN: {

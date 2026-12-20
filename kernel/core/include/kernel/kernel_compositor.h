@@ -15,6 +15,7 @@
 #include "kernel/kernel_app.h"
 #include "../../../../taskbar_application_model_core.h"
 #include "../../../../taskbar_customization_core.h"
+#include "../../../../taskbar_visual_core.h"
 
 namespace kernel {
 namespace compositor {
@@ -282,7 +283,11 @@ public:
     static bool menuContainsPoint(int32_t mx, int32_t my);
     static bool isTaskbarButtonAt(int32_t mx, int32_t my);
     static void closeMenu();
-    
+    // TASKBAR-VISUAL1: record the pointer and primary-button state for hover
+    // and pressed feedback. Returns a key that changes whenever that feedback
+    // changes, so callers can redraw only on visual transitions.
+    static uint32_t updatePointerVisuals(int32_t mx, int32_t my, bool primaryPressedEdge, bool primaryHeld);
+
 private:
     static const int MAX_TASKBAR_PINS = 8;
     static const int MAX_TASKBAR_BUTTONS = MAX_WINDOWS + MAX_TASKBAR_PINS;
@@ -306,6 +311,7 @@ private:
     static uint32_t s_startY;
     static int32_t s_mouseX;
     static int32_t s_mouseY;
+    static gxos::gui::TaskbarPressTracker s_press;
     static char s_pinnedAppIds[MAX_TASKBAR_PINS][app::MAX_APP_ID];
     static int s_pinCount;
     static TaskbarPinPersistenceState s_pinPersistence;

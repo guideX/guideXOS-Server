@@ -16,6 +16,7 @@
 #include "include/kernel/desktop_font.h"
 #include "include/kernel/framebuffer.h"
 #include "include/kernel/startmenubutton_img.h"
+#include "include/kernel/start_logo_layers.h"
 #include "include/kernel/desktop_icon_theme_flat.h"
 #include "include/kernel/file_clipboard.h"
 #include "include/kernel/shell.h"
@@ -7572,6 +7573,145 @@ static bool is_taskbar_drag_area(int32_t mx, int32_t my)
     return true;
 }
 
+// ============================================================
+// TASKBAR-VISUAL1: Start logo hover spin and taskbar pointer feedback
+// ============================================================
+
+// Margin around the 43x32 logo so rotated blade tips are not cut off by the
+// frame buffer itself; the button rectangle still clips the final pixels.
+static const int kStartLogoFrameMargin = 4;
+static const int kStartLogoFrameW = static_cast<int>(kStartBtnImgW) + kStartLogoFrameMargin * 2;
+static const int kStartLogoFrameH = static_cast<int>(kStartBtnImgH) + kStartLogoFrameMargin * 2;
+static uint32_t s_startLogoFrame[kStartLogoFrameW * kStartLogoFrameH];
+
+static gxos::gui::StartLogoSpinAnimator s_startLogoSpin;
+static gxos::gui::TaskbarPressTracker s_startButtonPress;
+static uint32_t s_startLogoLastFrameMs = 0;
+static bool s_startLogoFinalFramePending = false;
+static uint32_t s_taskbarPointerVisualKey = 0xFFFFFFFFu;
+
+static uint32_t taskbar_visual_now_ms()
+{
+    // PIT runs at 100 Hz (10 ms); the same clock drives auto-hide timing.
+    return static_cast<uint32_t>(pit::ticks() * 10u);
+}
+
+static gxos::gui::TaskbarVisualRect start_button_visual_rect()
+{
+    const DesktopRect start = get_start_button_rect();
+    return {static_cast<int>(start.x), static_cast<int>(start.y),
+            static_cast<int>(start.x + start.w), static_cast<int>(start.y + start.h)};
+}
+
+static bool taskbar_shown_for_pointer()
+{
+    return !s_taskbarAutoHide || s_taskbarAutoHideController.visible();
+}
+
+static gxos::gui::StartLogoLayers start_logo_layers()
+{
+    gxos::gui::StartLogoLayers logo;
+    logo.argb = kStartBtnImg;
+    logo.width = static_cast<int>(kStartBtnImgW);
+    logo.height = static_cast<int>(kStartBtnImgH);
+    logo.rotatingMask = kStartLogoRotatingMask;
+    logo.hubXQ8 = kStartLogoHubXQ8;
+    logo.hubYQ8 = kStartLogoHubYQ8;
+    logo.quarterSineQ14 = kStartLogoQuarterSineQ14;
+    return logo;
+}
+
+// Updates Start/taskbar hover and pressed feedback for a pointer event and
+// requests a redraw only when that feedback changed or a spin just started.
+static void update_taskbar_pointer_visuals(int32_t mx, int32_t my, uint8_t buttons, uint8_t pressed)
+{
+    const uint32_t nowMs = taskbar_visual_now_ms();
+    const bool primaryDown = (pressed & 0x01) != 0;
+    const bool primaryHeld = (buttons & 0x01) != 0;
+    if (primaryDown) s_startButtonPress.pointerDown(mx, my);
+    if (!primaryHeld) s_startButtonPress.pointerUp();
+
+    const bool shown = taskbar_shown_for_pointer();
+    const gxos::gui::TaskbarVisualRect start = start_button_visual_rect();
+    const bool startHover = shown && start.contains(mx, my);
+    const bool startPressed = shown && s_startButtonPress.pressed(start, mx, my);
+    if (s_startLogoSpin.updateHover(startHover, nowMs)) {
+        s_startLogoLastFrameMs = nowMs;
+        s_startLogoFinalFramePending = true;
+    }
+
+    const uint32_t appKey = compositor::TaskbarManager::updatePointerVisuals(mx, my, primaryDown, primaryHeld);
+    const uint32_t key = (startHover ? 1u : 0u) | (startPressed ? 2u : 0u) | (appKey << 2);
+    if (key != s_taskbarPointerVisualKey) {
+        s_taskbarPointerVisualKey = key;
+        s_needsRedraw = true;
+    }
+}
+
+// Called from tick(): paces spin frames and retires the animation. While no
+// spin runs this requests nothing, so an idle desktop does no extra work.
+static void advance_start_logo_animation()
+{
+    const uint32_t nowMs = taskbar_visual_now_ms();
+    if (s_startLogoSpin.step(nowMs)) {
+        if (gxos::gui::StartLogoFrameDue(nowMs, s_startLogoLastFrameMs)) {
+            s_startLogoLastFrameMs = nowMs;
+            s_needsRedraw = true;
+        }
+        return;
+    }
+    if (s_startLogoFinalFramePending) {
+        // One last frame so the logo is drawn upright at rest.
+        s_startLogoFinalFramePending = false;
+        s_needsRedraw = true;
+    }
+}
+
+static void draw_start_button(const DesktopRect& start)
+{
+    const int32_t mx = s_mouseX;
+    const int32_t my = s_mouseY;
+    const gxos::gui::TaskbarVisualRect bounds = start_button_visual_rect();
+    const bool hover = bounds.contains(mx, my);
+    const bool pressed = s_startButtonPress.pressed(bounds, mx, my);
+    const gxos::gui::TaskbarButtonVisual visual =
+        gxos::gui::DecideTaskbarButtonVisual(hover, pressed, s_startMenuOpen);
+
+    uint32_t fill;
+    uint32_t border;
+    switch (visual) {
+    case gxos::gui::TaskbarButtonVisual::ActivePressed: fill = rgb(56, 80, 122);  border = rgb(100, 140, 200); break;
+    case gxos::gui::TaskbarButtonVisual::ActiveHover:   fill = rgb(78, 110, 162); border = rgb(116, 156, 214); break;
+    case gxos::gui::TaskbarButtonVisual::Active:        fill = rgb(70, 100, 150); border = rgb(100, 140, 200); break;
+    case gxos::gui::TaskbarButtonVisual::Pressed:       fill = rgb(40, 56, 90);   border = rgb(90, 120, 180); break;
+    case gxos::gui::TaskbarButtonVisual::Hover:         fill = rgb(58, 82, 128);  border = rgb(104, 136, 196); break;
+    case gxos::gui::TaskbarButtonVisual::Idle:
+    default:                                            fill = rgb(50, 70, 110);  border = rgb(90, 120, 180); break;
+    }
+    framebuffer::fill_rect(start.x, start.y, start.w, start.h, fill);
+
+    // Logo: centred as before; pressed nudges it down one pixel and dims it.
+    const int pressOffset = gxos::gui::TaskbarVisualIsPressed(visual) ? 1 : 0;
+    const int imgX = static_cast<int>(start.x) +
+        (start.w > kStartBtnImgW ? static_cast<int>((start.w - kStartBtnImgW) / 2) : 0);
+    const int imgY = static_cast<int>(start.y) +
+        (start.h > kStartBtnImgH ? static_cast<int>((start.h - kStartBtnImgH) / 2) : 0) + pressOffset;
+    const int frameX = imgX - kStartLogoFrameMargin;
+    const int frameY = imgY - kStartLogoFrameMargin;
+    const uint32_t angle = s_startLogoSpin.angleSteps(taskbar_visual_now_ms());
+    gxos::gui::ComposeStartLogoFrame(start_logo_layers(), angle, true,
+        s_startLogoFrame, kStartLogoFrameW, kStartLogoFrameH,
+        kStartLogoFrameMargin, kStartLogoFrameMargin,
+        static_cast<int>(start.x) - frameX, static_cast<int>(start.y) - frameY,
+        static_cast<int>(start.x + start.w) - frameX, static_cast<int>(start.y + start.h) - frameY,
+        pressOffset != 0 ? 216u : 256u);
+    if (frameX >= 0 && frameY >= 0) {
+        framebuffer::blit_alpha(s_startLogoFrame, static_cast<uint32_t>(frameX), static_cast<uint32_t>(frameY),
+            static_cast<uint32_t>(kStartLogoFrameW), static_cast<uint32_t>(kStartLogoFrameH));
+    }
+    draw_rect(start.x, start.y, start.w, start.h, border);
+}
+
 static void draw_taskbar_buttons(uint32_t startX, uint32_t tbY, uint32_t maxX)
 {
     if (is_vertical_taskbar(s_taskbarDockPosition)) {
@@ -7717,18 +7857,9 @@ static void draw_taskbar()
     if (vertical) vline(tb.x, tb.y, tb.h, rgb(70, 70, 85));
     else hline(tb.x, tb.y, tb.w, rgb(70, 70, 85));
 
-    // Start button - draw image centered in button area, with tint when menu open
+    // Start button: hover/pressed/open feedback and the hover spin of the logo.
     DesktopRect start = get_start_button_rect();
-    uint32_t btnColor = s_startMenuOpen ? rgb(70, 100, 150) : rgb(50, 70, 110);
-    uint32_t btnBorder = s_startMenuOpen ? rgb(100, 140, 200) : rgb(90, 120, 180);
-    framebuffer::fill_rect(start.x, start.y, start.w, start.h, btnColor);
-    draw_rect(start.x, start.y, start.w, start.h, btnBorder);
-    // Draw the start button image, centered within the button
-    {
-        uint32_t imgX = start.x + (start.w > kStartBtnImgW ? (start.w - kStartBtnImgW) / 2 : 0);
-        uint32_t imgY = start.y + (start.h > kStartBtnImgH ? (start.h - kStartBtnImgH) / 2 : 0);
-        framebuffer::blit_alpha(kStartBtnImg, imgX, imgY, kStartBtnImgW, kStartBtnImgH);
-    }
+    draw_start_button(start);
 
     if (vertical) {
         uint32_t itemY = start.y + start.h + 8;
@@ -9739,6 +9870,10 @@ void init()
 #endif
     init_time();  // Initialize time only if a real clock source is available
     shell::init();
+#if defined(GXOS_REDUCED_MOTION)
+    // Build-time reduced-motion preference: keep hover highlighting, skip the spin.
+    s_startLogoSpin.setReducedMotion(true);
+#endif
 
     s_wallpaperConfig.type = WallpaperType::BuiltIn;
     s_wallpaperConfig.topColor = 0xFF142850;
@@ -9815,7 +9950,9 @@ void tick()
         apply_taskbar_layout();
         request_redraw();
     }
-    
+
+    advance_start_logo_animation();
+
     // Update time every ~100 ticks (roughly 1 second if tick is called every 10ms)
     if (s_tickCounter % 100 == 0) {
         time::DateTime now{};
@@ -12997,6 +13134,7 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
                         s_startMenuOpen ? 1 : 0);
 
     apply_taskbar_layout();
+    update_taskbar_pointer_visuals(mx, my, buttons, pressed);
     DesktopRect workArea = get_current_work_area();
     DesktopRect taskbarRect = get_interactive_taskbar_rect();
 
@@ -13174,7 +13312,12 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
     // Check for taskbar button clicks (for kernel apps)
     if ((pressed & 0x01) && gxos::gui::ShouldRoutePointerToTaskbar(
             point_in_rect(mx, my, taskbarRect), is_point_in_start_menu(mx, my))) {
-        s_startMenuOpen = false;
+        // The Start button toggles the menu itself further below; closing it
+        // here first would make that toggle reopen it, so a second Start click
+        // could never close the menu.
+        if (!point_in_rect(mx, my, get_start_button_rect())) {
+            s_startMenuOpen = false;
+        }
         s_rightClickMenuOpen = false;
         if (point_in_rect(mx, my, get_show_desktop_rect())) {
             toggle_show_desktop();

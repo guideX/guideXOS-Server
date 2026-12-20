@@ -1295,6 +1295,7 @@ bool TaskbarManager::s_taskbarVisible = true;
 uint32_t TaskbarManager::s_startY = 0;
 int32_t TaskbarManager::s_mouseX = -1;
 int32_t TaskbarManager::s_mouseY = -1;
+gxos::gui::TaskbarPressTracker TaskbarManager::s_press;
 char TaskbarManager::s_pinnedAppIds[MAX_TASKBAR_PINS][app::MAX_APP_ID] = {};
 int TaskbarManager::s_pinCount = 0;
 TaskbarPinPersistenceState TaskbarManager::s_pinPersistence = TaskbarPinPersistenceState::Unsupported;
@@ -1555,22 +1556,57 @@ void TaskbarManager::drawButtons() {
         ((s_buttonCount > s_visibleButtonCount && s_buttons[s_buttonCount].overflowEntry) ? 1 : 0);
     for (int i = 0; i < drawCount; i++) {
         TaskbarButton& btn = s_buttons[i];
-        
-        uint32_t bgColor = btn.overflowEntry ? KernelCompositor::rgb(48, 62, 82) : btn.missingApplication ? KernelCompositor::rgb(86, 48, 50) :
-                           btn.active ? KernelCompositor::rgb(70, 100, 150) :
-                           btn.hover ? KernelCompositor::rgb(60, 65, 75) :
-                                       KernelCompositor::rgb(55, 58, 70);
-        
+
+        // TASKBAR-VISUAL1: idle / hover / pressed, each with a focused variant.
+        const gxos::gui::TaskbarVisualRect bounds{btn.x, btn.y, btn.x + btn.w, btn.y + btn.h};
+        const bool pressed = s_press.pressed(bounds, s_mouseX, s_mouseY);
+        const gxos::gui::TaskbarButtonVisual visual =
+            gxos::gui::DecideTaskbarButtonVisual(btn.hover, pressed, btn.active && !btn.overflowEntry);
+        uint32_t bgColor;
+        if (btn.overflowEntry) {
+            bgColor = pressed ? KernelCompositor::rgb(40, 52, 70)
+                : btn.hover ? KernelCompositor::rgb(58, 74, 98) : KernelCompositor::rgb(48, 62, 82);
+        } else if (btn.missingApplication) {
+            bgColor = pressed ? KernelCompositor::rgb(72, 40, 42)
+                : btn.hover ? KernelCompositor::rgb(98, 56, 58) : KernelCompositor::rgb(86, 48, 50);
+        } else {
+            switch (visual) {
+            case gxos::gui::TaskbarButtonVisual::ActivePressed: bgColor = KernelCompositor::rgb(58, 84, 128); break;
+            case gxos::gui::TaskbarButtonVisual::ActiveHover:   bgColor = KernelCompositor::rgb(78, 110, 162); break;
+            case gxos::gui::TaskbarButtonVisual::Active:        bgColor = KernelCompositor::rgb(70, 100, 150); break;
+            case gxos::gui::TaskbarButtonVisual::Pressed:       bgColor = KernelCompositor::rgb(44, 47, 58); break;
+            case gxos::gui::TaskbarButtonVisual::Hover:         bgColor = KernelCompositor::rgb(64, 69, 84); break;
+            case gxos::gui::TaskbarButtonVisual::Idle:
+            default:                                            bgColor = KernelCompositor::rgb(55, 58, 70); break;
+            }
+        }
+
         KernelCompositor::fillRect(btn.x, btn.y, btn.w, btn.h, bgColor);
+        if (btn.w > 4 && btn.h > 4) {
+            // A one-pixel top edge reads as raised on hover and inset when pressed.
+            if (gxos::gui::TaskbarVisualIsPressed(visual) || (pressed && btn.overflowEntry)) {
+                KernelCompositor::fillRect(btn.x, btn.y, btn.w, 1, KernelCompositor::rgb(30, 32, 40));
+            } else if (btn.hover) {
+                KernelCompositor::fillRect(btn.x + 1, btn.y, btn.w - 2, 1,
+                    btn.active ? KernelCompositor::rgb(112, 146, 200) : KernelCompositor::rgb(88, 95, 114));
+            }
+        }
         if (btn.w >= 18 && btn.h >= 10) {
             const int iconX = s_vertical || !s_showLabels ? btn.x + (btn.w - 8) / 2 : btn.x + 5;
             const int iconY = s_vertical && s_showLabels ? btn.y + 2 : btn.y + (btn.h - 8) / 2;
             KernelCompositor::fillRect(iconX, iconY, 8, 8, btn.missingApplication
                 ? KernelCompositor::rgb(230, 105, 96) : btn.iconColor);
         }
-        if ((btn.active || btn.running) && btn.w > 4 && btn.h >= 3) {
+        if (btn.active && btn.w > 4 && btn.h >= 3) {
+            // Focused: full-width accent indicator.
             KernelCompositor::fillRect(btn.x + 2, btn.y + btn.h - 3, btn.w - 4, 2,
-                btn.active ? KernelCompositor::rgb(100, 160, 240) : KernelCompositor::rgb(132, 140, 154));
+                KernelCompositor::rgb(100, 160, 240));
+        } else if (btn.running && btn.w > 4 && btn.h >= 3) {
+            // Running but unfocused: neutral indicator; shorter when every
+            // window is minimized.
+            const int inset = btn.minimized && btn.w > 24 ? btn.w / 4 : 2;
+            KernelCompositor::fillRect(btn.x + inset, btn.y + btn.h - 3, btn.w - inset * 2, 2,
+                btn.minimized ? KernelCompositor::rgb(110, 117, 132) : KernelCompositor::rgb(132, 140, 154));
         }
 
         if (s_showLabels) {
@@ -1841,6 +1877,23 @@ void TaskbarManager::closeMenu() {
     s_menuHover = -1;
     s_menuScroll = 0;
     s_menuAppId[0] = '\0';
+}
+
+uint32_t TaskbarManager::updatePointerVisuals(int32_t mx, int32_t my, bool primaryPressedEdge, bool primaryHeld) {
+    s_mouseX = mx;
+    s_mouseY = my;
+    if (primaryPressedEdge) s_press.pointerDown(mx, my);
+    if (!primaryHeld) s_press.pointerUp();
+    if (!s_taskbarVisible) return 0u;
+    updateButtons(); // refreshes per-button hover from s_mouseX/s_mouseY
+    const int hovered = findButtonAt(mx, my);
+    int pressed = -1;
+    if (hovered >= 0) {
+        const TaskbarButton& button = s_buttons[hovered];
+        const gxos::gui::TaskbarVisualRect bounds{button.x, button.y, button.x + button.w, button.y + button.h};
+        if (s_press.pressed(bounds, mx, my)) pressed = hovered;
+    }
+    return static_cast<uint32_t>(hovered + 1) | (static_cast<uint32_t>(pressed + 1) << 8);
 }
 
 int TaskbarManager::findButtonAt(int32_t mx, int32_t my) {
