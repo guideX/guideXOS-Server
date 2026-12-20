@@ -13,6 +13,8 @@ struct Request {
     uint64_t id, owner, execution;
     gx_studio_async_result_v1 result;
     bool reaped;
+    gx_studio_build_identity_v1 identity;
+    gx_studio_async_result_v2 details;
 };
 Owner owners[kOwners]{};
 Request requests[kRequests]{};
@@ -157,9 +159,52 @@ int32_t prepare(uint64_t owner, const gx_studio_build_identity_v1* identity,
         return GX_ERROR_FAILED;
     slot->id = next_request++;
     slot->owner = owner;
+    slot->identity = authentic;
     slot->execution = execution;
     slot->result = {sizeof(slot->result), 1, slot->id, execution, GX_STUDIO_CREATED, 0, 0};
     *request = slot->id;
+    return GX_OK;
+}
+int32_t start(uint64_t owner, uint64_t id, uint64_t execution,
+              const gx_studio_build_identity_v1* identity) {
+    if (!identity || identity->size != sizeof(*identity) ||
+        identity->version != GX_STUDIO_BUILD_IDENTITY_VERSION) return GX_ERROR_INVALID_ARGUMENT;
+    Guard g;
+    Request* r = find_request(owner, id);
+    if (!r || r->reaped || !execution || r->execution != execution ||
+        !equal_bytes(identity, &r->identity, sizeof(*identity)) ||
+        !update(*r, *find_owner(owner)) || r->result.state != GX_STUDIO_CREATED)
+        return GX_ERROR_INVALID_ARGUMENT;
+    gx_studio_build_identity_v1 authentic{};
+    authentic.size = sizeof(authentic);
+    authentic.version = GX_STUDIO_BUILD_IDENTITY_VERSION;
+    if (!compiler::BareMetalBuildService::build_identity(owner, identity->build_handle,
+            r->identity.project_id, &authentic) ||
+        !equal_bytes(identity, &authentic, sizeof(authentic))) return GX_ERROR_PERMISSION_DENIED;
+    // The runtime checks task state and scheduler eligibility while interrupts are masked.
+    if (!phase2_el0_task_start(execution, find_owner(owner)->task_id)) return GX_ERROR_FAILED;
+    r->result.state = GX_STUDIO_READY;
+    return GX_OK;
+}
+int32_t query_details(uint64_t owner, uint64_t id, gx_studio_async_result_v2* result) {
+    if (!result || result->base.size != sizeof(*result) || result->base.version != 2)
+        return GX_ERROR_INVALID_ARGUMENT;
+    Guard g;
+    Request* r = find_request(owner, id);
+    if (!r || !update(*r, *find_owner(owner))) return GX_ERROR_INVALID_ARGUMENT;
+    if (!r->reaped) {
+        gxos_aarch64_el0_task_result n{};
+        if (!phase2_el0_task_query(r->execution, find_owner(owner)->task_id, &n)) return GX_ERROR_FAILED;
+        r->details.fault_esr = n.fault_esr;
+        r->details.fault_elr = n.fault_elr;
+        r->details.fault_spsr = n.fault_spsr;
+        r->details.fault_far = n.fault_far;
+        r->details.resources_cleaned = n.resources_cleaned;
+    }
+    r->details.base = r->result;
+    r->details.base.size = sizeof(*result);
+    r->details.base.version = 2;
+    *result = r->details;
     return GX_OK;
 }
 int32_t query(uint64_t owner, uint64_t id, gx_studio_async_result_v1* result) {

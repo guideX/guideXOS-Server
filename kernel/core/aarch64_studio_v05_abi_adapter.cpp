@@ -1141,6 +1141,33 @@ static int32_t GX_STUDIO_CALL extension_release(void* context, uint64_t request)
         adapter->services.release(adapter->services.owner, request) : GX_ERROR_INVALID_ARGUMENT;
 }
 
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+static int32_t GX_STUDIO_CALL extension_prepare(void* context,
+    const gx_studio_build_identity_v1* identity, uint64_t budget, uint64_t* request) {
+    auto* a = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    if (!a || !a->services.prepare || !app_object(a, identity) || !app_object(a, request))
+        return GX_ERROR_INVALID_ARGUMENT;
+    return a->services.prepare(a->services.owner, identity, budget, request);
+}
+static int32_t GX_STUDIO_CALL extension_start(void* context, uint64_t request,
+    uint64_t execution, const gx_studio_build_identity_v1* identity) {
+    auto* a = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    if (!a || !a->services.start || !app_object(a, identity)) return GX_ERROR_INVALID_ARGUMENT;
+    return a->services.start(a->services.owner, request, execution, identity);
+}
+static int32_t GX_STUDIO_CALL extension_query_details(void* context, uint64_t request,
+    gx_studio_async_result_v2* output) {
+    auto* a = state_for(static_cast<studio_v05::gx_app_context*>(context));
+    if (!a || !a->services.query_details || !app_object(a, output)) return GX_ERROR_INVALID_ARGUMENT;
+    return a->services.query_details(a->services.owner, request, output);
+}
+static const gx_studio_extension_v2 kExtension2 = {
+    sizeof(gx_studio_extension_v2), 2,
+    GX_STUDIO_CAP_BUILD_IDENTITY | GX_STUDIO_CAP_ASYNC_RECORDS | GX_STUDIO_CAP_EXPLICIT_START,
+    extension_build_identity, extension_prepare, extension_start, extension_query_details,
+    extension_cancel, extension_reap, extension_release
+};
+#endif
 static const gx_studio_extension_v1 kExtension = {
     sizeof(gx_studio_extension_v1), GX_STUDIO_EXTENSION_VERSION,
     GX_STUDIO_CAP_BUILD_IDENTITY | GX_STUDIO_CAP_ASYNC_RECORDS,
@@ -1154,6 +1181,14 @@ static int32_t GX_STUDIO_CALL lookup_extension(void* context, uint32_t id,
     auto* adapter = state_for(static_cast<studio_v05::gx_app_context*>(context));
     if (!adapter || !app_object(adapter, output)) return GX_ERROR_INVALID_ARGUMENT;
     *output = nullptr;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    if (adapter->services.owner && adapter->services.prepare && adapter->services.start &&
+        adapter->services.query_details && id == GX_STUDIO_EXTENSION_ID && version == 2 &&
+        minimum <= sizeof(kExtension2)) {
+        *output = &kExtension2;
+        return GX_OK;
+    }
+#endif
     if (!adapter->services.owner || id != GX_STUDIO_EXTENSION_ID ||
         version != GX_STUDIO_EXTENSION_VERSION || minimum > sizeof(kExtension))
         return GX_ERROR_UNSUPPORTED;

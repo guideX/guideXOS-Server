@@ -66,6 +66,26 @@ typedef struct gx_studio_extension_v1 {
     int32_t (GX_STUDIO_CALL *release)(void*, uint64_t);
 } gx_studio_extension_v1;
 
+/* Version 2 adds separate preparation and authorization. Version 1 stays unchanged. */
+#define GX_STUDIO_EXTENSION_VERSION_2 2u
+#define GX_STUDIO_CAP_EXPLICIT_START UINT64_C(4)
+typedef struct gx_studio_async_result_v2 {
+    gx_studio_async_result_v1 base;
+    uint64_t fault_esr, fault_elr, fault_spsr, fault_far;
+    uint64_t resources_cleaned;
+} gx_studio_async_result_v2;
+typedef struct gx_studio_extension_v2 {
+    uint32_t size, version;
+    uint64_t capabilities;
+    int32_t (GX_STUDIO_CALL *build_identity)(void*, uint64_t, const char*, gx_studio_build_identity_v1*);
+    int32_t (GX_STUDIO_CALL *prepare)(void*, const gx_studio_build_identity_v1*, uint64_t, uint64_t*);
+    int32_t (GX_STUDIO_CALL *start)(void*, uint64_t, uint64_t, const gx_studio_build_identity_v1*);
+    int32_t (GX_STUDIO_CALL *query)(void*, uint64_t, gx_studio_async_result_v2*);
+    int32_t (GX_STUDIO_CALL *cancel)(void*, uint64_t);
+    int32_t (GX_STUDIO_CALL *reap)(void*, uint64_t);
+    int32_t (GX_STUDIO_CALL *release)(void*, uint64_t);
+} gx_studio_extension_v2;
+
 typedef int32_t (GX_STUDIO_CALL *gx_studio_lookup_v1)(
     void*, uint32_t, uint32_t, uint32_t, const void**);
 

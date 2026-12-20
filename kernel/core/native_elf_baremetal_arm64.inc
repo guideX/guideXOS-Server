@@ -2651,7 +2651,8 @@ static bool phase9_load_and_run(Phase9Runtime* runtime)
             runtime->studioOwner = studio_async::open_owner();
             if (runtime->studioOwner) {
                 services = { runtime->studioOwner, studio_async::build_identity,
-                    studio_async::query, studio_async::cancel, studio_async::reap, studio_async::release };
+                    studio_async::query, studio_async::cancel, studio_async::reap, studio_async::release,
+                    studio_async::prepare, studio_async::start, studio_async::query_details };
                 selectedServices = &services;
             }
         }
