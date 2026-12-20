@@ -1,4 +1,5 @@
 #include "../kernel/core/include/kernel/protected_window_state.h"
+#include "../kernel/core/include/kernel/protected_launch_policy.h"
 #include <cassert>
 #include <cstdio>
 using namespace kernel::protected_window_abi;
@@ -26,5 +27,29 @@ int main() {
     assert(!valid_handle(4,4,{1,1},{1,2},true));
     assert(!valid_handle(5,4,{1,1},{1,1},true));
     assert(!valid_transfer(UINT64_MAX,4) && !valid_transfer(4096,513));
+    namespace launch=kernel::protected_launch;
+    launch::Policy policy{};
+    policy.manifest.application[0]='A';
+    policy.manifest.imageBytes=1;
+    policy.manifest.declarations=launch::WindowAccess;
+    policy.manifest.limits={1,512,128,1,1,1};
+    launch::Grant grant{};
+    assert(launch::authorize(&policy,&policy.manifest,policy.manifest.imageDigest,1,&grant)
+        ==launch::Result::Denied);
+    assert(grant.capabilities==0);
+    policy.allowed=launch::WindowAccess;
+    assert(launch::authorize(&policy,&policy.manifest,policy.manifest.imageDigest,1,&grant)
+        ==launch::Result::Ok);
+    launch::Process process{};
+    assert(launch::initialize(process,{1,1},launch::KernelOwner,policy.manifest,grant));
+    process.state=launch::State::Running;
+    assert(!launch::request_cancel(process,{2,1},launch::KernelOwner));
+    assert(launch::request_cancel(process,{1,1},launch::KernelOwner));
+    assert(!launch::request_cancel(process,{1,1},launch::KernelOwner));
+    process.state=launch::State::Cancelled;
+    process.ownedHandles=1;
+    assert(!launch::finish_cleanup(process));
+    process.ownedHandles=0;
+    assert(launch::finish_cleanup(process) && launch::finish_cleanup(process));
     std::puts("protected window runtime state: PASS");
 }
