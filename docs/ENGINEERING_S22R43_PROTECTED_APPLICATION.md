@@ -49,6 +49,11 @@ The existing task lifecycle retires windows on close, cancellation and
 fault. Titlebar close requests cancellation of the owning task. The
 diagnostic profile is default off. There are no SMP or general TLS changes.
 
+The first managed guest runs exposed a missing capability in the user-copy
+validator. The corrected validator accepts the counter for bounded copies
+while the resource operations explicitly deny it. Both profiles were rebuilt
+and rerun after this correction.
+
 ## Runtime integration review
 
 Static review found that unsigned compositor origins caused a partially
@@ -76,17 +81,43 @@ The S22R42 gates remain dependent on the exact diagnostic ISO and fresh
 QAC-managed admission under both FXSAVE and XSAVE. Required evidence is
 listed below. Each gate needs an observed result before qualification.
 
-| Gate | Evidence required |
-| --- | --- |
-| A | Policy launch and window creation |
-| B | Authenticated CPL3 execution |
-| C | Visible content, movement and exposure redraw |
-| D | Focused keyboard delivery |
-| E | Mouse hit-testing and focus routing |
-| F | Two isolated instances |
-| G | Ungranted and cross-owner operations denied |
-| H | Fault removes only the affected window and resources |
-| I | Cancellation releases owned resources and queued events |
-| J | Normal close and relaunch |
-| K | Desktop, legacy applications and PIT progress |
-| L | Resource accounting returns to baseline |
+| Gate | FXSAVE and XSAVE observations | Remaining evidence |
+| --- | --- | --- |
+| A | Authorized launch and window creation logged | None for launch |
+| B | Pinned image launched and user fault recorded at CPL3 | Dedicated admission rejection on altered image |
+| C | Visible counter and changed digits captured | Movement and exposure redraw |
+| D | Keyboard event and changed digits captured | Broader focus transitions |
+| E | Mouse delivery logged | Verify button action and focus routing visually |
+| F | Two windows created, one closed and the other faulted | Extended isolation checks |
+| G | Cross-owner lookup rejection logged | Guest ungranted syscall denial |
+| H | User page fault and affected task cleanup logged | Verify surviving window and resources in a dedicated run |
+| I | Pending | Titlebar cancellation and queue cleanup |
+| J | Normal close and relaunch logged | None for observed relaunch |
+| K | Desktop and PIT heartbeats observed | Legacy application interaction |
+| L | Pending | Counter-specific resource and frame baseline comparison |
+
+## Build and evidence
+
+The final build source is `b79516b2d274e10a7905a811485daf158d666c87`.
+Both builds reported a clean source tree and successful completion.
+Default build ID is `7dd6b63e-f69b-4863-91d7-8eb73c25bd3d` and diagnostic
+build ID is `28057eb3-56f3-4f73-adc4-29e79b153ce7`. The default kernel
+flags contain only the public preview security profile. The diagnostic
+ISO SHA-256 is
+`4f1a74b6c573e2b2172ce6dde633e2fb11ccdd2bfe446d3d9bfea85969b2cab1`.
+UEFI no-emulation boot and the embedded FAT image were verified.
+
+Fresh exclusive QAC reservations were admitted for both profiles. Each
+recorded its owned QEMU identity, exited with code zero and released its
+reservation. The source data image was unchanged. The first run before
+the user-copy correction timed out on rendering and was also released.
+The final run captured serial logs and screenshots under
+`guest-r2-fxsave` and `guest-r2-xsave` in the external delivery.
+
+## Outcome
+
+`S22R43_PROTECTED_APP_HOST_QUALIFIED_GUEST_PENDING`
+
+Hosted checks and builds pass. The managed guest observations above are
+partial and do not constitute graphical acceptance. Remaining gates depend
+on the unqualified S22R42 runtime and continued healthy QAC admission.
