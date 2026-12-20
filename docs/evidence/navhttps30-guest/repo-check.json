@@ -1,0 +1,106 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "ac70d7ec5508eda42356c1856a56a21a0ba327f1\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0,
+      "stdout": "NAVIGATOR_GENERAL_IMPROVEMENTS\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "merge-base",
+        "--is-ancestor",
+        "fa619614196b186d20105da6e5fd7a0fb370c383",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "fsck",
+        "--connectivity-only",
+        "--no-dangling"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "rev-list",
+        "--left-right",
+        "--count",
+        "HEAD...@{upstream}"
+      ],
+      "exit_code": 0,
+      "stdout": "4\t0\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "git",
+        "ls-remote",
+        "origin",
+        "refs/heads/NAVIGATOR_GENERAL_IMPROVEMENTS"
+      ],
+      "exit_code": 128,
+      "stdout": "",
+      "stderr": "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n"
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=no"
+      ],
+      "exit_code": 0,
+      "stdout": " M kernel/core/gxos_roughtime_navhttps30_guest.cpp\n M kernel/core/gxos_roughtime_udp_client.cpp\n M third_party/libsodium/LICENSE\n M third_party/libsodium/src/crypto_core/ed25519/ref10/ed25519_ref10.c\n M third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/base.h\n M third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/base2.h\n M third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/constants.h\n M third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/fe.h\n M third_party/libsodium/src/crypto_hash/sha512/cp/hash_sha512_cp.c\n M third_party/libsodium/src/crypto_hash/sha512/hash_sha512.c\n M third_party/libsodium/src/crypto_sign/ed25519/ref10/open.c\n M third_party/libsodium/src/crypto_sign/ed25519/ref10/sign_ed25519_ref10.h\n M third_party/libsodium/src/crypto_verify/verify.c\n M third_party/libsodium/src/include/sodium/crypto_core_ed25519.h\n M third_party/libsodium/src/include/sodium/crypto_hash_sha512.h\n M third_party/libsodium/src/include/sodium/crypto_sign_ed25519.h\n M third_party/libsodium/src/include/sodium/crypto_verify_16.h\n M third_party/libsodium/src/include/sodium/crypto_verify_32.h\n M third_party/libsodium/src/include/sodium/crypto_verify_64.h\n M third_party/libsodium/src/include/sodium/export.h\n M third_party/libsodium/src/include/sodium/private/common.h\n M third_party/libsodium/src/include/sodium/private/ed25519_ref10.h\n M third_party/libsodium/src/include/sodium/private/ed25519_ref10_fe_25_5.h\n M third_party/libsodium/src/include/sodium/private/ed25519_ref10_fe_51.h\n M third_party/libsodium/src/include/sodium/utils.h\n",
+      "stderr": ""
+    }
+  ],
+  "preserved_files": {
+    "third_party/libsodium/LICENSE": true,
+    "third_party/libsodium/src/crypto_core/ed25519/ref10/ed25519_ref10.c": true,
+    "third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/base.h": true,
+    "third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/base2.h": true,
+    "third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/constants.h": true,
+    "third_party/libsodium/src/crypto_core/ed25519/ref10/fe_51/fe.h": true,
+    "third_party/libsodium/src/crypto_hash/sha512/cp/hash_sha512_cp.c": true,
+    "third_party/libsodium/src/crypto_hash/sha512/hash_sha512.c": true,
+    "third_party/libsodium/src/crypto_sign/ed25519/ref10/open.c": true,
+    "third_party/libsodium/src/crypto_sign/ed25519/ref10/sign_ed25519_ref10.h": true,
+    "third_party/libsodium/src/crypto_verify/verify.c": true,
+    "third_party/libsodium/src/include/sodium/crypto_core_ed25519.h": true,
+    "third_party/libsodium/src/include/sodium/crypto_hash_sha512.h": true,
+    "third_party/libsodium/src/include/sodium/crypto_sign_ed25519.h": true,
+    "third_party/libsodium/src/include/sodium/crypto_verify_16.h": true,
+    "third_party/libsodium/src/include/sodium/crypto_verify_32.h": true,
+    "third_party/libsodium/src/include/sodium/crypto_verify_64.h": true,
+    "third_party/libsodium/src/include/sodium/export.h": true,
+    "third_party/libsodium/src/include/sodium/private/common.h": true,
+    "third_party/libsodium/src/include/sodium/private/ed25519_ref10.h": true,
+    "third_party/libsodium/src/include/sodium/private/ed25519_ref10_fe_25_5.h": true,
+    "third_party/libsodium/src/include/sodium/private/ed25519_ref10_fe_51.h": true,
+    "third_party/libsodium/src/include/sodium/utils.h": true
+  }
+}

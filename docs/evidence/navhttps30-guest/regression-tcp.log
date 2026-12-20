@@ -1,0 +1,7 @@
+IPv4 attribution cases PASS: configuration, packet validation, route, neighbor, NIC submission
+D:\dev\guideXOSServer_NAVIGATOR_GENERAL\kernel\core\tcp.cpp: In function 'int kernel::tcp::tcp_connect(int, uint32_t, uint16_t)':
+D:\dev\guideXOSServer_NAVIGATOR_GENERAL\kernel\core\tcp.cpp:636:23: warning: comparison is always false due to limited range of data type [-Wtype-limits]
+  636 |         if (ephemeral > 65535) ephemeral = 49152;
+      |             ~~~~~~~~~~^~~~~~~
+TCP connection and cleanup cases PASS: failed SYN, pending SYN close, socket bounds
+Focused TCP/IPv4 attribution smoke PASS

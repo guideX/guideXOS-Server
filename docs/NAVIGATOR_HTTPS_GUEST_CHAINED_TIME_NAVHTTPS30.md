@@ -1,5 +1,8 @@
 # NAVHTTPS30 — Isolated builds and guest qualification
 
+This records the earlier blocked attempt. The subsequent managed guest results
+are in [NAVHTTPS30 guest qualification](NAVIGATOR_HTTPS_GUEST_LIVE_NAVHTTPS30.md).
+
 **Outcome B — package prepared and verified, guest acceptance pending.**
 The EFI defect is repaired. QAC reported recovery required before admission,
 so no guest was launched. Production time, TLS leases, the production CRL time

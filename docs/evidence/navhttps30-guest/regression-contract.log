@@ -1,0 +1,8 @@
+[HOSTED TEST PASS] not-run: outcome=NOT_RUN executed=0 passed=0 failed=0 blocked=0 skipped=4
+[HOSTED TEST PASS] inactive-kernel: outcome=BLOCKED executed=0 passed=0 failed=0 blocked=4 skipped=0
+[HOSTED TEST PASS] trust-prerequisite-disabled: outcome=BLOCKED executed=0 passed=0 failed=0 blocked=4 skipped=0
+[HOSTED TEST PASS] all-required-https-cases-pass: outcome=PASS executed=4 passed=4 failed=0 blocked=0 skipped=0
+[HOSTED TEST PASS] required-https-case-fails: outcome=FAIL executed=4 passed=3 failed=1 blocked=0 skipped=0
+[HOSTED TEST PASS] required-count-evidence-missing: outcome=BLOCKED executed=0 passed=0 failed=0 blocked=4 skipped=0
+[HOSTED TEST PASS] qac-admission-blocked: outcome=BLOCKED executed=0 passed=0 failed=0 blocked=4 skipped=0
+Navigator HTTPS qualification contract tests PASS: 7 cases.

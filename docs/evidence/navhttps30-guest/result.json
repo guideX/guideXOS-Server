@@ -1,0 +1,8 @@
+{
+  "guest_exit": 0,
+  "fixture_exit": 0,
+  "reservation": "c0ad76cb8a754d9ca82e873b3b0d96bc",
+  "reference_chain": "PASS",
+  "guest": "PASS",
+  "live_chain": "PASS"
+}

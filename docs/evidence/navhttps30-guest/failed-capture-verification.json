@@ -1,0 +1,15 @@
+[
+  {
+    "source": "time.txryan.com",
+    "address": "149.56.214.17",
+    "capture_delay_ns": 89178000,
+    "rejected": "signed response is missing required tag(s): RADI",
+    "signed_tags": [
+      "MIDP",
+      "ROOT",
+      "VER",
+      "VERS"
+    ],
+    "guest_acceptance": "not established by capture"
+  }
+]

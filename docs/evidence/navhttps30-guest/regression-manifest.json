@@ -1,0 +1,172 @@
+[
+  {
+    "name": "roughtime",
+    "argv": [
+      "C:\\Users\\guideX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-p",
+      "test_roughtime*.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "log": "roughtime.log",
+    "sha256": "9fe584b5c91dcbc93c2fe77643d1eec4fed297f420a6d4d064547577fc3be481"
+  },
+  {
+    "name": "navhttps",
+    "argv": [
+      "C:\\Users\\guideX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-p",
+      "test_navhttps*.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "log": "navhttps.log",
+    "sha256": "f8b8558f5b30065044413c19df02575715c55d9cfc98af3f38ded337af60a85d"
+  },
+  {
+    "name": "ed25519",
+    "argv": [
+      "C:\\Users\\guideX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "-B",
+      "tests/test_ed25519_strict.py"
+    ],
+    "exit_code": 0,
+    "log": "ed25519.log",
+    "sha256": "16b52cf70ba0d93517322f718d025f92fb8a2a992d063fb84276bb0e15e82acd"
+  },
+  {
+    "name": "contract",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/test-navigator-https-qualification-contract.ps1"
+    ],
+    "exit_code": 0,
+    "log": "contract.log",
+    "sha256": "767331c616a13a3c0ba35a8448a12652ac49dffcc6379878ad394528c8e1b1a8"
+  },
+  {
+    "name": "clock",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/test-clock-assurance.ps1"
+    ],
+    "exit_code": 0,
+    "log": "clock.log",
+    "sha256": "383d7c7f9deef2ef60f71958bf49fb3ec0a80afab2aa36b3e19a788d0845d11c"
+  },
+  {
+    "name": "random",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/smoke-secure-random-contract.ps1"
+    ],
+    "exit_code": 0,
+    "log": "random.log",
+    "sha256": "0ad437acee0a0d00f9b5d7ad6e1e3d0df029529662bdd162fa232e0ba864d602"
+  },
+  {
+    "name": "dns",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/smoke-dns-resolution.ps1"
+    ],
+    "exit_code": 0,
+    "log": "dns.log",
+    "sha256": "b8b7812136e05a3722fb44b660fa1e3526e5c33a5bb2d7d37c9e9e1addd29ad3"
+  },
+  {
+    "name": "udp",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/smoke-udp-wire-bounds.ps1"
+    ],
+    "exit_code": 0,
+    "log": "udp.log",
+    "sha256": "8d496ddf0bab120242038ce17ad004d430cf570d46c9f0779075b85cd10afb5e"
+  },
+  {
+    "name": "tcp",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/smoke-tcp-connect-cleanup.ps1"
+    ],
+    "exit_code": 0,
+    "log": "tcp.log",
+    "sha256": "719d1af00058edab135405a721bd237b8add340d851519aaad219359ba6ae89c"
+  },
+  {
+    "name": "nav19",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/test-navhttps19-name-constraints.ps1",
+      "-BuildDir",
+      "D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-final-regression\\aa18d84cef1f4f4cb9b46082ff0b6cfb\\native-nav19"
+    ],
+    "exit_code": 0,
+    "log": "nav19.log",
+    "sha256": "41aad41e4f15c38b5747ad222915e2db01d2e3bc476a1eca7c7949b55d187079"
+  },
+  {
+    "name": "nav21",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/test-navhttps21-distrust-after.ps1",
+      "-BuildDir",
+      "D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-final-regression\\aa18d84cef1f4f4cb9b46082ff0b6cfb\\native-nav21"
+    ],
+    "exit_code": 0,
+    "log": "nav21.log",
+    "sha256": "6285e9882fbf076277f89566157bf2a33e71a0ee92c8d22ecc28311f6c88d6f8"
+  },
+  {
+    "name": "nav23",
+    "argv": [
+      "pwsh",
+      "-NoLogo",
+      "-NoProfile",
+      "-File",
+      "scripts/test-navhttps23-digicert-offline.ps1",
+      "-BuildDir",
+      "D:\\dev\\guideXOSServer_NAVIGATOR_GENERAL\\out\\navhttps30-final-regression\\aa18d84cef1f4f4cb9b46082ff0b6cfb\\native-nav23"
+    ],
+    "exit_code": 0,
+    "log": "nav23.log",
+    "sha256": "a02ec7eb44a04a326dc9d1622253999d3802e21f798cefd0599bfab5ebf47ce5"
+  }
+]

@@ -1,0 +1,955 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Primary,Master,0x0)
+guideXOS UEFI Bootloader
+ACPI RSDP found at 0x000000003F77E000, rev 0
+ELF: vaddr range 0x100000 - 0xa8b3a80 (size 0xa7b3a80)
+ELF: Allocated 42932 pages at 0x313b8000
+ELF: Loading seg 0: vaddr=0x100000 -> phys=0x313b8000 (filesz=0x25f054)
+ELF: Loading seg 1: vaddr=0x360000 -> phys=0x31618000 (filesz=0x11050)
+ELF: Entry point in segment 0 (vaddr 0x100000)
+ELF: Entry vaddr=0x100000, offset=0x0, physEntry=0x313b8000
+Kernel entry phys: 0x00000000313B8000 virt: 0x0000000000100000
+Kernel loaded at: 0x00000000313B8000 - 0x000000003BB6BA80
+Ramdisk size: 67108864 bytes
+Ramdisk loaded at 0x000000002D3B8000
+[BOOT] GOP handles discovered: 2
+[BOOT] GOP FramebufferCount=2 UniqueFramebufferCount=1 DuplicateFramebufferCount=1 SuspiciousFramebufferCount=0
+[BOOT] FB[0] status=canonical primary selected src=UEFI GOP base=0x0000000080000000 size=4096000 geometry=1280x800 pitch=5120 bpp=32 format=B8G8R8A8
+[BOOT] FB[1] status=duplicate alias same-as-primary src=UEFI GOP base=0x0000000080000000 size=4096000 geometry=1280x800 pitch=5120 bpp=32 format=B8G8R8A8
+[BOOT] Diagnostic framebuffer array exported 2 raw GOP framebuffer descriptor(s); primary remains render target
+Stack allocated at 0x0000000000200000, top at 0x0000000000210000 (below kernel)
+
+=== PCI Enumeration ===
+[AIDA-I219-P5] loader-stage=8
+[AIDA-I219-P6] loader-micro-stage=0
+[AIDA-I219-P7] loader-stage=0
+
+=== Network hardware capture ===
+Found 1 PCI network controller(s); supported Ethernet drivers: 1
+  [00:03.0] Vendor=8086 Device=100e Subsystem=1af4:1100 Class=02/00 ProgIF=00 Rev=03 IRQ=11
+    BAR0: Phys=0000000081040000 Size=6000 (32-bit)
+    Match: accepted; Driver: intel-e1000 family (supported)
+=== End network hardware capture ===
+
+
+*** Binding NIC at [00:03.0] ***
+    Vendor: 8086  Device: 100e
+    MMIO Phys: 0000000081040000  MapSize: 6000 (bounded register window)
+    PCI command: before=0007 after=0007 (memory+bus-master requested)
+=========================
+
+Mapping stack: 0x0000000000200000 size 65536
+Mapping framebuffer: 0x0000000080000000 size 4096000
+Mapping ramdisk: 0x000000002D3B8000 size 67108864
+Mapping ACPI RSDP region: 0x000000003F77E000
+Mapping ACPI audit root/tables: 6 ranges, DRHD units: 0
+Mapping bootloader: 0x000000003DB3C000 size 81920
+Mapping allocator region: 0x4000000 size 64MB
+Mapping low memory stack region: 0x100000 size 2MB
+Mapping NIC MMIO: 0000000081040000 size 6000
+NIC MMIO mapped: Phys=0000000081040000 Virt=0000000081040000
+Building identity page tables with 19 ranges...
+Page tables built at PML4: 0x000000003DB5E000
+Pre-EBS marker drawn (green square top-left)
+Exiting boot services...
+
+
+=== GuideXOS Boot (Post-ExitBootServices) ===
+
+=== CPU State Check ===
+CR0 = 0x0000000080010033
+CR3 = 0x000000003F801000
+CR4 = 0x0000000000000668
+EFER = 0x0000000000000D00
+  [OK] CR0.PG (Paging) enabled
+  [OK] CR0.PE (Protected Mode) enabled
+  [OK] CR4.PAE enabled
+  [OK] EFER.LME (Long Mode Enable) set
+  [OK] EFER.LMA (Long Mode Active) set
+
+=== BootInfo ===
+Magic: 0x49425847
+Framebuffer: 0x0000000080000000 (0x00000500x0x00000320)
+TX DMA region: 0x0000000000000000 size=0x0000000000000000 flags=0x00000000 ownerType=0x00000000
+
+=== Kernel Entry Validation ===
+Entry point: 0x00000000313B8000
+First 16 bytes at entry:
+  FA 66 31 C0 8E D8 8E C0 8E E0 8E E8 8E D0 48 BC 
+  [INFO] Unknown prologue pattern
+
+=== Jumping to Kernel (Trampoline) ===
+
+========================================
+=== PRE-HANDOFF VALIDATION ===
+========================================
+
+--- Parameters ---
+Kernel Entry: 0x00000000313B8000
+BootInfo:     0x000000003DE00000
+Stack Top:    0x0000000000210000
+PML4 Phys:    0x000000003DB5E000
+
+--- Validating Mappings ---
+
+[1] Kernel Entry:
+Checking mapping for: 0x00000000313B8000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000000] = 0x000000003DB5B003
+  PD[0x00000189] = 0x000000003DB59003
+  PT[0x000001B8] = 0x00000000313B8003
+  [OK] Maps to physical: 0x00000000313B8000
+
+[2] BootInfo:
+Checking mapping for: 0x000000003DE00000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000000] = 0x000000003DB5B003
+  PD[0x000001EF] = 0x000000003DAAF003
+  PT[0x00000000] = 0x000000003DE00003
+  [OK] Maps to physical: 0x000000003DE00000
+
+[3] Stack (top - 0x1000):
+Checking mapping for: 0x000000000020F000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000000] = 0x000000003DB5B003
+  PD[0x00000001] = 0x000000003DAB0003
+  PT[0x0000000F] = 0x00000000314C7003
+  [OK] Maps to physical: 0x00000000314C7000
+
+[4] PML4 self-mapping:
+Checking mapping for: 0x000000003DB5E000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000000] = 0x000000003DB5B003
+  PD[0x000001ED] = 0x000000003DAAE003
+  PT[0x0000015E] = 0x000000003DB5E003
+  [OK] Maps to physical: 0x000000003DB5E000
+
+[5] Framebuffer:
+Checking mapping for: 0x0000000080000000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000002] = 0x000000003DAAD003
+  PD[0x00000000] = 0x000000003DAAC003
+  PT[0x00000000] = 0x0000000080000003
+  [OK] Maps to physical: 0x0000000080000000
+
+========================================
+=== VALIDATION COMPLETE ===
+========================================
+
+
+[BOOT] Validating VIRTUAL kernel entry mapping:
+Checking mapping for: 0x0000000000100000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000000] = 0x000000003DB5B003
+  PD[0x00000000] = 0x000000003DB5A003
+  PT[0x00000100] = 0x00000000313B8003
+  [OK] Maps to physical: 0x00000000313B8000
+[BOOT] About to handoff via trampoline...
+[BOOT] Trampoline at: 0x000000003DDFF000
+[BOOT] Kernel entry: 0x00000000313B8000
+[BOOT] BootInfo at: 0x000000003DE00000
+[BOOT] Stack top: 0x0000000000210000
+[BOOT] PML4: 0x000000003DB5E000
+
+[BOOT] Validating trampoline mapping:
+Checking mapping for: 0x000000003DDFF000
+  PML4[0x00000000] = 0x000000003DB5C003
+  PDPT[0x00000000] = 0x000000003DB5B003
+  PD[0x000001EE] = 0x000000003DA89003
+  PT[0x000001FF] = 0x000000003DDFF003
+  [OK] Maps to physical: 0x000000003DDFF000
+
+[BOOT] === CALLING TRAMPOLINE NOW ===
+[GXOS-BUILD] identity=GXOS-LARGE-FILE-PASTE-TRACE-V1 probe=GXOS-LFPASTE-20260726-02
+[KERNEL] guideXOS kernel_main entered
+[KERNEL] Boot method: UEFI BootInfo
+[KERNEL] FramebufferCount=2 UniqueFramebufferCount=1 DuplicateFramebufferCount=1 SuspiciousFramebufferCount=0 ActiveFramebufferTargetCount=1 DisabledDiagnosticFramebufferCandidateCount=0
+[KERNEL] Framebuffer source=UEFI BootInfo framebufferCount=2 index=0 status=canonical primary selected base=0000000080000000 size=00000000003E8000 geometry=1280x800 pitch=5120 bpp=32 format=B8G8R8A8
+[KERNEL] Framebuffer source=UEFI BootInfo framebufferCount=2 index=1 status=duplicate alias same-as-primary base=0000000080000000 size=00000000003E8000 geometry=1280x800 pitch=5120 bpp=32 format=B8G8R8A8
+[KERNEL] Framebuffer ready
+[desktop] system desktop icon settings loaded
+[VFS] ERROR: No mount point for path: /desktop.shortcuts
+[desktop] Shortcut loaded: none persisted
+[VFS] ERROR: No mount point for path: /.startmenu_recent
+[desktop] Start menu recent programs loaded: none persisted
+[desktop] bare-metal desktop icon init starting
+[desktop] system icon visibility decision: Trash enabled
+[desktop] system icon visibility decision: File Explorer enabled
+[desktop] system icon visibility decision: System Settings hidden
+[desktop] bare-metal desktop backing path chosen: /Desktop
+[VFS] ERROR: No mount point for path: /.desktop_icons
+[desktop] allocating desktop icon slot occupied=00000002 columns=0000000F rows=00000008
+[desktop] desktop icon slot selected x=00000018 y=00000018
+[desktop] allocating desktop icon slot occupied=00000002 columns=0000000F rows=00000008
+[desktop] desktop icon slot selected x=00000068 y=00000018
+[desktop] bare-metal desktop icon init completed
+[desktop] wallpaper load path=/desktop.cfg backend=unmounted
+[desktop] wallpaper load deferred reason=settings-volume-not-mounted
+[desktop] wallpaper load path=/desktop.cfg backend=unmounted
+[desktop] wallpaper load deferred reason=settings-volume-not-mounted
+[desktop] Framebuffer candidate[0] enabled=true primary=true source=UEFI GOP base=0000000080000000 size=00000000003E8000 geometry=1280x800 pitch=5120 bpp=32 format=B8G8R8A8
+Taskbar: SearchWidget hidden, search provider unavailable
+Taskbar: ClockWidget enabled, RTC/CMOS time available
+Taskbar: NetworkWidget hidden, no network provider available
+Taskbar: VolumeWidget hidden, audio provider unavailable
+Taskbar: BatteryWidget hidden, no battery provider available
+[DESKTOP CAP] begin
+[DESKTOP CAP] architecture=AMD64 (x86-64)
+[DESKTOP CAP] framebuffer_available=true
+[DESKTOP CAP] framebuffer_width=0x00000500
+[DESKTOP CAP] framebuffer_height=0x00000320
+[DESKTOP CAP] framebuffer_pitch=0x00001400
+[DESKTOP CAP] framebuffer_bpp=0x00000020
+[DESKTOP CAP] framebuffer_pixel_format_supported=true
+[DESKTOP CAP] double_buffering_enabled=true
+[DESKTOP CAP] mouse_available=true
+[DESKTOP CAP] keyboard_available=true
+[DESKTOP CAP] timer_tick_available=true
+[DESKTOP CAP] desktop_event_loop_active=false
+[DESKTOP CAP] cursor_rendering_active=false
+[DESKTOP CAP] taskbar_enabled=true
+[DESKTOP CAP] start_menu_enabled=true
+[DESKTOP CAP] window_move_enabled=true
+[DESKTOP CAP] window_resize_enabled=true
+[DESKTOP CAP] desktop_icons_enabled=true
+[DESKTOP CAP] icon_persistence_available=false
+[DESKTOP CAP] shutdown_supported=true
+[DESKTOP CAP] restart_supported=true
+[DESKTOP CAP] end
+[desktop] wallpaper image lookup path=/system/wall/blueflwr.gxi
+[desktop] gximg stat failed: /system/wall/blueflwr.gxi
+[desktop] wallpaper image fallback to gradient
+[desktop] Trash icon state count=0 iconKey=trash.empty
+[KERNEL] Desktop drawn
+[GDT] GDT loaded with code/data/TSS entries, segments reloaded
+[IRQ] IDT loaded, PIC remapped, interrupts enabled
+[IRQ] Master PIC mask: 0xFF Slave PIC mask: 0xFF
+[KERNEL] IDT + PIC initialized, interrupts enabled
+[PIT] Timer configured at ~00000064 Hz (divisor=0x00002E9B)
+[IRQ] register_irq called for IRQ 00
+[IRQ] Handler stored, unmasking...
+[IRQ] Registered and unmasked IRQ 00 Master mask: 0xFE Slave mask: 0xFF
+[KERNEL] PIT timer initialized, IRQ0 registered
+[KERNEL] Initializing storage subsystem...
+[KERNEL] Block device layer initialized
+[NTFS] Initializing NTFS filesystem driver...
+[NTFS] NTFS driver initialized
+[XFS] Initializing XFS filesystem driver...
+[XFS] XFS driver initialized
+[KERNEL] Filesystem drivers initialized (FAT32, ext2/4, NTFS, XFS)
+[MSI] Initializing MSI/MSI-X subsystem...
+[MSI] MSI subsystem initialized
+[KERNEL] MSI/MSI-X subsystem initialized
+[VIRTIO-RNG] Device present=yes; legacy PCI transport selected
+[VIRTIO-RNG] Device present=yes; driver ready=yes; secure entropy source ready
+[VIRTIO-RNG] Initialized via legacy PCI transport
+[SECURE-RNG] cpu_vendor=AuthenticAMD; cpu_model=QEMU Virtual CPU version 2.5+
+[SECURE-RNG] provider initialized; rdseed=unsupported; rdrand=unsupported; virtio-rng=ready; selected=virtio-rng legacy PCI transitional
+[KERNEL] VirtIO subsystem initialized
+[ATA] Initializing ATA driver...
+[ATA] Probing channel pri (ioBas[IRQ] dispatch irq=00
+e=0x01F0)
+[ATA]   Checking master...
+[ATA]   Found device!
+[ATA]   Checking slave...
+[ATA]   No device
+[ATA] Probing channel sec (ioBase=0x0170)
+[ATA]   Checking master...
+[ATA]   No device
+[ATA]   Checking slave...
+[ATA]   No device
+[ATA] PCI scan found IDE controller
+[ATA] Init complete. Devices: 1
+[KERNEL] ATA/SATA driver initialized, 00000001 drive(s) found
+[IRQ] dispatch irq=00
+[IRQ] dispatch irq=00
+[IRQ] dispatch irq=00
+[KERNEL] NVMe driver initialized, 00000000 namespace(s) found
+[RAMDISK] Initialized with 00004000 KB pool
+[IRQ] dispatch irq=00
+[RAMDISK] Created 'ram0' with 00002000 sectors (00001000 [IRQ] dispatch irq=00
+KB)
+[KERNEL] Created 4MB RAM disk 'ram0'
+[VFS] Initialized
+[KERNEL] VFS layer initialized
+[KERNEL] Total block devices: 00000002
+[KERNEL] Trying persistent storage device ata0m at /
+[VFS] detect_fs: Read sector 0 OK
+[VFS]   Bytes 510-511: 0x55 0xAA
+[VFS]   Found 0x55AA boot signature
+[VFS]   BPB: bps=0x0000 spf16=0x0000 spf32=0x00000000
+[VFS]   MBR partition type: 0x06
+[VFS]   FAT partition at LBA 0x0000003F - deferring to partition-aware FAT mount
+[VFS] Mounted FAT32 at '/'
+[KERNEL] Successfully mounted persistent storage from ata0m
+[KERNEL] Boot wallpaper pack found in ramdisk.img
+[RAMDISK] Attached read-only image 'wallimg' with 00020000 sectors
+[VFS] Mounted FAT32 at '/system'
+[desktop] mounted wallpaper image pack at /system; wallpapers live at /system/wall
+[IRQ] dispatch irq=00
+[VFS] Mounted alias '/certs' -> '/system/certs'
+[KERNEL] Navigator mounted /certs from boot ramdisk path /system/certs
+[VFS] Mounted alias '/config' -> '/system/config'
+[KERNEL] Navigator mounted /config from boot ramdisk path /system/config
+[KERNEL] Navigator boot config certs directory unavailable at /system/config/certs
+[VFS] Mounted alias '/config/navigator' -> '/system/config/navigator'
+[KERNEL] Navigator mounted /config/navigator from boot ramdisk path /system/config/navigator
+[desktop] wallpaper load path=/desktop.cfg backend=FAT32 mount=/ device=00 readonly=0 alias=0
+[VFS] ERROR: File not found: /desktop.taskbar.position
+[VFS] ERROR: File not found: /desktop.background.scale
+[VFS] ERROR: File not found: /desktop.wallpaper.id
+[VFS] ERROR: File not found: /desktop.system.icons
+[desktop] wallpaper fallback reason=read-or-parse-failed
+[VFS] ERROR: File not found: /wallpaper.id
+[VFS] ERROR: File not found: /desktop.wallpaper.id
+[desktop] wallpaper load path=/desktop.cfg backend=FAT32 mount=/ device=00 readonly=0 alias=0
+[IRQ] dispatch irq=00
+[VFS] ERROR: File not found: /desktop.taskbar.position
+[VFS] ERROR: File not found: /desktop.background.scale
+[VFS] ERROR: File not found: /desktop.wallpaper.id
+[VFS] ERROR: File not found: /desktop.system.icons
+[desktop] wallpaper fallback reason=missing-or-empty
+[desktop] wallpaper apply source=default id=legacy_blue_flower
+LFPASTE_ALLOC_BEGIN previous=0x00000002 start=0x00000002
+[IRQ] dispatch irq=00
+[IRQ] dispatch irq=00
+[KERNEL-HEARTBEAT] ticks=0000000000000064 source=PIT_IRQ0
+LFPASTE_ALLOC_END new=0x0000217C scans=0x000000000000217B totalScans=0x000000000000217B status=OK
+LFPASTE_DIR_CLUSTER_INIT_BEGIN cluster=0x0000217C sectors=0x00000010 bytes=0x00000200
+LFPASTE_DIR_CLUSTER_INIT_END cluster=0x0000217C
+LFPASTE_DIR_ENTRY_FIND_BEGIN parent=0x00000000
+LFPASTE_DIR_ENTRY_FIND_END sector=0x000001F9 offset=0x00000160
+LFPASTE_DIR_METADATA_READ_BEGIN sector=0x000001F9
+LFPASTE_DIR_METADATA_READ_END sector=0x000001F9
+LFPASTE_DIR_METADATA_WRITE_BEGIN sector=0x000001F9 offset=0x00000160
+LFPASTE_DIR_METADATA_WRITE_END sector=0x000001F9
+LFPASTE_FLUSH_BEGIN stage=directory-create
+LFPASTE_FLUSH_END status=0x00
+[VFS_MKDIR] path=/Desktop fs=FAT32 fatStatus=FAT_CREATE_OK blockStatus=0x00(BLOCK_OK) vfsStatus=VFS_OK
+[desktop] desktop backing directory resolved after VFS ready: /Desktop
+[VFS_MKDIR] path=/Documents fs=FAT32 fatStatus=FAT_CREATE_INVALID_NAME blockStatus=0x00(BLOCK_OK) vfsStatus=VFS_ERR_INVALID
+LFPASTE_ALLOC_BEGIN previous=0x0000217D start=0x0000217D
+LFPASTE_ALLOC_END new=0x0000217D scans=0x0000000000000001 totalScans=0x000000000000217C status=OK
+LFPASTE_DIR_CLUSTER_INIT_BEGIN cluster=0x0000217D sectors=0x00000010 bytes=0x00000200
+LFPASTE_DIR_CLUSTER_INIT_END cluster=0x0000217D
+LFPASTE_DIR_ENTRY_FIND_BEGIN parent=0x00000000
+LFPASTE_DIR_ENTRY_FIND_END sector=0x000001F9 offset=0x00000180
+LFPASTE_DIR_METADATA_READ_BEGIN sector=0x000001F9
+LFPASTE_DIR_METADATA_READ_END sector=0x000001F9
+LFPASTE_DIR_METADATA_WRITE_BEGIN sector=0x000001F9 offset=0x00000180
+LFPASTE_DIR_METADATA_WRITE_END sector=0x000001F9
+LFPASTE_FLUSH_BEGIN stage=directory-create
+LFPASTE_FLUSH_END status=0x00
+[VFS_MKDIR] path=/Pictures fs=FAT32 fatStatus=FAT_CREATE_OK blockStatus=0x00(BLOCK_OK) vfsStatus=VFS_OK
+LFPASTE_ALLOC_BEGIN previous=0x0000217E start=0x0000217E
+LFPASTE_ALLOC_END new=0x0000217E scans=0x0000000000000001 totalScans=0x000000000000217D status=OK
+LFPASTE_DIR_CLUSTER_INIT_BEGIN cluster=0x0000217E sectors=0x00000010 bytes=0x00000200
+LFPASTE_DIR_CLUSTER_INIT_END cluster=0x0000217E
+LFPASTE_DIR_ENTRY_FIND_BEGIN parent=0x00000000
+LFPASTE_DIR_ENTRY_FIND_END sector=0x000001F9 offset=0x000001A0
+LFPASTE_DIR_METADATA_READ_BEGIN sector=0x000001F9
+LFPASTE_DIR_METADATA_READ_END sector=0x000001F9
+LFPASTE_DIR_METADATA_WRITE_BEGIN sector=0x000001F9 offset=0x000001A0
+LFPASTE_DIR_METADATA_WRITE_END sector=0x000001F9
+LFPASTE_FLUSH_BEGIN stage=directory-create
+LFPASTE_FLUSH_END status=0x00
+[VFS_MKDIR] path=/Music fs=FAT32 fatStatus=FAT_CREATE_OK blockStatus=0x00(BLOCK_OK) vfsStatus=VFS_OK
+LFPASTE_ALLOC_BEGIN previous=0x0000217F start=0x0000217F
+[KERNEL-HEARTBEAT] ticks=00000000000000C8 source=PIT_IRQ0
+LFPASTE_ALLOC_END new=0x0000217F scans=0x0000000000000001 totalScans=0x000000000000217E status=OK
+LFPASTE_DIR_CLUSTER_INIT_BEGIN cluster=0x0000217F sectors=0x00000010 bytes=0x00000200
+LFPASTE_DIR_CLUSTER_INIT_END cluster=0x0000217F
+LFPASTE_DIR_ENTRY_FIND_BEGIN parent=0x00000000
+LFPASTE_DIR_ENTRY_FIND_END sector=0x000001F9 offset=0x000001C0
+LFPASTE_DIR_METADATA_READ_BEGIN sector=0x000001F9
+LFPASTE_DIR_METADATA_READ_END sector=0x000001F9
+LFPASTE_DIR_METADATA_WRITE_BEGIN sector=0x000001F9 offset=0x000001C0
+LFPASTE_DIR_METADATA_WRITE_END sector=0x000001F9
+LFPASTE_FLUSH_BEGIN stage=directory-create
+LFPASTE_FLUSH_END status=0x00
+[VFS_MKDIR] path=/Network fs=FAT32 fatStatus=FAT_CREATE_OK blockStatus=0x00(BLOCK_OK) vfsStatus=VFS_OK
+[desktop] warning: one or more standard user folders could not be created
+[desktop] bare-metal startup desktop folder scan requested
+[desktop] Desktop folder enumeration started
+[desktop] Desktop folder enumeration completed discovered=00000000 added=00000000 skippedDuplicates=00000000
+[desktop] system icon visibility decision: Trash enabled
+[desktop] system icon visibility decision: File Explorer enabled
+[desktop] system icon visibility decision: System Settings hidden
+[VFS] ERROR: File not found: /.desktop_icons
+[desktop] allocating desktop icon slot occupied=00000002 columns=0000000F rows=00000008
+[desktop] desktop icon slot selected x=00000018 y=00000018
+[desktop] allocating desktop icon slot occupied=00000002 columns=0000000F rows=00000008
+[desktop] desktop icon slot selected x=00000068 y=00000018
+[desktop] bare-metal startup desktop folder scan completed
+[NATIVE-ELF] App Model discovery root=/Apps source=bare-metal-VFS
+[NATIVE-ELF] discovery result=NO_APPS_DIRECTORY
+[desktop] wallpaper image lookup path=/system/wall/blueflwr.gxi
+[VFS] Opened: /system/wall/blueflwr.gxi
+[desktop] gximg loaded: /system/wall/blueflwr.gxi
+[desktop] rendering wallpaper image for id=legacy_blue_flower scale=fill
+[desktop] Trash icon state count=0 iconKey=trash.empty
+[KERNEL] Initializing NIC driver...
+[KERNEL] NIC info found in BootInfo, using mapped MMIO
+[NIC] Initializing from BootInfo:
+[NIC]   Vendor: 00008086 Device: 0000100E
+[NIC]   MMIO Phys: 0000000081040000
+[NIC]   MMIO Virt: 0000000081040000
+[NIC] PCI match: accepted; driver=intel-e1000 family
+[NIC] MMIO mapping: accepted size=00006000 bytes
+[NIC] PCI command: 00000007 (memory+bus-master enabled)
+[NIC] Initializing E1000-family hardware...
+[NIC] MAC reset: complete (bounded)
+[NIC] MAC acquisition: EERD/RAR valid
+[NIC] RX ring setup: 32 descriptors ready
+[NIC] TX ring setup: 64 descriptors ready
+[NIC] MAC: 52:54:00:12:34:56
+[NIC] Link: UP
+[NIC] NIC registration: complete; interrupt causes remain masked
+[NIC] E1000 initialization complete
+[KERNEL] NIC initialized from BootInfo successfully
+[KERNEL] NIC active, registering IRQ0B
+[IRQ] register_irq called for IRQ 0B
+[IRQ] Handler stored, unmasking...
+[IRQ] Registered and unmasked IRQ 0B Master mask: 0xFA Slave mask: 0xF7
+[IPv4] Layer initialized
+[IPv4] Configured mode=qemu-default IP=10.0.2.15 Mask=255.255.255.0 GW=10.0.2.2
+[ICMP] Module initialized
+[UDP] Layer initialized
+[TCP] Stack initialized
+[SOCKET] API initialized
+[DNS] Client initialized, server: 10.0.2.3
+[DHCP] Client initialized
+[KERNEL] DHCP boot discovery deferred; use 'dhcp /discover' after startup
+[AIDA-PHASE3] checkpoint=network-ready
+[KERNEL] Initializing PS/2 mouse...
+[PS2] Starting PS/2 mouse init
+[PS2] Controller config before: 0x77
+[PS2] Controller config after: 0x17
+[PS2] Sending mouse reset (0xFF)...
+[PS2] Reset ACK: 0xFA
+[PS2] Self-test result: 0xAA
+[PS2] Device ID: 0x00
+[PS2] IntelliMouse (scroll wheel): yes
+[PS2] Mouse init complete
+[KERNEL] PS/2 mouse init complete
+[IRQ] register_irq called for IRQ 0C
+[IRQ] Handler stored, unmasking...
+[IRQ] Registered and unmasked IRQ 0C Master mask: 0xFA Slave mask: 0xE7
+[KERNEL] IRQ12 handler registered and unmasked
+[KERNEL] Initializing PS/2 keyboard...
+[PS2KB] Initializing PS/2 keyboard...
+[PS2KB] Keyboard initialized (scancode set 2)
+[IRQ] register_irq called for IRQ 01
+[IRQ] Handler stored, unmasking...
+[IRQ] Registered and unmasked IRQ 01 Master mask: 0xF8 Slave mask: 0xE7
+[KERNEL] IRQ1 (keyboard) handler registered
+[KERNEL] Initializing input manager...
+[INPUT] Initializing input manager
+[INPUT] PS/2 mouse available
+[INPUT] Active mouse source: PS/2
+[INPUT] Input manager initialized
+[KERNEL] Input manager initialized
+[AIDA-PHASE3] checkpoint=input-ready
+
+============================================================
+           guideXOS Hardware Feature Report
+============================================================
+
+--- CPU ---
+[OK]   AMD64 (x86-64)
+
+--- Storage ---
+[N/A]  ATA (PIO mode)
+[N/A]  AHCI/SATA
+[N/A]  NVMe
+[N/A]  USB Mass Storage
+[N/A]  VirtIO Block
+[N/A]  RAM Disk
+
+--- Filesystem ---
+[OK]   FAT32
+[N/A]  exFAT
+[OK]   ext2
+[OK]   ext4
+[OK]   NTFS
+[OK]   XFS
+[N/A]  UFS
+
+--- Network ---
+[N/A]  Intel E1000
+[N/A]  VirtIO Network
+[N/A]  IPv4 Stack
+[N/A]  IPv6 Stack
+[N/A]  TCP Protocol
+[N/A]  UDP Protocol
+[N/A]  DHCP Client
+[N/A]  DNS Client
+
+--- Graphics ---
+[N/A]  VGA Text Mode
+[N/A]  VESA/VBE
+[N/A]  UEFI GOP
+[N/A]  VirtIO GPU
+[N/A]  QEMU ramfb
+
+--- Input ---
+[OK]   PS/2 Keyboard
+[OK]   PS/2 Mouse
+[N/A]  USB HID
+[N/A]  VirtIO Input
+[N/A]  Serial Console
+
+--- VirtIO ---
+[N/A]  VirtIO Block
+[N/A]  VirtIO Network
+[N/A]  VirtIO GPU
+[N/A]  VirtIO Input
+[N/A]  VirtIO Console
+[OK]   VirtIO RNG (legacy PCI transitional)
+
+--- Interrupts ---
+[OK]   8259 PIC
+[N/A]  Local APIC
+[N/A]  I/O APIC
+[OK]   MSI
+[N/A]  MSI-X
+[N/A]  ARM GIC
+[N/A]  RISC-V PLIC
+
+--- Summary ---
+Total features:  0000002D
+Active:          0000000B
+Present:         00000000
+Errors:          00000000
+Disabled:        00000000
+Not present:     00000022
+
+============================================================
+
+[DESKTOP CAP] begin
+[DESKTOP CAP] architecture=AMD64 (x86-64)
+[DESKTOP CAP] framebuffer_available=true
+[DESKTOP CAP] framebuffer_width=0x00000500
+[DESKTOP CAP] framebuffer_height=0x00000320
+[DESKTOP CAP] framebuffer_pitch=0x00001400
+[DESKTOP CAP] framebuffer_bpp=0x00000020
+[DESKTOP CAP] framebuffer_pixel_format_supported=true
+[DESKTOP CAP] double_buffering_enabled=true
+[DESKTOP CAP] mouse_available=true
+[DESKTOP CAP] keyboard_available=true
+[DESKTOP CAP] timer_tick_available=true
+[DESKTOP CAP] desktop_event_loop_active=true
+[DESKTOP CAP] cursor_rendering_active=true
+[DESKTOP CAP] taskbar_enabled=true
+[DESKTOP CAP] start_menu_enabled=true
+[DESKTOP CAP] window_move_enabled=true
+[DESKTOP CAP] window_resize_enabled=true
+[DESKTOP CAP] desktop_icons_enabled=true
+[DESKTOP CAP] icon_persistence_available=false
+[DESKTOP CAP] shutdown_supported=true
+[DESKTOP CAP] restart_supported=true
+[DESKTOP CAP] end
+[AIDA-PHASE3] checkpoint=main-loop-ready
+[NAVHTTPS13-GUEST] qualification_hook=active
+[NAVHTTPS13-GUEST-A] case=independent-valid result=PASS
+[NAVHTTPS13-GUEST-A] case=wrong-pinned-key result=PASS
+[NAVHTTPS13-GUEST-A] case=bad-signature result=PASS
+[NAVHTTPS13-GUEST-A] case=malformed-framing result=PASS
+[NAVHTTPS13-GUEST-A] case=nonce-mismatch result=PASS
+[NAVHTTPS13-GUEST-A] result=PASS vectors=5 clock_policy=not-applied production_policy_accepted=0
+[NAVHTTPS13-GUEST-A] hook_result=PASS
+[NAVHTTPS13R-GUEST] unsigned_timestamp_formatter=PASS value=18446744073709551615
+[SECURE-RNG] provider=virtio-rng legacy PCI transitional; request succeeded
+[SOCKET] Created UDP socket fd=00000000
+[UDP] Bound port 0000C000
+[SOCKET] Bound socket fd=00000000 to port 0000C000
+[ROUGHTIME] request-start destination=10.0.2.2:000014C7 request_bytes=0000040C
+[KERNEL-HEARTBEAT] ticks=000000000000012C source=PIT_IRQ0
+[ROUGHTIME] send-retry=neighbor-resolution attempt=00000002
+[DESKTOP] cooperative_ui_pump=input+render
+[desktop] rendering wallpaper image for id=legacy_blue_flower scale=fill
+[desktop] Trash icon state count=0 iconKey=trash.empty
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282993 uncertainty=0000000000000003 rtt_ns=000000003C336080 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C000
+[SOCKET] Closed socket fd=00000000
+[NAVHTTPS13-GUEST-B] result=success
+[NAVHTTPS15-GUEST] qualification_hook=active simulated_independence=yes
+[SOCKET] Created UDP socket fd=00000001
+[UDP] Bound port 0000C001
+[SOCKET] Bound socket fd=00000001 to port 0000C001
+[ROUGHTIME] request-start destination=10.0.2.2:000014C7 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282991 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C001
+[SOCKET] Closed socket fd=00000001
+[SOCKET] Created UDP socket fd=00000002
+[UDP] Bound port 0000C002
+[SOCKET] Bound socket fd=00000002 to port 0000C002
+[ROUGHTIME] request-start destination=10.0.2.2:000014C8 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282991 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C002
+[SOCKET] Closed socket fd=00000002
+[SOCKET] Created UDP socket fd=00000003
+[UDP] Bound port 0000C003
+[SOCKET] Bound socket fd=00000003 to port 0000C003
+[ROUGHTIME] request-start destination=10.0.2.2:000014C9 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=E37DD63DB316EEE29113864A7E31663E8B0004C3CBE9A98C962A8F50790548C1 midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282992 uncertainty=0000000000000003 rtt_ns=0000000000989680 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C003
+[SOCKET] Closed socket fd=00000003
+[NAVHTTPS15-GUEST] result=PASS round_status=evaluated agreement=agreement-satisfied attempted=00000003 verified=00000003 independent_operators=00000003 interval=000000006B28298D-000000006B282992 uncertainty=0000000000000003 max_age=0000000000000001 production_policy_accepted=0 trusted_time=not-accepted clock_unchanged=yes public_https=disabled
+[SOCKET] Created UDP socket fd=00000004
+[UDP] Bound port 0000C004
+[SOCKET] Bound socket fd=00000004 to port 0000C004
+[ROUGHTIME] request-start destination=10.0.2.2:000014C8 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282991 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C004
+[SOCKET] Closed socket fd=00000004
+[SOCKET] Created UDP socket fd=00000005
+[UDP] Bound port 0000C005
+[SOCKET] Bound socket fd=00000005 to port 0000C005
+[ROUGHTIME] request-start destination=10.0.2.2:000014C7 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282991 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C005
+[SOCKET] Closed socket fd=00000005
+[SOCKET] Created UDP socket fd=00000006
+[UDP] Bound port 0000C006
+[SOCKET] Bound socket fd=00000006 to port 0000C006
+[ROUGHTIME] request-start destination=10.0.2.2:000014C9 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=E37DD63DB316EEE29113864A7E31663E8B0004C3CBE9A98C962A8F50790548C1 midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282992 uncertainty=0000000000000003 rtt_ns=0000000000989680 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C006
+[SOCKET] Closed socket fd=00000006
+[SOCKET] Created UDP socket fd=00000007
+[UDP] Bound port 0000C007
+[SOCKET] Bound socket fd=00000007 to port 0000C007
+[ROUGHTIME] request-start destination=10.0.2.2:000014C8 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282991 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C007
+[SOCKET] Closed socket fd=00000007
+[SOCKET] Created UDP socket fd=00000008
+[UDP] Bound port 0000C008
+[SOCKET] Bound socket fd=00000008 to port 0000C008
+[ROUGHTIME] request-start destination=10.0.2.2:000014C7 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282991 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C008
+[SOCKET] Closed socket fd=00000008
+[SOCKET] Created UDP socket fd=00000009
+[UDP] Bound port 0000C009
+[SOCKET] Bound socket fd=00000009 to port 0000C009
+[ROUGHTIME] request-start destination=10.0.2.2:000014C9 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=E37DD63DB316EEE29113864A7E31663E8B0004C3CBE9A98C962A8F50790548C1 midpoint=000000006B28298F radius=00000002 earliest=000000006B28298D latest=000000006B282992 uncertainty=0000000000000003 rtt_ns=0000000000989680 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C009
+[SOCKET] Closed socket fd=00000009
+[NAVHTTPS29-GUEST-A] result=PASS status=success responses=00000006 causal=yes production_authorized=0 tls_lease=0 public_https=disabled
+[NAVHTTPS29-GUEST-B] duplicate_operator=PASS requests=0
+[NAVHTTPS29-GUEST-C] result=PASS lease_status=no-current-fixture-time-evidence lease_available=00000000 public_https=disabled
+[NAVHTTPS30-TRANSCRIPT] step=00 source=01 operator=00000192 nonce=4222D0B87C9D8AD0030EB8AA40717B4C35F8682AE1E9D8910419518E686AD9A8 random=none request_sha512=23225EEDED286BDFA6777110C6E3F6C39B44EAC0244442AFA3BF69859A7D4856640F39A27A07124A4C2D5BC44BA7769A36660A88E4F7C835EF9744F5694FB11D response_sha512=B5BE5118C6CF5C03F6114AA5FD4A986BCF8202A8B5D6DBA1B261DB67895B8639E7715D6AB76CCAD4129AE3E2E38F48F187B05614A56F51286AC2711BE4B32978 interval=000000006B28298D-000000006B282991 verified=yes
+[NAVHTTPS30-TRANSCRIPT] step=01 source=00 operator=00000191 nonce=D48ED73EB20BAA55DB3B5411D80714C7E538B3DE19E459AA33DEBEFABEDE7E7C random=0BF2B53373EE026853A8E0F9E76F7A727961FA97B73E753BA727E774D119BA7E request_sha512=598D08D94651F968F8C1E935D159B37D3C4DC8110839F7840803C2B887FA34B57B3818FA6FCBA925937987E1AE01D62AAC0C445EBA90E370F0099C203415646F response_sha512=0869F16A6AD8777789D6AB547C18F60607B09E41C4D0D0A3CAF1ACA5F86F90B2A2FA7627BA591FD701ECD75C4D4283A91C0E6C0C8AB860142A6279FD8275256E interval=000000006B28298D-000000006B282991 verified=yes
+[NAVHTTPS30-TRANSCRIPT] step=02 source=02 operator=00000193 nonce=85FA6D64D8008B6EA6B271E20E0637E689DE5B06BC643182DAAF8DD81FB8981F random=68192A7F15F6452C23C6CBA22EC0155DC839C5A370661D981FC6FE0FB877D507 request_sha512=0C2DFE93247F96D171B6F5255BF805506F2DB8CCAF25552881EBC84DDB7358A4D92BC10D626E94DA05C401DB5B4237A9A78F677F09E4F209EE650DAEDA253611 response_sha512=15CA37DA8E4CFC01A09B7F35CCE72A6F724B14C6AFC692A8221EBCD86A5D7530294DC6F51D3AC8A5C0278E8C4CCBF2A03FB0238E6627D50A9AD6F018F0BF63EA interval=000000006B28298D-000000006B282991 verified=yes
+[NAVHTTPS30-TRANSCRIPT] step=03 source=01 operator=00000192 nonce=884D91B3DE26394DE7B2C627F565B10D304066C2F7B4DEB63617CD51877D5EA0 random=45FC9C93BB959278654B97A4500B2AC8A4E3A0BC462939A2FA1CFA5C92F7736E request_sha512=ED62829A7BE6B92B726CCE6051BDE34AC0A79401EFBCB9E396DEE3CE58F7E4A8637CA5EE4B8551CEE5DCA15B2A120AEA2C82CCCC01177EAC5DC362B9C8D9BE10 response_sha512=8C9E809D891B0A9B2409DA9609E0CF7307776E1382D568A477157617C30B1FCA6030ADE32656E874446B08B1833E9C5577D1AA88F3C0BE9265661E76F79E199C interval=000000006B28298D-000000006B282991 verified=yes
+[NAVHTTPS30-TRANSCRIPT] step=04 source=00 operator=00000191 nonce=5B34F2918C01DAA1D2C7546803F9612D0FC084E77A752982B16215C8C048AD38 random=21AEF262BDC87E44BA0789529A51A45E70D48121FCB912A8198C909EF5AB7E50 request_sha512=FD0ADD625B09AF5600267D71AF57B8D338E31C095433C41824D10DA53A16BC3802637DA3EE1B784626244C2AE6FC31E3C314029EBC8B2D8BC8AA7ECDDDBAB843 response_sha512=A65F067847DF7CD7AA5BE0C88BA20EC71F4BD03809BBDC29550E43690925FD442580E0CCAFBA65254A94D0E8DB7D25B67C1ADC9832A09560F923F47C6D661201 interval=000000006B28298D-000000006B282991 verified=yes
+[NAVHTTPS30-TRANSCRIPT] step=05 source=02 operator=00000193 nonce=CAD08889E9C35BD79EC0C70780186705AAC13CB2B2A09DD4D5A7D34113B7D839 random=94D1A9F2A7EC5DEAC6F5AEF15C74798A3E0D95B9B6E40E3A6132DE6452FFD9BA request_sha512=33A6DF464C950F62B81A9387F29B92C61EF32A38D31C815B714549C7A892E42EE8843C9D539E9B59ECE583A3BA068B0CDE1742CD22D3BFCC09F4CCC6B3EC279F response_sha512=4CE2FB99F4CFC06F81475BEFD10194D40B1D7CB44A5A2170329954E1FD30B3136A031AB982031832EA772F92B4D50A20FEAC5D4DF1FC9BE6D6CE9E12A993F5B9 interval=000000006B28298D-000000006B282991 verified=yes
+[NAVHTTPS30-NEGATIVE] case=expired-evidence result=PASS
+[SOCKET] Created UDP socket fd=0000000A
+[UDP] Bound port 0000C00A
+[SOCKET] Bound socket fd=0000000A to port 0000C00A
+[ROUGHTIME] request-start destination=10.0.2.2:00001518 request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C00A
+[SOCKET] Closed socket fd=0000000A
+[NAVHTTPS30-NEGATIVE] case=wrong-nonce result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000000B
+[UDP] Bound port 0000C00B
+[SOCKET] Bound socket fd=0000000B to port 0000C00B
+[ROUGHTIME] request-start destination=10.0.2.2:0000151B request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C00B
+[SOCKET] Closed socket fd=0000000B
+[NAVHTTPS30-NEGATIVE] case=bad-signature result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000000C
+[UDP] Bound port 0000C00C
+[SOCKET] Bound socket fd=0000000C to port 0000C00C
+[ROUGHTIME] request-start destination=10.0.2.2:0000151E request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C00C
+[SOCKET] Closed socket fd=0000000C
+[NAVHTTPS30-NEGATIVE] case=unknown-key result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000000D
+[UDP] Bound port 0000C00D
+[SOCKET] Bound socket fd=0000000D to port 0000C00D
+[ROUGHTIME] request-start destination=10.0.2.2:00001523 request_bytes=0000040C
+[ROUGHTIME] result=timeout
+[UDP] Unbound port 0000C00D
+[SOCKET] Closed socket fd=0000000D
+[NAVHTTPS30-NEGATIVE] case=missing result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000000E
+[UDP] Bound port 0000C00E
+[SOCKET] Bound socket fd=0000000E to port 0000C00E
+[ROUGHTIME] request-start destination=10.0.2.2:00001525 request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C00E
+[SOCKET] Closed socket fd=0000000E
+[NAVHTTPS30-NEGATIVE] case=wrong-order result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000000F
+[UDP] Bound port 0000C00F
+[SOCKET] Bound socket fd=0000000F to port 0000C00F
+[ROUGHTIME] request-start destination=10.0.2.2:00001528 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C00F
+[SOCKET] Closed socket fd=0000000F
+[SOCKET] Created UDP socket fd=00000010
+[UDP] Bound port 0000C010
+[SOCKET] Bound socket fd=00000010 to port 0000C010
+[ROUGHTIME] request-start destination=10.0.2.2:00001529 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=E37DD63DB316EEE29113864A7E31663E8B0004C3CBE9A98C962A8F50790548C1 midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C010
+[SOCKET] Closed socket fd=00000010
+[SOCKET] Created UDP socket fd=00000011
+[UDP] Bound port 0000C011
+[SOCKET] Bound socket fd=00000011 to port 0000C011
+[ROUGHTIME] request-start destination=10.0.2.2:00001527 request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C011
+[SOCKET] Closed socket fd=00000011
+[SOCKET] Created UDP socket fd=00000012
+[UDP] Bound port 0000C012
+[SOCKET] Bound socket fd=00000012 to port 0000C012
+[ROUGHTIME] request-start destination=10.0.2.2:00001528 request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C012
+[SOCKET] Closed socket fd=00000012
+[NAVHTTPS30-NEGATIVE] case=replay result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=00000013
+[UDP] Bound port 0000C013
+[SOCKET] Bound socket fd=00000013 to port 0000C013
+[ROUGHTIME] request-start destination=10.0.2.2:0000152C request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=E37DD63DB316EEE29113864A7E31663E8B0004C3CBE9A98C962A8F50790548C1 midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C013
+[SOCKET] Closed socket fd=00000013
+[SOCKET] Created UDP socket fd=00000014
+[UDP] Bound port 0000C014
+[SOCKET] Bound socket fd=00000014 to port 0000C014
+[ROUGHTIME] request-start destination=10.0.2.2:0000152A request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B28292C radius=00000002 earliest=000000006B28292A latest=000000006B28292E uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C014
+[SOCKET] Closed socket fd=00000014
+[SOCKET] Created UDP socket fd=00000015
+[UDP] Bound port 0000C015
+[SOCKET] Bound socket fd=00000015 to port 0000C015
+[ROUGHTIME] request-start destination=10.0.2.2:0000152B request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C015
+[SOCKET] Closed socket fd=00000015
+[SOCKET] Created UDP socket fd=00000016
+[UDP] Bound port 0000C016
+[SOCKET] Bound socket fd=00000016 to port 0000C016
+[ROUGHTIME] request-start destination=10.0.2.2:0000152C request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=E37DD63DB316EEE29113864A7E31663E8B0004C3CBE9A98C962A8F50790548C1 midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C016
+[SOCKET] Closed socket fd=00000016
+[SOCKET] Created UDP socket fd=00000017
+[UDP] Bound port 0000C017
+[SOCKET] Bound socket fd=00000017 to port 0000C017
+[ROUGHTIME] request-start destination=10.0.2.2:0000152A request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=DBEDAD6EE009DB026021697E3CF0EDEEB02C286DB9F9247827379354BE1882CE midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282993 uncertainty=0000000000000003 rtt_ns=0000000000989680 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C017
+[SOCKET] Closed socket fd=00000017
+[SOCKET] Created UDP socket fd=00000018
+[UDP] Bound port 0000C018
+[SOCKET] Bound socket fd=00000018 to port 0000C018
+[ROUGHTIME] request-start destination=10.0.2.2:0000152B request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B282990 radius=00000002 earliest=000000006B28298E latest=000000006B282992 uncertainty=0000000000000002 rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C018
+[SOCKET] Closed socket fd=00000018
+[NAVHTTPS30-NEGATIVE] case=causal result=PASS status=causal-inconsistency
+[SOCKET] Created UDP socket fd=00000019
+[UDP] Bound port 0000C019
+[SOCKET] Bound socket fd=00000019 to port 0000C019
+[ROUGHTIME] request-start destination=10.0.2.2:0000152E request_bytes=0000040C
+[ROUGHTIME] result=success response_bytes=000001A0 server_key_id=3CA7E5FE43C5599F5A05A822D168543F6CC650CC845C0F557F5F16E0D7105ACC midpoint=000000006B282990 radius=0000003C earliest=000000006B282954 latest=000000006B2829CC uncertainty=000000000000003C rtt_ns=0000000000000000 trusted_time=not-accepted clock_unchanged=yes
+[UDP] Unbound port 0000C019
+[SOCKET] Closed socket fd=00000019
+[NAVHTTPS30-NEGATIVE] case=uncertainty result=PASS status=invalid-measurement-evidence
+[SOCKET] Created UDP socket fd=0000001A
+[UDP] Bound port 0000C01A
+[SOCKET] Bound socket fd=0000001A to port 0000C01A
+[ROUGHTIME] request-start destination=10.0.2.2:00001532 request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C01A
+[SOCKET] Closed socket fd=0000001A
+[NAVHTTPS30-NEGATIVE] case=expired-delegation result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000001B
+[UDP] Bound port 0000C01B
+[SOCKET] Bound socket fd=0000001B to port 0000C01B
+[ROUGHTIME] request-start destination=10.0.2.2:00001533 request_bytes=0000040C
+[ROUGHTIME] result=verifier-rejected
+[UDP] Unbound port 0000C01B
+[SOCKET] Closed socket fd=0000001B
+[NAVHTTPS30-NEGATIVE] case=invalid-delegation result=PASS status=incomplete-measurement
+[SOCKET] Created UDP socket fd=0000001C
+[UDP] Bound port 0000C01C
+[SOCKET] Bound socket fd=0000001C to port 0000C01C
+[KERNEL-HEARTBEAT] ticks=0000000000000190 source=PIT_IRQ0
+[UDP] Unbound port 0000C01C
+[SOCKET] Closed socket fd=0000001C
+[DNS] Cached: rough.time.nl -> 94.198.159.11
+[NAVHTTPS30-DNS] source=00 status=00 ipv4=5EC69F0B
+[SOCKET] Created UDP socket fd=0000001D
+[UDP] Bound port 0000C01D
+[SOCKET] Bound socket fd=0000001D to port 0000C01D
+[UDP] Unbound port 0000C01D
+[SOCKET] Closed socket fd=0000001D
+[DNS] Cached: time.txryan.com -> 149.56.214.17
+[NAVHTTPS30-DNS] source=01 status=00 ipv4=9538D611
+[SOCKET] Created UDP socket fd=0000001E
+[UDP] Bound port 0000C01E
+[SOCKET] Bound socket fd=0000001E to port 0000C01E
+[ROUGHTIME] request-start destination=149.56.214.17:000014C7 request_bytes=0000040C
+[ROUGHTIME] result=timeout
+[UDP] Unbound port 0000C01E
+[SOCKET] Closed socket fd=0000001E
+[NAVHTTPS30-ACQUIRE] step=00 source=01 status=timeout
+[NAVHTTPS30-LIVE] result=FAIL production_authorized=0
+[NAVHTTPS30] result=FAIL
+[NAVHTTPS17-GUEST] missing_evidence=PASS decision=no-current-fixture-time-evidence no_clock_change=yes public_https=disabled
+[NAVHTTPS16-GUEST] acceptance=accepted-fixture-only state=fresh scope=fixture-only available=yes sources=00000003 operators=00000003 accepted_interval=000000006B28298D-000000006B282992 production_policy_accepted=0 system_clock_changed=0 public_https=0
+[NAVHTTPS16-GUEST] advance=PASS state=advanced current_interval=000000006B28298D-000000006B282995 uncertainty=0000000000000005 remaining_seconds=000000000000012A system_clock_changed=0 public_https=0
+[NAVHTTPS17-GUEST] tls_time_lease=PASS interval=000000006B28298D-000000006B282995 trust_scope=00001701 remaining_seconds=000000000000012A no_clock_change=yes public_https=disabled
+[NAVHTTPS17-GUEST] result=PASS tls_ready_for_controlled_smoke=yes system_clock_changed=0 public_https=0
+[RNG] entropy sample request success; secure source read confirmed; provider=virtio-rng legacy PCI transitional
+[VFS] Opened: /config/navigator/https-policy.txt
+[VFS] Opened: /certs/ca-bundle.pem
+[VFS] Opened: /certs/ca-bundle.manifest
+[VFS] Opened: /certs/trust-profile.json
+[TLS-PSA] external RNG callback registered; secure entropy status=ready
+[TLS-PSA] psa_crypto_init status=success
+[VFS] Opened: /certs/ca-bundle.pem
+[NAVIGATOR-SMOKE] BEGIN
+[NAVIGATOR-SMOKE] build_mode=bare-metal/kernel
+[NAVIGATOR-SMOKE] registered=true
+[NAVIGATOR-SMOKE] runtime.mode=bare-metal/kernel
+[NAVIGATOR-SMOKE] launch.path=AppManager::registerApp -> NavigatorApp::create
+[NAVIGATOR-SMOKE] current.url=about:navigator-runtime
+[NAVIGATOR-SMOKE] stale.placeholder=not active
+[NAVIGATOR-SMOKE] toolbar.icon_resources=6/6
+[NAVIGATOR-SMOKE] toolbar.icon_size=16x16 fallback=label-only cache=init-once
+[NAVIGATOR-SMOKE] capability.file_read=enabled through VFS
+[NAVIGATOR-SMOKE] capability.local_png=enabled through shared ImageAdapter where VFS image data exists
+[NAVIGATOR-SMOKE] capability.http=enabled numeric IPv4 and hostname HTTP/1.1 GET/POST with redirects/chunked
+[NAVIGATOR-SMOKE] capability.http_dns=enabled-basic A records
+[NAVIGATOR-SMOKE] capability.http_redirects=enabled limit 5
+[NAVIGATOR-SMOKE] capability.http_chunked=enabled
+[NAVIGATOR-SMOKE] capability.https_tls=controlled local smoke and explicit .guidexos.test qualification use CA, SNI, and hostname checks; public-origin HTTPS remains disabled pending authenticated release approval
+[NAVIGATOR-SMOKE] capability.tls_backend=Mbed TLS transport ready with CA and hostname validation
+[NAVIGATOR-SMOKE] capability.tls_smoke_local=enabled wrong-host and direct hook diagnostics remain available
+[NAVIGATOR-SMOKE] capability.http_transport=shared HttpByteStream policy layer (PlainTcpHttp + LocalAllowlistedTlsHttps + PolicyValidatedTlsHttps)
+[NAVIGATOR-SMOKE] capability.tls_policy_layer=shared HttpByteStream transport policy layer selects plain TCP HTTP, local allowlisted Mbed TLS, or explicit controlled qualification; public HTTPS remains disabled pending signature-verified release approval, plaintext fallback stays disabled, and policy defaults fail-closed
+[NAVIGATOR-SMOKE] coverage.direct_https_allowlist=covered
+[NAVIGATOR-SMOKE] coverage.direct_https_unsupported=covered
+[NAVIGATOR-SMOKE] coverage.http_to_https_redirect_policy=local allowlist, validated fixture HTTPS, controlled qualification, and blocked public-candidate redirect policy are covered
+[NAVIGATOR-SMOKE] coverage.real_public_https_probe=guarded diagnostic lane; runtime remains blocked until signature-verified release approval and supported public trust policy are configured
+[NAVIGATOR-SMOKE] capability.remote_png=enabled-basic numeric IPv4 and hostname http:// PNG images
+[NAVIGATOR-SMOKE] capability.downloads=unavailable for bare-metal HTTP v0.1
+[NAVIGATOR-SMOKE] capability.css_lite=enabled for embedded style blocks
+[NAVIGATOR-SMOKE] capability.forms_lite=enabled interactive GET/POST document controls
+[NAVIGATOR-SMOKE] capability.forms_post_hosted=enabled in authoritative hosted Navigator path
+[NAVIGATOR-SMOKE] capability.forms_post_bare_metal=enabled-basic application/x-www-form-urlencoded
+[NAVIGATOR-SMOKE] capability.forms_post_interactive=enabled through document controls
+[NAVIGATOR-SMOKE] capability.forms_post_redirect_policy=303 becomes GET; 301/302/307/308 preserve POST
+[NAVIGATOR-SMOKE] page_info.forms_post_bare_metal=enabled-basic
+[NAVIGATOR-SMOKE] capability.forms_controls=text, checkbox, radio, textarea, select, submit
+[NAVIGATOR-SMOKE] capability.forms_focus_navigation=Tab, Enter, Space in bare-metal document controls
+[NAVIGATOR-SMOKE] capability.find_in_page=unsupported in bare-metal adapter
+[NAVIGATOR-SMOKE] capability.external_stylesheets=unsupported
+[NAVIGATOR-SMOKE] capability.bookmark_persistence=unavailable; in-memory defaults only
+[NAVIGATOR-SMOKE] vfs.root_mount=/
+[NAVIGATOR-SMOKE] vfs.root_fs_type=FAT32
+[NAVIGATOR-SMOKE] vfs.root_block_device=0
+[NAVIGATOR-SMOKE] vfs.system_mount=/system
+[NAVIGATOR-SMOKE] vfs.system_fs_type=FAT32
+[NAVIGATOR-SMOKE] vfs.system_block_device=2
+[NAVIGATOR-SMOKE] vfs.system_source_prefix=/
+[NAVIGATOR-SMOKE] vfs.certs_mount=/certs
+[NAVIGATOR-SMOKE] vfs.certs_fs_type=FAT32
+[NAVIGATOR-SMOKE] vfs.certs_block_device=2
+[NAVIGATOR-SMOKE] vfs.certs_source_prefix=/certs
+[NAVIGATOR-SMOKE] vfs.certs_exists=yes
+[NAVIGATOR-SMOKE] vfs.certs_file_exists=yes
+[NAVIGATOR-SMOKE] vfs.certs_file_read_status=success
+[NAVIGATOR-SMOKE] vfs.certs_file_read_bytes=256
+[NAVIGATOR-SMOKE] vfs.certs_file_pem_header=present
+[NAVIGATOR-SMOKE] tls_prereq.rng_quality=Secure
+[NAVIGATOR-SMOKE] tls_prereq.rng_backend=virtio-rng legacy PCI transitional
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_source=virtio-rng legacy PCI transitional
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_status=success
+[NAVIGATOR-SMOKE] tls_prereq.rdseed_supported=no
+[NAVIGATOR-SMOKE] tls_prereq.rdrand_supported=no
+[NAVIGATOR-SMOKE] tls_prereq.virtio_rng_detected=yes
+[NAVIGATOR-SMOKE] tls_prereq.virtio_rng_status=success
+[NAVIGATOR-SMOKE] tls_prereq.random_read_1=PASS
+[NAVIGATOR-SMOKE] tls_prereq.random_read_2=PASS
+[NAVIGATOR-SMOKE] tls_prereq.random_reads_identical=false
+[NAVIGATOR-SMOKE] tls_prereq.rng_fail_closed=false
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_initialized=yes
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_fill_requests=54
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_fill_failures=0
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_rdseed_retry_failures=0
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_rdrand_retry_failures=0
+[NAVIGATOR-SMOKE] tls_prereq.secure_rng_provider_fallbacks=0
+[NAVIGATOR-SMOKE] tls_prereq.psa_rng_requests=0
+[NAVIGATOR-SMOKE] tls_prereq.psa_rng_successes=0
+[NAVIGATOR-SMOKE] tls_prereq.psa_rng_invalid_argument_failures=0
+[NAVIGATOR-SMOKE] tls_prereq.psa_rng_insufficient_entropy_failures=0
+[NAVIGATOR-SMOKE] tls_prereq.psa_rng_hardware_failures=0
+[NAVIGATOR-SMOKE] tls_prereq.psa_rng_last_result=NotAttempted
+[NAVIGATOR-SMOKE] tls_prereq.wall_clock_status=Plausible
+[NAVIGATOR-SMOKE] tls_prereq.wall_clock_backend=CMOS RTC (raw date interpreted as UTC; timezone metadata unavailable)
+[NAVIGATOR-SMOKE] tls_prereq.clock_source=CMOS RTC
+[NAVIGATOR-SMOKE] tls_prereq.clock_rollback_suspected=no
+[NAVIGATOR-SMOKE] tls_prereq.clock_interval_known=no
+[NAVIGATOR-SMOKE] tls_prereq.clock_uncertainty_known=no
+[NAVIGATOR-SMOKE] tls_prereq.clock_freshness_known=no
+[NAVIGATOR-SMOKE] tls_prereq.clock_reason=Stable RTC date passes calendar and range checks; authenticity, uncertainty bounds, and cross-boot rollback protection are unavailable.
+[NAVIGATOR-SMOKE] tls_prereq.wall_clock_epoch=1797794191
+[NAVIGATOR-SMOKE] tls_prereq.wall_clock_utc=2026-12-20T19:16:31Z
+[NAVIGATOR-SMOKE] tls_prereq.tls_backend_status=ReadyForLocalHandshake
+[NAVIGATOR-SMOKE] tls_prereq.tls_backend_name=Mbed TLS bare-metal scaffold
+[NAVIGATOR-SMOKE] tls_prereq.tls_backend_version=Mbed TLS 4.1.0
+[NAVIGATOR-SMOKE] tls_prereq.tls_backend_error=Allocator, PSA RNG/time callbacks, root CA parsing, hostname validation, and the shared bare-metal TLS transport path are ready; explicit validated HTTPS still requires policy selection.
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_import_path=third_party/mbedtls
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_config_path=guidexos/mbedtls_config.h
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_crypto_config_path=guidexos/crypto_config.h
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_tf_psa_path=third_party/mbedtls/tf-psa-crypto
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_build_plan_path=guidexos/mbedtls_sources.mk
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_expected_version=official Mbed TLS 4.1.0 source tree with populated TF-PSA-Crypto dependency
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_detected_version=Mbed TLS 4.1.0
+[NAVIGATOR-SMOKE] tls_prereq.tf_psa_detected_version=TF-PSA-Crypto 1.1.0
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_planned_source_count=56
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_planned_subset=runtime-linked Mbed TLS 4.1.0 TLS/X.509/CRL subset with bounded allocator hooks, PSA external RNG, wall-clock callbacks, one-shot CA and bounded CRL parsing, smoke-only local handshake coverage, and explicit-policy validated HTTPS enablement.
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_source_present=yes
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_source_compile_ready=yes
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_config_present=yes
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_crypto_config_present=yes
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_tf_psa_present=yes
+[NAVIGATOR-SMOKE] tls_prereq.mbedtls_import_detail=Official Mbed TLS 4.1.0 source, generated runtime helpers, and the guideXOS split config are present; the freestanding runtime-linked subset can build while general Navigator https:// remains gated.
+[NAVIGATOR-SMOKE] tls_prereq.allocator_hook_status=Ready
+[NAVIGATOR-SMOKE] tls_prereq.allocator_hook_detail=Bounded Mbed TLS memory_buffer_alloc arena is active for bare-metal TLS prerequisites.
+[NAVIGATOR-SMOKE] tls_prereq.rng_callback_status=Ready
+[NAVIGATOR-SMOKE] tls_prereq.rng_callback_detail=PSA external RNG callback is wired to the kernel secure-random provider; Secure entropy is required.
+[NAVIGATOR-SMOKE] tls_prereq.time_callback_status=Ready
+[NAVIGATOR-SMOKE] tls_prereq.time_callback_detail=mbedtls_time() has plausible unauthenticated time for controlled fixtures only; public trust requires fresh Authenticated time.
+[NAVIGATOR-SMOKE] tls_prereq.psa_init_status=Ready
+[NAVIGATOR-SMOKE] tls_prereq.psa_init_detail=psa_crypto_init() completed successfully for CA parsing.
+[NAVIGATOR-SMOKE] tls_prereq.tls_arena_status=Ready
+[NAVIGATOR-SMOKE] tls_prereq.tls_arena_capacity=1048576
+[NAVIGATOR-SMOKE] tls_prereq.tls_arena_used=0
+[NAVIGATOR-SMOKE] tls_prereq.tls_arena_high_water=0
+[NAVIGATOR-SMOKE] tls_prereq.tls_arena_detail=Bounded TLS arena is initialized; live usage counters stay disabled in the freestanding build.
+[NAVIGATOR-SMOKE] tls_prereq.user_ca_path=/config/certs/ca-bundle.pem
+[NAVIGATOR-SMOKE] tls_prereq.production_ca_path=/certs/ca-bundle.pem
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_path=/certs/ca-bundle.pem
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_status=Loaded
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_parse_status=Parsed
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_bytes=1166
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_pem_blocks=1
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_parsed_certs=1
+[NAVIGATOR-SMOKE] tls_prereq.root_ca_fixture=normal
+[NAVIGATOR-SMOKE] tls_prereq

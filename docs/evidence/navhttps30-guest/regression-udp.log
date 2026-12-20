@@ -1,0 +1,3 @@
+UDP checksum cases PASS: 4
+Socket datagram-bound cases PASS: 2
+UDP/socket wire-bound smoke PASS (6 cases)

@@ -1,0 +1,11 @@
+{
+  "manifest_sha256": "6a908196573e40fd7d2a3abbac9c53770f8d41972ab1a4da32f7090b8fce5e04",
+  "files": {
+    "kernel.elf": "1a4cd716c6237ec9d93759982f76493f63e21f09d08ccdb381498968a9d9e29c",
+    "ramdisk.img": "86e8236abcc3f14f085411ff054d13f7c65de27d91569d06d2b51e8f0e0f98dd",
+    "startup.nsh": "770ee22afb0dda892f78cc06a3d2879a146adcd7160ba833ea7cab0a2f2bf47d",
+    "EFI/BOOT/BOOTX64.EFI": "82802425dcf56e4c3a1322247e75023302b800549544c1d9bdbf9f94d8f70afd"
+  },
+  "qemu_sha256": "a930e028f93d0fa47e4d58bdad2432f7466dc2b6af0ae376f77ef7a298ffdd02",
+  "firmware_sha256": "33090cc07675baa5190d9f1e84bf5176b33bcbfa9bacac522961150cdb6dbb2a"
+}

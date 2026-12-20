@@ -1,0 +1,6 @@
+QAC reservation requested: id=c0ad76cb8a754d9ca82e873b3b0d96bc project=guideXOSServer mode=acceptance
+QAC exclusive reservation granted: id=c0ad76cb8a754d9ca82e873b3b0d96bc
+QAC QEMU launched: reservation=c0ad76cb8a754d9ca82e873b3b0d96bc pid=15204 executable=C:\Program Files\qemu\qemu-system-x86_64.exe launch_utc=2026-12-20T19:20:41.7326958+00:00
+{"reservationId":"c0ad76cb8a754d9ca82e873b3b0d96bc","state":"Running","childProcessId":15204,"processIdentity":"C:\\Program Files\\qemu\\qemu-system-x86_64.exe","processStartTimeUtc":"2026-12-20T19:20:41.7326958+00:00"}
+QAC QEMU exited: reservation=c0ad76cb8a754d9ca82e873b3b0d96bc pid=15204 exitCode=0 exit_utc=2026-12-20T19:21:07.2295306Z
+QAC reservation released: id=c0ad76cb8a754d9ca82e873b3b0d96bc pid=15204

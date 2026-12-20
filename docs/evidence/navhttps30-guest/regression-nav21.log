@@ -1,0 +1,169 @@
+-- The C compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/mingw64/bin/gcc.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+CMake Deprecation Warning at D:/dev/guideXOSServer_NAVIGATOR_GENERAL/third_party/mbedtls/CMakeLists.txt:21 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Found Python3: C:/Users/guideX/AppData/Local/Programs/Python/Python312/python.exe (found version "3.12.10") found components: Interpreter
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+CMake Deprecation Warning at D:/dev/guideXOSServer_NAVIGATOR_GENERAL/third_party/mbedtls/tf-psa-crypto/CMakeLists.txt:21 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
+-- Performing Test C_COMPILER_SUPPORTS_WFORMAT_SIGNEDNESS
+-- Performing Test C_COMPILER_SUPPORTS_WFORMAT_SIGNEDNESS - Success
+-- Configuring done (2.1s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/dev/guideXOSServer_NAVIGATOR_GENERAL/out/navhttps30-final-regression/aa18d84cef1f4f4cb9b46082ff0b6cfb/native-nav21/build
+[1/121] Building C object mbedtls/tf-psa-crypto/drivers/everest/CMakeFiles/everest.dir/library/Hacl_Curve25519_joined.c.obj
+[2/121] Building C object mbedtls/tf-psa-crypto/drivers/everest/CMakeFiles/everest.dir/library/x25519.c.obj
+[3/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/aesce.c.obj
+[4/121] Building C object mbedtls/tf-psa-crypto/drivers/p256-m/CMakeFiles/p256-m.dir/p256-m_driver_entrypoints.c.obj
+[5/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/aes.c.obj
+[6/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/aesni.c.obj
+[7/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/aria.c.obj
+[8/121] Building C object mbedtls/tf-psa-crypto/drivers/p256-m/CMakeFiles/p256-m.dir/p256-m/p256-m.c.obj
+[9/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/bignum_mod.c.obj
+[10/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/bignum_mod_raw.c.obj
+[11/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/camellia.c.obj
+[12/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/block_cipher.c.obj
+[13/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/bignum_core.c.obj
+[14/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/bignum.c.obj
+[15/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ccm.c.obj
+[16/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/chacha20.c.obj
+[17/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/chacha20_neon.c.obj
+[18/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/chachapoly.c.obj
+[19/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/cipher.c.obj
+[20/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/cipher_wrap.c.obj
+[21/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/cmac.c.obj
+[22/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ctr_drbg.c.obj
+[23/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ecjpake.c.obj
+[24/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ecdsa.c.obj
+[25/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ecp_curves_new.c.obj
+[26/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/entropy.c.obj
+[27/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/entropy_poll.c.obj
+[28/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/hmac_drbg.c.obj
+[29/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ecp_curves.c.obj
+[30/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ecp.c.obj
+[31/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/md5.c.obj
+[32/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/gcm.c.obj
+[33/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/poly1305.c.obj
+[34/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_cipher.c.obj
+[35/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_aead.c.obj
+[36/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_ffdh.c.obj
+[37/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_ecp.c.obj
+[38/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_hash.c.obj
+[39/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_mac.c.obj
+[40/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/ripemd160.c.obj
+[41/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_xof.c.obj
+[42/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_pake.c.obj
+[43/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_crypto_rsa.c.obj
+[44/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/psa_util_internal.c.obj
+[45/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/sha1.c.obj
+[46/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/sha3.c.obj
+[47/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/rsa_alt_helpers.c.obj
+[48/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/sha256.c.obj
+[49/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/rsa.c.obj
+[50/121] Building C object mbedtls/tf-psa-crypto/drivers/builtin/CMakeFiles/builtin.dir/src/sha512.c.obj
+[51/121] Building C object mbedtls/tf-psa-crypto/drivers/pqcp/CMakeFiles/pqcp.dir/src/psa_crypto_mldsa.c.obj
+[52/121] Building C object mbedtls/tf-psa-crypto/drivers/pqcp/CMakeFiles/pqcp.dir/src/wrap_mldsa_native.c.obj
+[53/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/lmots.c.obj
+[54/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/lms.c.obj
+[55/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/nist_kw.c.obj
+[56/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/md.c.obj
+[57/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/pk_ecc.c.obj
+[58/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/pk_rsa.c.obj
+[59/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/pk.c.obj
+[60/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/pkwrite.c.obj
+[61/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/pk_wrap.c.obj
+[62/121] Building C object mbedtls/tf-psa-crypto/extras/CMakeFiles/extras.dir/pkparse.c.obj
+[63/121] Building C object mbedtls/tf-psa-crypto/platform/CMakeFiles/platform.dir/memory_buffer_alloc.c.obj
+[64/121] Building C object mbedtls/tf-psa-crypto/platform/CMakeFiles/platform.dir/platform.c.obj
+[65/121] Building C object mbedtls/tf-psa-crypto/platform/CMakeFiles/platform.dir/threading.c.obj
+[66/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/asn1parse.c.obj
+[67/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/asn1write.c.obj
+[68/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/base64.c.obj
+[69/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/constant_time.c.obj
+[70/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/oid.c.obj
+[71/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/pkcs5.c.obj
+[72/121] Building C object mbedtls/tf-psa-crypto/utilities/CMakeFiles/utilities.dir/pem.c.obj
+[73/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_crypto_random.c.obj
+[74/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_crypto_client.c.obj
+[75/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_crypto_storage.c.obj
+[76/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_crypto_slot_management.c.obj
+[77/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_its_file.c.obj
+[78/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_util.c.obj
+[79/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/tf_psa_crypto_version.c.obj
+[80/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/tf_psa_crypto_config.c.obj
+[81/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_crypto_driver_wrappers_no_static.c.obj
+[82/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/error.c.obj
+[83/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/mbedtls_config.c.obj
+[84/121] Building C object mbedtls/tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/psa_crypto.c.obj
+[85/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/pkcs7.c.obj
+[86/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509_create.c.obj
+[87/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509.c.obj
+[88/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509_csr.c.obj
+[89/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509_oid.c.obj
+[90/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509write.c.obj
+[91/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509write_crt.c.obj
+[92/121] Building C object mbedtls/tf-psa-crypto/platform/CMakeFiles/platform.dir/platform_util.c.obj
+[93/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509write_csr.c.obj
+[94/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/debug.c.obj
+[95/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/mps_reader.c.obj
+[96/121] Linking C static library mbedtls\tf-psa-crypto\core\libtfpsacrypto.a
+[97/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/mps_trace.c.obj
+[98/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/net_sockets.c.obj
+[99/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_cache.c.obj
+[100/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_ciphersuites.c.obj
+[101/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_client.c.obj
+[102/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_cookie.c.obj
+[103/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_debug_helpers_generated.c.obj
+[104/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_ticket.c.obj
+[105/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_msg.c.obj
+[106/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509_crt.c.obj
+[107/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls12_client.c.obj
+[108/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls12_server.c.obj
+[109/121] Building C object mbedtls/library/CMakeFiles/mbedx509.dir/x509_crl.c.obj
+[110/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls13_keys.c.obj
+[111/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls.c.obj
+[112/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls13_server.c.obj
+[113/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls13_client.c.obj
+[114/121] Linking C static library mbedtls\library\libmbedx509.a
+[115/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/ssl_tls13_generic.c.obj
+[116/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/version_features.c.obj
+[117/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/timing.c.obj
+[118/121] Building C object mbedtls/library/CMakeFiles/mbedtls.dir/version.c.obj
+[119/121] Building C object CMakeFiles/navhttps21_distrust_after_verifier.dir/navhttps21_distrust_after_verifier.c.obj
+[120/121] Linking C static library mbedtls\library\libmbedtls.a
+[121/121] Linking C executable navhttps21_distrust_after_verifier.exe
+NAVHTTPS21_CASE name=issued-before-cutoff result=PASS verify=0 flags=0x00000000 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=0
+NAVHTTPS21_CASE name=issued-exactly-at-cutoff result=PASS verify=0 flags=0x00000000 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=0
+NAVHTTPS21_CASE name=issued-after-cutoff result=PASS verify=-9984 flags=0x00000100 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=1
+NAVHTTPS21_CASE name=missing-sct-enforcement-fails-closed-before-cutoff result=PASS verify=-9984 flags=0x00000100 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=1
+NAVHTTPS21_CASE name=no-applicable-cutoff result=PASS verify=0 flags=0x00000000 root_seen=0 leaf_seen=1 restriction_before_leaf=0 distrust_rejected=0
+NAVHTTPS21_CASE name=different-exact-root-identity result=PASS verify=0 flags=0x00000000 root_seen=0 leaf_seen=1 restriction_before_leaf=0 distrust_rejected=0
+NAVHTTPS21_CASE name=wrong-hostname-preserves-verifier-failure result=PASS verify=-9984 flags=0x00000004 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=0
+NAVHTTPS21_CASE name=expired-leaf-preserves-verifier-failure result=PASS verify=-9984 flags=0x00000001 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=0
+NAVHTTPS21_CASE name=cross-signed-path-restriction result=PASS verify=-9984 flags=0x00000100 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=1
+NAVHTTPS21_CASE name=invalid-signature-preserves-verifier-failure result=PASS verify=-9984 flags=0x00000008 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=0
+NAVHTTPS21_CASE name=restricted-cross-signed-path-is-rejected result=PASS verify=-9984 flags=0x00000100 root_seen=1 leaf_seen=1 restriction_before_leaf=1 distrust_rejected=1
+NAVHTTPS21_CASE name=alternate-anchor-does-not-inherit-root-a-cutoff result=PASS verify=0 flags=0x00000000 root_seen=0 leaf_seen=1 restriction_before_leaf=0 distrust_rejected=0
+NAVHTTPS21_DISTRUST_AFTER_RESULT: PASS cases=12 failures=0
+NAVHTTPS21_DISTRUST_AFTER_RESULT: PASS cases=12
+NAVHTTPS21_ARTIFACT_DIR=D:\dev\guideXOSServer_NAVIGATOR_GENERAL\out\navhttps30-final-regression\aa18d84cef1f4f4cb9b46082ff0b6cfb\native-nav21

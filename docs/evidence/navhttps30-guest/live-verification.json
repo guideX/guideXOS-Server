@@ -1,0 +1,30 @@
+[
+  {
+    "source": "rough.time.nl:5319",
+    "key_id": "0d5d3eb09ef67e397239d4be4e82d9cf9cc3fcdd0f02129b30c31bba45edf7b5",
+    "earliest": 1797794461,
+    "latest": 1797794467,
+    "delay_ns": 190000000
+  },
+  {
+    "source": "time.txryan.com:5319",
+    "key_id": "a8f7e4051782a37194a6cb51d94ac8f13d2c3c9e32d0c049ec3de42b40bc6c66",
+    "earliest": 1797794462,
+    "latest": 1797794468,
+    "delay_ns": 180000000
+  },
+  {
+    "source": "rough.time.nl:5319",
+    "key_id": "0d5d3eb09ef67e397239d4be4e82d9cf9cc3fcdd0f02129b30c31bba45edf7b5",
+    "earliest": 1797794462,
+    "latest": 1797794468,
+    "delay_ns": 180000000
+  },
+  {
+    "source": "time.txryan.com:5319",
+    "key_id": "a8f7e4051782a37194a6cb51d94ac8f13d2c3c9e32d0c049ec3de42b40bc6c66",
+    "earliest": 1797794462,
+    "latest": 1797794468,
+    "delay_ns": 170000000
+  }
+]

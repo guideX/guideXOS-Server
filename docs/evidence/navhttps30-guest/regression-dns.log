@@ -1,0 +1,2 @@
+[CONTROLLED-DNS-FIXTURE] PASS cases=6 address=10.0.2.2 port=55353 shutdown_restart=yes
+DNS resolution smoke PASS (13 protocol scenarios + 6 controlled fixture checks)

@@ -1,0 +1,2 @@
+CLOCK_ASSURANCE_RESULT: PASS
+Assertions: plausible/invalid RTC, rollback, forward jump, source failure, single-source and multi-source evidence freshness/metadata/uncertainty, reboot without continuity, expired/future/valid certificate dates, and insufficient public TLS assurance.

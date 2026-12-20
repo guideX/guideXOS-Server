@@ -1,0 +1,46 @@
+[
+  {
+    "source": "rough.time.nl",
+    "address": "94.198.159.11",
+    "capture_delay_ns": 182398000,
+    "signature_verified": true,
+    "nonce_matched": true,
+    "merkle_proof_verified": true,
+    "earliest": 1797794461,
+    "latest": 1797794467,
+    "guest_acceptance": "not established by capture"
+  },
+  {
+    "source": "time.txryan.com",
+    "address": "149.56.214.17",
+    "capture_delay_ns": 96218000,
+    "signature_verified": true,
+    "nonce_matched": true,
+    "merkle_proof_verified": true,
+    "earliest": 1797794462,
+    "latest": 1797794468,
+    "guest_acceptance": "not established by capture"
+  },
+  {
+    "source": "rough.time.nl",
+    "address": "94.198.159.11",
+    "capture_delay_ns": 182151000,
+    "signature_verified": true,
+    "nonce_matched": true,
+    "merkle_proof_verified": true,
+    "earliest": 1797794462,
+    "latest": 1797794468,
+    "guest_acceptance": "not established by capture"
+  },
+  {
+    "source": "time.txryan.com",
+    "address": "149.56.214.17",
+    "capture_delay_ns": 94860000,
+    "signature_verified": true,
+    "nonce_matched": true,
+    "merkle_proof_verified": true,
+    "earliest": 1797794462,
+    "latest": 1797794468,
+    "guest_acceptance": "not established by capture"
+  }
+]

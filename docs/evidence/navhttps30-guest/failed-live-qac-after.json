@@ -1,0 +1,6 @@
+{
+  "exit_code": 0,
+  "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+  "stderr": "",
+  "own_reservation_remaining": null
+}

@@ -3,6 +3,12 @@
 #include "include/gxos_roughtime_measurement.h"
 #include "include/kernel/serial_debug.h"
 #include "../../third_party/libsodium/src/include/sodium/crypto_hash_sha512.h"
+#if defined(GXOS_NAVHTTPS30_PUBLIC_DIAGNOSTIC_ACTIVE)
+#include "include/gxos_roughtime_acquisition.h"
+#include "include/kernel/dns.h"
+#include "include/kernel/pit.h"
+#include "include/kernel/secure_random.h"
+#endif
 
 namespace {
 void hex_bytes(const uint8_t* bytes, size_t count)
@@ -16,6 +22,9 @@ void packet_hash(const uint8_t* bytes, size_t count)
     if (crypto_hash_sha512(hash, bytes, static_cast<unsigned long long>(count)) == 0)
         hex_bytes(hash, sizeof(hash));
 }
+#if defined(GXOS_NAVHTTPS30_PUBLIC_DIAGNOSTIC_ACTIVE)
+#include "gxos_roughtime_navhttps30_live.inc"
+#endif
 }
 
 extern "C" bool gxos_navhttps30_guest_checks(
@@ -104,6 +113,12 @@ extern "C" bool gxos_navhttps30_guest_checks(
         kernel::serial::puts(gxos_roughtime_measurement_status_name(status)); kernel::serial::putc('\n');
         passed = passed && rejected;
     }
+#if defined(GXOS_NAVHTTPS30_PUBLIC_DIAGNOSTIC_ACTIVE)
+    const bool live = public_chain_diagnostic();
+    kernel::serial::puts(live ? "[NAVHTTPS30-LIVE] result=PASS production_authorized=0\n" :
+        "[NAVHTTPS30-LIVE] result=FAIL production_authorized=0\n");
+    passed = passed && live;
+#endif
     return passed;
 }
 #endif

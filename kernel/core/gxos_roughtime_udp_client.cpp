@@ -16,7 +16,9 @@ namespace {
 
 static const uint64_t kPitTickNanoseconds = 10000000ULL;
 static const uint64_t kRequestDeadlineTicks = 200ULL;
-static const uint32_t kMaximumReceivePolls = 50000U;
+// The monotonic deadline is the normal bound. Keep a separate finite guard
+// for a stalled timer without cutting off ordinary Internet round trips.
+static const uint32_t kMaximumReceivePolls = 50000000U;
 static const uint32_t kMaximumUdpSendAttempts = 2U;
 
 struct AcquisitionWorkspace {
@@ -378,6 +380,9 @@ static gxos_roughtime_acquisition_status acquire_ipv4_impl(
         }
     }
 
+    serial::puts("[ROUGHTIME] timeout elapsed_ticks=");
+    serial::put_hex64(previous_ticks - start_ticks);
+    serial::putc('\n');
     result->status = GXOS_ROUGHTIME_ACQUISITION_TIMEOUT;
     clear_bytes(&workspace, sizeof(workspace));
     log_result(result);
