@@ -398,6 +398,9 @@ namespace {
     alignas(KERNEL_HEAP_ALIGNMENT) static uint8_t g_kernelHeap[KERNEL_HEAP_SIZE];
     static KernelHeapBlock* g_heapHead = nullptr;
     static bool g_heapInitialized = false;
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+    static uint64_t g_heapInvalidFrees = 0;
+#endif
 
     static size_t align_size(size_t size) {
         return (size + (KERNEL_HEAP_ALIGNMENT - 1)) & ~(KERNEL_HEAP_ALIGNMENT - 1);
@@ -471,6 +474,16 @@ namespace {
         kernel_heap_init();
 
         KernelHeapBlock* block = payload_block(ptr);
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+        // Check membership before reading a possibly coalesced block header.
+        KernelHeapBlock* live = g_heapHead;
+        while (live && block_payload(live) != ptr) live = live->next;
+        if (!live || live->free) {
+            ++g_heapInvalidFrees;
+            return;
+        }
+        block = live;
+#endif
         const uint8_t* heapBegin = g_kernelHeap;
         const uint8_t* heapEnd = g_kernelHeap + KERNEL_HEAP_SIZE;
         const uint8_t* blockBytes = reinterpret_cast<const uint8_t*>(block);
@@ -526,6 +539,18 @@ void operator delete[](void* ptr, size_t) noexcept
 {
     kernel_free(ptr);
 }
+
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+extern "C" void gxos_s22r43r2_heap_accounting(uint64_t* blocks, uint64_t* bytes,
+                                               uint64_t* invalidFrees)
+{
+    kernel_heap_init();
+    *blocks=0; *bytes=0; *invalidFrees=g_heapInvalidFrees;
+    for (KernelHeapBlock* block=g_heapHead; block; block=block->next) {
+        if (!block->free) { ++*blocks; *bytes+=block->size; }
+    }
+}
+#endif
 
 extern "C" size_t gxos_kernel_heap_total_bytes()
 {

@@ -278,7 +278,9 @@ struct S22R32Counters {
 
 static S22R32TaskSlot s_s22r32Tasks[amd64_multitask_scheduler::kRunnableQueueCapacity]{};
 #if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+extern "C" void gxos_s22r43r2_heap_accounting(uint64_t*,uint64_t*,uint64_t*);
 struct WindowAccounting {
+    uint64_t heapBlocks, heapBytes, invalidFrees;
     memory::FrameAccounting frames;
     protected_window_service::Accounting windows;
     uint32_t processes, tasks, handles, mappings, stacks, stateBytes;
@@ -287,6 +289,7 @@ static WindowAccounting s_windowBaseline{};
 static bool s_windowBaselineValid=false;
 static WindowAccounting window_accounting() {
     WindowAccounting a{};
+    gxos_s22r43r2_heap_accounting(&a.heapBlocks,&a.heapBytes,&a.invalidFrees);
     memory::get_frame_accounting(&a.frames);
     a.windows=protected_window_service::accounting();
     a.handles=protected_resource_service::open_handle_count();
@@ -314,6 +317,9 @@ static void log_window_accounting(const char* label,const WindowAccounting& a) {
     serial::puts(" mappings="); serial::put_hex32(a.mappings);
     serial::puts(" stacks="); serial::put_hex32(a.stacks);
     serial::puts(" stateBytes="); serial::put_hex32(a.stateBytes);
+    serial::puts(" heapBlocks="); serial::put_hex64(a.heapBlocks);
+    serial::puts(" heapBytes="); serial::put_hex64(a.heapBytes);
+    serial::puts(" invalidFrees="); serial::put_hex64(a.invalidFrees);
     serial::puts(" freeFrames="); serial::put_hex32(a.frames.freeFrames);
     serial::puts(" data="); serial::put_hex32(a.frames.taskDataFrames);
     serial::puts(" code="); serial::put_hex32(a.frames.taskCodeFrames);
@@ -323,7 +329,9 @@ static void log_window_accounting(const char* label,const WindowAccounting& a) {
     serial::putc('\n');
 }
 static bool same_window_accounting(const WindowAccounting& a,const WindowAccounting& b) {
-    return a.processes==b.processes && a.tasks==b.tasks && a.handles==b.handles &&
+    return a.heapBlocks==b.heapBlocks && a.heapBytes==b.heapBytes &&
+        a.invalidFrees==b.invalidFrees && a.processes==b.processes &&
+        a.tasks==b.tasks && a.handles==b.handles &&
         a.mappings==b.mappings && a.stacks==b.stacks && a.stateBytes==b.stateBytes &&
         a.windows.windows==b.windows.windows && a.windows.surfaces==b.windows.surfaces &&
         a.windows.queues==b.windows.queues && a.windows.events==b.windows.events &&
