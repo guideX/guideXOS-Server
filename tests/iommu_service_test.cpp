@@ -13,7 +13,17 @@ static unsigned checks;
 #endif
 namespace kernel { namespace iommu_service {
 struct HostedDiscoveryFixture {
+    static bool probe(const iommu_manager::RequesterIdentity& id, PciProof& out) {
+        if (id.segment || id.bus != 1 || id.device != 2 || id.function) return false;
+        out = {};
+        out.identity={0,1,2,0,0x1234,0x5678,0x010600};
+        out.unit={iommu_manager::Provider::IntelVtd,0,0x1000,0x2000,48,0};
+        out.path.valid=true; out.path.count=1; out.path.entries[0]={1,2,0};
+        out.effectiveId=0x110; out.type=RouteType::IntelScope;
+        return true;
+    }
     static void publish() {
+        DiscoveryPublisher::set_test_probe(probe);
         iommu_manager::UnitIdentity unit{iommu_manager::Provider::IntelVtd, 0,
             0x1000, 0x2000, 48, 0};
         iommu_manager::RequesterIdentity requester{0, 1, 2, 0, 0x1234, 0x5678, 0x010600};

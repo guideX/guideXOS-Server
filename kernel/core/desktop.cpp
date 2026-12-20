@@ -10015,7 +10015,7 @@ static uint64_t draw_input3d_diagnostics_panel()
         if (iommu_service::snapshot(service)) {
             char serviceLine[128];
             uint32_t p = input3d_panel_append(serviceLine, sizeof(serviceLine), 0u,
-                "IOMMU R17R5 ");
+                "IOMMU R17R6 ");
             p = input3d_panel_append(serviceLine, sizeof(serviceLine), p,
                 service.state == iommu_service::State::Ready ? "READY" : "UNINITIALIZED");
             p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " units=");
@@ -10025,8 +10025,28 @@ static uint64_t draw_input3d_diagnostics_panel()
             p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " unresolved=");
             input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.rejectedRoutes);
             input3d_panel_draw_line(&writer, serviceLine, rgb(205, 218, 238));
-            input3d_panel_draw_line(&writer, "IOMMU isolation UNVERIFIED / DMA BLOCKED",
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), 0u, "Revalidated=");
+            p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.identityRevalidations);
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " invalid=");
+            p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.identityInvalidations);
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " stale=");
+            input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.staleRejections);
+            input3d_panel_draw_line(&writer, serviceLine, rgb(205, 218, 238));
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), 0u, "Domains=");
+            p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.domains);
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " buffers=");
+            p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.ownedBuffers);
+            p = input3d_panel_append(serviceLine, sizeof(serviceLine), p, " maps=");
+            input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, service.mappings);
+            input3d_panel_draw_line(&writer, serviceLine, rgb(205, 218, 238));
+            input3d_panel_draw_line(&writer, service.bufferPoolReady ? "Buffer pool READY / SATA owner UNKNOWN" :
+                "Buffer pool UNAVAILABLE / SATA owner UNKNOWN", rgb(205, 218, 238));
+            input3d_panel_draw_line(&writer, "Handoff/drain UNKNOWN / isolation UNVERIFIED / DMA BLOCKED",
                 rgb(205, 218, 238));
+            input3d_panel_draw_line(&writer, service.firstBlocker == iommu_service::Blocker::NoValidatedRoute ?
+                "First blocker: no validated route" : service.firstBlocker == iommu_service::Blocker::ServiceUnavailable ?
+                "First blocker: service unavailable" : service.firstBlocker == iommu_service::Blocker::OwnershipAndDrainUnknown ?
+                "First blocker: ownership and drain unknown" : "First blocker: hardware isolation unverified", rgb(205, 218, 238));
         }
     }
 

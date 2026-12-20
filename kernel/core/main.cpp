@@ -28,6 +28,7 @@
 #include "include/kernel/amd_iommu.h"
 #include "include/kernel/intel_dmar.h"
 #include "include/kernel/intel_vtd.h"
+#include "iommu_service_internal.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/desktop_capabilities.h"
 #include "include/kernel/app_launch_target_resolver.h"
@@ -864,7 +865,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     record_input3d_boot_milestone(
         kernel::modern_input_diagnostics::BootStage::MemoryInitialized);
     if (kernel::iommu_service::initialize() != kernel::iommu_service::Status::Ok)
-        kernel::serial::puts("[IOMMU-R17R5] service initialization failed\n");
+        kernel::serial::puts("[IOMMU-R17R6] service initialization failed\n");
+    if (is_bootinfo && bootinfo && (bootinfo->Flags & 1u)) {
+        kernel::dma_memory::MemoryMapView map{
+            reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(bootinfo->MemoryMap)),
+            bootinfo->MemoryMapEntryCount, bootinfo->MemoryMapDescriptorSize};
+        kernel::iommu_service::initialize_buffer_pool(bootinfo->KernelPhysicalBase, map);
+    }
     
     // Initialize framebuffer for graphics mode
     bool has_fb = false;
@@ -1019,6 +1026,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         }
         record_input3d_boot_milestone(
             kernel::modern_input_diagnostics::BootStage::PciDiscoveryEntered);
+        kernel::iommu_service::notify_change(kernel::iommu_service::ChangeReason::PciRescan);
         kernel::desktop::draw();
 #if defined(GXOS_INPUT3D_SKIP_PCI_AUDIO)
         kernel::modern_input_diagnostics::record_pci_audio_skipped();

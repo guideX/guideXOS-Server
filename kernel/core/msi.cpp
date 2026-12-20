@@ -94,6 +94,27 @@ static inline uint8_t inb(uint16_t port) { (void)port; return 0; }
 // PCI config space ports
 static const uint16_t PCI_CONFIG_ADDR = 0x0CF8;
 static const uint16_t PCI_CONFIG_DATA = 0x0CFC;
+// Serialize this front door's address/data pairs and preserve the caller's
+// interrupt state. Other legacy direct-port users require a common arbiter
+// before multi-processor PCI access can be qualified.
+static unsigned pciConfigLock = 0;
+struct ConfigGuard {
+    uintptr_t flags;
+    ConfigGuard() : flags(0) {
+#if defined(__x86_64__) && !defined(_MSC_VER)
+        asm volatile("pushfq; popq %0; cli" : "=r"(flags) :: "memory");
+#elif defined(__i386__) && !defined(_MSC_VER)
+        asm volatile("pushfl; popl %0; cli" : "=r"(flags) :: "memory");
+#endif
+        while (__atomic_exchange_n(&pciConfigLock, 1u, __ATOMIC_ACQUIRE)) {}
+    }
+    ~ConfigGuard() {
+        __atomic_store_n(&pciConfigLock, 0u, __ATOMIC_RELEASE);
+#if (defined(__x86_64__) || defined(__i386__)) && !defined(_MSC_VER)
+        if (flags & (uintptr_t(1)<<9)) asm volatile("sti" ::: "memory");
+#endif
+    }
+};
 
 // ================================================================
 // Helper Functions
@@ -150,36 +171,42 @@ void init()
 
 uint8_t pci_config_read8(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
+    ConfigGuard guard;
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     return inb(PCI_CONFIG_DATA + (offset & 3));
 }
 
 uint16_t pci_config_read16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
+    ConfigGuard guard;
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     return inw(PCI_CONFIG_DATA + (offset & 2));
 }
 
 uint32_t pci_config_read32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
+    ConfigGuard guard;
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     return inl(PCI_CONFIG_DATA);
 }
 
 void pci_config_write8(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint8_t value)
 {
+    ConfigGuard guard;
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     outb(PCI_CONFIG_DATA + (offset & 3), value);
 }
 
 void pci_config_write16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint16_t value)
 {
+    ConfigGuard guard;
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     outw(PCI_CONFIG_DATA + (offset & 2), value);
 }
 
 void pci_config_write32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint32_t value)
 {
+    ConfigGuard guard;
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     outl(PCI_CONFIG_DATA, value);
 }

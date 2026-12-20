@@ -1986,4 +1986,17 @@ remains informational and hardware DMA remains blocked.
 QAC admission was blocked by a preexisting recovery-required reservation.
 Guest qualification and repeatability remain pending. See
 INPUT3D_R17R5_QUALIFICATION.md for the detailed evidence and remaining gaps.
+
+## INPUT3D-R17R6
+
+The central service rechecks PCI identity and route provenance before software
+reservations and buffer preparation. A bounded kernel-image pool supplies
+software-owned backing when the boot memory map verifies its span. Lifecycle
+changes invalidate the service epoch and quarantine dependent records.
+Diagnostics remain read-only and R14 continues to block hardware DMA.
+
+AHCI ownership and drain remain unknown. The preexisting QAC recovery-required
+reservation prevents guest admission. See INPUT3D_R17R6_QUALIFICATION.md for
+the build, static ISO verification and remaining Gate E requirements.
+PHYSICAL_BOOT_HOLD remains in force.
 PHYSICAL_BOOT_HOLD remains active.

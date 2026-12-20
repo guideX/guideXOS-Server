@@ -1,157 +1,340 @@
 #include "iommu_service_internal.h"
+#include "include/kernel/iommu_buffer_pool.h"
+
+#if defined(__x86_64__) && !defined(GXOS_IOMMU_HOSTED_TEST)
+extern "C" char __kernel_start[], __kernel_end[];
+#endif
 
 namespace kernel { namespace iommu_service {
 namespace {
-// Constant-initialized, kernel-lifetime storage. Never place Manager on a stack.
 alignas(64) iommu_manager::Manager manager;
-unsigned lockWord = 0;
+alignas(4096) uint8_t backing[iommu_buffers::Pages * iommu_buffers::PageBytes];
+iommu_buffers::Pool buffers;
 State state = State::Uninitialized;
-unsigned rejected = 0;
+unsigned lockWord = 0, rejected = 0, revalidations = 0, invalidations = 0, stale = 0;
+uint32_t changeEpoch = 1, appliedEpoch = 1;
+unsigned changeReason = unsigned(ChangeReason::Reinitialized);
+bool poolReady = false;
+bool poolAttempted = false;
+uint64_t poolPhysical = 0;
 RouteRecord routes[iommu_manager::MaxRequesters]{};
+PciProof proofs[iommu_manager::MaxRequesters]{};
 Observation observations[iommu_manager::MaxEvidence]{};
+#if defined(GXOS_IOMMU_HOSTED_TEST)
+bool (*testProbe)(const iommu_manager::RequesterIdentity&, PciProof&) = nullptr;
+#endif
+void increment(unsigned& n) { if (n != UINT32_MAX) ++n; }
 
-// One attempt only. IRQ and interrupted callers cannot deadlock on this lock.
-// No callbacks, allocation, polling or hardware access occur under the lock.
+// No waiting, callbacks, device access or allocation while held.
 struct Guard {
     bool held;
-    Guard() : held(__atomic_exchange_n(&lockWord, 1u, __ATOMIC_ACQUIRE) == 0u) {}
+    Guard() : held(__atomic_exchange_n(&lockWord, 1u, __ATOMIC_ACQUIRE) == 0u) {
+        if (held) {
+            uint32_t epoch = __atomic_load_n(&changeEpoch, __ATOMIC_ACQUIRE);
+            if (epoch != appliedEpoch || epoch == UINT32_MAX) {
+                for (unsigned i=0;i<manager.requester_count();++i) {
+                    if (!routes[i].bootObservation) continue;
+                    manager.retire_requester({i, routes[i].deviceGeneration});
+                    routes[i].bootObservation = false;
+                    increment(invalidations);
+                }
+                appliedEpoch = epoch;
+            }
+        }
+    }
     ~Guard() { if (held) __atomic_store_n(&lockWord, 0u, __ATOMIC_RELEASE); }
 };
+bool same_path(const intel_dmar::PciPath& a, const intel_dmar::PciPath& b) {
+    if (a.valid != b.valid || a.segment != b.segment || a.count != b.count ||
+        a.count > intel_dmar::MAX_SCOPE_PATH) return false;
+    for (unsigned i=0;i<a.count;++i)
+        if (a.entries[i].bus != b.entries[i].bus || a.entries[i].device != b.entries[i].device ||
+            a.entries[i].function != b.entries[i].function) return false;
+    return true;
+}
+bool same_identity(const iommu_manager::RequesterIdentity& a, const iommu_manager::RequesterIdentity& b) {
+    return a.segment == b.segment && a.bus == b.bus && a.device == b.device &&
+        a.function == b.function && a.vendor == b.vendor && a.deviceId == b.deviceId && a.pciClass == b.pciClass;
+}
+bool same_unit(const iommu_manager::UnitIdentity& a, const iommu_manager::UnitIdentity& b) {
+    return a.provider == b.provider && a.segment == b.segment && a.mmio == b.mmio &&
+        a.table == b.table && a.tableOffset == b.tableOffset && a.translationMode == b.translationMode;
+}
+bool same_proof(const PciProof& a, const PciProof& b) {
+    for (unsigned i=0;i<intel_dmar::MAX_SCOPE_PATH;++i)
+        if (a.bridgeIdentity[i]!=b.bridgeIdentity[i] || a.bridgeBuses[i]!=b.bridgeBuses[i] ||
+            a.aliasBridgeIdentity[i]!=b.aliasBridgeIdentity[i] || a.aliasBridgeBuses[i]!=b.aliasBridgeBuses[i]) return false;
+    return same_identity(a.identity,b.identity) && same_unit(a.unit,b.unit) &&
+        same_path(a.path,b.path) && same_path(a.aliasPath,b.aliasPath) &&
+        a.aliasIdentity == b.aliasIdentity && a.effectiveId == b.effectiveId &&
+        a.command == b.command && a.header == b.header && a.type == b.type &&
+        a.reservedMemory == b.reservedMemory;
+}
+bool probe(const PciProof& expected, PciProof& out) {
+#if defined(GXOS_IOMMU_HOSTED_TEST)
+    return testProbe && testProbe(expected.identity, out);
+#else
+    if (expected.unit.provider == iommu_manager::Provider::IntelVtd)
+        return intel_vtd::observe_service_route(expected.identity, out);
+    if (expected.unit.provider == iommu_manager::Provider::AmdIommu)
+        return amd_iommu::observe_service_route(expected.identity, out);
+    return false;
+#endif
+}
+Status translate(iommu_manager::Result r) {
+    using R = iommu_manager::Result;
+    switch (r) {
+        case R::Ok: return Status::Ok;
+        case R::Stale: increment(stale); return Status::Stale;
+        case R::Conflict: case R::Duplicate: return Status::Conflict;
+        case R::Full: return Status::Full;
+        case R::Busy: return Status::Busy;
+        default: return Status::Denied;
+    }
+}
+bool owns_buffer(void* context, uint64_t physical, uint64_t bytes) {
+    const auto* r = static_cast<const iommu_buffers::Record*>(context);
+    return r && r->live && r->physical == physical && r->bytes == bytes;
+}
 }
 
-Status initialize()
-{
+void notify_change(ChangeReason reason) {
+    __atomic_store_n(&changeReason, unsigned(reason), __ATOMIC_RELAXED);
+    uint32_t old = __atomic_load_n(&changeEpoch, __ATOMIC_RELAXED);
+    for (unsigned attempts=0;old != UINT32_MAX;++attempts) {
+        if (attempts == 8) { __atomic_store_n(&changeEpoch, UINT32_MAX, __ATOMIC_RELEASE); break; }
+        if (__atomic_compare_exchange_n(&changeEpoch, &old, old+1, false, __ATOMIC_RELEASE, __ATOMIC_RELAXED)) break;
+    }
+}
+Status initialize() {
     Guard guard;
     if (!guard.held) return Status::Busy;
     if (state == State::Ready) return Status::Ok;
     if (state != State::Uninitialized) return Status::Denied;
-    state = State::Ready;
-    return Status::Ok;
+    state = State::Ready; return Status::Ok;
 }
 
-void DiscoveryPublisher::unresolved()
-{
+// Boot-only. The allocation is a static image span, never an arbitrary caller address.
+// UEFI allocated the complete image as LoaderData. Require one unambiguous descriptor.
+void initialize_buffer_pool(uint64_t physicalBase, const dma_memory::MemoryMapView& map) {
+    {
+        Guard guard;
+        if (!guard.held || poolAttempted || state != State::Ready) return;
+        poolAttempted=true;
+    }
+#if defined(__x86_64__) && !defined(GXOS_IOMMU_HOSTED_TEST)
+    uint64_t start=reinterpret_cast<uintptr_t>(__kernel_start);
+    uint64_t end=reinterpret_cast<uintptr_t>(__kernel_end);
+    uint64_t address=reinterpret_cast<uintptr_t>(backing);
+    uint64_t bytes=sizeof(backing);
+    if (!physicalBase || start < 0x100000 || end <= start || address < start || address >= end ||
+        bytes > end-address || address-start > UINT64_MAX-physicalBase || !dma_memory::valid_view(map)) return;
+    uint64_t base=physicalBase+(address-start);
+    if ((base & 4095) || base > UINT64_MAX-bytes) return;
+    if (!iommu_buffers::verified_loader_span(map,base,bytes)) return;
     Guard guard;
-    if (guard.held && state == State::Ready && rejected != UINT32_MAX) ++rejected;
+    if (guard.held && !poolReady && buffers.initialize(base)) { poolPhysical=base; poolReady=true; }
+#else
+    (void)physicalBase; (void)map;
+#endif
 }
 
+void DiscoveryPublisher::unresolved() {
+    Guard guard;
+    if (guard.held && state == State::Ready) increment(rejected);
+}
 void DiscoveryPublisher::publish(const iommu_manager::UnitIdentity& unit,
-                                 const iommu_manager::RequesterIdentity& requester,
-                                 uint16_t effectiveId, RouteType type, bool reservedMemory)
-{
+        const iommu_manager::RequesterIdentity& requester, uint16_t effectiveId, RouteType type, bool reserved) {
+    PciProof expected{}; expected.identity=requester; expected.unit=unit;
+    PciProof proof{};
+    uint32_t epoch=__atomic_load_n(&changeEpoch, __ATOMIC_ACQUIRE);
+    if (!probe(expected, proof) || !same_identity(requester, proof.identity) || !same_unit(unit, proof.unit) ||
+        proof.effectiveId != effectiveId || proof.type != type || proof.reservedMemory != reserved) {
+        unresolved(); return;
+    }
     Guard guard;
-    if (!guard.held || state != State::Ready) return;
+    if (!guard.held || state != State::Ready || epoch == UINT32_MAX ||
+        epoch != __atomic_load_n(&changeEpoch, __ATOMIC_ACQUIRE)) return;
     iommu_manager::Handle u{}, r{};
-    auto result = manager.register_unit(unit, u);
+    auto result=manager.register_unit(unit,u);
     if (result == iommu_manager::Result::Ok || result == iommu_manager::Result::Duplicate) {
-        // The publisher has independently resolved the live PCI path against DMAR.
-        result = manager.register_requester(requester, u, true, r);
+        result=manager.register_requester(requester,u,true,r);
         if (result == iommu_manager::Result::Ok) {
-            routes[r.slot] = {requester.segment,
-                uint16_t((unsigned(requester.bus) << 8) | (unsigned(requester.device) << 3) | requester.function),
-                effectiveId, requester.vendor, requester.deviceId, requester.pciClass,
-                r.generation, unit.tableOffset, unit.mmio, type, reservedMemory, true};
+            proofs[r.slot]=proof;
+            routes[r.slot]={requester.segment, uint16_t((unsigned(requester.bus)<<8) |
+                (unsigned(requester.device)<<3) | requester.function), effectiveId, requester.vendor,
+                requester.deviceId, requester.pciClass, r.generation, unit.tableOffset, unit.mmio,
+                type, reserved, true, epoch, proof.command, proof.header};
             return;
         }
-        if (result == iommu_manager::Result::Duplicate) return;
+        if (result == iommu_manager::Result::Duplicate && same_proof(proofs[r.slot],proof)) return;
+        if (result == iommu_manager::Result::Duplicate || result == iommu_manager::Result::Conflict)
+            notify_change(ChangeReason::IdentityChanged);
     }
-    if (rejected != UINT32_MAX) ++rejected;
+    increment(rejected);
 }
+#if defined(GXOS_IOMMU_HOSTED_TEST)
+void DiscoveryPublisher::set_test_probe(bool (*fn)(const iommu_manager::RequesterIdentity&, PciProof&)) {
+    testProbe=fn;
+}
+void DiscoveryPublisher::initialize_test_pool() {
+    Guard guard;
+    if (guard.held && !poolReady && buffers.initialize(0x1000000)) {
+        poolPhysical=0x1000000; poolReady=true;
+    }
+}
+#endif
 
-bool route_snapshot(unsigned index, RouteRecord& out)
-{
+Status revalidate(Handle h) {
+#if defined(__x86_64__) && !defined(GXOS_IOMMU_HOSTED_TEST)
+    // PCI path reconstruction is a foreground operation. Interrupt handlers
+    // normally enter with IF clear and may only use nonblocking snapshots.
+    uint64_t flags;
+    asm volatile("pushfq; popq %0" : "=r"(flags) :: "memory");
+    if (!(flags & (1u<<9))) return Status::Denied;
+#endif
+    PciProof expected{};
+    uint32_t epoch;
+    {
+        Guard guard;
+        if (!guard.held) return Status::Busy;
+        if (state != State::Ready) return Status::Uninitialized;
+        if (!manager.requester({h.slot,h.generation}) || !routes[h.slot].bootObservation) {
+            increment(stale); return Status::Stale;
+        }
+        expected=proofs[h.slot]; epoch=appliedEpoch;
+    }
+    PciProof observed{};
+    bool valid=probe(expected,observed) && same_proof(expected,observed);
+    // A failed probe must invalidate even when the registry is contended.
+    if (!valid) notify_change(ChangeReason::IdentityChanged);
+    Guard guard;
+    if (!guard.held) return Status::Busy;
+    increment(revalidations);
+    if (!valid || epoch != appliedEpoch || epoch != __atomic_load_n(&changeEpoch, __ATOMIC_ACQUIRE) ||
+        !manager.requester({h.slot,h.generation})) { increment(stale); return Status::Stale; }
+    return Status::Ok;
+}
+bool route_snapshot(unsigned index, RouteRecord& out) {
     Guard guard;
     if (!guard.held || state != State::Ready || index >= manager.requester_count() ||
         !routes[index].bootObservation) return false;
-    out = routes[index];
-    return true;
+    out=routes[index]; return true;
 }
-
-bool report_observation(const Observation& observation)
-{
+bool report_observation(const Observation& observation) {
     using namespace iommu_manager;
     Guard guard;
     if (!guard.held || state != State::Ready ||
         unsigned(observation.kind) > unsigned(ObservationKind::EngineQuiesced) ||
         !observation.observationSequence) return false;
-    iommu_manager::Handle h{observation.requesterSlot, observation.deviceGeneration};
-    if (!manager.requester(h)) return false;
-    static const EvidenceKind kinds[] = {
-        EvidenceKind::FirmwareServicesEnded, EvidenceKind::FirmwareReleased,
-        EvidenceKind::DeviceHandoff, EvidenceKind::DeviceHandoff,
-        EvidenceKind::KernelAcquired, EvidenceKind::DmaDrained, EvidenceKind::Quiescence
-    };
-    unsigned index = manager.evidence_count();
-    // Source and method are claims only. No observation advances ownership.
-    if (manager.record_evidence(h, kinds[unsigned(observation.kind)], Source::Driver,
-                                false) != Result::Ok) return false;
-    observations[index] = observation;
-    return true;
+    iommu_manager::Handle h{observation.requesterSlot,observation.deviceGeneration};
+    static const EvidenceKind kinds[]={EvidenceKind::FirmwareServicesEnded, EvidenceKind::FirmwareReleased,
+        EvidenceKind::DeviceHandoff, EvidenceKind::DeviceHandoff, EvidenceKind::KernelAcquired,
+        EvidenceKind::DmaDrained, EvidenceKind::Quiescence};
+    unsigned index=manager.evidence_count();
+    if (manager.record_evidence(h,kinds[unsigned(observation.kind)],Source::Driver,false) != Result::Ok) return false;
+    observations[index]=observation; return true;
 }
-
-static Status translate(iommu_manager::Result r)
-{
-    using R = iommu_manager::Result;
-    switch (r) {
-        case R::Ok: return Status::Ok;
-        case R::Stale: return Status::Stale;
-        case R::Conflict: case R::Duplicate: return Status::Conflict;
-        case R::Full: return Status::Full;
-        default: return Status::Denied;
-    }
-}
-
-Status reserve_domain(Handle requester, Handle& domain)
-{
-    Guard guard;
-    if (!guard.held) return Status::Busy;
-    if (state != State::Ready) return Status::Uninitialized;
+Status reserve_domain(Handle requester, Handle& domain) {
+    Status check=revalidate(requester); if (check != Status::Ok) return check;
+    Guard guard; if (!guard.held) return Status::Busy;
     iommu_manager::Handle d{};
-    auto result = manager.reserve_prepared_domain({requester.slot, requester.generation}, d);
-    if (result == iommu_manager::Result::Ok) domain = {d.slot, d.generation};
+    auto result=manager.reserve_prepared_domain({requester.slot,requester.generation},d);
+    if (result == iommu_manager::Result::Ok) domain={d.slot,d.generation};
     return translate(result);
 }
-
-Status release_domain(Handle domain)
-{
-    Guard guard;
-    if (!guard.held) return Status::Busy;
-    if (state != State::Ready) return Status::Uninitialized;
-    return translate(manager.release_domain({domain.slot, domain.generation}));
+Status release_domain(Handle domain) {
+    Guard guard; if (!guard.held) return Status::Busy;
+    iommu_manager::Handle d{domain.slot,domain.generation};
+    if (buffers.references(d)) return Status::Denied;
+    return translate(manager.release_domain(d));
 }
-
-Status retire_requester(Handle requester)
-{
-    Guard guard;
-    if (!guard.held) return Status::Busy;
-    if (state != State::Ready) return Status::Uninitialized;
-    auto result = manager.retire_requester({requester.slot, requester.generation});
-    if (result == iommu_manager::Result::Ok) routes[requester.slot].bootObservation = false;
+Status retire_requester(Handle requester) {
+    Guard guard; if (!guard.held) return Status::Busy;
+    auto result=manager.retire_requester({requester.slot,requester.generation});
+    if (result == iommu_manager::Result::Ok) {
+        routes[requester.slot].bootObservation=false; increment(invalidations);
+    }
     return translate(result);
 }
-
-dma_policy::Decision authorization(Handle requester)
-{
+Status allocate_buffer(Handle domain, uint64_t bytes, uint64_t alignment,
+                       vtd_image::Access access, BufferHandle& out) {
+    Handle requester{};
+    {
+        Guard guard; if (!guard.held) return Status::Busy;
+        const auto* d=manager.domain({domain.slot,domain.generation});
+        if (!d) { increment(stale); return Status::Stale; }
+        requester={d->requester.slot,d->requester.generation};
+    }
+    Status check=revalidate(requester); if (check != Status::Ok) return check;
+    Guard guard; if (!guard.held) return Status::Busy;
+    const auto* d=manager.domain({domain.slot,domain.generation});
+    if (!d || !iommu_manager::same(d->requester,{requester.slot,requester.generation}) ||
+        !manager.requester(d->requester)) { increment(stale); return Status::Stale; }
+    if (!poolReady) return Status::Denied;
+    iommu_buffers::Handle b{};
+    if (!buffers.allocate(d->requester,{domain.slot,domain.generation},bytes,alignment,access,b)) return Status::Denied;
+    const auto* record=buffers.get(b);
+    for (uint64_t i=0;i<record->bytes;++i) backing[record->physical-poolPhysical+i]=0;
+    out={b.slot,b.generation}; return Status::Ok;
+}
+Status prepare_buffer(BufferHandle buffer, uint64_t iova) {
+    Handle requester{};
+    {
+        Guard guard; if (!guard.held) return Status::Busy;
+        const auto* r=buffers.get({buffer.slot,buffer.generation});
+        if (!r) { increment(stale); return Status::Stale; }
+        requester={r->requester.slot,r->requester.generation};
+    }
+    Status check=revalidate(requester); if (check != Status::Ok) return check;
+    Guard guard; if (!guard.held) return Status::Busy;
+    iommu_buffers::Handle b{buffer.slot,buffer.generation};
+    const auto* r=buffers.get(b);
+    if (!r || !manager.requester(r->requester)) { increment(stale); return Status::Stale; }
+    if (r->mapped) return Status::Conflict;
+    auto result=manager.map(r->domain,r->physical,iova,r->bytes,r->access,52,owns_buffer,const_cast<iommu_buffers::Record*>(r));
+    if (result == iommu_manager::Result::Ok) buffers.mapped(b,iova);
+    return translate(result);
+}
+Status unprepare_buffer(BufferHandle buffer) {
+    Guard guard; if (!guard.held) return Status::Busy;
+    iommu_buffers::Handle b{buffer.slot,buffer.generation};
+    const auto* r=buffers.get(b);
+    if (!r || !manager.requester(r->requester)) { increment(stale); return Status::Stale; }
+    if (!r->mapped) return Status::Denied;
+    auto result=manager.unmap_prepared(r->domain,r->physical,r->iova);
+    if (result == iommu_manager::Result::Ok) buffers.unmapped(b);
+    return translate(result);
+}
+Status release_buffer(BufferHandle buffer) {
+    Guard guard; if (!guard.held) return Status::Busy;
+    iommu_buffers::Handle b{buffer.slot,buffer.generation};
+    const auto* r=buffers.get(b);
+    if (!r || !manager.requester(r->requester)) { increment(stale); return Status::Stale; }
+    if (r->mapped) return Status::Denied;
+    return buffers.release(b) ? Status::Ok : Status::Denied;
+}
+dma_policy::Decision authorization(Handle requester) {
+    Status check=revalidate(requester);
     Guard guard;
-    if (guard.held && state == State::Ready)
-        return manager.authorization({requester.slot, requester.generation});
-    dma_policy::Evidence unknown{};
-    unknown.isolation = dma_policy::Isolation::Unknown;
+    if (check == Status::Ok && guard.held && state == State::Ready)
+        return manager.authorization({requester.slot,requester.generation});
+    dma_policy::Evidence unknown{}; unknown.isolation=dma_policy::Isolation::Unknown;
     return dma_policy::evaluate(unknown);
 }
-
-bool snapshot(Snapshot& out)
-{
-    Guard guard;
-    if (!guard.held) return false;
-    out = {};
-    out.state = state;
-    out.units = manager.unit_count();
-    out.requesters = manager.active_requesters();
-    out.trustedRoutes = out.requesters;
-    out.rejectedRoutes = rejected;
-    out.domains = manager.active_domains();
-    out.mappings = manager.active_mappings();
+bool snapshot(Snapshot& out) {
+    Guard guard; if (!guard.held) return false;
+    out={}; out.state=state; out.units=manager.unit_count(); out.requesters=manager.active_requesters();
+    out.trustedRoutes=out.requesters; out.rejectedRoutes=rejected; out.domains=manager.active_domains();
+    out.mappings=manager.active_mappings(); out.ownedBuffers=buffers.count(); out.bufferPoolReady=poolReady;
+    out.identityRevalidations=revalidations; out.identityInvalidations=invalidations; out.staleRejections=stale;
+    out.changeGeneration=appliedEpoch;
+    out.lastChange=ChangeReason(__atomic_load_n(&changeReason,__ATOMIC_RELAXED));
+    // No hardware or AHCI ownership producer exists in this phase.
+    out.firstBlocker=state != State::Ready ? Blocker::ServiceUnavailable :
+        !out.trustedRoutes ? Blocker::NoValidatedRoute :
+        !out.verifiedHandoffs || !out.verifiedQuiescence ? Blocker::OwnershipAndDrainUnknown :
+        Blocker::HardwareIsolationUnverified;
     return true;
 }
 } }

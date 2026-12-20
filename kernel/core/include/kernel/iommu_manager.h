@@ -148,11 +148,11 @@ public:
     // prior observations. This never releases pinned buffers or domains.
     Result invalidate(Handle h) {
         if (!valid_requester(h)) return Result::Stale;
-        if (epochs_[h.slot]==UINT32_MAX) return Result::Full;
-        ++epochs_[h.slot];
+        const bool exhausted = epochs_[h.slot]==UINT32_MAX;
+        if (!exhausted) ++epochs_[h.slot];
         for (unsigned i=0;i<evidenceCount_;++i)
             if (same(evidence_[i].requester,h)) evidence_[i].valid=false;
-        return Result::Ok;
+        return exhausted ? Result::Full : Result::Ok;
     }
     Result reserve_domain(Handle h, Handle& out) {
         if (!valid_requester(h)) return Result::Stale;
@@ -185,6 +185,22 @@ public:
         mappings_[mappingCount_++]={h,physical,iova,bytes,access,true};
         domains_[h.slot].state=DomainState::MappingsPrepared; return Result::Ok;
     }
+    // Only removes a software preparation. A retired requester remains quarantined.
+    Result unmap_prepared(Handle h, uint64_t physical, uint64_t iova) {
+        if (!valid_domain(h) || !valid_requester(domains_[h.slot].requester)) return Result::Stale;
+        for (unsigned i=0;i<mappingCount_;++i) {
+            Mapping& m=mappings_[i];
+            if (m.present && same(m.domain,h) && m.physical==physical && m.iova==iova) {
+                m.present=false;
+                bool any=false;
+                for (unsigned j=0;j<mappingCount_;++j)
+                    if (mappings_[j].present && same(mappings_[j].domain,h)) any=true;
+                if (!any) domains_[h.slot].state=DomainState::Reserved;
+                return Result::Ok;
+            }
+        }
+        return Result::Stale;
+    }
     // Only software records exist; no invalidation or hardware teardown occurs.
     Result release_domain(Handle h) {
         if (!valid_domain(h)) return Result::Stale;
@@ -202,8 +218,9 @@ public:
     // domains remain quarantined until a qualified cleanup procedure exists.
     Result retire_requester(Handle h) {
         if (!valid_requester(h)) return Result::Stale;
-        Result r=invalidate(h);
-        if (r!=Result::Ok) return r;
+        invalidate(h); // Exhaustion still retires the handle permanently.
+        for (unsigned i=0;i<domainCount_;++i)
+            if (domains_[i].present && same(domains_[i].requester,h)) domains_[i].state=DomainState::Revoked;
         requesters_[h.slot].present=false;
         return Result::Ok;
     }

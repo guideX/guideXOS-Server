@@ -240,3 +240,58 @@ The service has no qualified buffer pinning or hardware ownership producer.
 Reset notifications, runtime route revalidation, domain quarantine cleanup,
 and device-specific handoff remain open. See INPUT3D_R17R5_QUALIFICATION.md
 for qualification results and the SATA evidence requirements.
+
+## R17R6 trusted software evidence
+
+PCI discovery and the validated DMAR/IVRS implementations are the only route
+publishers. They reread configuration space and reconstruct segment-zero
+bridge ancestry. Proofs retain endpoint identity, header, command, bridge
+identities and bus ranges, unit and table identity, effective requester ID,
+and the AMD alias path and identity when applicable. Unsupported segments,
+ambiguous paths and missing functions remain unresolved. The service compares
+fresh observations before reserving a domain or preparing a buffer.
+
+The discovery and route checks are kernel call-path restrictions in a
+monolithic kernel. They do not isolate mutually hostile kernel components.
+Configuration transactions through MSI are serialized with interrupts
+preserved. Legacy direct-port users do not share that lock, so concurrent
+multi-processor PCI access remains unqualified. Foreground revalidation checks
+the AMD64 interrupt-enable flag. Interrupt handlers may use nonblocking
+snapshots and invalidation notifications. NMI use is unsupported.
+
+Lifecycle notifications advance a saturating global epoch. The next registry
+operation retires all affected records, invalidates evidence and quarantines
+dependent domains and mappings. This conservative scope covers unknown
+topology changes. Discovery may publish new slots after a rescan. Requester,
+domain and mapping slots remain bounded and are never recycled. Buffer slots
+use increasing generations and stop being reusable at exhaustion. A stale
+handle cannot resurrect an old record. Exhaustion of the global epoch
+permanently blocks publication.
+
+The memory service owns a dedicated 16-page, page-aligned kernel-image span.
+Boot initialization checks the linked image bounds, physical-base arithmetic
+and an unambiguous non-runtime UEFI LoaderData descriptor. The loader allocates
+the image as contiguous pages. The pool remains unavailable if any check
+fails. The service never submits its backing to hardware. Each allocation
+records its generation, requester, domain, length, alignment and permissions.
+Software preparation holds the allocation until explicitly removed. Domain
+release is blocked while buffers refer to it. Retirement quarantines records
+and retains backing. This pool has no hardware-active transition or hardware
+revocation procedure. It does not pin arbitrary heap allocations.
+
+Driver reports remain informational. No qualified AHCI owner currently
+publishes handoff or quiescence. The internal AHCI transcript contract checks
+device generation, owner registration, the supported BIOS/OS handoff
+conditions, submission closure, drain ordering and per-port command and FIS
+state. Its results are candidates for future review and cannot grant
+authority. A future private AHCI owner must authenticate the transcript
+against its command ledger and retained allocation records. Ownership and
+quiescence are independent. Platforms without the handoff capability need a
+separately qualified transfer procedure.
+
+R14 continues to receive unknown hardware isolation. Future hardware use
+requires qualified device quiescence, hardware table publication, completed
+invalidation, independent isolation and fault verification, and a revocation
+protocol that retains memory until device access is impossible. Software
+invalidation cannot stop an already active device. See
+INPUT3D_R17R6_QUALIFICATION.md for current evidence and limitations.

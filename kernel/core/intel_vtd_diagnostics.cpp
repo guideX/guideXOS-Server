@@ -184,7 +184,7 @@ static bool build_pci_path(uint16_t segment, uint8_t bus, uint8_t device,
                 const uint8_t secondary = static_cast<uint8_t>((buses >> 8u) & 0xFFu);
                 const uint8_t subordinate = static_cast<uint8_t>((buses >> 16u) & 0xFFu);
                 if (primary != scanBus || primary >= secondary ||
-                    secondary > bus || subordinate < secondary) {
+                    secondary > bus || subordinate < bus) {
                     continue;
                 }
                 if (candidateCount >= MAX_PCI_BRIDGE_CANDIDATES) return false;
@@ -358,6 +358,7 @@ void initialize(const uint8_t* dmarCopy, uint32_t dmarLength,
                 uint32_t dmarTableCount, bool acpiScanValid,
                 bool remappingTablePresent)
 {
+    iommu_service::notify_change(iommu_service::ChangeReason::AcpiChanged);
     s_dmarProvenance = 0;
     intel_dmar::clear(&s_table);
     for (uint32_t i = 0u; i < modern_input_diagnostics::MAX_CONTROLLERS; ++i) {
@@ -433,12 +434,59 @@ void initialize(const uint8_t* dmarCopy, uint32_t dmarLength,
     serial::puts("; register inspection read-only, DMA mapping not established\n");
 }
 
+bool read_service_pci(uint16_t segment, uint8_t bus, uint8_t device, uint8_t function,
+                      iommu_service::PciProof& out)
+{
+    out = {};
+    if (segment || device > 31 || function > 7 || !pci_function_present(bus, device, function)) return false;
+    uint32_t id = msi::pci_config_read32(bus, device, function, 0);
+    uint32_t cls = msi::pci_config_read32(bus, device, function, 8) >> 8;
+    uint8_t header = msi::pci_config_read8(bus, device, function, 0x0e);
+    uint16_t command = msi::pci_config_read16(bus, device, function, 4);
+    intel_dmar::PciPath path{};
+    if (!(id & 0xffffu) || (id & 0xffffu) == 0xffffu ||
+        !build_pci_path(segment, bus, device, function, &path) ||
+        id != msi::pci_config_read32(bus, device, function, 0) ||
+        cls != (msi::pci_config_read32(bus, device, function, 8) >> 8) ||
+        header != msi::pci_config_read8(bus, device, function, 0x0e) ||
+        command != msi::pci_config_read16(bus, device, function, 4)) return false;
+    for (unsigned i=0;i+1<path.count;++i) {
+        auto p=path.entries[i];
+        uint32_t bridge=msi::pci_config_read32(p.bus,p.device,p.function,0);
+        uint32_t buses=msi::pci_config_read32(p.bus,p.device,p.function,0x18) & 0xffffffu;
+        if (!(bridge & 0xffffu) || (bridge & 0xffffu)==0xffffu ||
+            uint8_t(buses)!=p.bus || uint8_t(buses>>8)!=path.entries[i+1].bus ||
+            bridge!=msi::pci_config_read32(p.bus,p.device,p.function,0) ||
+            buses!=(msi::pci_config_read32(p.bus,p.device,p.function,0x18) & 0xffffffu)) return false;
+        out.bridgeIdentity[i]=bridge; out.bridgeBuses[i]=buses;
+    }
+    out.identity = {segment, bus, device, function, uint16_t(id), uint16_t(id >> 16), cls};
+    out.path = path; out.header = header; out.command = command;
+    return true;
+}
+
+bool observe_service_route(const iommu_manager::RequesterIdentity& id, iommu_service::PciProof& out)
+{
+    out = {};
+    if (!s_dmarProvenance || !read_service_pci(id.segment, id.bus, id.device, id.function, out)) return false;
+    auto route = intel_dmar::route_device(s_table, out.path);
+    if (route.status != intel_dmar::RouteStatus::Resolved || route.unitIndex < 0 ||
+        unsigned(route.unitIndex) >= s_table.drhdCount) return false;
+    const auto& d = s_table.drhd[route.unitIndex];
+    out.unit = {iommu_manager::Provider::IntelVtd, 0, d.registerBase, s_dmarProvenance, d.tableOffset, 0};
+    out.effectiveId = uint16_t((unsigned(id.bus)<<8) | (unsigned(id.device)<<3) | id.function);
+    out.type = (d.flags & 1u) ? iommu_service::RouteType::IntelIncludeAll : iommu_service::RouteType::IntelScope;
+    out.reservedMemory = route.rmrrRequired;
+    return true;
+}
+
 void collect_service_routes()
 {
     // Boot discovery only. The current PCI configuration interface addresses
     // segment zero. Other segments remain unresolved.
     if (!s_dmarProvenance) return;
     if (__atomic_exchange_n(&s_serviceScanStarted, 1u, __ATOMIC_ACQ_REL)) return;
+    iommu_service::notify_change(iommu_service::ChangeReason::PciRescan);
     for (unsigned bus = 0; bus < 256; ++bus) {
         for (unsigned dev = 0; dev < 32; ++dev) {
             uint8_t b = static_cast<uint8_t>(bus), d = static_cast<uint8_t>(dev);
@@ -475,6 +523,7 @@ void collect_service_routes()
             }
         }
     }
+    __atomic_store_n(&s_serviceScanStarted, 0u, __ATOMIC_RELEASE);
 }
 
 void qualify_xhci_controllers()

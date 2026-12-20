@@ -156,6 +156,7 @@ void initialize(const uint8_t* ivrsCopy, uint32_t ivrsLength,
                 uint32_t ivrsTableCount, bool acpiScanValid,
                 bool remappingTablePresent)
 {
+    iommu_service::notify_change(iommu_service::ChangeReason::AcpiChanged);
     s_ivrsProvenance = 0;
     amd_ivrs::clear(&s_table);
     amd_ivrs::ParseStatus status = amd_ivrs::ParseStatus::NotPresent;
@@ -216,11 +217,54 @@ void initialize(const uint8_t* ivrsCopy, uint32_t ivrsLength,
     serial::puts(" DMA remains blocked unless existing direct-DMA contract applies\n");
 }
 
+bool observe_service_route(const iommu_manager::RequesterIdentity& id, iommu_service::PciProof& out)
+{
+    out = {};
+#if defined(__x86_64__) || defined(_M_X64)
+    if (!s_ivrsProvenance || !intel_vtd::read_service_pci(id.segment, id.bus, id.device, id.function, out)) return false;
+    uint16_t rid = requester_id(id.bus, id.device, id.function);
+    auto route = iommu_route_validation::amd_route(s_table, id.segment, rid);
+    if (route.status != amd_ivrs::RouteStatus::Resolved || route.unitIndex < 0 ||
+        unsigned(route.unitIndex) >= s_table.unitCount) return false;
+    const auto& unit = s_table.units[route.unitIndex];
+    uint8_t b = uint8_t(unit.deviceId >> 8), d = uint8_t((unit.deviceId >> 3) & 31), f = uint8_t(unit.deviceId & 7);
+    if (unit.capabilityOffset < 0x40 || unit.capabilityOffset > 0xf4 || (unit.capabilityOffset & 3) ||
+        msi::find_capability(b, d, f, amd_ivrs::PCI_IOMMU_CAPABILITY_ID) != unit.capabilityOffset) return false;
+    uint32_t cls = msi::pci_config_read32(b, d, f, 8);
+    uint32_t cap = msi::pci_config_read32(b, d, f, uint8_t(unit.capabilityOffset));
+    uint32_t low = msi::pci_config_read32(b, d, f, uint8_t(unit.capabilityOffset+4));
+    uint32_t high = msi::pci_config_read32(b, d, f, uint8_t(unit.capabilityOffset+8));
+    if ((cls >> 8) != 0x080600u || (cap & 0xff) != amd_ivrs::PCI_IOMMU_CAPABILITY_ID ||
+        ((cap >> 16) & 7) != 3 || !(low & 1) ||
+        ((uint64_t(high)<<32) | (low & 0xffffc000u)) != unit.mmioBase ||
+        !amd_ivrs::valid_mmio_resource(unit, amd_ivrs::IVHD_MMIO_MIN_BYTES)) return false;
+    if (route.effectiveRequesterId != rid) {
+        iommu_service::PciProof alias{};
+        uint16_t a = route.effectiveRequesterId;
+        if (!intel_vtd::read_service_pci(id.segment, uint8_t(a>>8), uint8_t((a>>3)&31), uint8_t(a&7), alias)) return false;
+        out.aliasPath = alias.path;
+        for (unsigned i=0;i<intel_dmar::MAX_SCOPE_PATH;++i) {
+            out.aliasBridgeIdentity[i]=alias.bridgeIdentity[i]; out.aliasBridgeBuses[i]=alias.bridgeBuses[i];
+        }
+        out.aliasIdentity = uint32_t(alias.identity.vendor) | (uint32_t(alias.identity.deviceId)<<16);
+    }
+    out.unit = {iommu_manager::Provider::AmdIommu, 0, unit.mmioBase, s_ivrsProvenance, unit.tableOffset, 0};
+    out.effectiveId = route.effectiveRequesterId;
+    out.type = iommu_service::RouteType::AmdIvhd;
+    for (unsigned i=0;i<s_table.ivmdCount;++i) if (s_table.ivmd[i].segment == 0) out.reservedMemory = true;
+    return true;
+#else
+    (void)id;
+    return false;
+#endif
+}
+
 void collect_service_routes()
 {
 #if defined(__x86_64__) || defined(_M_X64)
     if (!s_ivrsProvenance) return;
     if (__atomic_exchange_n(&s_serviceScanStarted, 1u, __ATOMIC_ACQ_REL)) return;
+    iommu_service::notify_change(iommu_service::ChangeReason::PciRescan);
     for (unsigned bus = 0; bus < 256; ++bus) {
         for (unsigned dev = 0; dev < 32; ++dev) {
             uint8_t b = uint8_t(bus), d = uint8_t(dev);
@@ -273,6 +317,7 @@ void collect_service_routes()
             }
         }
     }
+    __atomic_store_n(&s_serviceScanStarted, 0u, __ATOMIC_RELEASE);
 #endif
 }
 

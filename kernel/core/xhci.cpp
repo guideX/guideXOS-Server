@@ -25,6 +25,7 @@
 #include "include/kernel/mmio.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/dma_memory.h"
+#include "include/kernel/iommu_service.h"
 #include "include/kernel/intel_vtd.h"
 #include "include/kernel/pit.h"
 
@@ -1531,6 +1532,8 @@ static bool reset_controller()
         return false;
     }
 
+    // Retire software evidence before an existing controller reset.
+    iommu_service::notify_change(iommu_service::ChangeReason::Reset);
     // Set HCRST
     op_write32(XHCI_OP_USBCMD, op_read32(XHCI_OP_USBCMD) | XHCI_USBCMD_HCRST);
     // Intel xHCI Requirements Specification 1.2 cites a 1 ms post-HCRST
