@@ -76,9 +76,7 @@ static void end_operation()
 static bool valid_caller(const Caller& caller)
 {
     if (caller.identity == 0u || caller.generation == 0u ||
-        (caller.capability != Capability::S22R36ReadOnlyDiagnostic &&
-         caller.capability != Capability::S22R39AuthenticatedElf &&
-         caller.capability != Capability::S22R40ManifestViewer) ||
+        !can_copy_user(caller.capability) ||
         !caller.addressSpace || !caller.addressSpace->initialized ||
         caller.addressSpace->taskId != caller.identity) return false;
     const memory::AddressSpacePlatform platform = memory::amd64_address_space_platform();
@@ -293,6 +291,8 @@ int64_t diagnostic_write(const Caller& caller, uint64_t userBuffer, uint32_t len
 
 int64_t open(const Caller& caller, uint32_t resourceId)
 {
+    if (!can_use_resources(caller.capability))
+        return amd64_protected_resource_syscall::kPermissionDenied;
     if (!begin_operation()) return amd64_protected_resource_syscall::kBusy;
     int64_t result = amd64_protected_resource_syscall::kPermissionDenied;
     if (!valid_caller(caller)) goto done;
@@ -394,6 +394,8 @@ done:
 int64_t read(const Caller& caller, uint64_t handle,
              uint64_t userBuffer, uint32_t length)
 {
+    if (!can_use_resources(caller.capability))
+        return amd64_protected_resource_syscall::kPermissionDenied;
     if (!begin_operation()) return amd64_protected_resource_syscall::kBusy;
     int64_t result = kBadAddress;
     if (caller.capability == Capability::S22R40ManifestViewer &&
@@ -490,6 +492,8 @@ done:
 
 int64_t close(const Caller& caller, uint64_t handle)
 {
+    if (!can_use_resources(caller.capability))
+        return amd64_protected_resource_syscall::kPermissionDenied;
     if (!begin_operation()) return amd64_protected_resource_syscall::kBusy;
     int64_t result = amd64_protected_resource_syscall::kPermissionDenied;
     if (!valid_caller(caller)) goto done;

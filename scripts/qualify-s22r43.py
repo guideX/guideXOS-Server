@@ -116,7 +116,8 @@ def main():
         try:
             status = subprocess.check_output([str(a.qac), "status"], text=True)
             result["initialQacStatus"] = status
-            require("Online" in status and "blocked: 0" in status, "QAC admission not healthy")
+            require("Online" in status and "Managed sessions: 0; queued: 0; blocked: 0" in status,
+                    "QAC admission is not idle and healthy")
             proc = subprocess.Popen(command, stdout=stdout, stderr=stderr,
                                     creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
             end = time.monotonic()+60

@@ -1,10 +1,15 @@
 #include "../kernel/core/include/kernel/protected_window_state.h"
 #include "../kernel/core/include/kernel/protected_launch_policy.h"
+#include "../kernel/core/include/kernel/protected_resource_service.h"
 #include <cassert>
 #include <cstdio>
 using namespace kernel::protected_window_abi;
 using namespace kernel::protected_window_contract;
 int main() {
+    using kernel::protected_resource_service::Capability;
+    assert(kernel::protected_resource_service::can_copy_user(Capability::S22R43TallyCounter));
+    assert(!kernel::protected_resource_service::can_use_resources(Capability::S22R43TallyCounter));
+    assert(!kernel::protected_resource_service::can_copy_user(Capability::None));
     ClippedAxis axis{};
     assert(clip_axis(-20,240,240,200,axis) && axis.source==20 &&
         axis.destination==0 && axis.length==200);

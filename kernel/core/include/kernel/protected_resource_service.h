@@ -17,6 +17,14 @@ enum class Capability : uint8_t {
     S22R40ManifestViewer,
     S22R43TallyCounter
 };
+inline bool can_use_resources(Capability capability) {
+    return capability==Capability::S22R36ReadOnlyDiagnostic ||
+        capability==Capability::S22R39AuthenticatedElf ||
+        capability==Capability::S22R40ManifestViewer;
+}
+inline bool can_copy_user(Capability capability) {
+    return can_use_resources(capability) || capability==Capability::S22R43TallyCounter;
+}
 
 struct Caller {
     uint32_t identity;
