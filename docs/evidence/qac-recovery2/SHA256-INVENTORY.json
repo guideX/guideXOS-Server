@@ -1,0 +1,42 @@
+[
+  {
+    "path": "docs/QAC_RECOVERY2_REPORT.md",
+    "bytes": 4556,
+    "sha256": "6ccd8e9c043063439a4d5fb964b9068dda6f269b96c2ace8464ad6ef22810339"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/inspect.txt",
+    "bytes": 588,
+    "sha256": "a7d0caad69c6e4d1c89703fc65530dee39635a89289ce086046166107674446c"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/journal-scoped.json",
+    "bytes": 2085,
+    "sha256": "28fc78b3b96c35ee20215b03d9a99d80f112eb55b73607c30ba914ac1df4ab31"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/list.txt",
+    "bytes": 500,
+    "sha256": "673d3e500352e5798b258bf3b8cfac3daf25f1021b7da9dc0c084c120b64adbd"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/process-census.json",
+    "bytes": 977,
+    "sha256": "a7175672f7750b6b0a221501c684d8b687ceea479705630b0bcc3a04f85cffc0"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/queue.txt",
+    "bytes": 23,
+    "sha256": "7cc4b4c544347a5918583f7763d3f638d77f67463ce1b36a6579486c39ff8d13"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/recovery1-verification.json",
+    "bytes": 928,
+    "sha256": "0457b090ba3a62634c6f214ff3b04e2ce7fdbcc5ad4c7d8d6bbd119158f9408b"
+  },
+  {
+    "path": "docs/evidence/qac-recovery2/status.txt",
+    "bytes": 318,
+    "sha256": "ccc4c5e04e39479e6717451dbcced39c5d6e85e374bc27ef86e2fa530d368757"
+  }
+]

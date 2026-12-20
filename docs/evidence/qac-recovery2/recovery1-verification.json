@@ -1,0 +1,32 @@
+{
+  "capturedUtc": "2026-12-20T14:30:59.9483026Z",
+  "inventories": [
+    {
+      "inventory": "D:\\CodexArtifacts\\QAC_RECOVERY1_20261220\\SHA256-INVENTORY.json",
+      "scope": "artifact",
+      "entries": 36,
+      "failures": [],
+      "result": "PASS"
+    },
+    {
+      "inventory": "docs\\evidence\\qac-recovery1\\SHA256-INVENTORY.json",
+      "scope": "repository",
+      "entries": 17,
+      "failures": [],
+      "result": "PASS"
+    }
+  ],
+  "bundleVerify": [
+    {
+      "path": "D:\\CodexArtifacts\\QAC_RECOVERY1_20261220\\QAC-recovery1.bundle",
+      "head": "172364169dc01836b09a1b3f66b0f608d6120e06",
+      "result": "PASS"
+    },
+    {
+      "path": "D:\\CodexArtifacts\\QAC_RECOVERY1_20261220\\Server-recovery1.bundle",
+      "head": "ba9acb291229f8046d96f97c2fd6f64301dd282c",
+      "result": "PASS"
+    }
+  ],
+  "bareCloneFsckFull": "PASS for both existing Recovery 1 validation repositories, exit code 0"
+}
