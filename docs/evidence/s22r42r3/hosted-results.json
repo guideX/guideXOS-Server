@@ -1,0 +1,70 @@
+[
+  {
+    "exitCode": 0,
+    "test": "test-s22r37-protected-elf"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-s22r38-protected-execution"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-s22r39-protected-services"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-s22r40-pilot"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-s22r41-launch-policy"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-s22r42-window-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-context-switch"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-exception-recovery-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-extended-state-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-multitask-scheduler-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-protected-resource-syscall-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-protected-task-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-task-termination-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-amd64-timer-preemption-contract"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-cpl3-fault-recovery-diagnostic-gate"
+  },
+  {
+    "exitCode": 0,
+    "test": "test-native-elf-security-policy"
+  },
+  {
+    "exitCode": 0,
+    "test": "protected-window-runtime"
+  }
+]

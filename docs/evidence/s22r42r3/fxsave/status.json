@@ -1,0 +1,23 @@
+{
+  "childIdentity": null,
+  "profile": "fxsave",
+  "status": "NOT_STARTED",
+  "guestEvidence": null,
+  "reason": "QAC recovery required before admission",
+  "isoSha256": "6dfa1937f16568069977b6829d2457411ae340e8ab6f12afb3a8f2b155938e2f",
+  "newReservation": null,
+  "gates": {
+    "F": "pending",
+    "K": "pending",
+    "C": "pending",
+    "A": "pending",
+    "B": "pending",
+    "H": "pending",
+    "E": "pending",
+    "J": "pending",
+    "D": "pending",
+    "G": "pending",
+    "L": "pending",
+    "I": "pending"
+  }
+}

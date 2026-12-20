@@ -1,0 +1,14 @@
+{
+  "timestampUtc": "2026-12-19T12:50:33.5292808-08:00",
+  "level": "Information",
+  "eventName": "ReservationRequested",
+  "message": "A local client requested a QEMU execution reservation.",
+  "data": {
+    "reservationId": "a8fb667bd6e2476f83511e107fa0e64f",
+    "project": "guideXOSServer",
+    "mode": "acceptance",
+    "clientPid": 11064,
+    "retainReservationOnChildExit": false,
+    "state": "Granted"
+  }
+}

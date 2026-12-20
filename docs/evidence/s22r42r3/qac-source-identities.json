@@ -1,0 +1,18 @@
+[
+  {
+    "sha256": "934ce53c839d9125e810d292cec6a10d07bfedcfdef09ba00329e0b3a70739c8",
+    "path": "D:\\dev\\QAC\\README.md"
+  },
+  {
+    "sha256": "f46507e86ebb37fee327c940f8100bdd695b54475cc047e150c0dfca2acaa543",
+    "path": "D:\\dev\\QAC\\docs\\QAC2-design.md"
+  },
+  {
+    "sha256": "62caeaa2136248dded132d8ab88a1b84405c1e916bc2c6a311b94a4fa190e551",
+    "path": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Core\\Reservations.cs"
+  },
+  {
+    "sha256": "e8d02c8d453800d87bddbdcb1d81b492ed04c811fb49d2548d59c774c6d33421",
+    "path": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Coordinator\\CoordinatorServer.cs"
+  }
+]

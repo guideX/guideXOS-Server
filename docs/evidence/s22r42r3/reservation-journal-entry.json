@@ -1,0 +1,24 @@
+{
+  "id": "a8fb667bd6e2476f83511e107fa0e64f",
+  "project": "guideXOSServer",
+  "owner": {
+    "processId": 11064,
+    "startTimeUtc": "2026-12-19T12:50:33.3729531-08:00",
+    "userName": "LEON2_RDT\\guideX"
+  },
+  "mode": 1,
+  "state": 9,
+  "requestedAtUtc": "2026-12-19T12:50:33.5162534-08:00",
+  "deadlineUtc": "2026-12-19T13:20:33.5162534-08:00",
+  "grantedAtUtc": "2026-12-19T12:50:33.5162748-08:00",
+  "finishedAtUtc": null,
+  "child": null,
+  "reason": "Coordinator lost contact during launch; process identity was never recorded.",
+  "sequence": 1243,
+  "degraded": false,
+  "longWaitNotified": false,
+  "ownerGone": false,
+  "ownerLiveness": "Exited",
+  "retainReservationOnChildExit": false,
+  "launchMayHaveStarted": true
+}

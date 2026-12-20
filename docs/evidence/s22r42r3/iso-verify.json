@@ -1,0 +1,24 @@
+{
+  "format": "guideXOS-iso-verification",
+  "isoBytes": 134285312,
+  "primaryVolumeDescriptorLba": 16,
+  "bootRecordLba": 17,
+  "bootCatalogLba": 31,
+  "uefiPlatformId": "0xEF",
+  "bootable": true,
+  "mediaType": "no-emulation",
+  "bootImageLba": 32,
+  "bootImageDataEndLba": 65568,
+  "bootImageSectorCount512": 0,
+  "bootImagePath": "UEFI_BOOT.IMG",
+  "bootImageBytes": 134217728,
+  "bootImageSha256": "f3fe52579ff892b6cf5d50863c4c5b85633bb0fb7e09e22c483973e2e3ac4d4e",
+  "files": [
+    {
+      "path": "README.TXT",
+      "size": 119,
+      "sha256": "d9a8a83484acf205f5937a2e4c3ddb18490e5a81b60fe36fab25fcf8030b7bd1",
+      "lba": 65568
+    }
+  ]
+}
