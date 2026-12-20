@@ -4,6 +4,7 @@ param(
     [string]$OutputImage = "ESP/ramdisk.img",
     [int]$ImageSizeMB = 64,
     [switch]$SmokeCaFixture,
+    [string]$RoughtimePolicySource,
     [string]$ImageViewerRuntimeSmokePath,
     [string]$NativePackageDir,
     [string[]]$NativePackageDirs
@@ -1385,6 +1386,16 @@ if ($userCaSource) {
 
 $configNavigatorDir = Join-Path $configDir "navigator"
 New-Item -ItemType Directory -Force -Path $configNavigatorDir | Out-Null
+
+if (-not [string]::IsNullOrWhiteSpace($RoughtimePolicySource)) {
+    $policySource = [System.IO.Path]::GetFullPath($RoughtimePolicySource)
+    if (-not (Test-Path -LiteralPath $policySource -PathType Leaf)) {
+        throw "Roughtime policy fixture is missing: $policySource"
+    }
+    $policyTarget = Join-Path $configNavigatorDir "roughtime-policy.json"
+    Copy-Item -LiteralPath $policySource -Destination $policyTarget -Force
+    $staged += Get-Item -LiteralPath $policyTarget
+}
 
 if ($env:GXOS_NAVIGATOR_PERSISTENT_NAVIGATION -eq "1") {
     # Keep a short compatibility token early in the generated directory.  The

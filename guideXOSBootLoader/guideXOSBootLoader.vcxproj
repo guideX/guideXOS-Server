@@ -87,6 +87,13 @@
       <EnableUAC>false</EnableUAC>
     </Link>
   </ItemDefinitionGroup>
+  <!-- Isolated qualification builds use the loader's checked-in UEFI headers.
+       The legacy developer include paths above may refer to an old checkout. -->
+  <ItemDefinitionGroup Condition="'$(Navhttps30Isolated)'=='true'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="elf.cpp" />
     <ClCompile Include="main.cpp" />

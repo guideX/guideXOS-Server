@@ -84,6 +84,10 @@
 #if defined(GXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE)
 #include "include/gxos_roughtime_measurement.h"
 #endif
+#if defined(GXOS_NAVHTTPS30_GUEST_QUALIFICATION_ACTIVE)
+extern "C" bool gxos_navhttps30_guest_checks(const gxos_roughtime_round_configuration*,
+    const gxos_roughtime_round_result*, const gxos_roughtime_measurement_result*);
+#endif
 
 // Interrupt support
 #include "include/kernel/msi.h"
@@ -1328,6 +1332,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts(" lease_available=");
         kernel::serial::put_hex32(diagnosticLease.available);
         kernel::serial::puts(" public_https=disabled\n");
+#if defined(GXOS_NAVHTTPS30_GUEST_QUALIFICATION_ACTIVE)
+        const bool navhttps30Checks = gxos_navhttps30_guest_checks(
+            &guestMeasurementConfiguration, &guestRoundResult, &guestMeasurementResult);
+        kernel::serial::puts(navhttps30Checks && guestMeasurementPassed && guestTimeBoundaryPassed
+            ? "[NAVHTTPS30] result=PASS production_time=disabled public_https=disabled\n"
+            : "[NAVHTTPS30] result=FAIL\n");
+#endif
 #endif
 #if defined(GXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE)
         gxos::clockassurance::TimeEstimateStore& timeEstimateStore =

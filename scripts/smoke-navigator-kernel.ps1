@@ -135,6 +135,10 @@ if ($ReuseActiveBuild) {
     }
     $esp = Join-Path $artifactRoot 'ESP'
 }
+$guardResult = & python -B (Join-Path $Root 'tools\build_output_guard.py') $artifactRoot
+if ($LASTEXITCODE -ne 0 -or $guardResult -ne 'BUILD_OUTPUT_PATHS_OK') {
+    throw "Navigator smoke artifact path failed repository validation: $artifactRoot"
+}
 $wallpaperPackDir = Join-Path $artifactRoot 'wallpaper-pack'
 $kernelImage = Join-Path $esp 'kernel.elf'
 $ramdiskImage = Join-Path $esp 'ramdisk.img'
@@ -160,6 +164,11 @@ function Invoke-KernelBuildForSmoke {
 
     New-Item -ItemType Directory -Force -Path $artifactRoot | Out-Null
     $kernelBuildOutput = Join-Path $artifactRoot 'kernel-build'
+    $pathGuard = Join-Path $Root 'tools\build_output_guard.py'
+    $guardResult = & python -B $pathGuard --build $kernelBuildOutput
+    if ($LASTEXITCODE -ne 0 -or $guardResult -ne 'BUILD_OUTPUT_PATHS_OK') {
+        throw "Navigator smoke build output failed repository path validation: $kernelBuildOutput"
+    }
     $kernelBuildOutputForMake = $kernelBuildOutput.Replace('\', '/')
     $kernelBuildLog = Join-Path $artifactRoot 'kernel-build.log'
     $flags = '-DGXOS_NAVIGATOR_HTTP_SMOKE_ACTIVE -DGXOS_NAVIGATOR_TLS_CAPABILITY_CONTRACT_NEGATIVE_TEST_ACTIVE -DGXOS_KERNEL_TEXT_WRITE_GUARD'
@@ -2786,6 +2795,14 @@ $qualificationCompileDefinitions = @(
 )
 if ($GuestDnsQualification) {
     $qualificationCompileDefinitions += 'GXOS_NAVIGATOR_GUEST_DNS_QUALIFICATION_ACTIVE'
+}
+if ($Navhttps17Qualification) {
+    $qualificationCompileDefinitions += @('GXOS_NAVHTTPS13_GUEST_QUALIFICATION_ACTIVE',
+        'GXOS_NAVHTTPS15_GUEST_QUALIFICATION_ACTIVE', 'GXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE',
+        'GXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE')
+}
+if ($Navhttps29Qualification) {
+    $qualificationCompileDefinitions += 'GXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE'
 }
 if ($navhttps24CandidateScenarioSelected) {
     $qualificationCompileDefinitions += 'GXOS_NAVIGATOR_NAVHTTPS24_G5_CANDIDATE_QUALIFICATION_ACTIVE'

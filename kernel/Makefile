@@ -50,6 +50,53 @@ BIN_DIR := $(BUILD_DIR)/bin
 KERNEL_PE := $(BIN_DIR)/kernel.pe
 KERNEL := $(BIN_DIR)/kernel.elf
 
+# Reject empty or redirected output variables before dependency files can be
+# remade. A missing BUILD_DIR must never turn $(OBJ_DIR) into /obj.
+ifeq ($(strip $(BUILD_DIR)),)
+$(error BUILD_DIR must be nonempty and inside the repository)
+endif
+ifneq ($(filter $(GUIDEXOS_REPO_ROOT)/%,$(abspath $(BUILD_DIR))),$(abspath $(BUILD_DIR)))
+$(error BUILD_DIR must resolve inside the repository: $(BUILD_DIR))
+endif
+ifneq ($(filter $(abspath $(BUILD_DIR))/%,$(abspath $(OBJ_DIR) $(BIN_DIR))),$(abspath $(OBJ_DIR) $(BIN_DIR)))
+$(error OBJ_DIR and BIN_DIR must resolve inside BUILD_DIR)
+endif
+ifneq ($(filter $(abspath $(BIN_DIR))/%,$(abspath $(KERNEL_PE) $(KERNEL))),$(abspath $(KERNEL_PE) $(KERNEL)))
+$(error Kernel outputs must resolve inside BIN_DIR)
+endif
+BUILD_OUTPUT_PATH_CHECK := $(shell python -B ../tools/build_output_guard.py --build "$(BUILD_DIR)" "$(OBJ_DIR)" "$(BIN_DIR)" "$(KERNEL_PE)" "$(KERNEL)")
+ifneq ($(BUILD_OUTPUT_PATH_CHECK),BUILD_OUTPUT_PATHS_OK)
+$(error Build output path validation failed)
+endif
+
+# Opt-in NAVHTTPS30 builds use fixed paths. Check before make can remake any
+# included dependency files. The wrapper also checks the tree before launch.
+ifdef NAVHTTPS30_PROFILE
+ifneq ($(filter $(NAVHTTPS30_PROFILE),ordinary qualification),$(NAVHTTPS30_PROFILE))
+$(error Invalid NAVHTTPS30_PROFILE)
+endif
+NAVHTTPS30_EXPECTED := ../out/navhttps30-guest-qualification/build/$(NAVHTTPS30_PROFILE)
+ifneq ($(BUILD_DIR),$(NAVHTTPS30_EXPECTED))
+$(error NAVHTTPS30 BUILD_DIR must be $(NAVHTTPS30_EXPECTED))
+endif
+ifneq ($(OBJ_DIR),$(NAVHTTPS30_EXPECTED)/obj)
+$(error Invalid NAVHTTPS30 OBJ_DIR)
+endif
+ifneq ($(BIN_DIR),$(NAVHTTPS30_EXPECTED)/bin)
+$(error Invalid NAVHTTPS30 BIN_DIR)
+endif
+ifneq ($(KERNEL_PE),$(NAVHTTPS30_EXPECTED)/bin/kernel.pe)
+$(error Invalid NAVHTTPS30 KERNEL_PE)
+endif
+ifneq ($(KERNEL),$(NAVHTTPS30_EXPECTED)/bin/kernel.elf)
+$(error Invalid NAVHTTPS30 KERNEL)
+endif
+NAVHTTPS30_PATH_CHECK := $(shell python -B ../tools/navhttps30_paths.py)
+ifneq ($(NAVHTTPS30_PATH_CHECK),NAVHTTPS30_PATHS_OK)
+$(error NAVHTTPS30 output path validation failed)
+endif
+endif
+
 # Architecture-specific settings (sets CXX, AS, LD, and ARCH_CFLAGS)
 include arch/$(ARCH)/Makefile.arch
 CC ?= $(subst g++,gcc,$(CXX))
@@ -149,6 +196,14 @@ MBEDTLS_COMPILE_PROBE_C_OBJS := $(patsubst $(GUIDEXOS_REPO_ROOT)/third_party/%.c
 ED25519_C_OBJS := $(patsubst $(GUIDEXOS_REPO_ROOT)/third_party/%.c,$(OBJ_DIR)/third_party/%.o,$(ED25519_C_SOURCES))
 
 ALL_OBJS := $(CORE_OBJS) $(ARCH_OBJS) $(ASM_OBJS) $(MBEDTLS_C_OBJS) $(ED25519_C_OBJS)
+ifneq ($(filter $(abspath $(OBJ_DIR))/%,$(abspath $(ALL_OBJS) $(MBEDTLS_COMPILE_PROBE_C_OBJS))),$(abspath $(ALL_OBJS) $(MBEDTLS_COMPILE_PROBE_C_OBJS)))
+$(error Object output escapes OBJ_DIR)
+endif
+ifdef NAVHTTPS30_PROFILE
+ifneq ($(strip $(filter-out $(OBJ_DIR)/%,$(ALL_OBJS) $(MBEDTLS_COMPILE_PROBE_C_OBJS))),)
+$(error NAVHTTPS30 object path escapes isolated output directory)
+endif
+endif
 DEPFILES := $(CORE_OBJS:.o=.d) $(ARCH_OBJS:.o=.d) $(MBEDTLS_COMPILE_PROBE_C_OBJS:.o=.d) $(ED25519_C_OBJS:.o=.d)
 
 # Targets
