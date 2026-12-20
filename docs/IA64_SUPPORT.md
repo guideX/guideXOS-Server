@@ -1,5 +1,7 @@
 # IA-64 Support: IA64-1 Architecture Audit and Build Foundation
 
+**IA64-RECOVERY5 — Outcome C, `IA64_RECOVERY5_ETW_AUTHORIZATION_REQUIRED`.** Elevated Hyper-V records confirm VM startup and Ubuntu disk attachment. Linux process launch and response remain unverified. A bounded WSL trace and one reproduction require separate owner approval. See [Recovery 5 diagnostics](IA64_RECOVERY5_ELEVATED_WSL_EVENT_DIAGNOSTICS.md).
+
 **IA64-RECOVERY4 — Outcome C, more evidence required.** Windows WSL management responds, but one direct root executable timed out. The available logs do not localize the execution stall. Dedicated Hyper-V channels require elevated access. No disruptive recovery or IA-64 execution occurred. See [Recovery 4 diagnostics](IA64_RECOVERY4_WINDOWS_WSL_HANG_DIAGNOSTICS.md).
 
 **IA64-RECOVERY3 — Outcome D, WSL blocked.** The approved targeted termination succeeded, but the bounded startup timed out. Workloads remain unknown. No guest execution occurred. See [Recovery 3 assessment](IA64_RECOVERY3_WSL_AND_STATIC_QUALIFICATION.md).
