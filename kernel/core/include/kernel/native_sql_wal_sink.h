@@ -3,10 +3,24 @@
 
 #include "kernel/native_database_file.h"
 #include "portable/gx_allocator.h"
+#include "portable/gx_wal_scan.h"
 
 struct GxArray;
 
 namespace kernel {
+
+// Scan only the record stream of a caller-validated SQL3 WAL header.
+// The caller owns the handle, allocator and visitor context and must serialize
+// all handle access. Visitor payloads are borrowed until the callback returns.
+// This does not validate transaction semantics or apply recovered pages.
+struct NativeSqlWalScanResult {
+    GxWalScanResult scan;
+    GxDbFileStatus fileStatus;
+};
+
+NativeSqlWalScanResult scanNativeSqlWalRecords(
+    GxDbFileHandle handle, const GxAllocator& allocator,
+    GxWalRecordVisitor visitor, void* visitorContext);
 
 // Append-only transport for SQL3 records. The SQL engine owns the WAL header,
 // recovery, checkpointing and publication of database pages. The caller must

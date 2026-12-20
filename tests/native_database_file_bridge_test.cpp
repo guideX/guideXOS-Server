@@ -506,6 +506,14 @@ void testSqlFacadeOnNativeBridge() {
 } // namespace
 
 #if defined(GX_SQL_WAL_SINK_TEST)
+static GxWalScanStatus countNativeWalRecord(void* context, uint8_t type,
+    uint64_t transaction, const uint8_t*, uint32_t) {
+    if (!transaction || type < GX_WAL_SCAN_RECORD_BEGIN ||
+        type > GX_WAL_SCAN_RECORD_COMMIT) return GxWalScanStatus_Corrupt;
+    ++*static_cast<unsigned*>(context);
+    return GxWalScanStatus_Ok;
+}
+
 static void testNativeWalSink() {
     using namespace gxos::db;
     using Sink = kernel::NativeSqlWalSink;
@@ -556,6 +564,43 @@ static void testNativeWalSink() {
     check(!sink.page(1, image, sizeof(image)).ok(), "reject page after header");
     check(sink.commit().ok() && sink.sync().ok(), "native commit and sync");
     check(g_files["/db/REF.GWL"] == g_files["/db/SINK.GWL"], "native WAL matches SQL bytes");
+    unsigned visited = 0;
+    kernel::NativeSqlWalScanResult scan = kernel::scanNativeSqlWalRecords(
+        handle, allocator, countNativeWalRecord, &visited);
+    check(scan.scan.status == GxWalScanStatus_Ok && scan.scan.recordsVisited == 4 &&
+          visited == 4 && !scan.scan.incompleteTail, "scan native WAL records");
+    g_shortRead = true;
+    scan = kernel::scanNativeSqlWalRecords(handle, allocator, countNativeWalRecord, &visited);
+    g_shortRead = false;
+    check(scan.scan.status == GxWalScanStatus_IoError &&
+          scan.fileStatus == GX_DB_FILE_SHORT_READ, "native scan propagates short read");
+    scan = kernel::scanNativeSqlWalRecords(GX_DB_FILE_INVALID_HANDLE, allocator,
+        countNativeWalRecord, &visited);
+    check(scan.scan.status == GxWalScanStatus_IoError && scan.fileStatus != GX_DB_FILE_OK,
+          "native scan rejects invalid handle");
+    g_sizeFailure = true;
+    scan = kernel::scanNativeSqlWalRecords(handle, allocator, countNativeWalRecord, &visited);
+    g_sizeFailure = false;
+    check(scan.scan.status == GxWalScanStatus_IoError && scan.fileStatus == GX_DB_FILE_IO,
+          "native scan propagates size failure");
+    GxAllocator scanFail = allocator;
+    scanFail.allocate = [](void*, size_t, size_t, void** out) -> bool { *out = nullptr; return false; };
+    scan = kernel::scanNativeSqlWalRecords(handle, scanFail, countNativeWalRecord, &visited);
+    check(scan.scan.status == GxWalScanStatus_NoSpace && scan.fileStatus == GX_DB_FILE_OK,
+          "native scan reports allocation failure");
+    std::vector<uint8_t>& walBytes = g_files["/db/SINK.GWL"];
+    const uint8_t originalType = walBytes[64];
+    walBytes[64] = 0xff;
+    scan = kernel::scanNativeSqlWalRecords(handle, allocator, countNativeWalRecord, &visited);
+    check(scan.scan.status == GxWalScanStatus_Corrupt && scan.scan.errorOffset == 64,
+          "native scan rejects corrupt record");
+    walBytes[64] = originalType;
+    const uint8_t last = walBytes.back();
+    walBytes.pop_back();
+    scan = kernel::scanNativeSqlWalRecords(handle, allocator, countNativeWalRecord, &visited);
+    check(scan.scan.status == GxWalScanStatus_Ok && scan.scan.incompleteTail,
+          "native scan identifies torn tail");
+    walBytes.push_back(last);
     g_flushResult = kernel::vfs::VFS_ERR_IO_TIMEOUT;
     check(sink.begin(8).ok() && sink.commit().ok(), "append before failed sync");
     const Sink::Result failedSync = sink.sync();

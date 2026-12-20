@@ -16,7 +16,7 @@ $sources = @("$root/kernel/core/native_database_file.cpp", "$root/kernel/core/na
     "$SqlRoot/database/database_checksum.cpp", "$SqlRoot/database/database_format.cpp",
     "$SqlRoot/database/portable/gx_allocator.cpp", "$SqlRoot/database/portable/gx_array.cpp",
     "$SqlRoot/database/portable/gx_page_codec.cpp", "$SqlRoot/database/portable/gx_wal_record.cpp",
-    "$SqlRoot/database/portable/gx_wal_page_image.cpp")
+    "$SqlRoot/database/portable/gx_wal_page_image.cpp", "$SqlRoot/database/portable/gx_wal_scan.cpp")
 $objects = @()
 if ($FreestandingObjectDirectory) {
     $objectDir = [IO.Path]::GetFullPath($FreestandingObjectDirectory)

@@ -16,6 +16,39 @@ const uint32_t kPayloadLimit = gxos::db::kMaxPageSize + 64;
 const uint32_t kMaxTransactionPages = 4096;
 }
 
+namespace {
+struct NativeWalReadContext {
+    GxDbFileHandle handle;
+    GxDbFileStatus status;
+};
+
+bool readNativeWal(void* opaque, uint64_t offset, uint8_t* buffer, size_t length) {
+    NativeWalReadContext& context = *static_cast<NativeWalReadContext*>(opaque);
+    context.status = gx_db_file_read_at(context.handle, offset, buffer, length);
+    return context.status == GX_DB_FILE_OK;
+}
+} // namespace
+
+NativeSqlWalScanResult scanNativeSqlWalRecords(
+    GxDbFileHandle handle, const GxAllocator& allocator,
+    GxWalRecordVisitor visitor, void* visitorContext) {
+    NativeSqlWalScanResult result = {};
+    result.scan.status = GxWalScanStatus_InvalidArgument;
+    result.scan.errorOffset = kWalHeaderBytes;
+    uint64_t size = 0;
+    result.fileStatus = gx_db_file_get_size(handle, &size);
+    if (result.fileStatus != GX_DB_FILE_OK) {
+        result.scan.status = GxWalScanStatus_IoError;
+        return result;
+    }
+    NativeWalReadContext context = {handle, GX_DB_FILE_OK};
+    gxWalScanRecords(kWalHeaderBytes, size, kWalLimit, kPayloadLimit,
+                     readNativeWal, &context, &allocator, visitor, visitorContext,
+                     &result.scan);
+    result.fileStatus = context.status;
+    return result;
+}
+
 NativeSqlWalSink::NativeSqlWalSink()
     : _handle(GX_DB_FILE_INVALID_HANDLE), _offset(0), _transaction(0),
       _pageSize(0), _pages(0), _allocator(), _state(State::Detached) {}

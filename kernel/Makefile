@@ -206,7 +206,8 @@ ifneq ($(filter 1,$(GX_NATIVE_SQL_WAL_BOUNDARY)),)
 CFLAGS += -DGX_NATIVE_SQL_WAL_BOUNDARY=1
 SQL_NATIVE_SOURCES += \
 	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_wal_record.cpp \
-	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_wal_page_image.cpp
+	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_wal_page_image.cpp \
+	$(GX_SQL_DATABASE_ROOT)/database/portable/gx_wal_scan.cpp
 endif
 SQL_NATIVE_MISSING := $(filter-out $(wildcard $(SQL_NATIVE_SOURCES)),$(SQL_NATIVE_SOURCES))
 ifneq ($(strip $(SQL_NATIVE_MISSING)),)
