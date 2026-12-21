@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 9892 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-21T00:25:15.4573587+00:00 | managed\n  Note: Reservation 87dfbd0adce345a49b694fd5ab8088c8 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  87dfbd0adce345a49b694fd5ab8088c8 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 21548) | owner Verified | child PID 9892\nManaged sessions: 1\nManaged session: 87dfbd0adce345a49b694fd5ab8088c8 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 21548)\n",
+  "stderr": ""
+}

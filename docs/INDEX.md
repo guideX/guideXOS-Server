@@ -378,3 +378,10 @@ You now have:
 
 *Last Updated: 2024*  
 *guideXOS Kernel Documentation Team*
+
+## Navigator HTTPS milestones
+
+- [Chained time](NAVIGATOR_HTTPS_CHAINED_TIME_NAVHTTPS29.md)
+- [Live guest qualification](NAVIGATOR_HTTPS_GUEST_LIVE_NAVHTTPS30.md)
+- [Controlled guest qualification](NAVIGATOR_HTTPS_GUEST_CHAINED_TIME_NAVHTTPS31.md)
+- [Production time authorization assessment](NAVIGATOR_HTTPS_TIME_AUTHORIZATION_NAVHTTPS31.md)

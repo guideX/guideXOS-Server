@@ -1,0 +1,27 @@
+{
+  "libsodium_verified": 23,
+  "prior_paths": {
+    "untracked": {
+      "count": 31574,
+      "missing": [
+        "out/navhttps31-guest-qualification/smoke-c03b53652d714ac792782360bbd34219/tmp/ccPOytQc.s"
+      ]
+    },
+    "ignored": {
+      "count": 388,
+      "missing": []
+    }
+  },
+  "dependencies": {
+    "ordinary": {
+      "dependency_count": 483,
+      "changed_from_nav30_live": [],
+      "additional": []
+    },
+    "qualification": {
+      "dependency_count": 484,
+      "changed_from_nav30_live": [],
+      "additional": []
+    }
+  }
+}

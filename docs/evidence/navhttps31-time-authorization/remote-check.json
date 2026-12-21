@@ -1,0 +1,5 @@
+{
+  "exit_code": 128,
+  "stdout": "",
+  "stderr": "git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n"
+}

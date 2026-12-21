@@ -2563,6 +2563,17 @@ void raw_values_must_not_mint_or_evaluate(
         self.time_estimate_invalidate_function(3, 17)
         self.assertEqual(self.refresh_tls_time_lease(3, next_connection, anchor)[0], 9)
 
+    def test_expired_fixture_lease_cannot_be_refreshed(self):
+        configuration, result = self.valid_navhttps15_fixture_round()
+        anchor = result.agreement.evaluated_monotonic_ns
+        self.assertEqual(self.accept_fixture_round(4, configuration, result), 0)
+        status, lease = self.request_tls_time_lease(4, anchor)
+        self.assertEqual(status, 0)
+        status, expired = self.refresh_tls_time_lease(4, lease, anchor + 300_000_000_000)
+        self.assertEqual(status, 9)
+        self.assertEqual(expired.available, 0)
+        self.assertEqual(self.refresh_tls_time_lease(4, lease, anchor)[0], 9)
+
     def test_concurrent_tls_contexts_keep_distinct_fixture_intervals(self):
         config_a, result_a = self.valid_navhttps15_fixture_round()
         config_b, result_b = self.valid_navhttps15_fixture_round(

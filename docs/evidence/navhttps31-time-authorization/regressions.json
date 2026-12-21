@@ -1,0 +1,67 @@
+[
+  {
+    "name": "roughtime",
+    "exit_code": 0,
+    "seconds": 17.16
+  },
+  {
+    "name": "navhttps",
+    "exit_code": 0,
+    "seconds": 41.03
+  },
+  {
+    "name": "ed25519",
+    "exit_code": 0,
+    "seconds": 7.36
+  },
+  {
+    "name": "https-contract",
+    "exit_code": 0,
+    "seconds": 0.91
+  },
+  {
+    "name": "trust-profile",
+    "exit_code": 0,
+    "seconds": 0.77
+  },
+  {
+    "name": "navhttps19",
+    "exit_code": 0,
+    "seconds": 40.38
+  },
+  {
+    "name": "navhttps21",
+    "exit_code": 0,
+    "seconds": 42.44
+  },
+  {
+    "name": "navhttps23",
+    "exit_code": 0,
+    "seconds": 57.75
+  },
+  {
+    "name": "clock",
+    "exit_code": 0,
+    "seconds": 2.14
+  },
+  {
+    "name": "random",
+    "exit_code": 0,
+    "seconds": 2.09
+  },
+  {
+    "name": "dns",
+    "exit_code": 0,
+    "seconds": 5.0
+  },
+  {
+    "name": "udp",
+    "exit_code": 0,
+    "seconds": 4.02
+  },
+  {
+    "name": "tcp-ipv4",
+    "exit_code": 0,
+    "seconds": 9.2
+  }
+]
