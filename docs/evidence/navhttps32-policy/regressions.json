@@ -1,0 +1,37 @@
+[
+  {
+    "name": "roughtime",
+    "exit_code": 0,
+    "seconds": 6.59
+  },
+  {
+    "name": "navhttps",
+    "exit_code": 0,
+    "seconds": 18.48
+  },
+  {
+    "name": "ed25519",
+    "exit_code": 0,
+    "seconds": 7.39
+  },
+  {
+    "name": "https-contract",
+    "exit_code": 0,
+    "seconds": 0.64
+  },
+  {
+    "name": "navhttps19",
+    "exit_code": 0,
+    "seconds": 25.62
+  },
+  {
+    "name": "navhttps21",
+    "exit_code": 0,
+    "seconds": 9.81
+  },
+  {
+    "name": "navhttps23",
+    "exit_code": 0,
+    "seconds": 8.94
+  }
+]

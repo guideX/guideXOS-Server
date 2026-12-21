@@ -1,0 +1,12 @@
+{
+  "status": {
+    "exit_code": 0,
+    "stdout": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 23229s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 1; blocked: 0\n",
+    "stderr": ""
+  },
+  "list": {
+    "exit_code": 0,
+    "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 20308 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-21T00:47:51.6576467+00:00 | managed\n  Note: Reservation 9e3f033d3d374de1ae0a3a9b86ecfcba \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 2\n  9e3f033d3d374de1ae0a3a9b86ecfcba | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 23488) | owner Verified | child PID 20308\n  36063c5bcddc447da686cf6264d2fe4e | guideXOSServer | acceptance | Waiting | queue 1 | LEON2_RDT\\guideX (PID 8940) | owner Verified\n    Reason: Waiting for acceptance lane held by guideXOSServer (PID 23488; reservation 9e3f033d3d374de1ae0a3a9b86ecfcba).\nManaged sessions: 1\nManaged session: 9e3f033d3d374de1ae0a3a9b86ecfcba | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 23488)\n",
+    "stderr": ""
+  }
+}
