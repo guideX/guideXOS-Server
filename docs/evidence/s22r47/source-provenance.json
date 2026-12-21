@@ -1,0 +1,93 @@
+{
+  "diagnosticSourceCommit": "4748f0b716739850a4a098317a6a9e9a856632d6",
+  "diagnosticTree": "25381b08232421df30c83ad4437f2937abe40949",
+  "defaultSourceCommit": "ffb855d6c6dae682b50a1cf1ea3eef8ac64fec46",
+  "hashRepresentation": "Git blob bytes",
+  "files": [
+    {
+      "path": "kernel/Makefile",
+      "gitBlobBytes": 15703,
+      "sha256": "d8422e51a29a0c5912e1e948eafc1106a480b03fb0f82c614b0ce1953468fbe6"
+    },
+    {
+      "path": "kernel/core/cxx_runtime.cpp",
+      "gitBlobBytes": 19629,
+      "sha256": "cb44e375e0cb68a40a975580e532fefb6aeba964cbe2e1e6887ffed93011da2d"
+    },
+    {
+      "path": "kernel/core/desktop.cpp",
+      "gitBlobBytes": 583999,
+      "sha256": "08b35f42147512b282e178c6f93422bb1197ec86112901e018525a213888b01a"
+    },
+    {
+      "path": "kernel/core/include/kernel/protected_elf_contract.h",
+      "gitBlobBytes": 5406,
+      "sha256": "64fa162665476583e56b8238577e2af55de335401d1911066e74570e87ee44d0"
+    },
+    {
+      "path": "kernel/core/include/kernel/protected_elf_execution_contract.h",
+      "gitBlobBytes": 2158,
+      "sha256": "d13b01d4875b68a071a216d53d60dffe54f857373416697c604b09c342b6308d"
+    },
+    {
+      "path": "kernel/core/include/kernel/protected_resource_service.h",
+      "gitBlobBytes": 2509,
+      "sha256": "d04513eec3926b004371e7f12ba241fd032d393d62ef43352df072cd4fc07ded"
+    },
+    {
+      "path": "kernel/core/include/kernel/protected_window_service.h",
+      "gitBlobBytes": 972,
+      "sha256": "3de226fa8bc12b4606cccec20e4969d4e819b8e92ef1ab6b0a6c45f0fe5503fe"
+    },
+    {
+      "path": "kernel/core/native_elf_baremetal.cpp",
+      "gitBlobBytes": 135078,
+      "sha256": "6d6081b6c5b2672ebd135433a70e26032d484c0215537c4c09cae3a881eb093b"
+    },
+    {
+      "path": "kernel/core/protected_task.cpp",
+      "gitBlobBytes": 323466,
+      "sha256": "f4bec8ec18afed94bbbce55fcb50f1af7911e4afed641e7c50cb14d0a6264769"
+    },
+    {
+      "path": "kernel/core/protected_window_service.cpp",
+      "gitBlobBytes": 13560,
+      "sha256": "9ac17fe5670118e425727d0235296a82ac864f6940a01264c44994517289a39d"
+    },
+    {
+      "path": "scripts/generate-wallpaper-pack.ps1",
+      "gitBlobBytes": 74029,
+      "sha256": "c35aefb6e2bf04db4ae3bea1a46dcf0b89278fcd09453637fc611669872c5613"
+    },
+    {
+      "path": "scripts/qualify-s22r47.py",
+      "gitBlobBytes": 10412,
+      "sha256": "321a4e0c1745078f8f8b8e89f66033c1fadfa31fc04447859a3f950eb6d922a9"
+    },
+    {
+      "path": "tests/fixtures/s22r47/app.asm",
+      "gitBlobBytes": 4547,
+      "sha256": "194bfc7ce48d63d2ace3d66101f5b018dbaf5a355570ccbeb6a3ee8011793f0d"
+    },
+    {
+      "path": "tests/fixtures/s22r47/build.py",
+      "gitBlobBytes": 3554,
+      "sha256": "6ec29b96aeca181e8a2ba8ab01348af3f838fc9884b31e9278f5919876c4df6f"
+    },
+    {
+      "path": "tests/fixtures/s22r47/layout.ld",
+      "gitBlobBytes": 318,
+      "sha256": "39d84f5451e39564555f60e67e1b9086cac7fe46351727ff6c484a6c7ea0f293"
+    },
+    {
+      "path": "tests/fixtures/s22r47/manifest.json",
+      "gitBlobBytes": 364,
+      "sha256": "85ce53d0c7283774dbdf258bd89c622095ab8d17e0b54c49d38e13afa596bd7a"
+    },
+    {
+      "path": "tests/fixtures/s22r47/test_calculator.py",
+      "gitBlobBytes": 6163,
+      "sha256": "2af897a8575f78656a6b93dd1e759baf5d27990bad2bf855efd142e44358a904"
+    }
+  ]
+}

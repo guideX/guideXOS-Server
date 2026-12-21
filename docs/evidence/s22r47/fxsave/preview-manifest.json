@@ -1,0 +1,30 @@
+{
+  "calculator-initial": {
+    "originalPpmSha256": "f952fc1c2df4b766d6e013ed94bcdbb66266af79a6f12a11598839a6a76a7485",
+    "previewPngSha256": "254ef42f4b5b219be08532534adf1fbf73c8fad572cf0fd60619e56a31dbc0ad"
+  },
+  "calculator-five": {
+    "originalPpmSha256": "b3dcd4491671eeb98feb4257f397c7764bef5f1b7d0cbae4a95724afcb755aa0",
+    "previewPngSha256": "c0d40c21ee8f22ce318a5e95f430c3a8785750432304eb9673445696167fd8a9"
+  },
+  "calculator-mouse-result": {
+    "originalPpmSha256": "6fb66cd152b9547911e4d95149d6ffe3840c856e4edcdd77693d5a3782783cb0",
+    "previewPngSha256": "b79045a39a699761d055a00c01bc0bf6919c651258465324ebeedf081283ec06"
+  },
+  "calculator-moved": {
+    "originalPpmSha256": "6189d6c17edcd71e54337ccba3bfff6d2b6b2c900cc3868758f4c1c9169db659",
+    "previewPngSha256": "41c419ee72a2c38156b168801bfc79343b12ddb86c1cb2f6a958b19aa70e0ca4"
+  },
+  "calculator-after-fault": {
+    "originalPpmSha256": "e03066f70bf8b69abea61d5f4e669ddcb5d802d358a42d9d7b76b9a1624394fb",
+    "previewPngSha256": "c625cd997069746e089dc2e215563841d9b1474722f3bd59b9a3ab45c3368306"
+  },
+  "legacy-key-down": {
+    "originalPpmSha256": "757510b2e89ef82ff19564dfa6ff1c6da14fb9a024ec64d9ab68c29c42dce5b3",
+    "previewPngSha256": "34da7c701d7d6d09fcd2cd8b0f15ef3257353868e1c76cb67c2dcd8aa003fad4"
+  },
+  "protected-refocused-increment": {
+    "originalPpmSha256": "0a0afae8707aec4ce748d92403ece7bb3b71e57c09c32e214c7867a81330d765",
+    "previewPngSha256": "9cd75a88d8fbe561c3d2b0c47bb8ec29d4030351a22b7f1a93d6231db01e8370"
+  }
+}

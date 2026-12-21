@@ -1,0 +1,714 @@
+{
+  "isoSha256": "ccc21040aa32184993d5e946a4d93155f69c48ac54ab3bc823a5d0491b669aca",
+  "profiles": {
+    "fxsave": {
+      "reservation": "f451ee4eb0a9418bb29d2d4f24329dc3",
+      "gates": {
+        "keyboardArithmetic": true,
+        "mouseArithmetic": true,
+        "movementAndOwnership": true,
+        "lifecycle": true,
+        "legacyFocus": true,
+        "denialsAndAccounting": true
+      },
+      "accounts": [
+        {
+          "phase": "baseline",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "reaped",
+          "processes": 1,
+          "tasks": 1,
+          "windows": 1,
+          "surfaces": 1,
+          "queues": 1,
+          "events": 0,
+          "surfaceBytes": 92160,
+          "handles": 0,
+          "mappings": 3,
+          "stacks": 1,
+          "stateBytes": 512,
+          "heapBlocks": 3,
+          "heapBytes": 96936,
+          "invalidFrees": 0,
+          "freeFrames": 4089,
+          "data": 1,
+          "code": 1,
+          "stackFrames": 1,
+          "tables": 4,
+          "mappedFrames": 3
+        },
+        {
+          "phase": "reaped",
+          "processes": 1,
+          "tasks": 1,
+          "windows": 1,
+          "surfaces": 1,
+          "queues": 1,
+          "events": 1,
+          "surfaceBytes": 92160,
+          "handles": 0,
+          "mappings": 3,
+          "stacks": 1,
+          "stateBytes": 512,
+          "heapBlocks": 3,
+          "heapBytes": 96936,
+          "invalidFrees": 0,
+          "freeFrames": 4089,
+          "data": 1,
+          "code": 1,
+          "stackFrames": 1,
+          "tables": 4,
+          "mappedFrames": 3
+        },
+        {
+          "phase": "reaped",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "baseline",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "reaped",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "baseline",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 2,
+          "heapBytes": 23992,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "reaped",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 2,
+          "heapBytes": 23992,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        }
+      ],
+      "screenshots": {
+        "calculator-initial": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19786,
+          "counterForegroundPixels": 3146,
+          "sha256": "f952fc1c2df4b766d6e013ed94bcdbb66266af79a6f12a11598839a6a76a7485"
+        },
+        "calculator-two": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19791,
+          "counterForegroundPixels": 3141,
+          "sha256": "cf630cb6acd090e2382362c149ae3bb7ecc4366e95ab2e630e2a4fc6acaebddd"
+        },
+        "calculator-five": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19788,
+          "counterForegroundPixels": 3144,
+          "sha256": "b3dcd4491671eeb98feb4257f397c7764bef5f1b7d0cbae4a95724afcb755aa0"
+        },
+        "calculator-reference-five": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19788,
+          "counterForegroundPixels": 3144,
+          "sha256": "0ad87433b4e3684694b3c5c01b534491cc35cd2d85cdab69ab1a5aee6362fba5"
+        },
+        "calculator-mouse-result": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19835,
+          "counterForegroundPixels": 3169,
+          "sha256": "6fb66cd152b9547911e4d95149d6ffe3840c856e4edcdd77693d5a3782783cb0"
+        },
+        "calculator-overlap": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19833,
+          "counterForegroundPixels": 3171,
+          "sha256": "ca05453e62d2a22e790df507d93058172ddf657842e86f4795412c6e1d81e93c"
+        },
+        "calculator-second-eight": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19835,
+          "counterForegroundPixels": 3169,
+          "sha256": "ffc60fb4f56d1566d2a84f157297948589dbfd06cc48732fdc416303a62c7590"
+        },
+        "calculator-moved": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 36162,
+          "counterForegroundPixels": 5487,
+          "sha256": "6189d6c17edcd71e54337ccba3bfff6d2b6b2c900cc3868758f4c1c9169db659"
+        },
+        "calculator-survivor": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19788,
+          "counterForegroundPixels": 3144,
+          "sha256": "36c6c561c5637599d179d5c33d24146eaafa32c6cdad3a39bcd574432da66f45"
+        },
+        "calculator-after-fault": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19791,
+          "counterForegroundPixels": 3141,
+          "sha256": "e03066f70bf8b69abea61d5f4e669ddcb5d802d358a42d9d7b76b9a1624394fb"
+        },
+        "legacy-explorer": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "55347f7c8259c15903f9092a7a723215fdf89a5c941fa28f86ed917789c77ae2"
+        },
+        "protected-over-legacy": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19861,
+          "counterForegroundPixels": 3179,
+          "sha256": "35c88b2d8ff7cf9a00795df955839d225dc7bd804a39404d74eb6c76af29b640"
+        },
+        "legacy-focused": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "ca232985f557345e6807911d853cb643d992e5c868d6823f04cf0dcdeed11796"
+        },
+        "legacy-mouse-selection": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "05e76d9a6c90097094aea363f2a0a32bcd6b6b131bcf3a24895ef78caa34b993"
+        },
+        "legacy-key-down": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "757510b2e89ef82ff19564dfa6ff1c6da14fb9a024ec64d9ab68c29c42dce5b3"
+        },
+        "protected-refocused": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19861,
+          "counterForegroundPixels": 3179,
+          "sha256": "546edc34a39eecd8387565e2424774a1c9a027702702bce19d0e2634e00801c5"
+        },
+        "protected-refocused-increment": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19863,
+          "counterForegroundPixels": 3177,
+          "sha256": "0a0afae8707aec4ce748d92403ece7bb3b71e57c09c32e214c7867a81330d765"
+        }
+      },
+      "qacExitCode": 0,
+      "sourceDataUnchanged": true
+    },
+    "xsave": {
+      "reservation": "38a07030657845abb6036718f4890489",
+      "gates": {
+        "keyboardArithmetic": true,
+        "mouseArithmetic": true,
+        "movementAndOwnership": true,
+        "lifecycle": true,
+        "legacyFocus": true,
+        "denialsAndAccounting": true
+      },
+      "accounts": [
+        {
+          "phase": "baseline",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "reaped",
+          "processes": 1,
+          "tasks": 1,
+          "windows": 1,
+          "surfaces": 1,
+          "queues": 1,
+          "events": 0,
+          "surfaceBytes": 92160,
+          "handles": 0,
+          "mappings": 3,
+          "stacks": 1,
+          "stateBytes": 832,
+          "heapBlocks": 3,
+          "heapBytes": 96936,
+          "invalidFrees": 0,
+          "freeFrames": 4089,
+          "data": 1,
+          "code": 1,
+          "stackFrames": 1,
+          "tables": 4,
+          "mappedFrames": 3
+        },
+        {
+          "phase": "reaped",
+          "processes": 1,
+          "tasks": 1,
+          "windows": 1,
+          "surfaces": 1,
+          "queues": 1,
+          "events": 1,
+          "surfaceBytes": 92160,
+          "handles": 0,
+          "mappings": 3,
+          "stacks": 1,
+          "stateBytes": 832,
+          "heapBlocks": 3,
+          "heapBytes": 96936,
+          "invalidFrees": 0,
+          "freeFrames": 4089,
+          "data": 1,
+          "code": 1,
+          "stackFrames": 1,
+          "tables": 4,
+          "mappedFrames": 3
+        },
+        {
+          "phase": "reaped",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "baseline",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "reaped",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 0,
+          "heapBytes": 0,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "baseline",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 2,
+          "heapBytes": 23992,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        },
+        {
+          "phase": "reaped",
+          "processes": 0,
+          "tasks": 0,
+          "windows": 0,
+          "surfaces": 0,
+          "queues": 0,
+          "events": 0,
+          "surfaceBytes": 0,
+          "handles": 0,
+          "mappings": 0,
+          "stacks": 0,
+          "stateBytes": 0,
+          "heapBlocks": 2,
+          "heapBytes": 23992,
+          "invalidFrees": 0,
+          "freeFrames": 4096,
+          "data": 0,
+          "code": 0,
+          "stackFrames": 0,
+          "tables": 0,
+          "mappedFrames": 0
+        }
+      ],
+      "screenshots": {
+        "calculator-initial": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19786,
+          "counterForegroundPixels": 3146,
+          "sha256": "ab6d8e641613a4c5aefda2ba1ec862d0d1a5ef9171ae52c5099cf73c2f0f1ff1"
+        },
+        "calculator-two": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19791,
+          "counterForegroundPixels": 3141,
+          "sha256": "ef3393780aea808e823fcbf3add268fce06df1bd629981a04963fbb6ffcf979b"
+        },
+        "calculator-five": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19788,
+          "counterForegroundPixels": 3144,
+          "sha256": "8203920f3f876317f91a64e23c56728d07ce961b5f48bd605490001c5eb9fe64"
+        },
+        "calculator-reference-five": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19788,
+          "counterForegroundPixels": 3144,
+          "sha256": "69d2d06d658fa59a9764e113f44b7e2b7c33f93524e122ca14ce91f096bd4313"
+        },
+        "calculator-mouse-result": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19835,
+          "counterForegroundPixels": 3169,
+          "sha256": "8ab93352af9a312f85733d371118598337a61988a0a22df1030f195032d43e7d"
+        },
+        "calculator-overlap": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19833,
+          "counterForegroundPixels": 3171,
+          "sha256": "e6d39f4e4ef51adbec419bd26af76bcc6023e8b93042dca54fe04eb9b77917d9"
+        },
+        "calculator-second-eight": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19835,
+          "counterForegroundPixels": 3169,
+          "sha256": "19e1cadbf1a890679ba794222159a3b63babed5d8ddf88ff253d018b4c47c3ab"
+        },
+        "calculator-moved": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 36162,
+          "counterForegroundPixels": 5487,
+          "sha256": "fc6c2c48ce9c67f8217f33f590a4a21a53909ce3e61bbb145cd05514cfb9c8b5"
+        },
+        "calculator-survivor": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19788,
+          "counterForegroundPixels": 3144,
+          "sha256": "f7958977a3d2cd1ca146447c6fd1b2ea564af8613352156df3c23c5f099e99e4"
+        },
+        "calculator-after-fault": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19791,
+          "counterForegroundPixels": 3141,
+          "sha256": "5b7e4e04bda23bf05c54c76412b7cf98c3798c86db77df72a17d49f9b626b1b9"
+        },
+        "legacy-explorer": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "ce64f8092644186efc30f50bd09f862d8b7ab6e067f73e3e9eb22efe632a9254"
+        },
+        "protected-over-legacy": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19861,
+          "counterForegroundPixels": 3179,
+          "sha256": "3906e0e0df6dd51e6e94f8cd9cbf761cc357d869072541c34b9afeb38caf242d"
+        },
+        "legacy-focused": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "037852f7cdc5a343523e51a8acf739a3cfe0541855116e47fb0f56442af726b5"
+        },
+        "legacy-mouse-selection": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "3b813623de0d6a3e5b3b9fbbce700784dc25ef59a486e44066b2b2b7298e2679"
+        },
+        "legacy-key-down": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 0,
+          "counterForegroundPixels": 0,
+          "sha256": "f454190d722d8041332598f5951b482f16385cd27a6e073e104cceebb4cf2d09"
+        },
+        "protected-refocused": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19861,
+          "counterForegroundPixels": 3179,
+          "sha256": "8f47562e37f77018c936f21510e2295fc998daeba0f0e426dfa24ccb668d01f7"
+        },
+        "protected-refocused-increment": {
+          "size": [
+            1280,
+            800
+          ],
+          "counterBackgroundPixels": 19863,
+          "counterForegroundPixels": 3177,
+          "sha256": "bb227bc108dc4fce07312c1821448c8d60b9486085ac58c58d20737e79a66e3f"
+        }
+      },
+      "qacExitCode": 0,
+      "sourceDataUnchanged": true
+    }
+  },
+  "status": "PASS"
+}
