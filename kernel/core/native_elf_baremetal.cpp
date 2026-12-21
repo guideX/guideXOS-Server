@@ -28,7 +28,8 @@
 #include "include/kernel/native_elf_security_policy.h"
 #include "include/kernel/authentication.h"
 #include "include/kernel/managed_execution.h"
-#if defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+#include "include/kernel/native_app_recovery.h"
+#if (defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) || defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include "include/kernel/native_app_health.h"
 #define GXOS_HEALTH_FIXTURE_ACTIVE 1
 #endif
@@ -70,8 +71,8 @@ static_assert(native_present::kMaxDimension == 4096,
 using Package = PackageInfo;
 
 struct Runtime;
-#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
 static native_app_health::Runtime s_health;
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
 static bool health_fixture(const char* id) {
     const char expected[] = "com.guidexos.health-fixture";
     if (!id) return false;
@@ -79,10 +80,18 @@ static bool health_fixture(const char* id) {
     while (expected[n] && id[n] == expected[n]) ++n;
     return expected[n] == 0 && id[n] == 0;
 }
+#endif
 static native_app_health::Clock health_clock() {
     return {pit::ticks(), pit::heartbeat_seen()};
 }
+static bool diagnostic_health_fixture(const char* id) {
+#if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+    return health_fixture(id);
+#else
+    (void)id;
+    return false;
 #endif
+}
 
 enum class NativeAbiOperation : uint32_t {
     None = 0,
@@ -392,6 +401,11 @@ struct Runtime {
     uint8_t preemptionPilotEndPicMasterMask;
     native_scheduler::PreemptionDiagnosticSnapshot preemptionPilotStartScheduler;
     native_scheduler::PreemptionDiagnosticSnapshot preemptionPilotEndScheduler;
+#endif
+    bool recoveryEnabled;
+#if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
+    unsigned recoveryFixtureStage;
+    native_app_recovery::Handle recoveryFixtureHandle;
 #endif
     bool entryStarted;
     bool entryReturned;
@@ -2241,6 +2255,68 @@ static Runtime* runtime_from(gx_app_context* context) {
     return context ? static_cast<Runtime*>(context->userData) : nullptr;
 }
 
+static Runtime* recovery_caller(gx_app_context* context) {
+    Runtime* r = runtime_from(context);
+    return r && r == s_activeRuntime && r->schedulerManaged &&
+        native_scheduler::runtime().isCurrent(r->schedulerHandle) ? r : nullptr;
+}
+static gx_result GX_CALL host_recovery_enable(gx_app_context* context, uint32_t version) {
+    Runtime* r = recovery_caller(context);
+    if (!r || version != GX_RECOVERY_VERSION) return GX_ERROR_UNSUPPORTED;
+    ScopedNativePreemptionDisable guard(r);
+    if (r->recoveryEnabled) return GX_OK;
+    auto& recovery = native_app_recovery::runtime();
+    recovery.initialize();
+    native_app_health::Identity id{r->executionHandle, r->schedulerHandle};
+    if (recovery.bind(id) != native_app_recovery::Result::Ok) return GX_ERROR_BUSY;
+    // The existing health fixture owns its diagnostic binding.
+    if (!diagnostic_health_fixture(r->package->id)) {
+        s_health.initialize();
+        const native_app_health::Policy policy{1u, 1u, 100u, 3u, 2u};
+        if (s_health.bind(id, policy, health_clock()) != native_app_health::Result::Ok) {
+            recovery.finish(id);
+            return GX_ERROR_BUSY;
+        }
+    }
+    r->recoveryEnabled = true;
+    return GX_OK;
+}
+static gx_result GX_CALL host_recovery_poll(gx_app_context* context, gx_recovery_request_v1* out) {
+    Runtime* r = recovery_caller(context);
+    if (!r || !r->recoveryEnabled) return GX_ERROR_UNSUPPORTED;
+    if (!out || out->size < sizeof(*out) || out->version != GX_RECOVERY_VERSION)
+        return GX_ERROR_INVALID_ARGUMENT;
+    ScopedNativePreemptionDisable guard(r);
+    native_app_recovery::SnapshotV1 s{};
+    native_app_health::Identity id{r->executionHandle, r->schedulerHandle};
+    if (native_app_recovery::runtime().poll(id, {pit::ticks(), pit::heartbeat_seen()}, &s) !=
+        native_app_recovery::Result::Ok) return GX_ERROR_NOT_FOUND;
+    *out = gx_recovery_request_v1{sizeof(*out), GX_RECOVERY_VERSION,
+        {s.handle.id, s.handle.generation, s.handle.slot},
+        static_cast<uint32_t>(s.action), 0u, s.createdTick, s.deadlineTick};
+    return GX_OK;
+}
+static gx_result GX_CALL host_recovery_ack(gx_app_context* context, gx_recovery_token token,
+                                            uint32_t result) {
+    Runtime* r = recovery_caller(context);
+    if (!r || !r->recoveryEnabled) return GX_ERROR_UNSUPPORTED;
+    if (result != GX_RECOVERY_ACCEPT && result != GX_RECOVERY_DECLINE)
+        return GX_ERROR_INVALID_ARGUMENT;
+    ScopedNativePreemptionDisable guard(r);
+    native_app_health::Identity id{r->executionHandle, r->schedulerHandle};
+    const auto ack = result == GX_RECOVERY_ACCEPT ? native_app_recovery::Ack::Accepted :
+                                                   native_app_recovery::Ack::Declined;
+    const auto status = native_app_recovery::runtime().acknowledge(id,
+        {token.id, token.generation, token.slot}, ack, r->appFrameSequence,
+        {pit::ticks(), pit::heartbeat_seen()});
+    if (status != native_app_recovery::Result::Ok) return GX_ERROR_FAILED;
+#if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
+    serial::puts("[SECURITY3H2] application acknowledgement=");
+    serial::puts(result == GX_RECOVERY_ACCEPT ? "accepted\n" : "declined\n");
+#endif
+    return GX_OK;
+}
+
 static bool text_starts_with(const char* text, const char* prefix)
 {
     if (!text || !prefix) return false;
@@ -2814,6 +2890,14 @@ static gx_result GX_CALL host_present_frame(gx_app_context* context, gx_handle w
     serial::puts(" stride="); serial_put_u32_decimal(strideBytes);
     serial::puts(" bytes="); serial_put_u32_decimal(pixelBytes);
     serial::puts(" pixelFormat=XRGB8888\n");
+    if (runtime->recoveryEnabled &&
+        native_scheduler::runtime().isCurrent(runtime->schedulerHandle)) {
+        native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+        (void)native_app_recovery::runtime().progress(id, runtime->appFrameSequence,
+            {pit::ticks(), pit::heartbeat_seen()});
+        if (!diagnostic_health_fixture(runtime->package->id))
+            (void)s_health.progress(id, runtime->appFrameSequence, health_clock());
+    }
 #if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
     // A successfully presented frame is the fixture's declared progress event.
     // The ABI guard still protects this update from timer preemption.
@@ -3328,7 +3412,12 @@ static void initialize_host_table(Runtime* runtime) {
     runtime->host.present_frame = host_present_frame;
     runtime->host.get_ticks_ms = host_get_ticks_ms;
     runtime->host.play_pcm = host_play_pcm;
-    if (runtime->schedulerManaged) runtime->host.yield = host_yield;
+    if (runtime->schedulerManaged) {
+        runtime->host.yield = host_yield;
+        runtime->host.recovery_enable = host_recovery_enable;
+        runtime->host.recovery_poll = host_recovery_poll;
+        runtime->host.recovery_ack = host_recovery_ack;
+    }
 }
 
 static int32_t scheduled_native_elf_entry(void* opaque) {
@@ -3371,21 +3460,92 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
             for (;;) arch::halt();
         }
 #if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
-        if (health_fixture(runtime->package->id) &&
+        if ((health_fixture(runtime->package->id) || runtime->recoveryEnabled) &&
             beforeSnapshot.state != native_scheduler::State::Completed &&
             beforeSnapshot.state != native_scheduler::State::Faulted) {
             native_app_health::Identity id{runtime->executionHandle, beforeSnapshot.handle};
             (void)s_health.evaluate(id, health_clock());
         }
 #endif
+        if (runtime->recoveryEnabled) {
+            native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+#if !defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+            (void)s_health.evaluate(id, health_clock());
+#endif
+            native_app_recovery::runtime().evaluate(id, {pit::ticks(), pit::heartbeat_seen()});
+#if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
+            const char fixtureId[] = "com.guidexos.recovery-fixture";
+            unsigned n = 0;
+            while (fixtureId[n] && runtime->package->id[n] == fixtureId[n]) ++n;
+            if (!fixtureId[n] && !runtime->package->id[n] &&
+                beforeSnapshot.state != native_scheduler::State::Completed &&
+                beforeSnapshot.state != native_scheduler::State::Faulted) {
+                auto& recovery = native_app_recovery::runtime();
+                auto& executions = managed_execution::runtime();
+                const auto clock = native_app_health::Clock{pit::ticks(), pit::heartbeat_seen()};
+                if (!runtime->recoveryFixtureStage) {
+                    native_app_health::SnapshotV1 health{};
+                    if (s_health.query(id, executions, &health) != native_app_health::Result::Ok ||
+                        health.state != native_app_health::State::PersistentStall) {
+                        // Wait for the diagnostic deadline before requesting recovery.
+                    } else {
+                    native_app_recovery::Handle h{};
+                    if (clock.available && clock.tick < UINT64_MAX - 500 &&
+                        recovery.requestFromKernel(id, native_app_recovery::Action::SafeCheckpoint,
+                            clock, clock.tick + 500, executions, &h) == native_app_recovery::Result::Ok) {
+                        runtime->recoveryFixtureHandle = h;
+                        runtime->recoveryFixtureStage = 1;
+                        serial::puts("[SECURITY3H2] request pending negative\n");
+                    }
+                    }
+                } else {
+                    native_app_recovery::SnapshotV1 snapshot{};
+                    if (recovery.query(runtime->recoveryFixtureHandle, executions, &snapshot) ==
+                        native_app_recovery::Result::Ok) {
+                        if (runtime->recoveryFixtureStage == 1 &&
+                            snapshot.state == native_app_recovery::State::Declined) {
+                            native_app_recovery::Handle h{};
+                            if (clock.tick < UINT64_MAX - 500 &&
+                                recovery.requestFromKernel(id, native_app_recovery::Action::SafeCheckpoint,
+                                    clock, clock.tick + 500, executions, &h) == native_app_recovery::Result::Ok) {
+                                runtime->recoveryFixtureHandle = h;
+                                runtime->recoveryFixtureStage = 2;
+                                serial::puts("[SECURITY3H2] decline observed; request pending positive\n");
+                            }
+                        } else if (runtime->recoveryFixtureStage == 2 &&
+                                   snapshot.state == native_app_recovery::State::Recovered) {
+                            native_app_health::SnapshotV1 health{};
+                            if (s_health.query(id, executions, &health) == native_app_health::Result::Ok &&
+                                (health.state == native_app_health::State::Recovered ||
+                                 health.state == native_app_health::State::Responsive)) {
+                                runtime->recoveryFixtureStage = 3;
+                                serial::puts("[SECURITY3H2] subsequent progress observed; monitor recovered\n");
+                            }
+                        }
+                    }
+                }
+            }
+#endif
+        }
         if (beforeSnapshot.state == native_scheduler::State::Completed ||
             beforeSnapshot.state == native_scheduler::State::Faulted) {
 #if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
-            if (health_fixture(runtime->package->id)) {
+            if (health_fixture(runtime->package->id) || runtime->recoveryEnabled) {
                 native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
                 (void)s_health.finish(id, beforeSnapshot.state == native_scheduler::State::Faulted);
             }
 #endif
+            if (runtime->recoveryEnabled) {
+                native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+                native_app_recovery::runtime().finish(id);
+#if !defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+                (void)s_health.finish(id, beforeSnapshot.state == native_scheduler::State::Faulted);
+#endif
+#if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
+                serial::puts("[SECURITY3H2] terminal stage=0x");
+                serial::put_hex32(runtime->recoveryFixtureStage); serial::putc('\n');
+#endif
+            }
             if (beforeSnapshot.stackAllocated) {
                 serial::puts("[NATIVE-ELF-SCHEDULER] terminal context retained active stack; kernel-fatal\n");
                 for (;;) arch::halt();
@@ -3423,11 +3583,22 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
         if (snapshot.state == native_scheduler::State::Completed ||
             snapshot.state == native_scheduler::State::Faulted) {
 #if defined(GXOS_HEALTH_FIXTURE_ACTIVE)
-            if (health_fixture(runtime->package->id)) {
+            if (health_fixture(runtime->package->id) || runtime->recoveryEnabled) {
                 native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
                 (void)s_health.finish(id, snapshot.state == native_scheduler::State::Faulted);
             }
 #endif
+            if (runtime->recoveryEnabled) {
+                native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
+                native_app_recovery::runtime().finish(id);
+#if !defined(GXOS_HEALTH_FIXTURE_ACTIVE)
+                (void)s_health.finish(id, snapshot.state == native_scheduler::State::Faulted);
+#endif
+#if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
+                serial::puts("[SECURITY3H2] terminal stage=0x");
+                serial::put_hex32(runtime->recoveryFixtureStage); serial::putc('\n');
+#endif
+            }
             if (snapshot.stackAllocated) {
                 serial::puts("[NATIVE-ELF-SCHEDULER] terminal context retained active stack; kernel-fatal\n");
                 for (;;) arch::halt();

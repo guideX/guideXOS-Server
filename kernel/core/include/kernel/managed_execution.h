@@ -114,6 +114,10 @@ public:
     // safely stop synchronous kernel-privileged Native ELF code, an authorized
     // request is reported as unsupported and never changes lifecycle state.
     Result requestTermination(const Handle& handle);
+    // Recovery uses the same own/other management policy without termination.
+    Result authorizeRecovery(const Handle& handle) const;
+    // Trusted kernel callers only. Never exposed through the application ABI.
+    Result authorizeKernelRecovery(const Handle& handle) const;
 
     uint32_t activeCount() const;
 

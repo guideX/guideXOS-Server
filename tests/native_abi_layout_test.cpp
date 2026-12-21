@@ -88,7 +88,11 @@ static_assert(offsetof(gx_host_calls, get_document_activation_path) == 248,
               "document activation slot changed");
 static_assert(offsetof(gx_host_calls, yield) == 256,
               "scheduler yield must be appended after the v0.3 prefix");
-static_assert(sizeof(gx_host_calls) == 264,
+static_assert(offsetof(gx_host_calls, recovery_enable) == 264, "recovery extension offset changed");
+static_assert(offsetof(gx_host_calls, recovery_poll) == 272, "recovery poll offset changed");
+static_assert(offsetof(gx_host_calls, recovery_ack) == 280, "recovery ack offset changed");
+static_assert(sizeof(gx_recovery_request_v1) == 48, "recovery request layout changed");
+static_assert(sizeof(gx_host_calls) == 288,
               "scheduler extension must preserve the v0.3 prefix");
 static_assert(sizeof(gx_development_run_request) == 72, "development run request size changed");
 static_assert(offsetof(gx_development_run_request, projectRoot) == 8, "development run request project root offset changed");

@@ -286,7 +286,7 @@ Result Runtime::enumerate(SnapshotV1* output, size_t outputCapacity,
     return Result::Ok;
 }
 
-Result Runtime::requestTermination(const Handle& handle)
+Result Runtime::authorizeRecovery(const Handle& handle) const
 {
     const Record* record = nullptr;
     const Result found = find(handle, &record);
@@ -313,7 +313,29 @@ Result Runtime::requestTermination(const Handle& handle)
         return Result::ProtectedExecution;
     if (record->state != State::Running && record->state != State::Yielded)
         return Result::NotRunning;
-    return Result::TerminationUnsupported;
+    return Result::Ok;
+}
+
+Result Runtime::authorizeKernelRecovery(const Handle& handle) const
+{
+    const Record* record = nullptr;
+    const Result found = find(handle, &record);
+    if (found != Result::Ok) return found;
+    const authorization::SecurityContext kernelAuthority{
+        authorization::ContextKind::TrustedKernelSystem, identity::kSystemIdentityId};
+    if (!authorization::evaluate(kernelAuthority,
+            authorization::Operation::ProcessPrivilegedManagement,
+            record->ownerUserId).allowed()) return Result::Unauthorized;
+    if (record->ownerKind == OwnerKind::KernelSystem) return Result::ProtectedExecution;
+    if (record->state != State::Running && record->state != State::Yielded)
+        return Result::NotRunning;
+    return Result::Ok;
+}
+
+Result Runtime::requestTermination(const Handle& handle)
+{
+    const Result authorized = authorizeRecovery(handle);
+    return authorized == Result::Ok ? Result::TerminationUnsupported : authorized;
 }
 
 uint32_t Runtime::activeCount() const

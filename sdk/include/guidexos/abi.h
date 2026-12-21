@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types.h"
+#include "recovery.h"
 #include "build.h"
 #include "development_run.h"
 #include "development_debug.h"
@@ -153,6 +154,11 @@ typedef struct gx_host_calls {
     /* Optional cooperative scheduling extension. Presence is negotiated by
      * size and a non-null slot; legacy v0.3 table offsets remain unchanged. */
     gx_result (GX_CALL *yield)(gx_app_context* ctx);
+    /* Optional cooperative recovery v1. Enable explicitly at a safe point.
+       Poll returns GX_ERROR_NOT_FOUND when no request is pending. */
+    gx_result (GX_CALL *recovery_enable)(gx_app_context* ctx, uint32_t version);
+    gx_result (GX_CALL *recovery_poll)(gx_app_context* ctx, gx_recovery_request_v1* output);
+    gx_result (GX_CALL *recovery_ack)(gx_app_context* ctx, gx_recovery_token token, uint32_t result);
 } gx_host_calls;
 
 #ifdef __cplusplus
