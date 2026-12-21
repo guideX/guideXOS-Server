@@ -1,7 +1,7 @@
 {
   "application": "com.guidexos.calculator",
   "bytes": 8208,
-  "sha256": "bd9e5110da08b7507a5607ca886bfe3c3c01d2f129e666bad817535c0ca17ad2",
+  "sha256": "4ddac04ac4d002c3406a8918af7825d64a065159b52d92b3c9a0c1a7060b8a5d",
   "calculator_guard": 943,
   "calculator_exit": 974,
   "capabilities": [

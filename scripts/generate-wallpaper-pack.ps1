@@ -1484,7 +1484,7 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
     if ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R47_CALCULATOR(\s|$)') {
         if ((Get-Item -LiteralPath $source).Length -ne 8208 -or
-            $diagnosticHash -ne 'BD9E5110DA08B7507A5607CA886BFE3C3C01D2F129E666BAD817535C0CA17AD2') {
+            $diagnosticHash -ne '4DDAC04AC4D002C3406A8918AF7825D64A065159B52D92B3C9A0C1A7060B8A5D') {
             throw 'S22R47 Calculator ELF identity mismatch'
         }
     } else {

@@ -41,7 +41,7 @@ def text(label, x, y, scale=1):
                             pixel(x+col*scale+dx, y+row*scale+dy)
         x += 6*scale
 
-text("CALCULATOR", 8, 6, 2)
+text("CALC", 8, 6, 2)
 text("INTEGER", 8, 22)
 for i, label in enumerate(("7","8","9","DIV","4","5","6","MUL","1","2","3","SUB","0","CLR","EQ","ADD")):
     x, y = (i % 4)*60, 32+(i//4)*16
