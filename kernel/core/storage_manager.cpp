@@ -753,8 +753,9 @@ void initialize_boot_source(const guideXOS::BootInfo* bootInfo)
     for (size_t i = 0; i < sizeof(s_bootSource); ++i)
         reinterpret_cast<uint8_t*>(&s_bootSource)[i] = 0;
     if (!bootInfo || bootInfo->Magic != guideXOS::GUIDEXOS_BOOTINFO_MAGIC ||
-        bootInfo->Version != guideXOS::GUIDEXOS_BOOTINFO_VERSION ||
-        bootInfo->Size != sizeof(guideXOS::BootInfo) ||
+        !((bootInfo->Version == 3 && bootInfo->Size == guideXOS::GUIDEXOS_BOOTINFO_V3_SIZE) ||
+          (bootInfo->Version == guideXOS::GUIDEXOS_BOOTINFO_VERSION &&
+           bootInfo->Size == sizeof(guideXOS::BootInfo))) ||
         !guideXOS::guidexos_bootinfo_checksum_valid(bootInfo)) return;
     set_boot_source_descriptor(&bootInfo->BootSource);
 }

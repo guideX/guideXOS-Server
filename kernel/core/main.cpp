@@ -41,6 +41,7 @@
 #if defined(ARCH_AMD64)
 #include "include/kernel/usb_pci_diagnostics.h"
 #include "dma_pool_internal.h"
+#include "vtd_dmar_internal.h"
 #endif
 #include "include/kernel/ata.h"
 #include "include/kernel/ahci.h"
@@ -802,6 +803,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             const bool dmaPoolReserved=kernel::dma_authority::initialize_dma_pool(bootinfo->KernelPhysicalBase);
             kernel::serial::puts(dmaPoolReserved ? "[DMA-POOL] image backing reserved; hardware mapping unavailable\n"
                                                  : "[DMA-POOL] image backing unavailable; DMA denied\n");
+            const bool dmarPresent=bootinfo->Version==guideXOS::GUIDEXOS_BOOTINFO_VERSION &&
+                bootinfo->Size==sizeof(guideXOS::BootInfo) &&
+                (bootinfo->Flags & 1u) && guideXOS::guidexos_bootinfo_checksum_valid(bootinfo) &&
+                kernel::dma_authority::initialize_vtd_dmar(bootinfo->DmarCopy,bootinfo->DmarLength,
+                    bootinfo->MemoryMap,bootinfo->MemoryMapEntryCount,bootinfo->MemoryMapDescriptorSize);
+            kernel::serial::puts(dmarPresent ? "[VT-D] firmware DMAR parsed; translation inactive\n"
+                                            : "[VT-D] firmware DMAR unavailable; DMA denied\n");
             kernel::usb::hci::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
 #endif
         }

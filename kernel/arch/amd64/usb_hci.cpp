@@ -15,6 +15,8 @@
 #include <kernel/usb.h>
 #include <kernel/usb_bot_diagnostics.h>
 #include <kernel/usb_pci_diagnostics.h>
+#include <kernel/vtd_route.h>
+#include "../../core/vtd_dmar_internal.h"
 #include <kernel/serial_debug.h>
 #include <kernel/pit.h>
 #include <stddef.h>
@@ -801,6 +803,27 @@ void print_pci_boot_census()
             serial::puts(" command=");
             serial::put_hex16(record.command);
             serial::puts((record.command & 4u) ? " bus-master=on\n" : " bus-master=off\n");
+            if (record.type==usb_pci_diagnostics::Controller::Xhci) {
+                // Boot census runs before driver startup. Only direct root-bus
+                // endpoints have a proven path here. This snapshot grants no DMA.
+                const auto* table=dma_authority::vtd_dmar();
+                intel_dmar::PciPath path{};
+                path.valid=record.bus==0; path.count=1;
+                path.entries[0]={record.bus,record.device,record.function};
+                vtd::RouteEvidence route{};
+                const bool resolved=table && vtd::resolve(*table,path,1,
+                    [](void*,uint8_t b,uint8_t d,uint8_t f,uint8_t o,uint32_t& value) {
+                        value=pci_read32(b,d,f,o); return true;
+                    },nullptr,route);
+                serial::puts("[VT-D-ROUTE] boot-snapshot bdf=0000:");
+                serial::put_hex8(record.bus); serial::putc(':');
+                serial::put_hex8(record.device); serial::putc('.');
+                serial::put_hex8(record.function);
+                if (resolved) {
+                    serial::puts(" drhd=0x"); serial::put_hex64(route.route.registerBase);
+                    serial::puts(" resolved; authority=unassigned\n");
+                } else serial::puts(" unresolved; dma=blocked\n");
+            }
         });
     serial::puts("[USB-PCI] controllers=0x");
     serial::put_hex32(summary.controllers);

@@ -11991,11 +11991,21 @@ int main()
     currentBootInfo.BootSource = nvmeBootPath;
     fix_bootinfo_checksum(currentBootInfo);
     check(guideXOS::guidexos_bootinfo_checksum_valid(&currentBootInfo),
-          "current BootInfo v3 checksum includes its bounded boot descriptor");
+          "current BootInfo v4 checksum includes its bounded boot descriptor");
     storage::initialize_boot_source(&currentBootInfo);
     check(storage::query_boot_protection(nvmeBootIdentity).safety ==
               storage::BOOT_DEVICE_IS_TARGET,
-          "kernel copies a valid BootInfo v3 descriptor before matching storage");
+          "kernel copies a valid BootInfo v4 descriptor before matching storage");
+    guideXOS::BootInfo v3BootInfo = currentBootInfo;
+    v3BootInfo.Version = 3;
+    v3BootInfo.Size = guideXOS::GUIDEXOS_BOOTINFO_V3_SIZE;
+    fix_bootinfo_checksum(v3BootInfo);
+    check(guideXOS::guidexos_bootinfo_checksum_valid(&v3BootInfo),
+          "legacy BootInfo v3 checksum remains valid");
+    storage::initialize_boot_source(&v3BootInfo);
+    check(storage::query_boot_protection(nvmeBootIdentity).safety ==
+              storage::BOOT_DEVICE_IS_TARGET,
+          "kernel retains valid BootInfo v3 storage provenance");
     storage::set_boot_source_descriptor(&nvmeBootPath);
 
     storage::TargetIdentity oldProvenanceIdentity = nvmeBootIdentity;

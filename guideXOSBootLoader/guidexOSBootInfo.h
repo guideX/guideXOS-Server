@@ -232,6 +232,11 @@ namespace guideXOS
         // Appended so the kernel can safely recognize legacy BootInfo v2,
         // where this descriptor is absent.
         BootSourceDescriptor BootSource;
+        // Version 4. A page-aligned, identity-mapped loader allocation holding
+        // a checksum-validated copy of the firmware DMAR table.
+        uint64_t DmarCopy;
+        uint32_t DmarLength;
+        uint32_t DmarReserved;
     };
 
     static inline bool guidexos_framebuffer_descriptor_identity_matches(
@@ -336,9 +341,11 @@ namespace guideXOS
     // Magic and version constants for BootInfo v2/v3.
     static const uint32_t GUIDEXOS_BOOTINFO_MAGIC   = 0x49425847; // 'GXBI'
     static const uint16_t GUIDEXOS_BOOTINFO_LEGACY_VERSION = 2;
-    static const uint16_t GUIDEXOS_BOOTINFO_VERSION = 3;
+    static const uint16_t GUIDEXOS_BOOTINFO_VERSION = 4;
+    static const uint16_t GUIDEXOS_BOOTINFO_V3_SIZE =
+        static_cast<uint16_t>(offsetof(BootInfo, DmarCopy));
     static const uint16_t GUIDEXOS_BOOTINFO_LEGACY_SIZE =
-        static_cast<uint16_t>(sizeof(BootInfo) - sizeof(BootSourceDescriptor));
+        static_cast<uint16_t>(offsetof(BootInfo, BootSource));
 
     static inline bool guidexos_boot_source_descriptor_valid(
         const BootSourceDescriptor* source)
@@ -364,7 +371,7 @@ namespace guideXOS
     static inline bool guidexos_bootinfo_checksum_valid(const BootInfo* bi)
     {
         if (!bi) return false;
-        if (bi->Size != GUIDEXOS_BOOTINFO_LEGACY_SIZE &&
+        if (bi->Size != GUIDEXOS_BOOTINFO_LEGACY_SIZE && bi->Size != GUIDEXOS_BOOTINFO_V3_SIZE &&
             bi->Size != sizeof(BootInfo)) return false;
         uint32_t byteCount = bi->Size & ~0x3u; // round down to multiple of 4
         if (byteCount < GUIDEXOS_BOOTINFO_LEGACY_SIZE) return false;
@@ -391,6 +398,7 @@ namespace guideXOS
         }
         if (!((bi->Version == GUIDEXOS_BOOTINFO_LEGACY_VERSION &&
                bi->Size == GUIDEXOS_BOOTINFO_LEGACY_SIZE) ||
+              (bi->Version == 3 && bi->Size == GUIDEXOS_BOOTINFO_V3_SIZE) ||
               (bi->Version == GUIDEXOS_BOOTINFO_VERSION &&
                bi->Size == sizeof(BootInfo)))) {
             guidexos_early_panic(bi);

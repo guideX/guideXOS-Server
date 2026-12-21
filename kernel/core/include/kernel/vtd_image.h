@@ -70,6 +70,10 @@ public:
     Builder() = default;
     Builder(const Builder&) = delete;
     Builder& operator=(const Builder&) = delete;
+    // Slots are never reused while the image may have been visible to hardware.
+    uint64_t next_iova() const {
+        return pages_ && next_ < Slots ? IovaBase + next_ * SlotBytes : 0;
+    }
     bool initialize(uint64_t (*pages)[512], uint64_t physical, const Caps& caps,
                     uint8_t bus, uint8_t devfn, uint16_t did, Owns owns, void* owner)
     {

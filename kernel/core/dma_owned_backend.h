@@ -43,7 +43,7 @@ class OwnedBackend {
     }
 public:
     Backend backend;
-    OwnedBackend(OwnedPages& pages,const Backend& hardware)
+    constexpr OwnedBackend(OwnedPages& pages,const Backend& hardware)
         : pages_(pages),hardware_(hardware),backend{this,observe,isolation,ready,install,drain,remove} {}
     OwnedBackend(const OwnedBackend&)=delete;
     OwnedBackend& operator=(const OwnedBackend&)=delete;

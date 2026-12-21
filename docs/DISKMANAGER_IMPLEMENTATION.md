@@ -765,3 +765,11 @@ admission, and physical xHCI remains unauthorized. DM38 stays active.
 records the bounded ownership pool, software stop sequence and remaining
 hardware enforcement gates. Physical xHCI and storage remain unauthorized.
 DM38 stays active.
+
+## DM38-6R2 VT-d translation and controller fencing
+
+The [VT-d qualification report](DISK_MANAGER_PHASE_DM38_6R2_VTD_ENFORCEMENT.md)
+records the firmware handoff, boot-time requester routing and bounded
+translation engine. Hardware enforcement and controller drain remain
+unqualified. Physical xHCI and storage operations remain unauthorized.
+DM38 stays active.

@@ -36,6 +36,7 @@ Forbidden:
 #include "bootinfo.h"          // legacy, gradually being phased out
 #include "elf.h"
 #include "guidexOSBootInfo.h"   // canonical BootInfo v2
+#include "acpi_dmar_handoff.h"
 #include "uefi_shim.h"         // UEFI shims for freestanding environment
 #include "debug_helpers.h"     // Post-ExitBootServices debugging
 #include "paging.h"            // minimal identity page tables
@@ -1386,6 +1387,28 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
         SetMem((void*)(UINTN)preMemMapPhys, preMemMapPages * EFI_PAGE_SIZE, 0);
     }
 
+    // Snapshot firmware descriptors before reading ACPI tables. Failure leaves
+    // the optional handoff absent. The final ExitBootServices map is acquired
+    // independently after all allocations and mappings.
+    EFI_PHYSICAL_ADDRESS dmarCopyPhys=0;
+    if (rsdp) {
+        UINTN mapBytes=preMemMapBytes, key=0, stride=0;
+        UINT32 version=0;
+        auto* map=reinterpret_cast<EFI_MEMORY_DESCRIPTOR*>((UINTN)preMemMapPhys);
+        EFI_STATUS ms=SystemTable->BootServices->GetMemoryMap(&mapBytes,map,&key,&stride,&version);
+        if (!EFI_ERROR(ms) && stride && mapBytes%stride==0) {
+            uint32_t len=0;
+            const uint8_t* dmar=guideXOS::acpi_handoff::find_dmar(
+                map,mapBytes/stride,stride,(uint64_t)(UINTN)rsdp,len);
+            if (dmar && len && len<=EFI_PAGE_SIZE &&
+                !EFI_ERROR(SystemTable->BootServices->AllocatePages(
+                    AllocateAnyPages,EfiLoaderData,1,&dmarCopyPhys))) {
+                SetMem((void*)(UINTN)dmarCopyPhys,EFI_PAGE_SIZE,0);
+                CopyMem((void*)(UINTN)dmarCopyPhys,dmar,len);
+                v1BootInfo->DmarLength=len;
+            }
+        }
+    }
     // --- Build comprehensive identity mappings ---
     // CRITICAL: Map ALL regions the kernel needs access to after ExitBootServices:
     // 1. Low 1MB - legacy compatibility (interrupt vectors, BIOS data area references)
@@ -1456,6 +1479,14 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
         sizes[rangeCount] = EFI_PAGE_SIZE * 4; // Map a few pages for RSDP + nearby tables
         rangeCount++;
         Print(L"Mapping ACPI RSDP region: %p\n", (VOID*)(UINTN)rsdp);
+    }
+    if (dmarCopyPhys && rangeCount<20) {
+        ranges[rangeCount]=dmarCopyPhys;
+        sizes[rangeCount]=EFI_PAGE_SIZE;
+        rangeCount++;
+        v1BootInfo->DmarCopy=(uint64_t)dmarCopyPhys;
+    } else {
+        v1BootInfo->DmarLength=0;
     }
 
     // 9. CRITICAL: Map the bootloader/trampoline code region
