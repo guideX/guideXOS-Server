@@ -60,7 +60,7 @@ class Qmp:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--profile", choices=["fxsave", "xsave"], required=True)
-    p.add_argument("--application", choices=["tally", "viewer", "legacy", "viewer-legacy"], default="viewer")
+    p.add_argument("--application", choices=["calculator"], default="calculator")
     for name in ("iso", "qac", "qemu", "firmware", "data", "output"):
         p.add_argument("--"+name, type=Path, required=True)
     p.add_argument("--sha256", required=True)
@@ -72,7 +72,7 @@ def main():
     shutil.copyfile(a.data, data)
     require(sha(data) == original_data, "Data copy mismatch")
     serial = a.output/"serial.log"
-    name = "guideXOS-S22R43R2-"+uuid.uuid4().hex[:8]
+    name = "guideXOS-S22R47-"+uuid.uuid4().hex[:8]
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
