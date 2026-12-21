@@ -170,7 +170,9 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
         button(True)
         position(x+225,y+77)
         button(False)
-        shot("viewer-moved")
+        moved = shot("viewer-moved")
+        check(moved.getpixel((x+160+4,y+65+3)) == (43,80,111),
+              "Viewer titlebar did not move")
         gates["movementAndCrossOwner"] = True
         position(x+160+240-6-8,y+65+12)
         button(True)
@@ -200,7 +202,19 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
         wait_for(log_has("[S22R42] window-created=PASS", 4), 90, "viewer relaunch")
         key("q")
         wait_for(log_has("[S22R42] cleanup=complete", 4), 60, "viewer close")
+        wait_for(log_has("[S22R43R2-ACCOUNT] baseline-restored=PASS", 3), 60, "viewer baseline")
         gates["viewerLifecycle"] = True
+        for cycle in range(3):
+            key("f11")
+            wait_for(log_has("[S22R42] window-created=PASS", 5+cycle), 90, "viewer cycle launch")
+            key("q")
+            wait_for(log_has("[S22R42] cleanup=complete", 5+cycle), 60, "viewer cycle cleanup")
+            wait_for(log_has("[S22R43R2-ACCOUNT] baseline-restored=PASS", 4+cycle), 60, "viewer cycle baseline")
+        gates["viewerBaselineCycles"] = True
+        legacy_test(7, 7)
+        wait_for(log_has("[S22R43R2-ACCOUNT] baseline-restored=PASS", 7), 60, "post legacy baseline")
+        check("[S22R43R2-ACCOUNT] baseline-restored=FAIL" not in wait_for(
+              log_has("[S22R42] cleanup=complete", 8), 60, "legacy cleanup"), "Accounting mismatch")
         return
 
     key("f11")
