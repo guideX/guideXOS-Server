@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "b91ed9a3e9675d94b3d4bdee500490760bb88749",
+  "recovery": {
+    "checks": 57,
+    "failures": 0
+  },
+  "health": {
+    "checks": 55,
+    "failures": 0
+  },
+  "managedLifecycle": {
+    "checks": 48,
+    "failures": 0
+  },
+  "nativeSecurityPolicy": "PASS",
+  "abiLayout": "PASS",
+  "elfLayout": "PASS",
+  "schedulerPilotPic": "PASS",
+  "normalFreestandingBuild": "PASS",
+  "proofFreestandingBuild": "PASS",
+  "schedulerRuntimeGuest": "DEFERRED",
+  "guest": "QAC_DEFERRED",
+  "qacAdmission": false,
+  "preflight": "out/validation/security3h2/runs/20261221T002927Z-92ad7f61/qac-preflight.json"
+}

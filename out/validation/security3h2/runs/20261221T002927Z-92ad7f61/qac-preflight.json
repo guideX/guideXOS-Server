@@ -1,0 +1,39 @@
+{
+  "observedAtUtc": "2026-12-21T00:29:29.439187+00:00",
+  "commands": {
+    "status": {
+      "exitCode": 0,
+      "stdout": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 21927s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "stderr": ""
+    },
+    "list": {
+      "exitCode": 0,
+      "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 16144 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-21T00:29:03.8353958+00:00 | managed\n  Note: Reservation ffaada90e5d245bc80924c3446c04efd \u00fa guideXOSServer \u00fa acceptance\nReservations: 1\n  ffaada90e5d245bc80924c3446c04efd | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 19544) | owner Verified | child PID 16144\nManaged sessions: 1\nManaged session: ffaada90e5d245bc80924c3446c04efd | Running | guideXOSServer \u00fa LEON2_RDT\\guideX (PID 19544)\n",
+      "stderr": ""
+    },
+    "queue": {
+      "exitCode": 0,
+      "stdout": "Queued reservations: 0\n",
+      "stderr": ""
+    }
+  },
+  "coordinatorPid": 12164,
+  "coordinatorProcess": {
+    "pid": 12164,
+    "parentPid": 10108,
+    "name": "GuideXOS.QAC.Coordinator.exe",
+    "imagePath": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Coordinator\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Coordinator.exe",
+    "owner": "LEON2_RDT\\guideX"
+  },
+  "currentUser": "leon2_rdt\\guidex",
+  "localQemuProcesses": [
+    {
+      "pid": 16144,
+      "parentPid": 19544,
+      "name": "qemu-system-x86_64.exe",
+      "imagePath": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "owner": "LEON2_RDT\\guideX"
+    }
+  ],
+  "eligible": false
+}

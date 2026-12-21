@@ -147,11 +147,25 @@ int main() {
     }
     r::Identity extra{{200,1,8,{}},{200,5,1}};
     check(recovery.bind(extra) == r::Result::CapacityExhausted, "bounded binding capacity");
-    check(auth.signOutCurrent() == authentication::Result::Ok, "sign out");
-    check(recovery.request(id, action, {80,true}, 90, executions, &h) == r::Result::Unauthorized, "unauthorized request");
-    check(recovery.query(h, executions, &snap) == r::Result::Unauthorized, "unauthorized query");
+    check(recovery.request(id, action, {80,true}, 90, executions, &h) == r::Result::Ok, "fault pending");
+    old = h;
     check(executions.complete(execution, true, false, 0, 13, 0, true) == managed_execution::Result::Ok, "fault lifecycle");
     recovery.finish(id);
+    check(recovery.query(h, executions, &snap) == r::Result::Ok && snap.state == r::State::TargetEnded, "fault ends request");
+    managed_execution::Handle next{};
+    check(executions.beginNativeElf("com.guidexos.recovery-fixture", &next) == managed_execution::Result::Ok, "next runtime");
+    check(executions.markRunning(next) == managed_execution::Result::Ok, "next running");
+    r::Identity nextId{next, {43, 1, 2}};
+    check(recovery.bind(nextId) == r::Result::Ok, "new generation binding");
+    check(recovery.request(nextId, action, {90,true}, 100, executions, &h) == r::Result::Ok, "new generation request");
+    check(recovery.acknowledge(id, h, r::Ack::Accepted, 0, {91,true}) == r::Result::WrongOwner, "old runtime cannot acknowledge");
+    check(recovery.acknowledge(nextId, old, r::Ack::Accepted, 0, {91,true}) == r::Result::Stale, "old request cannot acknowledge");
+    check(executions.complete(next, false, true, 0, 0, 0, true) == managed_execution::Result::Ok, "completion lifecycle");
+    recovery.finish(nextId);
+    check(recovery.query(h, executions, &snap) == r::Result::Ok && snap.state == r::State::TargetEnded, "completion ends request");
+    check(auth.signOutCurrent() == authentication::Result::Ok, "sign out");
+    check(recovery.request(nextId, action, {100,true}, 110, executions, &h) == r::Result::Unauthorized, "unauthorized request");
+    check(recovery.query(h, executions, &snap) == r::Result::Unauthorized, "unauthorized query");
     std::cout << checks << " checks, " << failures << " failures\n";
     return failures ? 1 : 0;
 }

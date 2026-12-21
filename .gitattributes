@@ -11,3 +11,8 @@ docs/evidence/settings-s22r3-v03-package-20261019/* -text -diff
 
 # Release integrity checks hash this exact fixture; keep it byte-identical on Windows checkouts.
 tests/fixtures/developerstudio-phase25-app.json text eol=lf
+
+# Preserve byte-level SECURITY3H-2 validation evidence.
+out/validation/security3h2/** -text
+out/validation/security3h2/**/*.log -diff
+out/validation/security3h2/*.log -diff

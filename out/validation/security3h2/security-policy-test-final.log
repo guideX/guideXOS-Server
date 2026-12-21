@@ -1,0 +1,42 @@
+PASS development policy preserves an unverified app launch and reports unavailable verification
+PASS unsigned status and an arbitrary checksum do not authenticate a publisher or block development launch
+PASS an app trust label without a trusted-source digest match does not grant trust
+PASS trusted application digest policy is separate from publisher authentication
+PASS trusted publisher classification requires a verified signature, key identity, and non-revoked status
+PASS release-profile rejection takes precedence over local allow rules
+PASS trusted-authority blocks take precedence over administrator local allow rules
+PASS administrator-controlled restricted launch reports missing administrator authority
+PASS administrator-controlled restricted launch is permitted after authorization
+PASS explicit publisher block classifications are enforced when no higher local rule overrides them
+PASS administrator local policy precedence is distinct from trusted-authority revocation
+PASS publisher revocation blocks even a previously trusted application
+PASS invalid canonical App Model identities are rejected
+PASS policy preserves the existing case-sensitive printable App Model identity contract
+PASS unknown policy enum values fail closed
+PASS approved PacMan on read-only release image is allowed
+PASS approved policy reaches the synthetic native-entry sentinel
+PASS writable package storage is rejected before entry
+PASS writable backing device is rejected despite read-only mount metadata
+PASS altered executable identity is rejected before entry
+PASS unexpected Native ELF package is rejected before entry
+PASS ambiguous package inventory fails closed
+PASS single approved package inventory is accepted
+PASS unsupported Server version contract is rejected before entry
+PASS incompatible host ABI layout is rejected before entry
+PASS unsupported CPU architecture is rejected before entry
+PASS missing executable is rejected before entry
+PASS missing or invalid manifest integrity metadata is rejected before entry
+PASS writable alias is rejected before entry
+PASS alternate Apps mount or overlay is rejected before entry
+PASS unresolvable mount ownership is rejected before entry
+PASS missing backing-device ownership is rejected before entry
+PASS storage generation change invalidates verification
+PASS storage replacement between validation and execution is rejected
+PASS all nine PacMan runtime resources have pinned integrity identities
+PASS runtime resource pins are complete and bounded
+PASS all nine PacMan resource pins match the approved package asset hashes
+PASS guest smoke pass requires approved PacMan, a clean exit, a frame, and key input
+PASS guest smoke pass fails closed when any qualification proof is missing
+PASS rejected package does not corrupt the registry or reach entry
+PASS repeated authorized launches pass the same policy gate
+Security policy regression result: PASS failures=0 nativeEntryCalls=4
