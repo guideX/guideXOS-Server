@@ -23,6 +23,9 @@ public:
     uint32_t* pixels=nullptr;
     EventQueue queue;
     bool registered=false;
+#if defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+    bool qualificationProbed=false;
+#endif
     ~Window() override {
         if (m_window) compositor::KernelCompositor::unregisterWindow(m_window);
         delete[] pixels;
@@ -153,6 +156,21 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
     int64_t error;
     Window* w=lookup(object,c,error);
     if (!w) return error;
+#if defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+    if (n==Upload && !w->qualificationProbed) {
+        w->qualificationProbed=true;
+        Caller restricted=c;
+        restricted.grants &= ~protected_launch::WindowAccess;
+        const bool windowDenied=dispatch(restricted,Create,Version,240,96,0)==kPermissionDenied;
+        restricted=c;
+        restricted.grants &= ~protected_launch::ResourceRead;
+        const bool resourceDenied=protected_resource_service::open(restricted,1)==kPermissionDenied;
+        const bool invalidBuffer=dispatch(c,Upload,Version,object,0x00007f8000002000ull,20)==kBadAddress;
+        serial::puts(windowDenied && resourceDenied && invalidBuffer ?
+            "[S22R45] viewer-grant-and-buffer-denials=PASS CPL=3\n" :
+            "[S22R45] viewer-grant-and-buffer-denials=FAIL\n");
+    }
+#endif
     if (n==Upload) {
         if (length<sizeof(UploadHeader) || length>kMaximumTransferBytes) return kInvalidArgument;
         alignas(4) uint8_t staging[kMaximumTransferBytes];
@@ -201,7 +219,7 @@ uint32_t owned_count(uint32_t id,uint32_t gen) {
     for (auto* w:slots) if (w && w->identity==id && w->generation==gen) ++n;
     return n;
 }
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION)
 Accounting accounting() {
     Accounting a{};
     for (auto* w:slots) if (w) {
