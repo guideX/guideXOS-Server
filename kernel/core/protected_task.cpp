@@ -1041,6 +1041,20 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind,
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
         if (s_s22r34ExtendedActive)
             cursor = s22r34_emit_user_processor_state(code, cursor);
+#if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
+        if (s_s22r34ExtendedActive && s_s22r33Scenario == S22R33Scenario::Fault) {
+            // Wait for the kernel to observe progress in the other task. A
+            // timeout traps with #UD and cannot pass the expected #PF check.
+            static const uint8_t waitForSurvivor[] = {
+                0xB9u, 0x00u, 0xE1u, 0xF5u, 0x05u, // mov ecx,100000000
+                0x48u, 0x83u, 0x7Au, 0x20u, 0x00u, // cmp qword [rdx+32],0
+                0x75u, 0x06u, 0xFFu, 0xC9u, 0x75u, 0xF5u, 0x0Fu, 0x0Bu,
+                0x68u, 0x02u, 0x02u, 0x00u, 0x00u, 0x9Du // restore user flags
+            };
+            for (uint32_t i = 0u; i < sizeof(waitForSurvivor); ++i)
+                code[cursor++] = waitForSurvivor[i];
+        }
+#endif
 #endif
         code[cursor++] = 0x48u; code[cursor++] = 0xBBu; // movabs rbx, imm64
         write_u64(code + cursor, memory::kTaskUserStackGuardAddress); cursor += 8u;
@@ -2285,6 +2299,7 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
         kind == DiagnosticKind::TimerExtendedStateB || extendedTaskA) {
         const bool taskA = kind == DiagnosticKind::TimerExtendedStateA || extendedTaskA;
         data[3] = taskA ? 0x3FF8000000000000ull : 0xC002000000000000ull;
+        if (kind == DiagnosticKind::PageFault) data[4] = 0u;
         data[5] = taskA ? 0x037Full : 0x027Full;
         data[8] = taskA ? 0x1122334455667788ull : 0x0123456789ABCDEFull;
         data[9] = taskA ? 0x99AABBCCDDEEFF00ull : 0xFEDCBA9876543210ull;
@@ -2880,6 +2895,24 @@ static void s22r32_scheduler_step(void* argument)
         }
     }
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC) && defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
+    if (s_s22r34ExtendedActive && s_s22r33Scenario == S22R33Scenario::Fault &&
+        currentIndex == 1u && current.task.diagnosticKind == DiagnosticKind::TimerExtendedStateB &&
+        amd64_multitask_scheduler::valid_survivor_progress(
+            current.lastIterations, current.progressObservations, kS22R32WorkloadIterations)) {
+        S22R32TaskSlot& faulting = s_s22r32Tasks[0];
+        if (faulting.task.diagnosticKind != DiagnosticKind::PageFault ||
+            faulting.task.state != amd64_protected_task::TaskState::Ready ||
+            faulting.task.terminalStatus != TerminalStatus::None ||
+            !amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, s22r32_handle_for(0u)) ||
+            !s22r32_task_resources_owned(faulting.task))
+            s22r32_scheduler_fail("fault-publication-owner", context);
+        uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
+            faulting.task.dataFrame, memory::FrameKind::TaskPrivateData, faulting.task.identity));
+        if (!data) s22r32_scheduler_fail("fault-publication-data", context);
+        data[4] = 1u;
+    }
+#endif
     const bool completed = s22r32_workload_completed(currentIndex, *context);
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
     if (!completed && context->rip == current.task.expectedExitRip &&
@@ -4461,9 +4494,9 @@ static uint32_t s22r33_record_multitask_fault(
     const bool survivorReady = survivor.task.state == amd64_protected_task::TaskState::Ready &&
         survivor.task.terminalStatus == TerminalStatus::None &&
         amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, survivorHandle) &&
-        survivor.lastIterations != 0u &&
-        survivor.lastIterations < kS22R32WorkloadIterations &&
-        survivor.progressObservations != 0u && s22r32_task_resources_owned(survivor.task) &&
+        amd64_multitask_scheduler::valid_survivor_progress(
+            survivor.lastIterations, survivor.progressObservations, kS22R32WorkloadIterations) &&
+        s22r32_task_resources_owned(survivor.task) &&
         amd64_multitask_scheduler::valid_saved_context({
             &survivor.context, survivor.task.identity, survivor.task.generation,
             survivor.task.state, survivor.task.addressSpace.rootPhysicalAddress,

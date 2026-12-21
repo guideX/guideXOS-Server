@@ -20,6 +20,12 @@ static TaskHandle handle(uint32_t id, uint32_t generation, uint8_t slot)
 
 int main()
 {
+    if (int e = expect(valid_survivor_progress(1u, 1u, 100u) &&
+                       valid_survivor_progress(99u, 2u, 100u) &&
+                       !valid_survivor_progress(0u, 1u, 100u) &&
+                       !valid_survivor_progress(1u, 0u, 100u) &&
+                       !valid_survivor_progress(100u, 1u, 100u) &&
+                       !valid_survivor_progress(101u, 1u, 100u), 59)) return e;
     const uint64_t codeBase = kernel::amd64_protected_task::kTaskUserCodeAddress;
     const uint64_t integerLoopStart = codeBase + 9u;
     const uint64_t integerLoopEnd = codeBase + 21u;
