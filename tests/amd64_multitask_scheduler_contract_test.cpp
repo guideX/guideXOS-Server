@@ -20,6 +20,49 @@ static TaskHandle handle(uint32_t id, uint32_t generation, uint8_t slot)
 
 int main()
 {
+    const uint64_t codeBase = kernel::amd64_protected_task::kTaskUserCodeAddress;
+    const uint64_t integerLoopStart = codeBase + 9u;
+    const uint64_t integerLoopEnd = codeBase + 21u;
+    const uint64_t extendedLoopStart = codeBase + 42u;
+    const uint64_t extendedLoopEnd = codeBase + 53u;
+    const uint64_t extendedFallbackLoopStart = codeBase + 34u;
+    const uint64_t extendedFallbackLoopEnd = codeBase + 45u;
+    if (int e = expect(valid_workload_loop_bounds(integerLoopStart, integerLoopEnd,
+                                                   codeBase, 0x1000u), 53)) return e;
+    if (int e = expect(workload_loop_contains_rip(integerLoopStart, integerLoopStart,
+                                                   integerLoopEnd) &&
+                       workload_loop_contains_rip(extendedLoopStart + 4u,
+                                                   extendedLoopStart, extendedLoopEnd), 54)) return e;
+    if (int e = expect(!workload_loop_contains_rip(codeBase + 30u,
+                                                   extendedLoopStart, extendedLoopEnd) &&
+                       !workload_loop_contains_rip(extendedLoopEnd,
+                                                   extendedLoopStart, extendedLoopEnd), 55)) return e;
+    if (int e = expect(workload_or_initialization_contains_rip(
+                           codeBase + 0x23u, codeBase, codeBase + 0x25u,
+                           codeBase + 0x30u, true) &&
+                       workload_or_initialization_contains_rip(
+                           codeBase + 0x28u, codeBase, codeBase + 0x25u,
+                           codeBase + 0x30u, false), 57)) return e;
+    if (int e = expect(!workload_or_initialization_contains_rip(
+                           codeBase + 0x23u, codeBase, codeBase + 0x25u,
+                           codeBase + 0x30u, false) &&
+                       !workload_or_initialization_contains_rip(
+                           codeBase - 1u, codeBase, codeBase + 0x25u,
+                           codeBase + 0x30u, true) &&
+                       !workload_or_initialization_contains_rip(
+                           codeBase + 0x30u, codeBase, codeBase + 0x25u,
+                           codeBase + 0x30u, true), 58)) return e;
+    if (int e = expect(valid_workload_loop_bounds(extendedLoopStart, extendedLoopEnd,
+                                                   codeBase, 0x1000u) &&
+                       valid_workload_loop_bounds(extendedFallbackLoopStart,
+                                                  extendedFallbackLoopEnd,
+                                                  codeBase, 0x1000u) &&
+                       !valid_workload_loop_bounds(extendedLoopEnd, extendedLoopEnd,
+                                                    codeBase, 0x1000u) &&
+                       !valid_workload_loop_bounds(codeBase + 0x1000u,
+                                                    codeBase + 0x1001u,
+                                                    codeBase, 0x1000u), 56)) return e;
+
     RunnableQueue queue{};
     TaskHandle selected{};
     if (int e = expect(dequeue(&queue, &selected) == QueueResult::Empty, 1)) return e;

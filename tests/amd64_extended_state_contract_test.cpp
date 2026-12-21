@@ -115,5 +115,9 @@ int main()
     bases.gsBase = 0xFFFF800000000000ull;
     if (int e = expect(!valid_user_bases(bases, bases.identity, bases.generation), 21)) return e;
 
+    if (int e = expect(extended_state_active_after_isolation_handoff(true, false), 22)) return e;
+    if (int e = expect(!extended_state_active_after_isolation_handoff(true, true), 23)) return e;
+    if (int e = expect(!extended_state_active_after_isolation_handoff(false, false), 24)) return e;
+
     return 0;
 }

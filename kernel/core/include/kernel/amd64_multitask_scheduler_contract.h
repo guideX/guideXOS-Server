@@ -46,6 +46,34 @@ inline bool handle_matches(const TaskHandle& handle, uint32_t identity,
            handle.generation == generation && handle.slot == slot;
 }
 
+inline bool valid_workload_loop_bounds(uint64_t loopStart, uint64_t loopEnd,
+                                       uint64_t codeBase, uint64_t codeBytes)
+{
+    if (codeBase == 0u || codeBytes == 0u || loopStart < codeBase ||
+        loopEnd <= loopStart) return false;
+    const uint64_t codeEnd = codeBase + codeBytes;
+    return codeEnd >= codeBase && loopEnd <= codeEnd;
+}
+
+inline bool workload_loop_contains_rip(uint64_t rip, uint64_t loopStart,
+                                       uint64_t loopEnd)
+{
+    return loopStart != 0u && loopEnd > loopStart &&
+           rip >= loopStart && rip < loopEnd;
+}
+
+inline bool workload_or_initialization_contains_rip(uint64_t rip,
+                                                     uint64_t initializationStart,
+                                                     uint64_t loopStart,
+                                                     uint64_t loopEnd,
+                                                     bool noProgressObserved)
+{
+    return workload_loop_contains_rip(rip, loopStart, loopEnd) ||
+           (noProgressObserved && initializationStart != 0u &&
+            initializationStart < loopStart && loopStart < loopEnd &&
+            rip >= initializationStart && rip < loopStart);
+}
+
 inline bool valid_isolation_continuation_return(bool survivorResumeIssued,
                                                 bool taskATerminalEventPending,
                                                 bool taskAReaped,

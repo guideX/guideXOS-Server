@@ -24,6 +24,12 @@ enum class StateFormat : uint8_t {
     Xsave = 2
 };
 
+inline bool extended_state_active_after_isolation_handoff(
+    bool extendedScenario, bool survivorResumeIssued)
+{
+    return extendedScenario && !survivorResumeIssued;
+}
+
 struct CpuFeatures {
     uint32_t maxBasicLeaf;
     uint32_t leaf1Ecx;
