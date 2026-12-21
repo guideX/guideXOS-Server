@@ -83,7 +83,7 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
             button(False)
             legacy = shot("legacy-explorer")
             x,y = (legacy.width-240)//2, (legacy.height-120)//2
-            digits = (x+96,y+32,x+120,y+40)
+            digits = (x+120,y+32,x+144,y+40)
             def title_runs(image):
                 pix = image.load()
                 runs = []
@@ -151,7 +151,7 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
     first=shot("calculator-initial")
     w,h=first.size
     x,y=(w-240)//2,(h-120)//2
-    digits=(x+96,y+32,x+120,y+40)
+    digits=(x+120,y+32,x+144,y+40)
     key("2")
     two=shot("calculator-two")
     check(changed(first,two,digits),"Keyboard digit did not render")
@@ -166,7 +166,7 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
     gates["keyboardArithmetic"]=True
     key("c")
     # Client coordinates include the 24-pixel title bar.
-    for bx,by in ((30,64),(210,112),(30,80),(150,112)):
+    for bx,by in ((90,96),(210,112),(150,96),(150,112)):
         position(x+bx,y+by)
         button(True)
         button(False)
