@@ -2897,6 +2897,7 @@ static void s22r32_scheduler_step(void* argument)
 
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC) && defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
     if (s_s22r34ExtendedActive && s_s22r33Scenario == S22R33Scenario::Fault &&
+        !s_s22r33FaultAccepted && !s_s22r33SurvivorResumeIssued &&
         currentIndex == 1u && current.task.diagnosticKind == DiagnosticKind::TimerExtendedStateB &&
         amd64_multitask_scheduler::valid_survivor_progress(
             current.lastIterations, current.progressObservations, kS22R32WorkloadIterations)) {
