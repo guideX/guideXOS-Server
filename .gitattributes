@@ -17,3 +17,6 @@ docs/evidence/qac-recovery1/* -text
 docs/QAC_RECOVERY1_REPORT.md text eol=lf
 docs/evidence/qac-recovery2/* -text
 docs/QAC_RECOVERY2_REPORT.md text eol=lf
+
+# S22R45 evidence inventory covers the captured bytes.
+docs/evidence/s22r45/** -text
