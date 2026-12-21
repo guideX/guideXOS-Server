@@ -1,30 +1,22 @@
 # NAVHTTPS31 — Guest qualification
 
-**Outcome B — candidate verified, guest qualification blocked by QAC occupancy.**
-No guest or fixture was launched. Production time, TLS lease and CRL authorization
-remain disabled, and public HTTPS remains disabled.
+**Outcome B — original candidate passed controlled chained-time checks.
+Full A–F qualification remains incomplete.** Production time, TLS leases,
+CRL authorization and public HTTPS remain disabled.
 
-## Baseline and isolation
+## Candidate and repository
 
-The checkout was on `NAVIGATOR_GENERAL_IMPROVEMENTS` at
-`d340690074f45d58af86f446b65a7cd94ee052d1`. The initial status contained the
-23 pre-existing modified libsodium files and 28,932 untracked files. All were
-left in place. The I219-LM phase tracking was unchanged.
+The starting checkout was `NAVIGATOR_GENERAL_IMPROVEMENTS` at
+`d340690074f45d58af86f446b65a7cd94ee052d1`, with 23 modified libsodium files
+and 28,932 untracked files. Existing changes and recovery evidence were retained.
+I219-LM phase tracking was unchanged. No external build tree was cleaned,
+repaired or used for output. The NAVHTTPS29 incident remains documented in the
+[NAVHTTPS30 report](NAVIGATOR_HTTPS_GUEST_CHAINED_TIME_NAVHTTPS30.md).
 
-No build was needed or performed. The NAVHTTPS30 build wrapper, Makefile profile
-and output guard were inspected. The profile fixes the output directories below
-`out/navhttps30-guest-qualification/build` and rejects redirected paths before
-dependency inclusion. NAVHTTPS31 wrote only its own evidence below
-`out/navhttps31-guest-qualification`. No cleanup, repair or build was performed
-in `D:\obj` or `D:\bin`. The NAVHTTPS29 overwrite incident and its read-only
-inventory remain documented in the [NAVHTTPS30 report](NAVIGATOR_HTTPS_GUEST_CHAINED_TIME_NAVHTTPS30.md).
-
-## Candidate verification
-
-`python -B tools/navhttps30_package.py verify` passed. The verifier checked
-the recorded source inputs, build and staged artifact hashes, x64 ELF and PE
-headers, the EFI application subsystem, and the controlled FAT32 contents and
-unapproved source policy. The independently hashed staged files matched.
+The original package was verified without rebuilding. The source record was
+checked against current files and the exact recorded bytes of two changed
+files from `ac70d7ec5508eda42356c1856a56a21a0ba327f1`. A separate intervening
+NAVHTTPS30 live report used a different kernel and is not counted here.
 
 | Artifact | SHA-256 |
 | --- | --- |
@@ -34,81 +26,74 @@ unapproved source policy. The independently hashed staged files matched.
 | RAM disk | `86e8236abcc3f14f085411ff054d13f7c65de27d91569d06d2b51e8f0e0f98dd` |
 | Source input record | `e78acd8aa7d94b3447ebe15f329272d5723048f409035791289ab60d0c2d73a1` |
 
-The loader matches the separately built `guideXOSBootLoader.exe` and is an
-AMD64 PE32+ EFI application. No artifacts were rebuilt or substituted.
+The loader is an AMD64 PE32+ EFI application matching the separate loader
+build. Package verification checked the ELF, build hashes, controlled FAT32
+contents and unapproved source policy.
 
-## QAC and evidence
+## Guest results
 
-The initial status and list showed QAC 2.0.0 online, zero reservations and
-zero QEMU processes. At the runner's preflight, QAC reported one running
-acceptance reservation `9122eb4171574900865402babb229734`, verified owner PID
-2172 and child QEMU PID 18416. Its command line pointed to the separate
-SQL recovery diagnostic. The subsequent status and list still showed that
-reservation. The runner returned `NAVHTTPS31_QAC=BLOCKED` before launching
-any fixture or requesting admission. No process or reservation was stopped,
-released or recovered. No task-owned QAC resources required cleanup.
-
-Evidence is in
-`out/navhttps31-guest-qualification/fdbcc3b641ac41ec9b35b043f1e1670c/`.
-It contains package verification, the preflight status and process listing,
-and the subsequent QAC status and list. No serial log, fixture exchange or
-packet trace exists for this attempt. The task-local runner
-`tools/navhttps31_guest.py` passed syntax validation and exercised package
-verification and the blocked preflight. Its admitted execution path remains
-unverified.
-
-## Guest coverage
-
-| Scenario | Result | Evidence or remaining work |
+| Scenario | Result | Observed coverage |
 | --- | --- | --- |
-| A | BLOCKED | Six-response chain, repeated randomized order, signatures and nonce derivation need guest and reference verification. |
-| B | BLOCKED | Wrong nonce, bad signature, unknown key, missing response, wrong order, replay, causal inconsistency, excessive uncertainty, expired or invalid delegation, duplicate operator and stale evidence need guest decisions. |
-| C | BLOCKED | Production policy, time and TLS lease rejection need guest observation. CRL gate, unchanged guest clock and reboot lease invalidation remain unobserved. |
-| D | NOT_RUN | Scoped CRL issuer, scope, signature, coverage, GOOD, REVOKED and unavailable or invalid cases need a bounded guest scenario. |
-| E | NOT_RUN | Exact G5 candidate, hostname and chain rejection, controlled HTTP 200 and lease invalidation need the applicable controlled guest scenarios. |
-| F | NOT_RUN | Restricted-root callback rejection with unavailable SCT enforcement needs a guest scenario. |
+| A | PASS | Six signed responses from three simulated operators, repeated randomized order, nonce chaining and independent transcript verification. |
+| B | PASS for exercised cases | Wrong nonce, bad signature, unknown key, missing response, wrong order, replay, causal inconsistency, excessive uncertainty, expired and invalid delegation, duplicate operator and stale evidence rejected. A separate insufficient-agreement case was not observed in the guest. |
+| C | BLOCKED for full coverage | Production policy and time remained unapproved and production TLS lease was denied. The guest reported no clock change. Independent guest clock comparison, reboot invalidation and direct CRL gate observation were not performed. |
+| D | NOT_RUN | Scoped CRL issuer, signature, scope and coverage matrix, including GOOD, REVOKED and unavailable or invalid evidence, requires a bounded guest scenario. Historical hosted checks remain available. |
+| E | BLOCKED | The separate NAVHTTPS24 G5 build compiled but failed at linking with Windows error 87 because its command exceeded the command-line limit. A shorter-path retry stopped at QAC preflight. The controlled NAVHTTPS17 HTTPS scenario was not run. |
+| F | NOT_RUN | Restricted-root callback rejection with unavailable SCT enforcement requires a guest scenario. NAVHTTPS21 hosted checks remain available. |
 
-No guest cases passed or failed in this attempt. Guest work stopped at QAC
-occupancy. The existing production gates and certificate verification were
-unchanged. The unapproved policy still requires three independent operators.
-Simulated operators provide no production authenticated time. The system clock
-was not set by this work. Guest clock behavior was not measured.
+The controlled chain used operators 402, 401, 403, 402, 401, 403. The reference
+verifier checked packet hashes, signatures, nonce derivation and repeated order.
+The capture comparison matched all 55 fixture datagrams. No setup failure is
+counted as a pass.
 
-## Build and hosted results
+## Evidence and QAC cleanup
 
-No production source changed, so no fresh build or hosted regression run was
-required. NAVHTTPS30's recorded ordinary and qualification builds passed.
-Its hosted results include Roughtime 124/124, NAVHTTPS 106/106, strict Ed25519
+The [raw evidence archive](evidence/navhttps31-guest/raw-evidence.zip) includes
+serial, fixture, packet, command, verification and QAC logs with per-file
+hashes. Archive SHA-256
+`2502e2b236e07f5d45668e03246294f15a8430f68fb48df48dbceca7f5f9ae5e`.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Serial | `396b1e46c58304e62aa5bce6b8297a197effe7cbaa33ff93df93cd1eeaa25563` |
+| Fixture | `be09da1b58e5fafd5379a86e17d5a9348c946dd395da1501b524365323c14c7` |
+| Network capture | `b8f589536873ad7769446d90638c00d5036ac94b37b035ecb114c8b1f42b7a91` |
+
+QAC granted reservation `90c3388d8f654be4a45539c65f3226be` to this run.
+QEMU PID 18164 exited 0, the reservation released, and cleanup reported zero
+reservations and zero QEMU processes. The fixture exited 0. Earlier attempts
+were blocked by other verified reservations and were left untouched.
+
+The successful run is also retained under
+`out/navhttps31-guest-qualification/920b83fdbfe14756bc0cec5aeda32179/`.
+The G5 build failure is retained under
+`out/navhttps31-guest-qualification/smoke-c03b53652d714ac792782360bbd34219/`.
+The subsequent preflight recorded reservation
+`87dfbd0adce345a49b694fd5ab8088c8`, verified owner PID 21548 and QEMU PID 9892
+in `out/navhttps31-guest-qualification/smoke-c65275a891a04b90bd50095fc685b1b1/`.
+That session was left untouched.
+
+## Build, hosted and security state
+
+The original NAVHTTPS30 ordinary and qualification builds passed. Its recorded
+hosted results include Roughtime 124/124, NAVHTTPS 106/106, strict Ed25519
 238/238 in both modes, HTTPS contract 7/7, NAVHTTPS19 40/40, NAVHTTPS21 12/12,
-NAVHTTPS23 11/11, and 286 loopback-only hosted Navigator checks. The historical
-logs remain under `out/navhttps30-guest-qualification`.
+NAVHTTPS23 11/11 and 286 loopback-only Navigator checks. No production source
+was changed for this attempt. No fresh hosted regression run was performed.
+The G5 build attempt used an isolated task-local directory and failed before
+guest launch. A prior setup attempt failed loading the Windows PowerShell
+hash module. Both logs are retained.
 
-## Remaining blocker
+The source policy remains unapproved and requires three independent operators.
+Simulated operators confer no production authenticated time. The existing
+production CRL time gate remains closed and certificate verification and public
+HTTPS policy are unchanged. No production TLS lease or CRL authorization was
+issued in the controlled run. Guest clock behavior was reported by diagnostics
+and was not independently measured.
 
-Wait for the verified QAC owner to finish and QAC to grant exclusive admission.
-Then recheck status and the exact package hashes before running A–C. D–F need
-their controlled guest scenarios and separate evidence. Production time
-authorization, production TLS and CRL authorization, and public HTTPS must
-remain disabled throughout.
+## Remaining work
 
-## Retry after the checkout advanced
-
-The branch advanced to `0a6ee9cecc50022b84d6ed8d2ece4cdd490c49ce`.
-That commit records a separate live qualification using a different kernel.
-The retry retained the original NAVHTTPS30 package specified above. Its
-source input record was checked against current files and the exact recorded
-bytes of two changed files from `ac70d7ec5508eda42356c1856a56a21a0ba327f1`.
-The original package, loader and kernel hashes matched. No rebuild occurred.
-
-QAC initially reported zero reservations. Before the launch request, the
-second check reported reservation `891e89514c15452c833a3b554fa16c25`,
-verified owner PID 14236 and managed QEMU PID 19324 for a separate S22R43
-session. The retry stopped. The controlled fixture had reported readiness and
-was terminated by its owning runner, with no exchanges recorded. No QAC run
-was requested and the other session was untouched. The cleanup check still
-showed that session running.
-
-Retry evidence is in
-`out/navhttps31-guest-qualification/875000e219324286bc1fd2016ff1c429/`.
-All A–C remain BLOCKED and D–F remain NOT_RUN. No guest serial or packet trace
-was produced. Production authorization and I219-LM tracking remain unchanged.
+Obtain exclusive QAC admission for the separate controlled E scenarios and
+complete the missing C, D and F guest observations. Add bounded qualification
+coverage where no existing guest scenario covers the required check. Preserve
+production gates and record exact hashes for any new build.
