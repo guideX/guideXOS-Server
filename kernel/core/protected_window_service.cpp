@@ -160,7 +160,7 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
     int64_t error;
     Window* w=lookup(object,c,error);
     if (!w) return error;
-#if defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
+#if defined(GXOS_S22R45_VIEWER_QUALIFICATION)
     if (n==Upload && !w->qualificationProbed) {
         w->qualificationProbed=true;
         Caller restricted=c;
