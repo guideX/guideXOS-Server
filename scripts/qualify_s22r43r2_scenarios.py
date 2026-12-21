@@ -128,7 +128,7 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="tally
             before = shot("protected-refocused")
             check(before.getpixel((x+4,y+3)) == (43,80,111),
                   "Protected taskbar selection did not restore focus")
-            if application == "viewer-legacy":
+            if application in ("viewer", "viewer-legacy"):
                 position(x+120,y+60)
                 button(True)
                 button(False)
