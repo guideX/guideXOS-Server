@@ -277,7 +277,7 @@ struct S22R32Counters {
 };
 
 static S22R32TaskSlot s_s22r32Tasks[amd64_multitask_scheduler::kRunnableQueueCapacity]{};
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
 extern "C" void gxos_s22r43r2_heap_accounting(uint64_t*,uint64_t*,uint64_t*);
 struct WindowAccounting {
     uint64_t heapBlocks, heapBytes, invalidFrees;
@@ -4858,7 +4858,9 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 static protected_launch::Policy manifest_viewer_policy()
 {
     protected_launch::Policy p{};
-#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+#if defined(GXOS_S22R47_CALCULATOR)
+    const char id[] = "com.guidexos.calculator";
+#elif defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
     const char id[] = "com.guidexos.tallycounter";
 #else
     const char id[] = "com.guidexos.manifestviewer";
@@ -4866,7 +4868,7 @@ static protected_launch::Policy manifest_viewer_policy()
     for (unsigned i=0; i<sizeof(id); ++i) p.manifest.application[i]=id[i];
     for (unsigned i=0; i<32; ++i) p.manifest.imageDigest[i]=protected_elf::kDigest[i];
     p.manifest.imageBytes=protected_elf::kFileBytes;
-#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER) || defined(GXOS_S22R47_CALCULATOR)
     p.manifest.declarations=protected_launch::WindowAccess;
 #else
     p.manifest.declarations=protected_launch::ResourceRead | protected_launch::DiagnosticWrite
@@ -4875,7 +4877,11 @@ static protected_launch::Policy manifest_viewer_policy()
 #endif
         ;
 #endif
+#if defined(GXOS_S22R47_CALCULATOR)
+    p.manifest.limits={1u,512u,1u,1u,1u,1u};
+#else
     p.manifest.limits={3u,512u,128u,1u,1u,1u};
+#endif
     p.allowed=p.manifest.declarations;
     return p;
 }
@@ -5260,7 +5266,7 @@ static bool s22r42_launch()
         s_activeTask || s_s22r32MultitaskActive) {
         s22r32_restore_interrupts(flags); return false;
     }
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
     if (!s_s22r42Live[0] && !s_s22r42Live[1]) {
         s_windowBaseline=window_accounting();
         s_windowBaselineValid=true;
@@ -5405,7 +5411,7 @@ void window_pilot_tick()
             gxos_amd64_call_on_lifecycle_stack(&s22r42_reap_on_stack,&request);
             if (!request.ok) halt_forever();
             s_s22r42Live[i]=false;
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
             const auto after=window_accounting();
             log_window_accounting("reaped",after);
             if (!s_s22r42Live[0] && !s_s22r42Live[1] && s_windowBaselineValid) {
@@ -5806,7 +5812,9 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
 #if defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
             slot && slot->task.diagnosticKind == DiagnosticKind::AuthenticatedElf ?
 #if defined(GXOS_S22R40_MANIFEST_VIEWER)
-#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+#if defined(GXOS_S22R47_CALCULATOR)
+                protected_resource_service::Capability::S22R47Calculator :
+#elif defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
                 protected_resource_service::Capability::S22R43TallyCounter :
 #else
                 protected_resource_service::Capability::S22R40ManifestViewer :

@@ -1482,6 +1482,12 @@ Write-Host "      staged Image Viewer smoke PNG fixture at /system/wall/ivsmoke.
 if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $source = (Resolve-Path -LiteralPath $DiagnosticElfPath).Path
     $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+    if ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R47_CALCULATOR(\s|$)') {
+        if ((Get-Item -LiteralPath $source).Length -ne 8208 -or
+            $diagnosticHash -ne 'BD9E5110DA08B7507A5607CA886BFE3C3C01D2F129E666BAD817535C0CA17AD2') {
+            throw 'S22R47 Calculator ELF identity mismatch'
+        }
+    } else {
     $diagnosticHashes = @(
         'CE063354DCD4F89FC285DD956F2DFABDF49C03B9685AF789920BC0FF8788E840',
         'B76DBE0B0CC7033F2988053619C3FB4CB49D2F9AC132D150E11BC3FCA1E9D977'
@@ -1505,6 +1511,7 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
         ($counterProfile -and -not $securityProfile -and -not $counterIdentity) -or
         (-not $counterProfile -and -not $legacyIdentity -and -not $pilotIdentity -and -not $windowIdentity)) {
         throw 'S22R37 diagnostic ELF identity mismatch'
+    }
     }
     $target = Join-Path $OutputDir 'Diagnostics\APP.ELF'
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null

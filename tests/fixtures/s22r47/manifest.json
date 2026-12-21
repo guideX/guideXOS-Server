@@ -1,0 +1,17 @@
+{
+  "application": "com.guidexos.calculator",
+  "bytes": 8208,
+  "sha256": "bd9e5110da08b7507a5607ca886bfe3c3c01d2f129e666bad817535c0ca17ad2",
+  "calculator_guard": 943,
+  "calculator_exit": 974,
+  "capabilities": [
+    "WindowAccess"
+  ],
+  "limits": {
+    "handles": 1,
+    "transferBytes": 512,
+    "codePages": 1,
+    "dataPages": 1,
+    "stackPages": 1
+  }
+}

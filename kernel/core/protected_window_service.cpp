@@ -23,7 +23,7 @@ public:
     uint32_t* pixels=nullptr;
     EventQueue queue;
     bool registered=false;
-#if defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+#if defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
     bool qualificationProbed=false;
 #endif
     ~Window() override {
@@ -77,7 +77,9 @@ public:
         m_window->w=w; m_window->h=h+compositor::TITLEBAR_HEIGHT;
         m_window->x=(sw-w)/2; m_window->y=(sh-m_window->h)/2;
         m_window->flags=app::WF_VISIBLE|app::WF_TITLEBAR|app::WF_CLOSABLE;
-#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+#if defined(GXOS_S22R47_CALCULATOR)
+        setTitle("Calculator");
+#elif defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
         setTitle("Tally Counter");
 #else
         setTitle("Protected Manifest Viewer");
@@ -94,7 +96,9 @@ uint64_t sequence=1;
 bool authorized(const Caller& c) {
     return c.identity && c.generation && c.addressSpace &&
         (c.grants & protected_launch::WindowAccess) &&
-#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
+#if defined(GXOS_S22R47_CALCULATOR)
+        c.capability==protected_resource_service::Capability::S22R47Calculator;
+#elif defined(GXOS_ENABLE_S22R43_TALLY_COUNTER)
         c.capability==protected_resource_service::Capability::S22R43TallyCounter;
 #else
         c.capability==protected_resource_service::Capability::S22R40ManifestViewer;
@@ -156,7 +160,7 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
     int64_t error;
     Window* w=lookup(object,c,error);
     if (!w) return error;
-#if defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+#if defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
     if (n==Upload && !w->qualificationProbed) {
         w->qualificationProbed=true;
         Caller restricted=c;
@@ -219,7 +223,7 @@ uint32_t owned_count(uint32_t id,uint32_t gen) {
     for (auto* w:slots) if (w && w->identity==id && w->generation==gen) ++n;
     return n;
 }
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION)
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
 Accounting accounting() {
     Accounting a{};
     for (auto* w:slots) if (w) {
