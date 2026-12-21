@@ -175,6 +175,18 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
             "[S22R45] viewer-grant-and-buffer-denials=FAIL\n");
     }
 #endif
+#if defined(GXOS_S22R47_CALCULATOR_QUALIFICATION)
+    if (n==Upload && !w->qualificationProbed) {
+        w->qualificationProbed=true;
+        Caller restricted=c;
+        restricted.grants &= ~protected_launch::WindowAccess;
+        const bool windowDenied=dispatch(restricted,Create,Version,240,96,0)==kPermissionDenied;
+        const bool resourceDenied=protected_resource_service::open(c,1)==kPermissionDenied;
+        const bool invalidBuffer=dispatch(c,Upload,Version,object,0x00007f8000002000ull,20)==kBadAddress;
+        serial::puts(windowDenied && resourceDenied && invalidBuffer ?
+            "[S22R47] calculator-denials=PASS CPL=3\n" : "[S22R47] calculator-denials=FAIL\n");
+    }
+#endif
     if (n==Upload) {
         if (length<sizeof(UploadHeader) || length>kMaximumTransferBytes) return kInvalidArgument;
         alignas(4) uint8_t staging[kMaximumTransferBytes];
