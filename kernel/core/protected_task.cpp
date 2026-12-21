@@ -4389,6 +4389,33 @@ static uint32_t s22r33_record_multitask_fault(
             memory::kTaskUserStackAddress, memory::kOwnedFrameBytes});
     if (amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, faultHandle) ||
         !survivorReady || !s22r32_task_resources_owned(*task)) {
+        // Report only on rejection. Preserve the original fail-closed checks.
+        const char* reason =
+            amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, faultHandle) ? "fault-in-queue" :
+            survivor.task.state != amd64_protected_task::TaskState::Ready ? "survivor-state" :
+            survivor.task.terminalStatus != TerminalStatus::None ? "survivor-terminal" :
+            !amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, survivorHandle) ? "survivor-queue" :
+            survivor.lastIterations == 0u ? "survivor-no-progress" :
+            survivor.lastIterations >= kS22R32WorkloadIterations ? "survivor-progress-range" :
+            survivor.progressObservations == 0u ? "survivor-no-observations" :
+            !s22r32_task_resources_owned(survivor.task) ? "survivor-resources" :
+            !amd64_multitask_scheduler::valid_saved_context({
+                &survivor.context, survivor.task.identity, survivor.task.generation,
+                survivor.task.state, survivor.task.addressSpace.rootPhysicalAddress,
+                memory::kTaskUserCodeAddress, memory::kOwnedFrameBytes,
+                memory::kTaskUserStackAddress, memory::kOwnedFrameBytes}) ? "survivor-context" :
+            "fault-resources";
+        serial::puts("[CPL3-FAULT] predicate="); serial::puts(reason);
+        serial::puts(" fault-id=0x"); serial::put_hex32(task->identity);
+        serial::puts(" fault-generation=0x"); serial::put_hex32(task->generation);
+        serial::puts(" survivor-id=0x"); serial::put_hex32(survivor.task.identity);
+        serial::puts(" survivor-generation=0x"); serial::put_hex32(survivor.task.generation);
+        serial::puts(" survivor-state=0x"); serial::put_hex8(static_cast<uint8_t>(survivor.task.state));
+        serial::puts(" progress=0x"); serial::put_hex64(survivor.lastIterations);
+        serial::puts(" observations=0x"); serial::put_hex64(survivor.progressObservations);
+        serial::puts(" saved-rip=0x"); serial::put_hex64(survivor.context.interrupt.rip);
+        serial::puts(" saved-cr3=0x"); serial::put_hex64(survivor.context.cr3);
+        serial::putc('\n');
         return reject_user_fault("multitask-runnable-survivor-or-frame-ownership");
     }
 
