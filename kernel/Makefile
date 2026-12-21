@@ -241,7 +241,12 @@ ifeq ($(ARCH),amd64)
 $(KERNEL_PE): $(ALL_OBJS) $(ED25519_GUIDEXOS_MANIFEST) $(GUIDEXOS_REPO_ROOT)/guidexos/libsodium_ed25519_sources.sha256
 	@$(call MKDIR,$(BIN_DIR))
 	@echo "Linking $(ARCH) kernel (PE format)..."
+ifeq ($(NAVHTTPS32_LINK_RESPONSE),1)
+	$(file >$(BIN_DIR)/kernel-link.rsp,$(LDFLAGS) -o $@ $(ALL_OBJS) $(LIBS))
+	$(LD) @$(BIN_DIR)/kernel-link.rsp
+else
 	$(LD) $(LDFLAGS) -o $@ $(ALL_OBJS) $(LIBS)
+endif
 
 # Step 2: Convert PE to ELF64 format
 $(KERNEL): $(KERNEL_PE)

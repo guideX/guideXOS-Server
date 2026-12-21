@@ -7,6 +7,9 @@
 
 #if defined(GXOS_BARE_METAL)
 #include "kernel/core/include/kernel/pit.h"
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE)
+#include "kernel/core/include/kernel/time.h"
+#endif
 #include "kernel/core/include/kernel/serial_debug.h"
 #include "kernel/core/include/kernel/tcp.h"
 #include "kernel/core/include/kernel/vfs.h"
@@ -4386,6 +4389,10 @@ const char* compute_tls_prerequisites_blocker()
 }
 
 } // namespace
+
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE) && defined(GXOS_BARE_METAL) && GXOS_TLS_MBEDTLS_RUNTIME_INCLUDED
+#include "kernel/core/navhttps32_tls_checks.inc"
+#endif
 
 const char* gxos_tls_backend_status_name(GxosTlsBackendStatus status)
 {

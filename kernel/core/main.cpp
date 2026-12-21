@@ -88,6 +88,10 @@
 extern "C" bool gxos_navhttps30_guest_checks(const gxos_roughtime_round_configuration*,
     const gxos_roughtime_round_result*, const gxos_roughtime_measurement_result*);
 #endif
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE)
+extern "C" void gxos_navhttps32_clock_begin();
+extern "C" bool gxos_navhttps32_tls_checks();
+#endif
 
 // Interrupt support
 #include "include/kernel/msi.h"
@@ -1290,6 +1294,9 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         const bool duplicateOperatorRejected =
             duplicateOperatorStatus == GXOS_ROUGHTIME_MEASUREMENT_INVALID_CONFIGURATION &&
             guestNegativeResult.completed_response_count == 0;
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE)
+        gxos_navhttps32_clock_begin();
+#endif
         const gxos_roughtime_measurement_status guestMeasurementStatus =
             kernel::roughtime::acquire_chained_measurement(
                 &guestMeasurementConfiguration, &guestMeasurementContinuity,
@@ -1335,6 +1342,11 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
 #if defined(GXOS_NAVHTTPS30_GUEST_QUALIFICATION_ACTIVE)
         const bool navhttps30Checks = gxos_navhttps30_guest_checks(
             &guestMeasurementConfiguration, &guestRoundResult, &guestMeasurementResult);
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE)
+        const bool navhttps32Checks = gxos_navhttps32_tls_checks();
+        kernel::serial::puts(navhttps32Checks ? "[NAVHTTPS32] result=PASS\n" :
+            "[NAVHTTPS32] result=FAIL\n");
+#endif
         kernel::serial::puts(navhttps30Checks && guestMeasurementPassed && guestTimeBoundaryPassed
             ? "[NAVHTTPS30] result=PASS production_time=disabled public_https=disabled\n"
             : "[NAVHTTPS30] result=FAIL\n");
@@ -1485,6 +1497,21 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::apps::printNavigatorRuntimeSmokeReport();
         gxos::clockassurance::TimeEstimateStore& timeEstimateStoreAfterTls =
             gxos::clockassurance::time_estimate_store();
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE)
+        // Give the qualification runner a bounded window to reset the guest
+        // while a fixture-only lease is still available.
+        const uint64_t resetTicks = kernel::pit::ticks();
+        gxos::clockassurance::TlsTimeEstimateLease resetLease = {};
+        const auto resetLeaseStatus = timeEstimateStoreAfterTls.request_tls_lease(
+            resetTicks * gxos::clockassurance::kTimeEstimatePitTickNanoseconds, &resetLease);
+        const bool resetLeaseReady = resetLeaseStatus ==
+            gxos::clockassurance::TlsTimeEstimateResult::Ready && resetLease.available &&
+            resetLease.scope == gxos::clockassurance::TimeEstimateScope::FixtureOnly;
+        kernel::serial::puts(resetLeaseReady ? "[NAVHTTPS32] active-fixture-lease-before-reset=PASS\n" :
+            "[NAVHTTPS32] active-fixture-lease-before-reset=FAIL\n");
+        while (resetLeaseReady && kernel::pit::ticks() - resetTicks < 1000U)
+            kernel::arch::halt();
+#endif
         timeEstimateStoreAfterTls.invalidate(
             gxos::clockassurance::TimeEstimateReason::ExplicitInvalidation);
         gxos::clockassurance::TimeEstimateInfo invalidatedTlsTime = {};
