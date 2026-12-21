@@ -1,0 +1,122 @@
+[
+  {
+    "path": "fxsave/legacy-focused.png",
+    "bytes": 356925,
+    "sha256": "32f6d4a9ce176ea5501f12cec3dfc7ebbaba40299889b9628ea77fb54b13b6bc"
+  },
+  {
+    "path": "fxsave/legacy-key-down.png",
+    "bytes": 356941,
+    "sha256": "22e574b11196cc463caa225ee4d64880dc9c47a0829c5b504c566ae51db3f72a"
+  },
+  {
+    "path": "fxsave/protected-refocused-selection.png",
+    "bytes": 359845,
+    "sha256": "f7e151f5586f0787db3adca869cbcb147290110c3ca879521856fc82f29146a0"
+  },
+  {
+    "path": "fxsave/serial-excerpt.log",
+    "bytes": 14860,
+    "sha256": "17c40ffb891e1c07bd1b201d4a3d4e98a4a469a37695290a61f0f24ffa0da27c"
+  },
+  {
+    "path": "fxsave/summary.json",
+    "bytes": 7512,
+    "sha256": "4af960ec9260c7a862d416e58a67b111025a93abac2193dbd4cca647819ba94d"
+  },
+  {
+    "path": "fxsave/viewer-after-fault.png",
+    "bytes": 554061,
+    "sha256": "3432aa80fa1a70b50e6eee9a976455d042ff75d1046e5ae14a9f72d658b62662"
+  },
+  {
+    "path": "fxsave/viewer-before-fault.png",
+    "bytes": 554430,
+    "sha256": "214e4b3fec1fc40468d6fb6176a1804dab0188883ae9e2318878c4a9bd89ed9b"
+  },
+  {
+    "path": "fxsave/viewer-first.png",
+    "bytes": 553166,
+    "sha256": "7ddcfe5319b82d45db0f5d68f44f0ecbe0de3ae2d446b3363c16b9a4878926e3"
+  },
+  {
+    "path": "fxsave/viewer-moved.png",
+    "bytes": 539825,
+    "sha256": "333bf2a0bc5972b7ad2af3a166a3825f4a7b222ab9dd487e7202c267f5436575"
+  },
+  {
+    "path": "fxsave/viewer-overlap.png",
+    "bytes": 553632,
+    "sha256": "10ee189910cd024cd348e191289bcb82276a8f4da729031846dd41e91b5e31a0"
+  },
+  {
+    "path": "fxsave/viewer-selected.png",
+    "bytes": 553278,
+    "sha256": "e62b7d3466dcbca8a8a4a9fbfbbfe22e09c24251c4241b4429760a759db20b61"
+  },
+  {
+    "path": "fxsave/viewer-survivor.png",
+    "bytes": 554099,
+    "sha256": "1b7c30f5ddf3d27aab56cd7d6937e4f7556ba6afdd1dfe90efb4f96e833e5d97"
+  },
+  {
+    "path": "xsave/legacy-focused.png",
+    "bytes": 356950,
+    "sha256": "f08c8ea5c45710780d5c75cf639116f146a4efe91095c2af5ed7434f88944a4a"
+  },
+  {
+    "path": "xsave/legacy-key-down.png",
+    "bytes": 356877,
+    "sha256": "70dae88ebf740c977a4554d2d91c997e1a80e4b4bda4692b774abdfb600d9d51"
+  },
+  {
+    "path": "xsave/protected-refocused-selection.png",
+    "bytes": 359781,
+    "sha256": "5e09fef53742223a54092c429b13a89d4559978f6bff83e33242d952fbc2e522"
+  },
+  {
+    "path": "xsave/serial-excerpt.log",
+    "bytes": 14676,
+    "sha256": "35ca981393a07ac343934346f1e5aa7ddf1a798e71c98d18c9ba045619b55d75"
+  },
+  {
+    "path": "xsave/summary.json",
+    "bytes": 7497,
+    "sha256": "1630eedcda13e0f4507d463e7527a7d45d54624ecab5878167b0dec2e0d0318b"
+  },
+  {
+    "path": "xsave/viewer-after-fault.png",
+    "bytes": 554095,
+    "sha256": "b94519a1e4be6fcd0880c1f6157c86b7cd5a5f189104920f6d2aebe9e1204632"
+  },
+  {
+    "path": "xsave/viewer-before-fault.png",
+    "bytes": 554464,
+    "sha256": "871cdd8034e9330ee69606239e666a9ea965873b321dc54e0c22c94c4b6d87a0"
+  },
+  {
+    "path": "xsave/viewer-first.png",
+    "bytes": 553315,
+    "sha256": "802838f473cb0ca2bfa35ce89912a510f6997b202bb03c1095d879e230c3fb4a"
+  },
+  {
+    "path": "xsave/viewer-moved.png",
+    "bytes": 540424,
+    "sha256": "25de49b41b1efc5fd050365b986e080afad1639ee8020a4997979992fa6b2556"
+  },
+  {
+    "path": "xsave/viewer-overlap.png",
+    "bytes": 553643,
+    "sha256": "4e286806825280b20052d4ea017b7fa6e556ec55a0e12fa09282a45ddd09ccbe"
+  },
+  {
+    "path": "xsave/viewer-selected.png",
+    "bytes": 553290,
+    "sha256": "df63d5b678f6792ab65d0207e8d5833460cf2140595bf787bdeb69883160bf0e"
+  },
+  {
+    "path": "xsave/viewer-survivor.png",
+    "bytes": 554134,
+    "sha256": "6592b9f392585500b1d4ebda9e5b8d852cd99c2a9c035928dd21ebc5da884530"
+  }
+]
