@@ -64,15 +64,15 @@ ALIGN_RSP = "and rsp,0xfffffffffffffff0"
 # These sources establish the topology, non-stack data references and the
 # callback identities that an optimized GCC graph cannot express.
 REVIEWED_SOURCES = {
-    "core/interrupts.cpp": "1e6991b58659e861538a7e259dd2ad50233016f0fd2c7f05f98e1acf370e825e",
+    "core/interrupts.cpp": "29a9f66848340a88c1a50ac2d7800654ec93a56c12c3151c8ca191818276ed6f",
     "core/main.cpp": "1890272eaa94c51fec4162bf3b9f06c0675463068205429302e60eefa003b266",
     "core/system_service_bridge.cpp": "d54b37b537f91160f4306e4d4c6aa138e62cfeb293a4cb258e0b1a292daad1be",
     "core/physical_frame_owner.cpp": "4928305135c2258a7496d27b81019ccfcc29f7d5c6adbaf38075ec48dc91c5ef",
     "core/amd64_memory_foundation.cpp": "cf64fa0a67cf9f2d35bb603c0599fcb1d0a932cab4fb8176b4c93f71a38ab1ea",
-    "core/native_elf_baremetal.cpp": "e75201c47dce9a41becdbc25746e9f7e9566102063a3d703eff7988ac6586cd3",
+    "core/native_elf_baremetal.cpp": "2553de4b8379d813ec6bc5482ffc39038aebc11ca11e2683b3453932d4120641",
     "core/protected_task.cpp": "64561f9df2b34f49df4f9c66bc58ae6b1ba2ab0d8df2e3b2fb4ca9f5b22c87e7",
     "core/include/kernel/amd64_recovery7_exception_entry.h": "71891472e01a4c03c94067d5e1de7cfffcbe917709ccfbc47fa267c0e3aeaa11",
-    "arch/amd64/protected_task.asm": "0d724d8dec33f5afe5cd57be2e4a0842693397b3df803c4de6249ece354062ea",
+    "arch/amd64/protected_task.asm": "1141f7aa91e9b1b086e7384227c073d8c47bd2dfe045b5a040c0426f13d5ba9e",
     "arch/amd64/native_elf_call.asm": "7ae26287d8bf9bbf1060038ff61686566a2757926cc479c90a769d246e4a5f0e",
 }
 
@@ -170,7 +170,7 @@ def check_registered_writers(object_dir, map_path, nm):
 
 def check_indirect_sites(object_dir, machine, object_symbols):
     for obj, caller, locations in (
-        (INTERRUPTS, IRQ, {"core/interrupts.cpp:544:31"}),
+        (INTERRUPTS, IRQ, {"core/interrupts.cpp:549:31"}),
         ("core/physical_frame_owner.o", QUERY_FRAME,
          {"core/physical_frame_owner.cpp:42:54", "core/physical_frame_owner.cpp:48:47"}),
     ):

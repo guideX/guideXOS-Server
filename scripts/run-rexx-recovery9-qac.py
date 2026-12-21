@@ -29,8 +29,8 @@ def available(qac):
     # QAC queues acceptance behind existing managed sessions. The CLI starts
     # the child only after the exclusive grant and prepare-launch succeed.
     return (p.returncode == 0 and
-            re.search(r"QEMU processes: \d+ \(0 foreign\)", p.stdout) is not None and
-            re.search(r"Managed sessions: \d+; queued: \d+; blocked: 0", p.stdout) is not None and
+            re.search(r"QEMU processes: 0 \(0 foreign\)", p.stdout) is not None and
+            re.search(r"Managed sessions: 0; queued: 0; blocked: 0", p.stdout) is not None and
             "Recovery: Required" not in p.stdout), p.stdout + p.stderr
 
 
@@ -154,6 +154,8 @@ def main():
     parser.add_argument("--usb-boot", action="store_true",
                         help="boot private read-only ESP over USB for release-root compatibility")
     parser.add_argument("--data-image", type=Path, help="copy a dedicated FAT32 user-data image for compatibility")
+    parser.add_argument("--trace", action="store_true",
+                        help="capture QEMU exception and reset diagnostics for the owned guest")
     args = parser.parse_args()
     qac, qemu, media, out = (p.resolve() for p in (args.qac, args.qemu, args.media, args.output))
     ready, status = available(qac)
@@ -196,6 +198,8 @@ def main():
                   "-device", "ide-hd,drive=userdata,serial=GXOS-DATA-V1"] if args.data_image else []),
                "-serial", f"file:{serial}", "-monitor", "none", "-no-reboot", "-no-shutdown",
                "-qmp", f"tcp:127.0.0.1:{port},server=on,wait=off"]
+    if args.trace:
+        command += ["-d", "int,cpu_reset,guest_errors", "-D", str(out / "qemu-int.log")]
     record = {"scenario": args.scenario, "command": command, "status": "INCOMPLETE",
               "source_esp_tree_sha256": manifest["esp_tree_sha256"],
               "kernel_sha256": digest(out / "esp/kernel.elf")}
@@ -206,8 +210,14 @@ def main():
     try:
         with log.open("wb") as stream:
             process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT)
-            match = wait_for(lambda: re.search(r"QAC QEMU launched: reservation=([a-f0-9]+) pid=(\d+)",
-                                              read(log)), 600, process)
+            def launched():
+                output = read(log)
+                queued = re.search(r"QAC queued for exclusive acceptance: id=([a-f0-9]+)", output)
+                if queued and "QAC QEMU launched:" not in output:
+                    qac_text(qac, "cancel", queued[1])
+                    raise RuntimeError("QAC became busy; owned queued reservation cancelled")
+                return re.search(r"QAC QEMU launched: reservation=([a-f0-9]+) pid=(\d+)", output)
+            match = wait_for(launched, 60, process)
             reservation, pid = match[1], int(match[2])
             if f"QAC exclusive reservation granted: id={reservation}" not in read(log):
                 raise RuntimeError("exclusive grant missing from QAC launch record")
@@ -289,6 +299,8 @@ def main():
             record["qemu_pid_exited"] = check.returncode == 0 and f'"{pid}"' not in check.stdout
             if not record["reservation_released"] or not record["qemu_pid_exited"]:
                 record["cleanup_error"] = "Reservation release or child exit not verified"
+        if (out / "qemu-int.log").exists():
+            record["qemu_trace_sha256"] = digest(out / "qemu-int.log")
         if serial.exists():
             record["serial_sha256"] = digest(serial)
         if args.data_image:

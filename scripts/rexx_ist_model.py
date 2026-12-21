@@ -10,10 +10,10 @@ import subprocess
 import tempfile
 
 SOURCE = Path(__file__).resolve().parents[1] / "kernel/arch/amd64/rexx_ist_entry.asm"
-SOURCE_SHA = "61252c15c83e0998700598a9bd8ebb7930d318503ca6aa1cc39460c3ff377b3a"
+SOURCE_SHA = "71270fb7bfb393c65833f22d3ecd0de185c1028d11e2c5a0e7b2612b1d569814"
 TEXT_SHA = {
-    False: "017a73cd7e706a00aec85ec14d71aa2a484899d481cc2ffa8fac600681654875",
-    True: "105f9b127f30024a2309076f1b78bedd8ee85d8852ba446a751da481be765a8d",
+    False: "af7b6d311136b28dc1e2468f42fc4dbbe6d64243caeac07317f5931bfecce59d",
+    True: "35581c1fb51348e9344c385abc1951d79d99e8ec6272b80d95ffef475904866a",
 }
 CAPACITY, LANDING, FRAME = 16384, 256, 176
 ERROR = {8, 10, 11, 12, 13, 14, 17, 21, 29, 30}
@@ -158,7 +158,7 @@ RELOCATIONS = (
     "gxos_exception_dispatch_active", "gxos_native_fault_recovery_rsp",
     "gxos_native_fault_recovery_rip", "gxos_protected_task_kernel_resume_rsp",
     "gxos_protected_task_kernel_fs_base", "gxos_protected_task_kernel_gs_base",
-    "gxos_protected_task_kernel_resume_rflags", "gxos_protected_task_kernel_resume_rip",
+    "gxos_protected_task_kernel_resume_rip",
     "gxos_ist_terminal_capture", "gxos_exception_nested_vector",
     "gxos_exception_nested_error", "gxos_exception_nested_rip",
     "gxos_exception_nested_cs", "gxos_ist_terminal_capture",
@@ -166,8 +166,8 @@ RELOCATIONS = (
 
 
 RELOCATION_OFFSETS = {
-    False: (0x627, 0x634, 0x665, 0x66f, 0x6a2, 0x6ac, 0x6c2, 0x6c8, 0x6ef, 0x707, 0x71c, 0x72b, 0x732, 0x742, 0x750, 0x75f, 0x76e, 0x77d, 0x783),
-    True: (0x627, 0x634, 0x643, 0x674, 0x67e, 0x6b1, 0x6bb, 0x6d1, 0x6d7, 0x6fe, 0x716, 0x72b, 0x73a, 0x741, 0x751, 0x75f, 0x76e, 0x77d, 0x78c, 0x792),
+    False: (0x627, 0x634, 0x665, 0x66f, 0x6a2, 0x6ac, 0x6c2, 0x6c8, 0x6ef, 0x707, 0x71c, 0x72b, 0x73b, 0x749, 0x758, 0x767, 0x776, 0x77c),
+    True: (0x627, 0x634, 0x643, 0x674, 0x67e, 0x6b1, 0x6bb, 0x6d1, 0x6d7, 0x6fe, 0x716, 0x72b, 0x73a, 0x74a, 0x758, 0x767, 0x776, 0x785, 0x78b),
 }
 
 

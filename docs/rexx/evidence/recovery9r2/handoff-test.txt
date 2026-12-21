@@ -1,0 +1,4 @@
+PASS rexx_ist_entry.asm guarded handoff keeps IF clear
+PASS rexx_ist_entry_recovery9.asm guarded handoff keeps IF clear
+PASS negative control rejects early flags restoration
+PASS shared kernel continuation restores flags

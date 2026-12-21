@@ -1,0 +1,12 @@
+{
+  "offline_entry_equivalence": "PASS",
+  "default_symbols": "PASS",
+  "hardware_trigger_opcodes": "PASS",
+  "sites": {
+    "gxos_recovery9_guard_site": "0x299e10",
+    "gxos_recovery9_ud_site": "0x175865",
+    "gxos_recovery9_nested_ud_site": "0x175845",
+    "gxos_ist_entry_begin": "0x247b30",
+    "gxos_ist_entry_end": "0x2483f3"
+  }
+}

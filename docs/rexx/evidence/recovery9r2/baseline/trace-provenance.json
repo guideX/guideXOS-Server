@@ -1,0 +1,12 @@
+{
+  "full_trace_sha256": "45988b9f2b63beaf4c7ec6b23d42609bac24be8df2bf0318fb0c1f2b144683c5",
+  "baseline_elf_sha256": "03ca0b1ac321f0710e89ab5b94219eb8ba0031d35d9f3a24ad99d8782b84e223",
+  "irq_rip": "0x248c20",
+  "entry_range": [
+    "0x2484f0",
+    "0x248dba"
+  ],
+  "observation": "IRQ0 delivered at the jump immediately after POPFQ; saved RIP is in the guarded IST entry. The terminal guard rejects it.",
+  "excerpt": "last user fault and hardware interrupt records from QEMU -d int,cpu_reset,guest_errors",
+  "full_trace_retained_locally": "D:\\gx-r9r2\\kernel\\build\\recovery9r2-baseline-trace2\\qemu-int.log"
+}

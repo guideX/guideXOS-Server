@@ -1,0 +1,71 @@
+{
+  "optin": {
+    "command": [
+      "mingw32-make",
+      "-j6",
+      "ARCH=amd64",
+      "SHELL=cmd.exe",
+      ".SHELLFLAGS=/d /s /c",
+      "BUILD_DIR=build/recovery9r2-audit-optin",
+      "LDFLAGS=-Tarch/amd64/linker.ld -no-pie --image-base=0x100000 -Map=build/recovery9r2-audit-optin/kernel.map",
+      "REXX_INTEGRATION=1",
+      "EXTRA_CFLAGS=-fstack-usage -fcallgraph-info=su",
+      "all",
+      "rexx-compile-stack-audit"
+    ],
+    "sha256": {
+      "bin/kernel.pe": "b8af7eeb3929f40560349a43adeddf7b5e758741a42fd6c1423a050ba8b24f4d",
+      "bin/kernel.elf": "8438e2a70c3102177f17edb3d852e001d08a3a5004049fac4d3d864a81721c7e",
+      "kernel.map": "9f32374a6227d486c2dc49b17a5db21243edaddb59a9d5998dadbe90babe55da",
+      "ist.json": "a6c3a3cc76e1717243128669d34f30aed0c3a0088cb87fe72261b433b1f7277f",
+      "compile.json": "f4bf2c878dcd3043edb8783edfa3359d365875e2703ec47ec38f6096a559cffb"
+    }
+  },
+  "pf": {
+    "command": [
+      "mingw32-make",
+      "-j6",
+      "ARCH=amd64",
+      "SHELL=cmd.exe",
+      ".SHELLFLAGS=/d /s /c",
+      "BUILD_DIR=build/recovery9r2-audit-pf",
+      "LDFLAGS=-Tarch/amd64/linker.ld -no-pie --image-base=0x100000 -Map=build/recovery9r2-audit-pf/kernel.map",
+      "REXX_INTEGRATION=1",
+      "EXTRA_CFLAGS=-fstack-usage -fcallgraph-info=su -DGXOS_REXX_RECOVERY8_PF_DIAGNOSTIC",
+      "all",
+      "rexx-compile-stack-audit"
+    ],
+    "sha256": {
+      "bin/kernel.pe": "25e41333ca5ffcd833e8fe8b67c45e652140bd440b86262eedd7906e042f3876",
+      "bin/kernel.elf": "dfb314247bde3594ed11c13d4c837345068cd6ce288ee8e2ba21aa0b12b43910",
+      "kernel.map": "03eee6c1908a46453403e1c9eab9686d2564ada2849689b747b883e3eebecea8",
+      "ist.json": "65b1613d1934891790323693e0e1660a32dc18f7b6aabdf319eb4c46a510264f",
+      "compile.json": "531b4abc378ae88bea5fe14a1bdb4ab10a5ff406f3531006c3120a6eee9194db"
+    }
+  },
+  "timer": {
+    "command": [
+      "mingw32-make",
+      "-j6",
+      "ARCH=amd64",
+      "SHELL=cmd.exe",
+      ".SHELLFLAGS=/d /s /c",
+      "BUILD_DIR=build/recovery9r2-audit-timer",
+      "LDFLAGS=-Tarch/amd64/linker.ld -no-pie --image-base=0x100000 -Map=build/recovery9r2-audit-timer/kernel.map",
+      "REXX_INTEGRATION=1",
+      "EXTRA_CFLAGS=-fstack-usage -fcallgraph-info=su",
+      "CPL3_DIAGNOSTIC=1",
+      "CPL3_FAULT_RECOVERY_DIAGNOSTIC=1",
+      "S22R30_TIMER_PREEMPTION_DIAGNOSTIC=1",
+      "all",
+      "rexx-compile-stack-audit"
+    ],
+    "sha256": {
+      "bin/kernel.pe": "587febb62f7f09e13e4f0c2f63eea271c4cd1f2afea26af59ce8a51996cafefa",
+      "bin/kernel.elf": "8685240f1d8cd872f286755e1aec99278497281b15cf4faf3f4e79b6ac023920",
+      "kernel.map": "b3376571afcbde6219e9df0cf8165c34c89a50f271c64154cecd731cfe5a430b",
+      "ist.json": "13f86103f9e1b8be65246353bf06f528b6ed83515f125d1b1b1ef34d12d1d780",
+      "compile.json": "af3c052aa6af0d1e68b1a8b4dea8366a3b92609ab9ae3afa9b99b123c54c7f09"
+    }
+  }
+}

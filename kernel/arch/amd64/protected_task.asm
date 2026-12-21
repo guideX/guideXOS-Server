@@ -165,6 +165,9 @@ gxos_amd64_enter_user:
     iretq
 
 gxos_amd64_user_kernel_resume:
+    ; Restore IF only after leaving the guarded IST entry.
+    push qword [rel gxos_protected_task_kernel_resume_rflags]
+    popfq
     pop r15
     pop r14
     pop r13
@@ -220,8 +223,6 @@ gxos_amd64_user_exit_stub:
     call gxos_amd64_user_exit_dispatch
 
     mov rsp, [rel gxos_protected_task_kernel_resume_rsp]
-    push qword [rel gxos_protected_task_kernel_resume_rflags]
-    popfq
     jmp qword [rel gxos_protected_task_kernel_resume_rip]
 gxos_amd64_user_exit_stub_end:
 

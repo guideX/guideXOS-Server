@@ -1,0 +1,46 @@
+{
+  "schema": "guidexos.rexx.recovery9r2.scorecard.v1",
+  "outcome_a": false,
+  "outcome": "CPL3_RECOVERY_PASS_NATIVE_SCOPE_PARTIAL",
+  "baseline": {
+    "local": "01678c0bafb8e4b65d38f72a8e21807853980225",
+    "remote": "d5473a80bb8f864ed213777beda59039784d6c4a",
+    "tree": "7fede3d34fb5c292a376d87d5546082c2254f0e0"
+  },
+  "root_cause": "IRQ0 after POPFQ inside guarded IST handoff; baseline trace reproduced at GP",
+  "native": {
+    "cpl3_exit_0x80": "PASS",
+    "cpl3_pf_ist4": "PASS",
+    "cpl3_ud_ist3": "PASS",
+    "cpl3_gp": "PASS",
+    "repeated_pf_and_normal_after_each": "PASS",
+    "cr3_reap_frame_accounting": "PASS",
+    "guard_pf_ist4": "PASS",
+    "double_fault_ist5": "NOT_RUN_QAC_BUSY",
+    "general_ud_ist3": "NOT_RUN_QAC_BUSY",
+    "nested_same_ist3": "NOT_RUN_QAC_BUSY",
+    "nmi_ist6": "NOT_RUN_QAC_BUSY",
+    "machine_check_ist7": "NOT_RUN_NO_QUALIFIED_INJECTION",
+    "additional_nesting": "NOT_RUN_NO_QUALIFIED_BOUNDARY",
+    "smp": "NOT_RUN_SINGLE_CPU",
+    "native_elf_lifecycle": "NOT_FULLY_QUALIFIED"
+  },
+  "offline": {
+    "hosted_regressions": "PASS",
+    "handoff_negative_controls": "PASS",
+    "stack_audits": "PASS_OPTIN_PF_TIMER",
+    "amd64_default_and_optin_builds": "PASS",
+    "default_symbol_isolation": "PASS",
+    "synchronous_compile_bound_bytes": 68304
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "vm_execution": "DISABLED",
+    "normal_stack_bound": "INCOMPLETE",
+    "mainline_merged": false,
+    "release_iso": false
+  },
+  "evidence": "evidence/recovery9r2/",
+  "publication_target": "integration/rexx-recovery9r2"
+}

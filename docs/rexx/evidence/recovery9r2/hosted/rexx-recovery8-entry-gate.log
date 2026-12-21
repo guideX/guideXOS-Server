@@ -1,0 +1,6 @@
+RECOVERY8_ENTRY_GATE=PASS checks=33 failures=0
+RECOVERY8_PRIVATE_STACK_GATE=PASS callback=not-invoked
+TEST_EXE=D:\gx-r9r2\kernel\build\recovery9r2-hosted\rexx-recovery8-entry-gate\rexx_recovery8_entry_gate_test.exe
+TEST_EXE_SHA256=ebdd0e025e3fd925768c1684401236e60e32cd81d654136b2a712df580fc4090
+STACK_GATE_TEST_EXE=D:\gx-r9r2\kernel\build\recovery9r2-hosted\rexx-recovery8-entry-gate\rexx_recovery8_private_stack_gate_test.exe
+STACK_GATE_TEST_EXE_SHA256=b475302aec843bc6745f4a44b5db326c0af39a93630ea17caa3e9847f07ab628

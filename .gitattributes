@@ -14,3 +14,7 @@ tests/fixtures/developerstudio-phase25-app.json text eol=lf
 
 # Native qualification hashes cover the exact serial and QAC bytes.
 docs/rexx/evidence/recovery9r1-native/**/*.log -text -diff
+
+# RECOVERY9R2 receipts and transcripts are hashed as captured.
+docs/rexx/evidence/recovery9r2/** -text
+docs/rexx/evidence/recovery9r2/**/*.log -diff

@@ -1,0 +1,23 @@
+{
+  "command": [
+    "mingw32-make",
+    "-j6",
+    "ARCH=amd64",
+    "SHELL=cmd.exe",
+    ".SHELLFLAGS=/d /s /c",
+    "BUILD_DIR=build/recovery9r2-compat",
+    "LDFLAGS=-Tarch/amd64/linker.ld -no-pie --image-base=0x100000 -Map=build/recovery9r2-compat/kernel.map",
+    "REXX_INTEGRATION=1",
+    "REXX_NATIVE_QUALIFICATION=1",
+    "CPL3_DIAGNOSTIC=1",
+    "CPL3_FAULT_RECOVERY_DIAGNOSTIC=1",
+    "EXTRA_CFLAGS=-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE",
+    "all"
+  ],
+  "head": "01678c0bafb8e4b65d38f72a8e21807853980225",
+  "sha256": {
+    "bin/kernel.pe": "06874fc4efbb06112f237b27a898fb9453f24e07a2848487f1f178ed10c35366",
+    "bin/kernel.elf": "36df7f7579b3ff44e1569c38d737125680ea1dc5b99f8ffaab94daa1f5ccfa03",
+    "kernel.map": "042bc344988290e37a51bafc9573b299c337b8ac1af538d2ccdc8c649317935e"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "local_commit": "01678c0bafb8e4b65d38f72a8e21807853980225",
+  "local_tree": "7fede3d34fb5c292a376d87d5546082c2254f0e0",
+  "remote_commit": "d5473a80bb8f864ed213777beda59039784d6c4a",
+  "remote_tree": "7fede3d34fb5c292a376d87d5546082c2254f0e0",
+  "remote_parent": "7a81482203129943fe4bc9afe6127d154af5430c",
+  "remote_ref": "d5473a80bb8f864ed213777beda59039784d6c4a",
+  "fsck": "PASS_FULL_NO_DANGLING"
+}

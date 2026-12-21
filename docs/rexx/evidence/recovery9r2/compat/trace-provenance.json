@@ -1,0 +1,10 @@
+{
+  "full_trace_sha256": "41db2481855892b2bd3d9d72cf0ecd9483a2e56754279374f2bc4a1a17179c73",
+  "kernel_sha256": "36df7f7579b3ff44e1569c38d737125680ea1dc5b99f8ffaab94daa1f5ccfa03",
+  "continuation_range": [
+    "0x24842e",
+    "0x248442"
+  ],
+  "irq_in_continuation_count": 2,
+  "observation": "IRQ0 delivered outside guarded IST entry after flags restoration."
+}

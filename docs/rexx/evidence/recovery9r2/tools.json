@@ -1,0 +1,42 @@
+{
+  "g++": {
+    "path": "C:\\mingw64\\bin\\g++.exe",
+    "sha256": "d27357cc43a1c95a76b7dba66f1af099b8a154fe04f26636ef4e3d130a46a121",
+    "version": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0"
+  },
+  "gcc": {
+    "path": "C:\\mingw64\\bin\\gcc.exe",
+    "sha256": "8263a882177cb7eba69cd941c1f8aa2c02d9079c317e1b54101681516269546e",
+    "version": "gcc (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0"
+  },
+  "nasm": {
+    "path": "C:\\mingw64\\bin\\nasm.exe",
+    "sha256": "fd39691c9c62a53986bfe3946bd4937ac1e78312eba39b1c41d68ffe85b8f12d",
+    "version": "NASM version 2.16.03 compiled on Mar 28 2026"
+  },
+  "ld": {
+    "path": "C:\\mingw64\\bin\\ld.exe",
+    "sha256": "b91d72c4dd358c029174ef3cded4128ef90f5da916306a80ea595d691866d0cf",
+    "version": "GNU ld (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210"
+  },
+  "objcopy": {
+    "path": "C:\\mingw64\\bin\\objcopy.exe",
+    "sha256": "d49bff3ded189c5b27afb6a881146b65e7a5197f88557f000a4e51538fa85aa7",
+    "version": "GNU objcopy (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210"
+  },
+  "objdump": {
+    "path": "C:\\mingw64\\bin\\objdump.exe",
+    "sha256": "62b28ff031448d7106f5d31fe7d7f7617a0e0bd1fcf320876abc3ff27d78dbe1",
+    "version": "GNU objdump (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210"
+  },
+  "mingw32-make": {
+    "path": "C:\\mingw64\\bin\\mingw32-make.exe",
+    "sha256": "d2b74cc035f38c36259c2818bdd92693d3f9d37466a2ecb293d721f704915061",
+    "version": "GNU Make 4.4.1"
+  },
+  "python": {
+    "path": "C:\\Users\\guideX\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+    "sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a",
+    "version": "Python 3.12.10"
+  }
+}

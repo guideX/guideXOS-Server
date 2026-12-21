@@ -1,0 +1,18 @@
+
+kernel\build\recovery9r2-compat\bin\kernel.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+000000000024842e <gxos_amd64_user_kernel_resume>:
+  24842e:	ff 35 5c f2 8b 21    	push   QWORD PTR [rip+0x218bf25c]        # 21b07690 <gxos_protected_task_kernel_resume_rflags>
+  248434:	9d                   	popf
+  248435:	41 5f                	pop    r15
+  248437:	41 5e                	pop    r14
+  248439:	41 5d                	pop    r13
+  24843b:	41 5c                	pop    r12
+  24843d:	5f                   	pop    rdi
+  24843e:	5e                   	pop    rsi
+  24843f:	5b                   	pop    rbx
+  248440:	5d                   	pop    rbp
+  248441:	c3                   	ret

@@ -244,8 +244,8 @@ ist_admit:
     mov rdx, rax
     shr rdx, 32
     wrmsr
-    push qword [rel gxos_protected_task_kernel_resume_rflags]
-    popfq
+    ; Keep IF clear while RIP is inside the guarded IST entry.
+    ; The kernel continuation restores flags after leaving this range.
     jmp [rel gxos_protected_task_kernel_resume_rip]
 
 ist_terminal:

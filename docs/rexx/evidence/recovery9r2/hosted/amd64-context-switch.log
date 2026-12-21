@@ -1,0 +1,8 @@
+PASS: Microsoft x64 voluntary context entry, stack alignment, shadow space, repeated switches, and 8 nonvolatile GPRs
+LIMIT: hosted ABI/context test only; no timer preemption, CPL3, FPU state, or guest scheduling claim
+TEST_EXE=D:\gx-r9r2\kernel\build\recovery9r2-hosted\amd64-context-switch\amd64_context_switch_test.exe
+TEST_EXE_SHA256=d402565d6cf958c0f92fe7bfa152091c49b59adf44aa2b2166c127aab4535f5c
+CONTEXT_OBJECT=D:\gx-r9r2\kernel\build\recovery9r2-hosted\amd64-context-switch\context_switch_asm.obj
+CONTEXT_OBJECT_SHA256=a594962ba3629b431263fe350cd6c4a4db4fb0dd7c4c70811276947f4733bc16
+PROBE_OBJECT=D:\gx-r9r2\kernel\build\recovery9r2-hosted\amd64-context-switch\context_switch_probe.obj
+PROBE_OBJECT_SHA256=bb25ce11be1b1a4a5bd7137ee5b56d866fbc8a2afecec52e1e1966153c600ae6

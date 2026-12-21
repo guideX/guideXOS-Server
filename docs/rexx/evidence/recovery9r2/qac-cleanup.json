@@ -1,0 +1,17 @@
+{
+  "owned_reservations_remaining": 0,
+  "owned_run_reservations": [
+    "cee0327386394afab351fad1fc05415a",
+    "73654f4b5a9b41aab6ef6741ea6ed6f9",
+    "50fe2b6fbca0484a84ea05c7566561f7"
+  ],
+  "owned_children_exited": true,
+  "cancelled_queued_reservation": {
+    "id": "5a793e1d479441819ad33038479a0e64",
+    "child": null,
+    "state": "Cancelled"
+  },
+  "coordinator_status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 23372s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+  "coordinator_has_other_sessions": true,
+  "note": "Other sessions were left untouched. Each owned child exit and reservation release is recorded in its run.json."
+}

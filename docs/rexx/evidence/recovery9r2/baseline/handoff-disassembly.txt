@@ -1,0 +1,26 @@
+
+D:\gx-r9\kernel\build\recovery9r1-preview-compat\bin\kernel.elf:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000248bdc <ist_admit.protected_recover>:
+  248bdc:	48 8b 25 bd ea 8b 21 	mov    rsp,QWORD PTR [rip+0x218beabd]        # 21b076a0 <gxos_protected_task_kernel_resume_rsp>
+  248be3:	66 b8 10 00          	mov    ax,0x10
+  248be7:	8e d8                	mov    ds,eax
+  248be9:	8e c0                	mov    es,eax
+  248beb:	8e e0                	mov    fs,eax
+  248bed:	8e e8                	mov    gs,eax
+  248bef:	b9 00 01 00 c0       	mov    ecx,0xc0000100
+  248bf4:	48 8b 05 8d ea 8b 21 	mov    rax,QWORD PTR [rip+0x218bea8d]        # 21b07688 <gxos_protected_task_kernel_fs_base>
+  248bfb:	48 89 c2             	mov    rdx,rax
+  248bfe:	48 c1 ea 20          	shr    rdx,0x20
+  248c02:	0f 30                	wrmsr
+  248c04:	b9 01 01 00 c0       	mov    ecx,0xc0000101
+  248c09:	48 8b 05 70 ea 8b 21 	mov    rax,QWORD PTR [rip+0x218bea70]        # 21b07680 <gxos_protected_task_kernel_gs_base>
+  248c10:	48 89 c2             	mov    rdx,rax
+  248c13:	48 c1 ea 20          	shr    rdx,0x20
+  248c17:	0f 30                	wrmsr
+  248c19:	ff 35 71 ea 8b 21    	push   QWORD PTR [rip+0x218bea71]        # 21b07690 <gxos_protected_task_kernel_resume_rflags>
+  248c1f:	9d                   	popf
+  248c20:	ff 25 72 ea 8b 21    	jmp    QWORD PTR [rip+0x218bea72]        # 21b07698 <gxos_protected_task_kernel_resume_rip>

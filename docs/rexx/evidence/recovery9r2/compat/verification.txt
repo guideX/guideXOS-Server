@@ -1,0 +1,5 @@
+PASS: PF, UD, GP, repeated PF; each reaped and followed by a normal exit
+PASS rejects vector
+PASS rejects accounting
+PASS rejects reap
+PASS rejects exit
