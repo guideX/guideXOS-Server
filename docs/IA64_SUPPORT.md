@@ -1,6 +1,6 @@
 # IA-64 Support: IA64-1 Architecture Audit and Build Foundation
 
-**IA64-RECOVERY6 — Outcome D, authorization required.** Read-only preflight found no active WPR recording. The current token is not elevated. One bounded WSL trace and one Ubuntu root launch await explicit owner approval. No trace or Linux launch occurred. See [Recovery 6 diagnostics](IA64_RECOVERY6_WSL_ETW_PROCESS_LAUNCH_DIAGNOSTICS.md).
+**IA64-RECOVERY6 — Outcome B, `IA64_RECOVERY6_FAILURE_BOUNDARY_LOCALIZED`.** One approved WSL trace captured guest boot and an initialization message sent to Ubuntu. The root probe timed out after 15 seconds. The exact cause remains unverified. WPR stopped cleanly. See [Recovery 6 diagnostics](IA64_RECOVERY6_WSL_ETW_PROCESS_LAUNCH_DIAGNOSTICS.md).
 
 **IA64-RECOVERY5 — Outcome C, `IA64_RECOVERY5_ETW_AUTHORIZATION_REQUIRED`.** Elevated Hyper-V records confirm VM startup and Ubuntu disk attachment. Linux process launch and response remain unverified. A bounded WSL trace and one reproduction require separate owner approval. See [Recovery 5 diagnostics](IA64_RECOVERY5_ELEVATED_WSL_EVENT_DIAGNOSTICS.md).
 

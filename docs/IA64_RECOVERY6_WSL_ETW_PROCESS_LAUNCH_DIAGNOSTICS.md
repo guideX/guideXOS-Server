@@ -1,6 +1,50 @@
 # IA64-RECOVERY6 WSL process-launch diagnostics
 
-**Outcome D — `IA64_RECOVERY6_AUTHORIZATION_REQUIRED`.** No ETW recording or Linux process launch was authorized or performed. The failure boundary remains unverified.
+**Outcome B — `IA64_RECOVERY6_FAILURE_BOUNDARY_LOCALIZED`.** One approved capture shows guest boot and an initialization message sent to the Ubuntu instance. The trace does not establish why the requested process failed to return. The original authorization gate and preparation record are retained below.
+
+## Approved capture and findings
+
+The owner explicitly approved one temporary WSL ETW recording and one bounded Ubuntu root process-launch reproduction. The owner also supplied output from a separate manual invocation reporting `Failed to start the systemd user session for 'root'`. Its timestamp, exit status and relation to the traced attempt are unknown. It is useful context and does not establish the trace's root cause.
+
+Starting HEAD for the approved run was `5a275a457aea5ec34e5b90815505d4c1826bfa23`. Branch `IA64_SUPPORT` was one commit ahead of its local tracking reference. The final HEAD is the documentation commit containing this update, obtainable with `git rev-parse HEAD`. The existing untracked restoration report was preserved.
+
+The elevated supervisor rechecked WPR, free space and the profile hash. WPR reported no recording. Other system ETW sessions were present and were left alone. Windows 11 Pro build 26300, WPR 10.0.26100.10068, WSL 2.7.11.0 and kernel 6.18.33.2-2 were recorded. Ubuntu was Stopped in the preflight listing.
+
+The [pinned Microsoft WSL profile](https://github.com/microsoft/WSL/blob/b4ce6c196da1caa01e4787cd57ec251a74c88a5c/diagnostics/wsl.wprp) was used with `WSL.Verbose.File`. Evidence is local at `D:\dev\IA64_RECOVERY6_EVIDENCE\20261220-163036-0054e3b9bc6343a58cac4e59fc6c40fc`. The profile SHA-256 is `92A3A76143B449BC3F1337FFA1E1111B524683D60C1405C9060CC35BE984840D`. The 6815744-byte ETL SHA-256 is `AE711C79622F216C75BFC8FA58578199B4FA829C29D4494D6E762883D9344FE3`. The local hash manifest covers the supervisor, exports and logs. Raw traces were not uploaded.
+
+| Time, UTC−08:00 | Observation |
+|---|---|
+| 16:32:04.683 | WPR start requested. |
+| 16:32:05.268 | WPR start returned success. |
+| 16:32:05.297 | Single `wsl.exe --distribution Ubuntu-24.04 --user root --exec /bin/true` client started, PID 21492. |
+| 16:32:20.311 | Probe timed out after 15.011 s. Only that client was killed, exit code −1. Captured stdout and stderr were empty. Service-side cancellation is unverified. |
+| 16:32:20.383 | Stop requested, 15.697 s after the start request and about 15.116 s after successful start. |
+| 16:32:28.983 | WPR reported successful save. Named and global status checks both reported no recording. The ETL was opened exclusively and hashed. |
+
+The ETL summary reports 16 s, 3146 events processed and zero events lost. `tracerpt` initially warned about schema mismatches. A second local export with `-lr` returned the same relevant fields. TraceLogging events have event ID 0 in these exports; payload fields identify the messages. No activity ID links the later messages to the client PID.
+
+| Time, UTC−08:00 | Provider and evidence |
+|---|---|
+| 16:32:05.357501 | Microsoft.Windows.Lxss.Manager, PID 6676, Ubuntu-24.04, instance `{ea1e83f0-97b5-416a-b6df-7ad9c047f031}`. |
+| 16:32:07.988163 | Same provider relayed guest kernel text `Run /init as init process`, VM `{8fc83947-fc83-4171-af92-4f3a344cecd0}`. |
+| 16:32:07.990697 | `mini_init` reported guest capabilities and kernel version. |
+| 16:32:13.775732 | `LxInitCreateProcess` targeted `/init telagent`. The next result fields were −1648300580 at 16:32:14.337778 and 0 at 16:32:14.338749. This is auxiliary startup activity. |
+| 16:32:14.818099 | `LxMiniInitMessageLaunchInit` sent for Ubuntu-24.04, ext4, device 3. |
+| 16:32:17.748422 | Guest kernel text reported an ext4 read/write mount on sdd. This does not establish full filesystem health. |
+| 16:32:19.310308 and 16:32:19.310453 | Two `LxMiniInitMessageCreateInstanceResult` records reported result 0 and failure step 0, with guest PIDs 177 and 169. The records lack distinct activity IDs. |
+| 16:32:19.310819 | `WslCorePort` sent `LxInitMessageInitialize`. No initialization response or `/bin/true` process-creation message was identified before capture stop. |
+
+The [WSL 2.7.11 implementation](https://github.com/microsoft/WSL/blob/2.7.11/src/windows/service/exe/WslCoreInstance.cpp) sends initialization configuration and waits for a reply before marking the instance initialized. It obtains a session leader before sending a requested process creation message. The observed sequence localizes investigation to instance initialization and subsequent request handling. The matching Ubuntu name and timing support the association, but the zero activity IDs prevent a definitive per-client match. Missing events alone cannot prove where a wait occurred.
+
+The trace also contains `0x80070002` opening a configuration file and `0x8007023E` for a connectivity check with getaddrinfo error 11001. Neither record establishes a process-launch failure. No specific storage or virtualization failure was established. The user's systemd warning makes guest session initialization worth investigating, but the trace contains no matching systemd failure or journal evidence.
+
+The narrowest next diagnostic is a separately approved, bounded read-only investigation of the Ubuntu systemd and WSL init journal around the attempt, if guest command execution becomes available. Focus on the root user session and initialization timings. If commands remain blocked, seek a targeted WSL guest initialization trace with appropriate instrumentation. No repair is justified yet.
+
+No distribution termination, WSL shutdown, service restart, reboot, filesystem repair, IA-64 build or guest execution, or push was performed. The historical A→B→A milestone remains unchanged.
+
+## Original preflight and authorization record
+
+**Outcome D at the preflight gate — `IA64_RECOVERY6_AUTHORIZATION_REQUIRED`.** No ETW recording or Linux process launch had been authorized or performed at that point.
 
 ## Repository
 
