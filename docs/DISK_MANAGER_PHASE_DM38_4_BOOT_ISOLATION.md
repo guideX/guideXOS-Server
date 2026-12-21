@@ -89,3 +89,10 @@ Stage B remains blocked until the device-visible DMA mapping contract, actual ru
 ## Git and phase state
 
 The coherent source, host tests, and documentation are committed on `DISK_MANAGER_IMPROVEMENTS`; the final commit ID and optional one-attempt push result are recorded in the external artifact manifest. `.phase` is intentionally unchanged at DM37→DM38. DM39 is not started.
+
+## DM38-6R1 follow-up
+
+[DMA mapping and revocation](DISK_MANAGER_PHASE_DM38_6R1_PRODUCTION_DMA_MAPPING.md)
+records the bounded ownership pool, software stop sequence and remaining
+hardware enforcement gates. Physical xHCI and storage remain unauthorized.
+DM38 stays active.

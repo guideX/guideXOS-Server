@@ -40,6 +40,7 @@
 #include "include/kernel/storage_boot_policy.h"
 #if defined(ARCH_AMD64)
 #include "include/kernel/usb_pci_diagnostics.h"
+#include "dma_pool_internal.h"
 #endif
 #include "include/kernel/ata.h"
 #include "include/kernel/ahci.h"
@@ -796,6 +797,11 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::ahci::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
             kernel::nvme::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
 #if defined(ARCH_AMD64)
+            // Reserve software ownership records for the dedicated image pool.
+            // This does not establish DMA mappings or admit any requester.
+            const bool dmaPoolReserved=kernel::dma_authority::initialize_dma_pool(bootinfo->KernelPhysicalBase);
+            kernel::serial::puts(dmaPoolReserved ? "[DMA-POOL] image backing reserved; hardware mapping unavailable\n"
+                                                 : "[DMA-POOL] image backing unavailable; DMA denied\n");
             kernel::usb::hci::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
 #endif
         }

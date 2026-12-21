@@ -758,3 +758,10 @@ The [DM38-6 report](DISK_MANAGER_PHASE_DM38_6_REQUESTER_BOUND_DMA_SAFETY.md)
 records the bounded kernel contract and its hosted qualification. Hardware
 mapping and controller drain remain unproven. The production gate denies
 admission, and physical xHCI remains unauthorized. DM38 stays active.
+
+## DM38-6R1 follow-up
+
+[DMA mapping and revocation](DISK_MANAGER_PHASE_DM38_6R1_PRODUCTION_DMA_MAPPING.md)
+records the bounded ownership pool, software stop sequence and remaining
+hardware enforcement gates. Physical xHCI and storage remain unauthorized.
+DM38 stays active.

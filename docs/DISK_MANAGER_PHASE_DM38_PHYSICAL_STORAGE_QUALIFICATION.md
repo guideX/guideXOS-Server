@@ -991,3 +991,10 @@ The [requester-bound DMA report](DISK_MANAGER_PHASE_DM38_6_REQUESTER_BOUND_DMA_S
 records software contract checks and the remaining hardware mapping blockers.
 Physical reconnaissance continues to quarantine storage. No new physical
 boot, DMA experiment, USB-media write or storage access is authorized.
+
+## DM38-6R1 follow-up
+
+[DMA mapping and revocation](DISK_MANAGER_PHASE_DM38_6R1_PRODUCTION_DMA_MAPPING.md)
+records the bounded ownership pool, software stop sequence and remaining
+hardware enforcement gates. Physical xHCI and storage remain unauthorized.
+DM38 stays active.

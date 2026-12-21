@@ -195,3 +195,10 @@ invalidation with failure containment, and qualify the production path under
 a configured virtual IOMMU. Only then implement concurrent boot HID
 interfaces with a strict allowlist. Physical xHCI requires separate owner
 authorization after hardware prerequisites are qualified.
+
+## DM38-6R1 follow-up
+
+[DMA mapping and revocation](DISK_MANAGER_PHASE_DM38_6R1_PRODUCTION_DMA_MAPPING.md)
+records the bounded ownership pool, software stop sequence and remaining
+hardware enforcement gates. Physical xHCI and storage remain unauthorized.
+DM38 stays active.

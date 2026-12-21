@@ -219,3 +219,10 @@ separate. Only after those gates and a source-matched package pass may the
 owner consider a supervised physical HID test with all internal drives
 disconnected. SPARE-CAR-PC physical xHCI execution remains on hold. Stage B
 storage testing remains unauthorized.
+
+## DM38-6R1 follow-up
+
+[DMA mapping and revocation](DISK_MANAGER_PHASE_DM38_6R1_PRODUCTION_DMA_MAPPING.md)
+records the bounded ownership pool, software stop sequence and remaining
+hardware enforcement gates. Physical xHCI and storage remain unauthorized.
+DM38 stays active.
