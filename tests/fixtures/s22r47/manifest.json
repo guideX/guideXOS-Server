@@ -12,6 +12,7 @@
     "transferBytes": 512,
     "codePages": 1,
     "dataPages": 1,
-    "stackPages": 1
+    "stackPages": 1,
+    "outputBytes": 1
   }
 }
