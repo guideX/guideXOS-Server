@@ -4,8 +4,8 @@
 
 namespace kernel { namespace protected_elf {
 #if defined(GXOS_S22R49_PAINT)
-static const size_t kExitInstructionOffset = 1196u;
-static const size_t kGuardReadInstructionOffset = 1165u;
+static const size_t kExitInstructionOffset = 1209u;
+static const size_t kGuardReadInstructionOffset = 1178u;
 #elif defined(GXOS_S22R47_CALCULATOR)
 static const size_t kExitInstructionOffset = 974u;
 static const size_t kGuardReadInstructionOffset = 943u;

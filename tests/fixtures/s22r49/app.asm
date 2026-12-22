@@ -12,7 +12,8 @@ _start:
     test rax,rax
     js exit_setup
     mov r12,rax
-    call full_render
+    lea rbx,[poll]
+    jmp full_render
 poll:
     mov eax,0x1103
     mov edi,1
@@ -89,8 +90,8 @@ clear_canvas:
     xor eax,eax
     mov ecx,300
     rep stosq
-    call full_render
-    jmp poll
+    lea rbx,[poll]
+    jmp full_render
 stroke:
     mov eax,[event+4]
     cmp eax,240
@@ -127,8 +128,9 @@ stroke:
     neg eax
     add eax,[delta_x]
     mov r15d,eax
-.loop:
-    call brush
+stroke_loop:
+    jmp brush
+stroke_brushed:
     cmp r13d,[target_x]
     jne .advance
     cmp r14d,[target_y]
@@ -144,17 +146,17 @@ stroke:
     add r13d,[step_x]
 .skip_x:
     cmp ebx,[delta_x]
-    jg .loop
+    jg stroke_loop
     add r15d,[delta_x]
     add r14d,[step_y]
-    jmp .loop
+    jmp stroke_loop
 .done:
     mov eax,[target_x]
     mov [last_x],eax
     mov eax,[target_y]
     mov [last_y],eax
-    call render_region
-    jmp poll
+    lea rbx,[poll]
+    jmp render_region
 ; Draw a 3 by 3 brush, clipping to the canvas and accumulating damage.
 brush:
     mov r8d,r14d
@@ -215,7 +217,7 @@ brush:
     cmp r8d,eax
     jle .row
 .done:
-    ret
+    jmp stroke_brushed
 full_render:
     mov dword [left_edge],0
     mov dword [top_edge],0
@@ -281,7 +283,7 @@ render_region:
     inc r14d
     cmp r14d,[bottom_edge]
     jb .row
-    ret
+    jmp rbx
 guard_setup:
     mov rsi,0x00007f8000002000
     lea rdi,[event]
