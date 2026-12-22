@@ -1,5 +1,6 @@
 #include "iommu_service_internal.h"
 #include "include/kernel/iommu_buffer_pool.h"
+#include "include/kernel/msi.h"
 
 #if defined(__x86_64__) && !defined(GXOS_IOMMU_HOSTED_TEST)
 extern "C" char __kernel_start[], __kernel_end[];
@@ -20,6 +21,8 @@ uint64_t poolPhysical = 0;
 RouteRecord routes[iommu_manager::MaxRequesters]{};
 PciProof proofs[iommu_manager::MaxRequesters]{};
 Observation observations[iommu_manager::MaxEvidence]{};
+AhciSnapshot ahciObservation{};
+uint32_t ahciEpoch=0;
 #if defined(GXOS_IOMMU_HOSTED_TEST)
 bool (*testProbe)(const iommu_manager::RequesterIdentity&, PciProof&) = nullptr;
 #endif
@@ -32,6 +35,7 @@ struct Guard {
         if (held) {
             uint32_t epoch = __atomic_load_n(&changeEpoch, __ATOMIC_ACQUIRE);
             if (epoch != appliedEpoch || epoch == UINT32_MAX) {
+                ahciObservation={}; ahciEpoch=0;
                 for (unsigned i=0;i<manager.requester_count();++i) {
                     if (!routes[i].bootObservation) continue;
                     manager.retire_requester({i, routes[i].deviceGeneration});
@@ -220,6 +224,47 @@ bool route_snapshot(unsigned index, RouteRecord& out) {
     if (!guard.held || state != State::Ready || index >= manager.requester_count() ||
         !routes[index].bootObservation) return false;
     out=routes[index]; return true;
+}
+// Called once after route discovery. PCI reads are outside the registry lock.
+// The current PCI interface supplies BAR values but no assigned resource
+// lengths. Never infer the aperture size by writing the BAR or by mapping an
+// arbitrary physical range. The register reader remains blocked here.
+void observe_ahci_boot() {
+#if defined(GXOS_IOMMU_HOSTED_TEST)
+    // Hosted discovery has no PCI configuration adapter.
+    return;
+#else
+    AhciSnapshot result{};
+    uint32_t epoch=__atomic_load_n(&changeEpoch,__ATOMIC_ACQUIRE);
+    for (unsigned i=0;i<iommu_manager::MaxRequesters;++i) {
+        RouteRecord r{};
+        if (!route_snapshot(i,r) || (r.pciClass >> 8) != 0x0106 || (r.pciClass & 255) != 1) continue;
+        ++result.controllers;
+        Handle h{i,r.deviceGeneration};
+        if (revalidate(h) != Status::Ok || r.segment) continue;
+        uint8_t bus=uint8_t(r.requesterId>>8), dev=uint8_t((r.requesterId>>3)&31);
+        uint8_t fn=uint8_t(r.requesterId&7);
+        uint32_t bar=msi::pci_config_read32(bus,dev,fn,0x24);
+        if (bar != msi::pci_config_read32(bus,dev,fn,0x24) || revalidate(h) != Status::Ok) continue;
+        if (!result.pciVerified) {
+            result.route=r; result.requesterSlot=i; result.bar=bar; result.pciVerified=true;
+            result.sample.identity=ahci_observation::Identity::Verified;
+        }
+    }
+    Guard guard;
+    if (guard.held && state == State::Ready && epoch != UINT32_MAX &&
+        (!result.pciVerified || manager.requester({result.requesterSlot,result.route.deviceGeneration})) &&
+        epoch == __atomic_load_n(&changeEpoch,__ATOMIC_ACQUIRE)) {
+        ahciObservation=result; ahciEpoch=epoch;
+    }
+#endif
+}
+bool ahci_snapshot(AhciSnapshot& out) {
+    Guard guard;
+    if (!guard.held || !ahciEpoch || ahciEpoch != appliedEpoch) return false;
+    if (ahciObservation.pciVerified && !manager.requester(
+        {ahciObservation.requesterSlot,ahciObservation.route.deviceGeneration})) return false;
+    out=ahciObservation; return true;
 }
 bool report_observation(const Observation& observation) {
     using namespace iommu_manager;

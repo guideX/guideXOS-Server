@@ -10043,6 +10043,14 @@ static uint64_t draw_input3d_diagnostics_panel()
                 "Buffer pool UNAVAILABLE / SATA owner UNKNOWN", rgb(205, 218, 238));
             input3d_panel_draw_line(&writer, "Handoff/drain UNKNOWN / isolation UNVERIFIED / DMA BLOCKED",
                 rgb(205, 218, 238));
+            iommu_service::AhciSnapshot ahci{};
+            if (iommu_service::ahci_snapshot(ahci)) {
+                p = input3d_panel_append(serviceLine, sizeof(serviceLine), 0u, "AHCI controllers=");
+                p = input3d_panel_decimal(serviceLine, sizeof(serviceLine), p, ahci.controllers);
+                input3d_panel_append(serviceLine, sizeof(serviceLine), p,
+                    ahci.pciVerified ? " / PCI verified / MMIO unknown" : " / identity unknown");
+                input3d_panel_draw_line(&writer, serviceLine, rgb(205, 218, 238));
+            }
             input3d_panel_draw_line(&writer, service.firstBlocker == iommu_service::Blocker::NoValidatedRoute ?
                 "First blocker: no validated route" : service.firstBlocker == iommu_service::Blocker::ServiceUnavailable ?
                 "First blocker: service unavailable" : service.firstBlocker == iommu_service::Blocker::OwnershipAndDrainUnknown ?

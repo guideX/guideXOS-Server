@@ -1075,6 +1075,27 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             else if (bootinfo->AcpiIvrsTableCount == 1 && bootinfo->AcpiDmarTableCount == 0)
                 kernel::amd_iommu::collect_service_routes();
         }
+        kernel::iommu_service::observe_ahci_boot();
+#if defined(GXOS_INPUT3D_DIAGNOSTICS)
+        {
+            kernel::iommu_service::AhciSnapshot a{};
+            if (kernel::iommu_service::ahci_snapshot(a)) {
+                kernel::serial::puts("[AHCI-R17R7] controllers=");
+                kernel::serial::put_hex32(a.controllers);
+                if (a.pciVerified) {
+                    kernel::serial::puts(" segment="); kernel::serial::put_hex32(a.route.segment);
+                    kernel::serial::puts(" rid="); kernel::serial::put_hex32(a.route.requesterId);
+                    kernel::serial::puts(" vendor="); kernel::serial::put_hex32(a.route.vendor);
+                    kernel::serial::puts(" device="); kernel::serial::put_hex32(a.route.deviceId);
+                    kernel::serial::puts(" command="); kernel::serial::put_hex32(a.route.command);
+                    kernel::serial::puts(" generation="); kernel::serial::put_hex32(a.route.deviceGeneration);
+                    kernel::serial::puts(" unit="); kernel::serial::put_hex64(a.route.remappingRegisterBase);
+                    kernel::serial::puts(" bar5="); kernel::serial::put_hex32(a.bar);
+                }
+                kernel::serial::puts(" MMIO=UNKNOWN handoff=UNKNOWN drain=UNKNOWN DMA=BLOCKED\n");
+            }
+        }
+#endif
         kernel::amd_iommu::qualify_xhci_controllers();
         kernel::intel_vtd::qualify_xhci_controllers();
         // The first desktop frame predates hardware discovery. Publish the

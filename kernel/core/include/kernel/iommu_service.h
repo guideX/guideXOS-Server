@@ -3,6 +3,7 @@
 #include "kernel/dma_policy.h"
 #include "kernel/dma_memory.h"
 #include "kernel/vtd_image.h"
+#include "kernel/ahci_observation.h"
 
 namespace kernel {
 namespace intel_vtd { void collect_service_routes(); }
@@ -38,6 +39,18 @@ struct RouteRecord {
     uint8_t header;
 };
 bool route_snapshot(unsigned index, RouteRecord& out);
+// Informational only. Register evidence remains unknown until a verified PCI
+// resource extent is available without BAR sizing writes.
+struct AhciSnapshot {
+    unsigned controllers;
+    unsigned requesterSlot;
+    RouteRecord route;
+    uint32_t bar;
+    ahci_observation::Sample sample;
+    bool pciVerified, resourceExtentKnown;
+};
+void observe_ahci_boot();
+bool ahci_snapshot(AhciSnapshot& out);
 enum class ObservationKind : uint8_t {
     FirmwareServicesTerminated, FirmwareDeviceState, HandoffRequested,
     HandoffAcknowledged, DriverOwnership, DmaDrained, EngineQuiesced

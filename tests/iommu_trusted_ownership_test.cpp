@@ -50,6 +50,9 @@ int main() {
     using namespace kernel::iommu_service;
     using F=HostedDiscoveryFixture;
     using A=kernel::vtd_image::Access;
+    AhciSnapshot ahci{};
+    observe_ahci_boot();
+    CHECK(!ahci_snapshot(ahci));
     {
         using namespace kernel;
         uint8_t descriptors[80]{};
