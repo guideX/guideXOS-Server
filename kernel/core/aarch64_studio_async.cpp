@@ -3,6 +3,9 @@
 #include "compiler/compiler_build_service.h"
 #include "../arch/arm64/phase2_el0.h"
 #include "guidexos/types.h"
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+#include "include/kernel/serial_debug.h"
+#endif
 
 namespace kernel { namespace studio_async {
 namespace {
@@ -18,6 +21,20 @@ struct Request {
 };
 Owner owners[kOwners]{};
 Request requests[kRequests]{};
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+void evidence_value(const char* name, uint64_t value) {
+    serial::puts(name);
+    serial::put_hex64(value);
+}
+void evidence_request(const char* event, const Request& r) {
+    serial::puts("[STUDIO-RUN1] ");
+    serial::puts(event);
+    evidence_value(" owner=", r.owner);
+    evidence_value(" generation=", r.identity.generation);
+    evidence_value(" request=", r.id);
+    evidence_value(" execution=", r.execution);
+}
+#endif
 uint64_t next_owner = UINT64_C(0x5354000000000001);
 uint64_t next_request = UINT64_C(0x5352000000000001);
 struct Guard {
@@ -49,6 +66,12 @@ bool equal_bytes(const void* a, const void* b, size_t n) {
 void closing(Owner& o) {
     if (!o.id || o.closing) return;
     o.closing = true;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    serial::puts("[STUDIO-RUN1] OWNER_CLOSE");
+    evidence_value(" owner=", o.id);
+    evidence_value(" incarnation=", o.incarnation);
+    serial::puts("\n");
+#endif
     compiler::BareMetalBuildService::abandon_owner(o.id);
 }
 uint32_t state_for(uint64_t s) {
@@ -115,15 +138,31 @@ void maintenance() {
             if (r.reaped || phase2_el0_task_abandon(r.execution, o.task_id)) r = {};
             else pending = true;
         }
-        if (!pending) o = {};
+        if (!pending) {
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+            serial::puts("[STUDIO-RUN1] OWNER_CLEANED");
+            evidence_value(" owner=", o.id);
+            serial::puts("\n");
+#endif
+            o = {};
+        }
     }
 }
 int32_t build_identity(uint64_t owner, uint64_t handle, const char* project,
                        gx_studio_build_identity_v1* output) {
     Guard g;
     if (!current(find_owner(owner))) return GX_ERROR_PERMISSION_DENIED;
-    return compiler::BareMetalBuildService::build_identity(owner, handle, project, output)
-        ? GX_OK : GX_ERROR_INVALID_ARGUMENT;
+    const bool valid = compiler::BareMetalBuildService::build_identity(owner, handle, project, output);
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    if (valid) {
+        serial::puts("[STUDIO-RUN1] BUILD_IDENTITY");
+        evidence_value(" owner=", owner);
+        evidence_value(" handle=", handle);
+        evidence_value(" generation=", output->generation);
+        serial::puts("\n");
+    }
+#endif
+    return valid ? GX_OK : GX_ERROR_INVALID_ARGUMENT;
 }
 int32_t prepare(uint64_t owner, const gx_studio_build_identity_v1* identity,
                 uint64_t budget_us, uint64_t* request) {
@@ -165,6 +204,10 @@ int32_t prepare(uint64_t owner, const gx_studio_build_identity_v1* identity,
     slot->execution = execution;
     slot->result = {sizeof(slot->result), 1, slot->id, execution, GX_STUDIO_CREATED, 0, 0};
     *request = slot->id;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    evidence_request("PREPARE", *slot);
+    serial::puts("\n");
+#endif
     return GX_OK;
 }
 int32_t start(uint64_t owner, uint64_t id, uint64_t execution,
@@ -188,6 +231,10 @@ int32_t start(uint64_t owner, uint64_t id, uint64_t execution,
     // The runtime checks task state and scheduler eligibility while interrupts are masked.
     if (!phase2_el0_task_start(execution, find_owner(owner)->task_id)) return GX_ERROR_FAILED;
     r->result.state = GX_STUDIO_READY;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    evidence_request("START", *r);
+    serial::puts("\n");
+#endif
     return GX_OK;
 }
 int32_t query_details(uint64_t owner, uint64_t id, gx_studio_async_result_v2* result) {
@@ -232,15 +279,46 @@ int32_t reap(uint64_t owner, uint64_t id) {
     if (!r || r->reaped) return GX_ERROR_INVALID_ARGUMENT;
     Owner* o = find_owner(owner);
     if (!update(*r, *o)) return GX_ERROR_FAILED;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    gxos_aarch64_el0_task_result observed{};
+    const bool have_observation = phase2_el0_task_query(r->execution, o->task_id, &observed) != 0;
+#endif
     if (!phase2_el0_task_reap(r->execution, o->task_id)) return GX_ERROR_BUSY;
     r->reaped = true;
     r->result.state = GX_STUDIO_REAPED;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    if (have_observation) {
+        evidence_request("TERMINAL", *r);
+        evidence_value(" state=", observed.state);
+        evidence_value(" result_kind=", observed.result_kind);
+        if (observed.state == scheduler::EXECUTION_COMPLETED)
+            evidence_value(" result_bits=", observed.result_value);
+        evidence_value(" el0_entries=", observed.el0_entry_count);
+        evidence_value(" timer_irqs=", observed.el0_timer_interrupt_count);
+        evidence_value(" user_pages=", observed.user_page_count);
+        evidence_value(" table_pages=", observed.page_table_page_count);
+        evidence_value(" root_restored=", observed.kernel_root_restored);
+        evidence_value(" esr=", observed.fault_esr);
+        evidence_value(" elr=", observed.fault_elr);
+        evidence_value(" spsr=", observed.fault_spsr);
+        evidence_value(" far=", observed.fault_far);
+        scheduler::Stats stats{};
+        scheduler::get_stats(&stats);
+        evidence_value(" context_switches=", stats.context_switches);
+        evidence_value(" unexpected_irqs=", stats.unexpected_irqs);
+        serial::puts(" reaped=1 snapshot_released=1\n");
+    }
+#endif
     return GX_OK;
 }
 int32_t release(uint64_t owner, uint64_t id) {
     Guard g;
     Request* r = find_request(owner, id);
     if (!r || !r->reaped) return GX_ERROR_INVALID_ARGUMENT;
+#if defined(GXOS_STUDIO_RUN1_QUALIFICATION)
+    evidence_request("RELEASE", *r);
+    serial::puts("\n");
+#endif
     *r = {};
     return GX_OK;
 }

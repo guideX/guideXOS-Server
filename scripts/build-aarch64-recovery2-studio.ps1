@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$V05ServerRoot,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$LlvmRoot = 'C:/Program Files/LLVM/bin',
+    [switch]$SkipRepeatedStudioHostedTests,
     [switch]$StudioRun1Qualification
 )
 $ErrorActionPreference = 'Stop'
@@ -69,7 +70,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Kernel and EFI build failed.' }
 $studioOut = Join-Path $out 'studio-build'
 Push-Location -LiteralPath $source
 try {
-    & (Join-Path $source 'build.ps1') -ServerRoot $studioOut -SdkInclude $sdk -ToolchainRoot $LlvmRoot -TargetArchitecture arm64 -StudioV06
+    & (Join-Path $source 'build.ps1') -ServerRoot $studioOut -SdkInclude $sdk -ToolchainRoot $LlvmRoot -TargetArchitecture arm64 -StudioV06 -SkipHostedTests:$SkipRepeatedStudioHostedTests
 } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Studio v0.6 build failed.' }
 $stage = Join-Path $kernelOut 'ramdisk-root/Apps/DeveloperStudio'
