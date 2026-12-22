@@ -1,0 +1,18 @@
+{
+  "application": "com.guidexos.paint",
+  "bytes": 8248,
+  "sha256": "67fbbc25b0c61e18008057e6d8dbd1ece825819489743155ca01a3dd5088fcb9",
+  "paint_guard": 1165,
+  "paint_exit": 1196,
+  "capabilities": [
+    "WindowAccess"
+  ],
+  "limits": {
+    "handles": 1,
+    "transferBytes": 512,
+    "codePages": 1,
+    "dataPages": 1,
+    "stackPages": 1,
+    "outputBytes": 1
+  }
+}

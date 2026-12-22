@@ -11519,6 +11519,13 @@ void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
     // narrow desktop shortcut for this external package so QEMU/physical
     // keyboard validation does not depend on shell text-entry timing.
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
+    #if defined(GXOS_S22R49_PAINT)
+    if (key == 0x119) { // F10, reserved for the opt-in Paint diagnostic.
+        const bool launched=native_elf::launch("com.guidexos.paint");
+        serial::puts(launched ? "[S22R49] desktop-launch=PASS\n" : "[S22R49] desktop-launch=DENIED\n");
+        return;
+    }
+    #else
     if (key == 0x11A) {
 #if defined(GXOS_S22R47_CALCULATOR)
         const bool launched=native_elf::launch("com.guidexos.calculator");
@@ -11530,6 +11537,7 @@ void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
         serial::puts(launched ? "[S22R42] desktop-launch=PASS\n" : "[S22R42] desktop-launch=DENIED\n");
         return;
     }
+    #endif
 #endif
     if (key == 0x11B && native_elf::is_available("Nexgen PacMan")) {
         s_startMenuOpen = false;

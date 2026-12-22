@@ -218,6 +218,14 @@ ASFLAGS += -DGXOS_RAMDISK_INTEGRITY_DIAGNOSTICS=1
 endif
 CFLAGS += -I. -I.. -Icore/include -Iarch/$(ARCH)/include
 CFLAGS += $(EXTRA_CFLAGS)
+ifneq ($(findstring -DGXOS_S22R49_PAINT,$(EXTRA_CFLAGS)),)
+ifeq ($(findstring -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS,$(EXTRA_CFLAGS)),)
+$(error S22R49 Paint requires protected windows)
+endif
+ifneq ($(filter -DGXOS_S22R47_CALCULATOR -DGXOS_ENABLE_S22R43_TALLY_COUNTER,$(EXTRA_CFLAGS)),)
+$(error S22R49 Paint requires an exclusive application profile)
+endif
+endif
 ifneq ($(findstring -DGXOS_S22R47_CALCULATOR,$(EXTRA_CFLAGS)),)
 ifeq ($(findstring -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS,$(EXTRA_CFLAGS)),)
 $(error S22R47 Calculator requires protected windows)
