@@ -1484,7 +1484,7 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
     if ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R49_PAINT(\s|$)') {
         if ((Get-Item -LiteralPath $source).Length -ne 8248 -or
-            $diagnosticHash -ne '67FBBC25B0C61E18008057E6D8DBD1ECE825819489743155CA01A3DD5088FCB9') {
+            $diagnosticHash -ne 'C5631748FC01D8DDDA336621D08782796F24841C863BB3D56DFEFD8EE645CFCD') {
             throw 'S22R49 Paint ELF identity mismatch'
         }
     } elseif ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R47_CALCULATOR(\s|$)') {

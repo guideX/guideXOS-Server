@@ -298,7 +298,7 @@ close_window:
     int 0x80
 exit_setup:
     mov eax,1
-    mov edi,0x53325229
+    mov edi,0x53325228
 paint_exit:
     int 0x80
     ud2
