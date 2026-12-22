@@ -1,0 +1,23 @@
+{
+  "candidateCommit": "e26913c8655c2518fc08ac1b813ca9aea8877b39",
+  "builds": {
+    "default": {
+      "sourceCommit": "e26913c8655c2518fc08ac1b813ca9aea8877b39",
+      "kernelProfileFlags": "-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE",
+      "artifact.kernel.sha256": "0878946d5f2b82c1c04e74745a3d4052d2101cf694bd881f257c31587d3fb873",
+      "artifact.bootloader.sha256": "33a16c7dd2a6f7f424978e21905b84081bec07b4ff0ceddbfc51f782974ea0ba",
+      "artifact.ramdisk.sha256": "27fc2310f78aa38d47a2813f07cbec829dd81cfa4211f90b28e28cb572feb578"
+    },
+    "diagnostic": {
+      "sourceCommit": "e26913c8655c2518fc08ac1b813ca9aea8877b39",
+      "kernelProfileFlags": "-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE -DGXOS_S22R36_DIAGNOSTIC_BUILD -DGXOS_S22R38_DIAGNOSTIC_BUILD -DGXOS_S22R40_MANIFEST_VIEWER -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS -DGXOS_S22R49_PAINT -DGXOS_S22R49_PAINT_QUALIFICATION",
+      "artifact.kernel.sha256": "4a91000a08c9149510360be2a922b5f437cb0d2e148f5dede82a498c3b1fe2f3",
+      "artifact.bootloader.sha256": "dcd8890813f92b22bcdd93043fb0f9c655542f24b8d5faa6801d7986b5163d84",
+      "artifact.ramdisk.sha256": "848653f457a1c8f83aac346260c1feda714a0c9dd1fb0eb3c4df41eb180d7e53"
+    }
+  },
+  "isoSha256": "e539510fa3c9eb81d96c6c35b3ebc9773a863f0ba8f234aba0fb231ea848b77a",
+  "elfSha256": "1ae4c607f5176ed83c631c9bedd6131e29cab949021fa47c6715145d658d1bb1",
+  "fatFilesVerified": 16,
+  "status": "PASS"
+}

@@ -1,0 +1,108 @@
+{
+  "fxsave": {
+    "checks": {
+      "initialBackground": true,
+      "connectedStroke": true,
+      "untouchedRegion": true,
+      "eraserLocal": true,
+      "clearEqualsInitial": true,
+      "clipping": true,
+      "independentInstances": true,
+      "movementExposure": true,
+      "focusIsolation": true,
+      "relaunchBlank": true
+    },
+    "allScreenshotHashesVerified": 17,
+    "images": {
+      "paint-initial": {
+        "ppmSha256": "7ebdd5a74ae76d80044d1ab1de98f958a2745b955c4edcd2c1b41a3a79c43c44",
+        "pngSha256": "49f16e1afeb5f81cd548bffcd5bd1d2c30c62f4f6b838450ba816ebc8dfd9971"
+      },
+      "paint-clipped": {
+        "ppmSha256": "5d337199ffafaea90125e921f8cf4256608ef326b7b9e12c19195e81820a9b00",
+        "pngSha256": "24ce4e220264fe7f6518c6dab950653f3b47fa374fa20271e1544bb3a320dd68"
+      },
+      "paint-mouse-stroke": {
+        "ppmSha256": "e2f8c2046e1fc0a176233532574010eda56742085d61785ff37b0c8599ada5ca",
+        "pngSha256": "a9b714c65575378ffd3abf72159814ca4a68a4bbfb5b67f9fcf77a860e571396"
+      },
+      "paint-erase": {
+        "ppmSha256": "7def83c828bfa7f81df58950f16764486f56aa511f43015d881220d947f78bfb",
+        "pngSha256": "e83fe1ceb5fd189bfcd6b8dfcfeb398492bddc2b90c664fba8cea976c7e8250a"
+      },
+      "paint-keyboard-clear": {
+        "ppmSha256": "bae59324a2ff45532c003914ad5cc409688fc3603681a10ce7374dc20889e30f",
+        "pngSha256": "59e79177ccd315994a31bb1dc7a28959d617531eabc6d574056d15c470def44e"
+      },
+      "paint-moved": {
+        "ppmSha256": "dc7f6e2de5a87cf3719ebc866849ca69c8068d36c529bc0c0d4d36dfdbcd9a82",
+        "pngSha256": "7606344d54e244cb27a6757edf8e850f2b7b04db2947b06dcfbcaf5649618cfb"
+      },
+      "paint-focus-first": {
+        "ppmSha256": "7feeb685057cf85ae82d33b12dce3f1d579da998fa4b3f766a1e4d8fc680d636",
+        "pngSha256": "c00d1fecfc0f48f453d4acc11bb22fa29f23ed70a9257b16fe523d460c7b15c0"
+      },
+      "paint-after-fault": {
+        "ppmSha256": "dd1b40247973d8336a7552c547354b795cf7181960c791c1e6ae86a401e90b3e",
+        "pngSha256": "f48d503d94ab149c9a51ed25b74b6fd55a557966a474f80d60da75517b334a9c"
+      },
+      "paint-relaunch": {
+        "ppmSha256": "bd4bd644d966573bda91ad9311456a544675e6f6ddae76f2cb07a969690a57e0",
+        "pngSha256": "fa49b440c881ebad993b1ebd5479609e4e8f7fe6bb3f028887d08384558c5af1"
+      }
+    }
+  },
+  "xsave": {
+    "checks": {
+      "initialBackground": true,
+      "connectedStroke": true,
+      "untouchedRegion": true,
+      "eraserLocal": true,
+      "clearEqualsInitial": true,
+      "clipping": true,
+      "independentInstances": true,
+      "movementExposure": true,
+      "focusIsolation": true,
+      "relaunchBlank": true
+    },
+    "allScreenshotHashesVerified": 17,
+    "images": {
+      "paint-initial": {
+        "ppmSha256": "3affbf0e1d5f0bd02118f95c86643eb24df8ebcd502df86c76a1ab3bf7551e36",
+        "pngSha256": "f36a94596499fef8868bd53aa30a87c06e91f354caaeb418d30dc0d3ec1eb2dd"
+      },
+      "paint-clipped": {
+        "ppmSha256": "c6e382d887f515c5a4ca3e2d49f86fd0a3a774f973340bee46d58cf0f8b212a9",
+        "pngSha256": "13557a659d40f0cd4ac5042ab2e1588284bb59a47c49906d7e0830e0480f78cc"
+      },
+      "paint-mouse-stroke": {
+        "ppmSha256": "bebeff23b205528527f12a594a569b53b045a08afd366935296781d74621287c",
+        "pngSha256": "c1cb813ff236e47240d0cd8cd1b6b6f79efa69b19b27f54e9b910748c4df237f"
+      },
+      "paint-erase": {
+        "ppmSha256": "4bc36e9d1fd73df20513fd5060a20ddced8daa73282dd5c10437330fac08dc5c",
+        "pngSha256": "525556b663ce9176497e3d431b33c97e9b363f1735dea5bb9d272c93b3ba8b8b"
+      },
+      "paint-keyboard-clear": {
+        "ppmSha256": "d4288ac75c590146774851922ddeecba6cda9db68bd81ab97bf80779c085045e",
+        "pngSha256": "7001555be73ca0cd34bcf7214a91175a6ce0a6c095d85a4ade5330eaf0f04b07"
+      },
+      "paint-moved": {
+        "ppmSha256": "3a981c78e65999a159cb36c71807c10908e1f6e28f72862092f21fefacef192d",
+        "pngSha256": "4a0665841e75de131db9116e2f70831b6c32c6eb4afd9809c177fa2c2b4fcac0"
+      },
+      "paint-focus-first": {
+        "ppmSha256": "457592210fe3223170dad3cc7272c3c045bd818eb2c1c401cc5a04e209143b97",
+        "pngSha256": "177ae3303c0436a38cf6a340e3942615bd9d6c6e3b47325f4ab3a8987d609e11"
+      },
+      "paint-after-fault": {
+        "ppmSha256": "938977ed37036091e3e521b87fdb5c02fde4020e55ff418bf7bff38f07a66c79",
+        "pngSha256": "42d89fbd053baf45b4abd1315ff9501e1a5d63be04f69e53591905d18dc4295a"
+      },
+      "paint-relaunch": {
+        "ppmSha256": "73977d8142b2d4160eb8fefbbf764a811200d1d2b6436cc216e98dc2c40b7a3d",
+        "pngSha256": "1dfee5dfb45091980b8be2805b0511537e3cdb65e2815d589cd9a6f2be29dbe0"
+      }
+    }
+  }
+}

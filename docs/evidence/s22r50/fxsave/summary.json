@@ -1,0 +1,253 @@
+{
+  "profile": "fxsave",
+  "application": "paint",
+  "isoSha256": "e539510fa3c9eb81d96c6c35b3ebc9773a863f0ba8f234aba0fb231ea848b77a",
+  "command": [
+    "D:\\dev\\QAC\\src\\GuideXOS.QAC.Cli\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Cli.exe",
+    "run",
+    "--project",
+    "guideXOSServer",
+    "--mode",
+    "acceptance",
+    "--",
+    "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "-machine",
+    "pc,accel=tcg",
+    "-cpu",
+    "qemu64,-xsave,-avx",
+    "-smp",
+    "1,maxcpus=1",
+    "-m",
+    "2048M",
+    "-vga",
+    "std",
+    "-display",
+    "none",
+    "-drive",
+    "if=pflash,format=raw,readonly=on,file=C:\\Program Files\\qemu\\share\\edk2-x86_64-code.fd",
+    "-drive",
+    "if=none,id=releasecdrom,file=D:\\CodexArtifacts\\S22R50\\image\\S22R50-PAINT-NOT-PUBLIC.iso,media=cdrom,readonly=on,format=raw",
+    "-device",
+    "ide-cd,drive=releasecdrom,bootindex=1",
+    "-drive",
+    "if=none,id=userdata,file=D:\\CodexArtifacts\\S22R50\\guest-final-fxsave\\userdata.img,format=raw,cache=writeback",
+    "-device",
+    "ide-hd,drive=userdata,serial=GXOS-DATA-V1",
+    "-boot",
+    "order=d",
+    "-net",
+    "none",
+    "-serial",
+    "file:D:\\CodexArtifacts\\S22R50\\guest-final-fxsave\\serial.log",
+    "-rtc",
+    "base=utc,clock=host",
+    "-no-reboot",
+    "-no-shutdown",
+    "-monitor",
+    "none",
+    "-qmp",
+    "tcp:127.0.0.1:51913,server=on,wait=off",
+    "-name",
+    "guideXOS-S22R49-4bc5e33c",
+    "-S"
+  ],
+  "gates": {
+    "desktopLaunch": true,
+    "canvasClipping": true,
+    "mouseDrawing": true,
+    "keyboardAndTools": true,
+    "independentInstancesAndMovement": true,
+    "focusRouting": true,
+    "faultCancelCloseRelaunch": true,
+    "legacyExplorer": true,
+    "denialsAccountingAndPIT": true
+  },
+  "screenshots": {
+    "paint-initial": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22522,
+      "counterForegroundPixels": 518,
+      "sha256": "7ebdd5a74ae76d80044d1ab1de98f958a2745b955c4edcd2c1b41a3a79c43c44"
+    },
+    "paint-clipped": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22513,
+      "counterForegroundPixels": 527,
+      "sha256": "5d337199ffafaea90125e921f8cf4256608ef326b7b9e12c19195e81820a9b00"
+    },
+    "paint-edge-clear": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22522,
+      "counterForegroundPixels": 518,
+      "sha256": "bae59324a2ff45532c003914ad5cc409688fc3603681a10ce7374dc20889e30f"
+    },
+    "paint-mouse-stroke": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22363,
+      "counterForegroundPixels": 677,
+      "sha256": "e2f8c2046e1fc0a176233532574010eda56742085d61785ff37b0c8599ada5ca"
+    },
+    "paint-erase": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22372,
+      "counterForegroundPixels": 668,
+      "sha256": "7def83c828bfa7f81df58950f16764486f56aa511f43015d881220d947f78bfb"
+    },
+    "paint-keyboard-clear": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22522,
+      "counterForegroundPixels": 518,
+      "sha256": "bae59324a2ff45532c003914ad5cc409688fc3603681a10ce7374dc20889e30f"
+    },
+    "paint-first-mark": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22513,
+      "counterForegroundPixels": 527,
+      "sha256": "510ae461b8c7ce9409319f5a181eed52ef6710c6c0c29b455c983ee3f7d1bf7a"
+    },
+    "paint-second-mark": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22513,
+      "counterForegroundPixels": 527,
+      "sha256": "1f6afebf3a1e2d576c3599865e84ad68b67ff56a2a3712c68cb9e0202e7aa286"
+    },
+    "paint-moved": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 40626,
+      "counterForegroundPixels": 1054,
+      "sha256": "dc7f6e2de5a87cf3719ebc866849ca69c8068d36c529bc0c0d4d36dfdbcd9a82"
+    },
+    "paint-focus-first": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 42376,
+      "counterForegroundPixels": 882,
+      "sha256": "7feeb685057cf85ae82d33b12dce3f1d579da998fa4b3f766a1e4d8fc680d636"
+    },
+    "paint-focus-restored": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 42367,
+      "counterForegroundPixels": 891,
+      "sha256": "879c3af1fb2488e3235f094f0a6a0027d708eb0300a53804666cdb234fd2e2e3"
+    },
+    "paint-survivor": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22522,
+      "counterForegroundPixels": 518,
+      "sha256": "4aa0d26a23067716a91c1636cae85241ab4d4c06c18c9fe0796036d347abc91b"
+    },
+    "paint-after-fault": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22513,
+      "counterForegroundPixels": 527,
+      "sha256": "dd1b40247973d8336a7552c547354b795cf7181960c791c1e6ae86a401e90b3e"
+    },
+    "paint-relaunch": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 22522,
+      "counterForegroundPixels": 518,
+      "sha256": "bd4bd644d966573bda91ad9311456a544675e6f6ddae76f2cb07a969690a57e0"
+    },
+    "legacy-explorer": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "18965c878e4c4fe4c58bc14b5317521977cc8f5a5ab641b491c3668cb9d84463"
+    },
+    "legacy-mouse-selection": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "1155f441390ef698c2baa6bb35f508fc912f6623a17b369a7cc9c7b7e01cfa0c"
+    },
+    "legacy-keyboard-selection": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "805d9ffae64a3abe9ab2665a8c598821a1b857ba66dd6dbf63191cc0120cbfad"
+    }
+  },
+  "outcome": "SCENARIOS_COMPLETED",
+  "initialQacStatus": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 179608s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+  "admittedQacList": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 11628 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-22T20:17:29.3957263+00:00 | managed\n  Note: Reservation 246454c6866c435cb4b6002d7951a3b7 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  246454c6866c435cb4b6002d7951a3b7 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 7040) | owner Verified | child PID 11628\nManaged sessions: 1\nManaged session: 246454c6866c435cb4b6002d7951a3b7 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 7040)\n",
+  "reservationInspection": {
+    "id": "246454c6866c435cb4b6002d7951a3b7",
+    "project": "guideXOSServer",
+    "owner": "LEON2_RDT\\guideX (PID 7040)",
+    "mode": "acceptance",
+    "state": "Running",
+    "requestedAtUtc": "2026-12-22T20:17:28.9372606+00:00",
+    "grantedAtUtc": "2026-12-22T20:17:28.9372836+00:00",
+    "queuePosition": 0,
+    "processId": 11628,
+    "processStartTimeUtc": "2026-12-22T20:17:29.3957263+00:00",
+    "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "durationSeconds": 6,
+    "reason": null,
+    "degraded": false,
+    "ownerProcessStartedAtUtc": "2026-12-22T20:17:28.823276+00:00",
+    "ownerLiveness": "Verified",
+    "retainReservationOnChildExit": false
+  },
+  "liveChildIdentity": {
+    "start": "2026-12-22T20:17:29.3957263Z",
+    "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+  },
+  "ownedQmpQuit": true,
+  "qacExitCode": 0,
+  "sourceDataUnchanged": true,
+  "finalQacStatus": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 179798s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+  "finalQacList": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+  "finalQacQueue": "Queued reservations: 0\n",
+  "reservationReleased": true
+}
