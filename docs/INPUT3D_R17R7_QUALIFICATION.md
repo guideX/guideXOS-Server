@@ -47,9 +47,9 @@ reservation `ab29655cc2b3461ab352e859f179a397` waited behind StellarNavigator
 and was cancelled through QAC at the bounded 180-second admission limit.
 It had no child. The coordinator remained online. No foreign reservation or
 process was interrupted. Logs are under `out/input3d-r17r7/boot-*`.
-The closing census showed one managed StellarNavigator acceptance session,
-zero queued reservations and no foreign QEMU process. Its reservation was
-left untouched.
+An interim census showed one managed StellarNavigator acceptance session.
+The final census showed zero QEMU processes, reservations or queued requests.
+The foreign session was left untouched.
 
 | R17R6 gate | Result |
 |---|---|
