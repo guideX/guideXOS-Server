@@ -81,11 +81,30 @@ extern "C" void gxos_navhttps32_clock_begin()
 
 extern "C" bool gxos_navhttps32_tls_checks()
 {
+    const GxosValidatedHttpsPolicyInfo policy = gxos_validated_https_policy_info();
+    const bool publicDisabled = !policy.broadPublicHttpsEnabled && !policy.productionReady;
+    navhttps32_line("production-public-https-disabled", publicDisabled);
     const bool closed = !tls_public_revocation_time_authority_ready();
     navhttps32_line("production-crl-time-gate-closed", closed);
     const bool ready = ensure_psa_initialized();
     navhttps32_line("tls-fixture-initialization", ready);
-    bool passed = closed && ready;
+    // Exercise the production final verdict with absent coverage and failure flags.
+    // The public time gate stays closed throughout.
+    GxosTlsLocalHandshakeResult verdict{};
+    GxosTlsHttpByteStreamSession verdictSession{};
+    verdictSession.result = &verdict;
+    verdictSession.revocationRequired = true;
+    const bool noCoverage = !tls_revocation_final_check(&verdictSession, 0) &&
+        verdict.revocationStatus == GxosRevocationStatus::Unavailable;
+    const bool revoked = !tls_revocation_final_check(&verdictSession, MBEDTLS_X509_BADCERT_REVOKED) &&
+        verdict.revocationStatus == GxosRevocationStatus::Revoked;
+    GxosTlsLocalHandshakeResult invalidVerdict{};
+    verdictSession.result = &invalidVerdict;
+    const bool invalid = !tls_revocation_final_check(&verdictSession, MBEDTLS_X509_BADCRL_EXPIRED) &&
+        invalidVerdict.revocationStatus == GxosRevocationStatus::Invalid;
+    const bool failClosed = closed && noCoverage && revoked && invalid;
+    navhttps32_line("production-revocation-verdict-fail-closed", failClosed);
+    bool passed = publicDisabled && closed && ready && failClosed;
     if (!ready) return false;
     mbedtls_platform_set_time(navhttps32_fixture_time);
 #define N32_CRL(name, data, result) do { \
@@ -153,6 +172,18 @@ extern "C" bool gxos_navhttps32_tls_checks()
         wallDelta >= 0 && wallDelta < 86400 && wallDelta >= rtcDelta - 1 &&
         wallDelta <= rtcDelta + 1 && wallDelta >= static_cast<int64_t>(tickSeconds) - 3 &&
         wallDelta <= static_cast<int64_t>(tickSeconds) + 3;
+    kernel::serial::puts("[NAVHTTPS32-CLOCK] read=");
+    kernel::serial::puts(clockRead ? "yes" : "no");
+    kernel::serial::puts(" wall_before="); kernel::serial::put_hex64(static_cast<uint64_t>(n32_wall_before));
+    kernel::serial::puts(" wall_after="); kernel::serial::put_hex64(static_cast<uint64_t>(wallAfter));
+    kernel::serial::puts(" ticks_before="); kernel::serial::put_hex64(n32_tick_before);
+    kernel::serial::puts(" ticks_after="); kernel::serial::put_hex64(ticksAfter);
+    kernel::serial::puts(" rtc_before="); kernel::serial::put_hex32(rtcBefore);
+    kernel::serial::puts(" rtc_after="); kernel::serial::put_hex32(rtcNow);
+    kernel::serial::puts(" rtc_delta="); kernel::serial::put_hex32(rtcDelta);
+    kernel::serial::puts(" wall_delta="); kernel::serial::put_hex64(static_cast<uint64_t>(wallDelta));
+    kernel::serial::puts(" tick_seconds="); kernel::serial::put_hex64(tickSeconds);
+    kernel::serial::putc('\n');
     navhttps32_line("rtc-wall-monotonic-consistency", clockStable);
     return passed && clockStable;
 }

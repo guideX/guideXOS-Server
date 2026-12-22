@@ -51,11 +51,15 @@ def reply(case, source, index, request, cache, midpoint):
 
 
 def main():
+    global CASES
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds', type=int, default=180)
+    parser.add_argument('--insufficient-agreement', action='store_true')
     args = parser.parse_args()
     if not 10 <= args.seconds <= 300:
         parser.error('seconds must be between 10 and 300')
+    if args.insufficient_agreement and 'insufficient-agreement' not in CASES:
+        CASES += ('insufficient-agreement',)
     selector = selectors.DefaultSelector()
     sockets = []
     cases = [('positive', 5319)] + [(name, 5400 + i * 3) for i, name in enumerate(CASES)]

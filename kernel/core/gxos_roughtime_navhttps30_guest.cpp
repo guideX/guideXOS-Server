@@ -113,6 +113,24 @@ extern "C" bool gxos_navhttps30_guest_checks(
         kernel::serial::puts(gxos_roughtime_measurement_status_name(status)); kernel::serial::putc('\n');
         passed = passed && rejected;
     }
+#if defined(GXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE)
+    // Acquire one genuinely verified token under the three-source policy.
+    // The evaluator must reject it because the quorum requires two operators.
+    static gxos_roughtime_v1_acquisition_result single;
+    const gxos_roughtime_round_source& source = configuration->sources[0];
+    const auto acquired = kernel::roughtime::acquire_ipv4(source.server_ipv4, 5430U,
+        source.server_public_key, &single);
+    gxos_roughtime_agreement_result insufficient = {};
+    const bool insufficientRejected = acquired == GXOS_ROUGHTIME_ACQUISITION_SUCCESS &&
+        single.clock_evidence_contract_valid &&
+        gxos_roughtime_agreement_evaluate(&policy, &single.agreement_evidence, 1,
+            single.evidence.received_monotonic_ns, nullptr, &insufficient) ==
+                GXOS_ROUGHTIME_AGREEMENT_INSUFFICIENT_SOURCES &&
+        !insufficient.production_policy_accepted;
+    kernel::serial::puts(insufficientRejected ? "[NAVHTTPS32] case=insufficient-agreement result=PASS\n" :
+        "[NAVHTTPS32] case=insufficient-agreement result=FAIL\n");
+    passed = passed && insufficientRejected;
+#endif
 #if defined(GXOS_NAVHTTPS30_PUBLIC_DIAGNOSTIC_ACTIVE)
     const bool live = public_chain_diagnostic();
     kernel::serial::puts(live ? "[NAVHTTPS30-LIVE] result=PASS production_authorized=0\n" :
