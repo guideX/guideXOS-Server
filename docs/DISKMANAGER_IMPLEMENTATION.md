@@ -780,3 +780,9 @@ DM38 stays active.
 records the bounded register protocol and the remaining platform fencing
 requirements. Virtual enforcement and physical xHCI remain unqualified.
 DM38 stays active.
+
+## DM38-6R4 serialized xHCI ownership
+
+The [DM38-6R4 report](DISK_MANAGER_PHASE_DM38_6R4_SERIALIZED_XHCI_DMA_FENCING.md)
+records hosted ownership and DMA workspace integration. Live transport,
+platform fencing and virtual enforcement remain unqualified. DM38 stays active.

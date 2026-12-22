@@ -198,6 +198,10 @@ public:
         if (!same(id_,id) || !ready()) { quiet_=false; return false; }
         return true;
     }
+    unsigned address_width(const Identity& id) {
+        uint32_t hcc=0;
+        return ready_for(id) && read(0x10,hcc) ? ((hcc&1) ? 64u : 32u) : 0u;
+    }
     bool drain_for(const Identity& id,unsigned polls) {
         return same(id_,id) && quiesce(polls);
     }

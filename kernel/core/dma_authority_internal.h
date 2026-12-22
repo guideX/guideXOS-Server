@@ -158,6 +158,11 @@ public:
         }
         d->state=State::Revoked; return true;
     }
+    // Used by the PCI dispatcher while holding the service lock.
+    bool revoked_for(Handle h,const Identity& id) {
+        Device* d=get(h);
+        return d && d->state==State::Revoked && same(d->id,id);
+    }
     bool release(Handle h) {
         Device* d=get(h);
         if (!d || d->state!=State::Revoked) return false;

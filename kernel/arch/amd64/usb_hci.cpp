@@ -17,6 +17,7 @@
 #include <kernel/usb_pci_diagnostics.h>
 #include <kernel/vtd_route.h>
 #include "../../core/vtd_dmar_internal.h"
+#include "../../core/pci_xhci_service.h"
 #include <kernel/serial_debug.h>
 #include <kernel/pit.h>
 #include <stddef.h>
@@ -781,11 +782,12 @@ static TransferStatus wait_td(volatile UHCI_TD* td, uint32_t timeoutFrames,
 
 void print_pci_boot_census()
 {
+    dma_authority::PciXhciOwner::Function bootXhci{};
     const auto summary = usb_pci_diagnostics::scan(
         [](uint8_t bus, uint8_t device, uint8_t function, uint8_t offset) {
             return pci_read32(bus, device, function, offset);
         },
-        [](const usb_pci_diagnostics::Record& record) {
+        [&](const usb_pci_diagnostics::Record& record) {
             serial::puts("[USB-PCI] type=");
             serial::puts(usb_pci_diagnostics::name(record.type));
             serial::puts(" bdf=0000:");
@@ -804,6 +806,8 @@ void print_pci_boot_census()
             serial::put_hex16(record.command);
             serial::puts((record.command & 4u) ? " bus-master=on\n" : " bus-master=off\n");
             if (record.type==usb_pci_diagnostics::Controller::Xhci) {
+                bootXhci={0,record.bus,record.device,record.function,record.vendor,
+                          record.deviceId,0x0c0330,1};
                 // Boot census runs before driver startup. Only direct root-bus
                 // endpoints have a proven path here. This snapshot grants no DMA.
                 const auto* table=dma_authority::vtd_dmar();
@@ -825,6 +829,11 @@ void print_pci_boot_census()
                 } else serial::puts(" unresolved; dma=blocked\n");
             }
         });
+    // Publish only a unique boot function. This grants no ownership and does
+    // not change PCI command or access MMIO. Runtime re-enumeration requires
+    // explicit invalidation before another publication.
+    if (summary.xhci==1 && summary.reported==summary.controllers)
+        dma_authority::publish_boot_xhci(bootXhci);
     serial::puts("[USB-PCI] controllers=0x");
     serial::put_hex32(summary.controllers);
     serial::puts(" xhci=0x");

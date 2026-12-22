@@ -38,7 +38,6 @@ bool commit_vtd_activation(Handle,uint64_t claimant);
 bool permits_vtd_buffer(Handle,uint64_t claimant,uint64_t endpoint,uint64_t iova,
                         uint64_t bytes,Direction);
 bool revoke_vtd_requester(Handle);
-bool release_vtd_requester(Handle);
 class VtdBackend {
     VtdPlatform platform_{};
     Identity id_{};
@@ -105,12 +104,20 @@ class VtdBackend {
     }
     static bool drain(void* p,const Identity& id) {
         auto& a=self(p);
-        return a.current(id) && a.platform_.drain && a.platform_.drain(a.platform_.context,id) &&
-            (!a.platform_.controller || a.platform_.controller->drain_for(id,a.platform_.stopPolls));
+        // Stop the controller before requesting the platform/unit fence.
+        // The platform must still own the whole DRHD for global invalidation.
+        return a.current(id) && a.platform_.controller &&
+            a.platform_.controller->drain_for(id,a.platform_.stopPolls) &&
+            a.platform_.drain && a.platform_.drain(a.platform_.context,id) &&
+            a.platform_.authorize && a.platform_.authorize(a.platform_.context,id,
+                a.registerBase_,a.tableBase_,vtd_image::TablePages*4096ULL) &&
+            a.unit_.drain_exclusive(true);
     }
     static bool remove(void* p,const Identity& id,const Buffer& b) {
         auto& a=self(p);
-        if (!a.current(id)) return false;
+        if (!a.current(id) || !a.platform_.authorize ||
+            !a.platform_.authorize(a.platform_.context,id,a.registerBase_,a.tableBase_,
+                vtd_image::TablePages*4096ULL)) return false;
         for (auto& r:a.records_) {
             if (!r.live || r.iova!=b.iova || r.buffer.physical!=b.physical ||
                 r.buffer.bytes!=b.bytes || r.buffer.owner!=b.owner ||
@@ -131,7 +138,7 @@ public:
                     vtd::Registers io,uint64_t (*tables)[512],uint64_t physical,
                     uint8_t hostBits,unsigned polls) {
         if (bound_ || !platform.observe || !platform.authorize || !platform.owns ||
-            !platform.ready || !platform.drain || id.segment || id.device>=32 ||
+            !platform.ready || !platform.drain || !platform.controller || !platform.stopPolls || id.segment || id.device>=32 ||
             id.function>=8 || id.classCode!=0x0c0330 || !id.enumeration || !id.owner ||
             !registerBase || (registerBase&4095) || !io.read64 || !io.context ||
             !platform.authorize(platform.context,id,registerBase,physical,

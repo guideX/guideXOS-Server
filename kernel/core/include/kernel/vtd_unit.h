@@ -109,6 +109,13 @@ public:
         }
         return true;
     }
+    // Register invalidation here is global. The caller must revalidate
+    // exclusive ownership of the entire unit immediately before this call.
+    // Both drain capabilities are required for independent DMA drain evidence.
+    bool drain_exclusive(bool allRequestersFenced) {
+        if (!allRequestersFenced || !drainRead_ || !drainWrite_) return false;
+        return synchronize();
+    }
     uint32_t fault_status() const { return state_==State::Empty ? UINT32_MAX : r32(0x34); }
     // Only an independently fenced unit may be disabled. On timeout the
     // caller must retain all tables and backing.

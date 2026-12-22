@@ -10,7 +10,7 @@ struct Hardware {
     uint32_t status=0;
     uint64_t root=0,cc=0,tlb=0;
     unsigned writes=0;
-    bool timeout=false, enableFail=false;
+    bool timeout=false, enableFail=false, drainCaps=true;
     static uint32_t r32(void* p,unsigned o) {
         auto& h=*static_cast<Hardware*>(p);
         if(o==0) return 0x10;
@@ -20,7 +20,7 @@ struct Hardware {
     }
     static uint64_t r64(void* p,unsigned o) {
         auto& h=*static_cast<Hardware*>(p);
-        if(o==8) return (47ULL<<16)|(1ULL<<10)|(1ULL<<55)|(1ULL<<54);
+        if(o==8) return (47ULL<<16)|(1ULL<<10)|(h.drainCaps ? (1ULL<<55)|(1ULL<<54) : 0);
         if(o==0x10) return 1|(0x10ULL<<8);
         if(o==0x20) return h.root;
         if(o==0x28) return h.cc;
@@ -48,6 +48,28 @@ static intel_dmar::Table routeTable{};
 struct Platform {
     Identity id{0,0,3,0,0x1234,0x5678,0x0c0330,1,42};
     bool authorized=true, drained=true;
+    uint32_t regs[32]{};
+    uint16_t command=0;
+    static bool current(void* p,const Identity& id) { return same(static_cast<Platform*>(p)->id,id); }
+    static bool read(void* p,uint32_t off,uint32_t& v) {
+        auto& x=*static_cast<Platform*>(p);
+        if (off>=sizeof(x.regs) || (off&3)) return false;
+        v=x.regs[off/4]; return true;
+    }
+    static bool write(void* p,uint32_t off,uint32_t v) {
+        auto& x=*static_cast<Platform*>(p);
+        if (off!=0x40) return false;
+        x.regs[off/4]=v; x.regs[0x44/4]=1; return true;
+    }
+    static bool readCommand(void* p,uint16_t& v) { v=static_cast<Platform*>(p)->command; return true; }
+    static bool writeCommand(void* p,uint16_t v) { static_cast<Platform*>(p)->command=v; return true; }
+    static bool settle(void*) { return true; }
+    XhciOwnership controller;
+    Platform() : controller({this,current,read,write,readCommand,writeCommand,settle,settle,settle,
+                             sizeof(regs)},id) {
+        regs[0]=0x40; regs[0x44/4]=1;
+        controller.acquire(3); controller.quiesce(3);
+    }
     static bool observe(void* p,uint16_t s,uint8_t b,uint8_t d,uint8_t f,Identity& id,unsigned& w) {
         auto& x=*static_cast<Platform*>(p); id=x.id; w=64;
         return s==id.segment && b==id.bus && d==id.device && f==id.function;
@@ -69,7 +91,7 @@ struct Platform {
         s.type=1; s.startBus=0; s.pathCount=1; s.path[0]={3,0};
         intel_dmar::PciPath path{}; path.valid=true; path.count=1;
         path.entries[0]={0,3,0};
-        return {this,observe,authorize,owns,ready,drain,&routeTable,path,pci};
+        return {this,observe,authorize,owns,ready,drain,&routeTable,path,pci,&controller,3};
     }
 };
 alignas(4096) static uint64_t tables[vtd_image::TablePages][512];
@@ -90,9 +112,16 @@ int main(int argc,char** argv) {
         CHECK(u.start(hw.io(),0x100000,48,true,10));
         CHECK(u.state()==vtd::State::Enabled);
         CHECK(u.synchronize());
+        CHECK(!u.drain_exclusive(false));
+        CHECK(u.drain_exclusive(true));
         CHECK(!u.disable(false));
         CHECK(u.disable(true));
         CHECK(!u.synchronize());
+    }
+    {
+        Hardware hw; hw.drainCaps=false; vtd::Unit u;
+        CHECK(u.start(hw.io(),0x100000,48,true,10));
+        CHECK(!u.drain_exclusive(true));
     }
     {
         Hardware hw; hw.timeout=true; vtd::Unit u;
@@ -157,6 +186,20 @@ int main(int argc,char** argv) {
         CHECK(!registry.revoke(h));
         CHECK(registry.state(h)==State::Quarantined);
         CHECK(!pages.release(token));
+    }
+    {
+        Hardware hw; Platform p; VtdBackend v; OwnedPages pages;
+        CHECK(pages.initialize(0x400000));
+        OwnedBackend owned(pages,v.backend); Registry registry(&owned.backend);
+        CHECK(v.initialize(p.hooks(),p.id,0xfed90000,hw.io(),tables,0x100000,48,10));
+        auto h=registry.discover(0,0,3,0);
+        OwnedPages::Token token{}; uint64_t physical=0;
+        CHECK(pages.allocate(42,1,4096,Direction::DeviceRead,token,physical));
+        Buffer b{physical,v.next_iova(),4096,42,1,Direction::DeviceRead};
+        CHECK(registry.map(h,42,b) && registry.admit(h,42) && registry.active(h,42));
+        p.authorized=false;
+        CHECK(!registry.revoke(h));
+        CHECK(registry.state(h)==State::Quarantined && !pages.release(token));
     }
     {
         static intel_dmar::Table t{};

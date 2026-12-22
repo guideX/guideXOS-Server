@@ -1,6 +1,9 @@
 #include "dma_authority_internal.h"
+#include "pci_xhci_service.h"
+#include "kernel/msi.h"
 #include "dma_quiescence.h"
 #include "dma_pool_internal.h"
+#include "xhci_dma_workspace.h"
 #include "dma_owned_backend.h"
 #include "vtd_backend.h"
 #include "vtd_dmar_internal.h"
@@ -19,6 +22,8 @@ bool drain_controller(void* context, const Identity& id) {
         stop_controller(ops,binding->pollBudget)==StopResult::Complete;
 }
 namespace {
+ServiceLock serviceLock;
+PciXhciOwner pciOwner;
 OwnedPages pages;
 VtdBackend vtdBackend;
 OwnedBackend ownedBackend(pages,vtdBackend.backend);
@@ -59,8 +64,27 @@ bool initialize_vtd_dmar(uint64_t copy,uint32_t length,uint64_t memoryMap,
     dmarValid=status==intel_dmar::ParseStatus::Valid && dmarTable.length==length;
     return dmarValid;
 }
+PciXhciOwner& pci_xhci_owner() { return pciOwner; }
+bool observe_pci_xhci(void*,uint16_t s,uint8_t b,uint8_t d,uint8_t f,Identity& id,unsigned& w) {
+    return pciOwner.observe(s,b,d,f,id,w);
+}
+bool release_pci_xhci(const Identity& id,uint64_t operation,Handle h) {
+    ServiceLock::Guard guard(serviceLock);
+    if (!pciOwner.release(id,operation,authority,h)) return false;
+    return authority.release(h);
+}
+bool publish_boot_xhci(const PciXhciOwner::Function& f) {
+    return pciOwner.publish(f,[](void*,uint16_t segment,uint8_t b,uint8_t d,
+                                 uint8_t fn,uint8_t offset,uint32_t& value) {
+        if (segment || d>=32 || fn>=8 || (offset&3)) return false;
+#if defined(GXOS_BARE_METAL) && defined(__x86_64__)
+        value=msi::pci_config_read32(b,d,fn,offset); return true;
+#else
+        (void)b; (void)fn; (void)value; return false;
+#endif
+    },nullptr);
+}
 const intel_dmar::Table* vtd_dmar() { return dmarValid ? &dmarTable : nullptr; }
-OwnedPages& dma_pool() { return pages; }
 bool initialize_dma_pool(uint64_t kernelPhysicalBase) {
 #if defined(GXOS_DMA_IMAGE_POOL)
     // The UEFI loader places PT_LOAD segments at offsets from the minimum
@@ -91,6 +115,7 @@ bool initialize_vtd_backend(const VtdPlatform& platform,const Identity& id,
                             uint64_t registerBase,uint64_t registerBytes,
                             uint8_t hostBits,unsigned polls) {
 #if defined(GXOS_DMA_IMAGE_POOL)
+    ServiceLock::Guard guard(serviceLock);
     if (vtdAttempted || !vtdPhysical || !registerBase || (registerBase&4095) ||
         registerBytes<4096 || (registerBytes&(registerBytes-1)) ||
         !platform.controller || !platform.stopPolls || !platform.controller->ready_for(id) ||
@@ -121,6 +146,7 @@ bool initialize_vtd_backend(const VtdPlatform& platform,const Identity& id,
 }
 bool allocate_dma_pages(uint64_t owner,uint64_t endpoint,uint64_t bytes,Direction direction,
                         OwnedPages::Token& token,uint64_t& physical,void*& cpu) {
+    ServiceLock::Guard guard(serviceLock);
     cpu=nullptr;
 #if defined(GXOS_DMA_IMAGE_POOL)
     if (!poolPhysical || !pages.allocate(owner,endpoint,bytes,direction,token,physical)) return false;
@@ -132,23 +158,29 @@ bool allocate_dma_pages(uint64_t owner,uint64_t endpoint,uint64_t bytes,Directio
     return false;
 #endif
 }
+bool release_dma_pages(OwnedPages::Token token) {
+    ServiceLock::Guard guard(serviceLock);
+    return pages.release(token);
+}
 bool activation_allowed(Handle requester, uint64_t claimant) {
+    ServiceLock::Guard guard(serviceLock);
     return authority.may_enable(requester,claimant);
 }
 // Serialized kernel-owner entry points. No controller dispatcher currently
 // calls these. The owner must hold the PCI configuration lock through the
 // activation commit and BME write and revoke on a failed write.
 Handle discover_vtd_requester(uint16_t s,uint8_t b,uint8_t d,uint8_t f) {
+    ServiceLock::Guard guard(serviceLock);
     return authority.discover(s,b,d,f);
 }
-uint64_t next_vtd_iova() { return vtdBackend.next_iova(); }
-bool map_vtd_buffer(Handle h,uint64_t owner,const Buffer& b) { return authority.map(h,owner,b); }
-bool admit_vtd_requester(Handle h,uint64_t owner) { return authority.admit(h,owner); }
-bool commit_vtd_activation(Handle h,uint64_t owner) { return authority.active(h,owner); }
+uint64_t next_vtd_iova() { ServiceLock::Guard guard(serviceLock); return vtdBackend.next_iova(); }
+bool map_vtd_buffer(Handle h,uint64_t owner,const Buffer& b) { ServiceLock::Guard guard(serviceLock); return authority.map(h,owner,b); }
+bool admit_vtd_requester(Handle h,uint64_t owner) { ServiceLock::Guard guard(serviceLock); return authority.admit(h,owner); }
+bool commit_vtd_activation(Handle h,uint64_t owner) { ServiceLock::Guard guard(serviceLock); return authority.active(h,owner); }
 bool permits_vtd_buffer(Handle h,uint64_t owner,uint64_t endpoint,uint64_t iova,
                         uint64_t bytes,Direction direction) {
+    ServiceLock::Guard guard(serviceLock);
     return authority.permits(h,owner,endpoint,iova,bytes,direction);
 }
-bool revoke_vtd_requester(Handle h) { return authority.revoke(h); }
-bool release_vtd_requester(Handle h) { return authority.release(h); }
+bool revoke_vtd_requester(Handle h) { ServiceLock::Guard guard(serviceLock); return authority.revoke(h); }
 } }
