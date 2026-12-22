@@ -311,6 +311,17 @@ int main()
                owned.ownerIdentity == kBuildOwnerIdentity && owned.el0IntegerProfileValid &&
                owned.artifactSize == 4108 && std::strlen(owned.sourceSha256) == 64,
                "successful Build binds the exact owned ARM64 artifact and source revision")) return 29;
+    if (!check(kernel::compiler::BareMetalBuildService::source_current(kBuildOwnerIdentity, result.handle) &&
+               !kernel::compiler::BareMetalBuildService::source_current(kBuildOwnerIdentity + 1, result.handle),
+               "saved source and metadata match only the owning Build")) return 48;
+    const std::string originalSource = text("/Workspace/src/main.c");
+    put("/Workspace/src/main.c", "int gx_main(void* ctx) { return 43; }");
+    const bool changedSourceRejected = !kernel::compiler::BareMetalBuildService::source_current(
+        kBuildOwnerIdentity, result.handle);
+    put("/Workspace/src/main.c", originalSource.c_str());
+    if (!check(changedSourceRejected &&
+               kernel::compiler::BareMetalBuildService::source_current(kBuildOwnerIdentity, result.handle),
+               "saved source changes invalidate execution until restored")) return 49;
     gx_studio_build_identity_v1 studio{};
     studio.size = sizeof(studio);
     studio.version = GX_STUDIO_BUILD_IDENTITY_VERSION;
@@ -409,6 +420,15 @@ int main()
     // Canonical logical files remain readable when present without aliases.
     const std::string projectBytes = text("/Workspace/GUIDEXOS.PJT");
     const std::string manifestBytes = text("/Workspace/app/APP.JSN");
+    put("/Workspace/GUIDEXOS.PJT", "{}");
+    const bool projectChanged = !kernel::compiler::BareMetalBuildService::source_current(
+        kBuildOwnerIdentity, result.handle);
+    put("/Workspace/GUIDEXOS.PJT", projectBytes.c_str());
+    put("/Workspace/app/APP.JSN", "{}");
+    const bool manifestChanged = !kernel::compiler::BareMetalBuildService::source_current(
+        kBuildOwnerIdentity, result.handle);
+    put("/Workspace/app/APP.JSN", manifestBytes.c_str());
+    if (!check(projectChanged && manifestChanged, "project and manifest edits invalidate execution")) return 50;
     files.erase("/Workspace/GUIDEXOS.PJT");
     files.erase("/Workspace/app/APP.JSN");
     put("/Workspace/guidexos.project", projectBytes.c_str());

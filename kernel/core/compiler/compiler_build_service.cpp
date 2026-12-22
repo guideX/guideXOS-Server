@@ -45,6 +45,12 @@ struct OwnedArtifactSnapshot {
     char packagePath[GX_BUILD_MAX_ARTIFACT_PATH_BYTES];
     char architecture[32];
     char abi[96];
+    char projectRoot[kMaxPath];
+    char sourcePath[kMaxPath];
+    char projectPath[kMaxPath];
+    char manifestPath[kMaxPath];
+    char projectSha256[GX_BUILD_MAX_SHA256_BYTES];
+    char manifestSha256[GX_BUILD_MAX_SHA256_BYTES];
     char sourceSha256[GX_BUILD_MAX_SHA256_BYTES];
     char artifactSha256[GX_BUILD_MAX_SHA256_BYTES];
     uint8_t bytes[kMaxArtifactBytes];
@@ -750,6 +756,14 @@ static bool build(const gx_build_request* request)
              s_job.snapshot.packagePath);
         copy(s_ownedArtifact.architecture, sizeof(s_ownedArtifact.architecture), "arm64");
         copy(s_ownedArtifact.abi, sizeof(s_ownedArtifact.abi), kAbi);
+        copy(s_ownedArtifact.projectRoot, sizeof(s_ownedArtifact.projectRoot), request->projectRoot);
+        copy(s_ownedArtifact.sourcePath, sizeof(s_ownedArtifact.sourcePath), sourcePath);
+        copy(s_ownedArtifact.projectPath, sizeof(s_ownedArtifact.projectPath), projectPath);
+        copy(s_ownedArtifact.manifestPath, sizeof(s_ownedArtifact.manifestPath), manifestPath);
+        sha256_hex(reinterpret_cast<const uint8_t*>(s_projectText), length(s_projectText, kMaxText),
+                   s_ownedArtifact.projectSha256, sizeof(s_ownedArtifact.projectSha256));
+        sha256_hex(reinterpret_cast<const uint8_t*>(s_manifestText), length(s_manifestText, kMaxText),
+                   s_ownedArtifact.manifestSha256, sizeof(s_ownedArtifact.manifestSha256));
         copy(s_ownedArtifact.sourceSha256, sizeof(s_ownedArtifact.sourceSha256), s_sourceSha256);
         copy(s_ownedArtifact.artifactSha256, sizeof(s_ownedArtifact.artifactSha256), primarySha256);
         gxos_aarch64_studio_elf_image isolatedImage{};
@@ -896,6 +910,28 @@ bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
     copy(value.source_sha256, sizeof(value.source_sha256), s_ownedArtifact.sourceSha256);
     copy(value.artifact_sha256, sizeof(value.artifact_sha256), s_ownedArtifact.artifactSha256);
     *output = value;
+    return true;
+}
+
+bool source_current(uint64_t owner, gx_build_handle handle)
+{
+    if (!owner || !handle || s_job.building || !s_ownedArtifact.valid ||
+        s_ownedArtifact.ownerIdentity != owner || s_ownedArtifact.buildHandle != handle) return false;
+    char digest[GX_BUILD_MAX_SHA256_BYTES] = {};
+    if (!source_sha256(s_ownedArtifact.sourcePath, digest, sizeof(digest)) ||
+        !equal(digest, s_ownedArtifact.sourceSha256)) return false;
+    // Resolve the same logical metadata names used by the Build, including FAT aliases.
+    char manifestPath[kMaxPath] = {};
+    bool manifestRead = join(s_ownedArtifact.projectRoot, "app/app.json", manifestPath, sizeof(manifestPath)) &&
+        read_studio_text(manifestPath, s_manifestText, sizeof(s_manifestText));
+    if (!manifestRead) manifestRead = join(s_ownedArtifact.projectRoot, "app.json", manifestPath, sizeof(manifestPath)) &&
+        read_studio_text(manifestPath, s_manifestText, sizeof(s_manifestText));
+    if (!manifestRead || !equal(manifestPath, s_ownedArtifact.manifestPath)) return false;
+    if (!read_studio_text(s_ownedArtifact.projectPath, s_projectText, sizeof(s_projectText)) ||
+        !sha256_hex(reinterpret_cast<const uint8_t*>(s_projectText), length(s_projectText, kMaxText),
+                    digest, sizeof(digest)) || !equal(digest, s_ownedArtifact.projectSha256) ||
+        !sha256_hex(reinterpret_cast<const uint8_t*>(s_manifestText), length(s_manifestText, kMaxText),
+                    digest, sizeof(digest)) || !equal(digest, s_ownedArtifact.manifestSha256)) return false;
     return true;
 }
 

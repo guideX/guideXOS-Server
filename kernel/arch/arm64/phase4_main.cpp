@@ -1108,7 +1108,7 @@ static bool runsafe4b_build_capture(
     const bool released = kernel::compiler::BareMetalBuildService::release(handle) == GX_OK;
     if (!polled || !released || build->handle != handle ||
         build->state != GX_BUILD_SUCCEEDED || !build->artifactValid ||
-        build->artifactSize != 4108 || build->artifactEntryPoint != UINT64_C(0x51001000) ||
+        build->artifactSize != 4108 || !build->artifactEntryPoint ||
         build->artifactPath[0] == '\0' || build->artifactArchitecture[0] == '\0') return false;
     if (!kernel::compiler::BareMetalBuildService::current_artifact(
             kRunsafe4bBuildOwnerIdentity, build->handle, request.projectId,

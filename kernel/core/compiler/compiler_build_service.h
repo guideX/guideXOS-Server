@@ -50,6 +50,8 @@ bool retain_artifact(uint64_t owner_identity, gx_build_handle build_handle,
 bool release_artifact(uint64_t owner_identity, uint64_t token);
 bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
                     gx_studio_build_identity_v1* output);
+// Verify saved source and project metadata against the successful Build.
+bool source_current(uint64_t owner, gx_build_handle handle);
 void abandon_owner(uint64_t owner);
 // Return the FAT-backed VFS path used to store a logical ELF artifact. Long
 // logical names are mapped to a deterministic 8.3 basename; short names pass

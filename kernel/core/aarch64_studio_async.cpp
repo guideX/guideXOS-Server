@@ -142,7 +142,9 @@ int32_t prepare(uint64_t owner, const gx_studio_build_identity_v1* identity,
         if (!identity->project_id[i]) { terminated = true; break; }
     if (!terminated || !compiler::BareMetalBuildService::build_identity(
             owner, identity->build_handle, identity->project_id, &authentic) ||
-        !equal_bytes(identity, &authentic, sizeof(authentic))) return GX_ERROR_INVALID_ARGUMENT;
+        !equal_bytes(identity, &authentic, sizeof(authentic)) ||
+        !compiler::BareMetalBuildService::source_current(owner, identity->build_handle))
+        return GX_ERROR_INVALID_ARGUMENT;
     if (!next_request || next_request == UINT64_MAX) return GX_ERROR_FAILED;
     Request* slot = nullptr;
     for (auto& r : requests) if (!r.id) { slot = &r; break; }
@@ -180,7 +182,9 @@ int32_t start(uint64_t owner, uint64_t id, uint64_t execution,
     authentic.version = GX_STUDIO_BUILD_IDENTITY_VERSION;
     if (!compiler::BareMetalBuildService::build_identity(owner, identity->build_handle,
             r->identity.project_id, &authentic) ||
-        !equal_bytes(identity, &authentic, sizeof(authentic))) return GX_ERROR_PERMISSION_DENIED;
+        !equal_bytes(identity, &authentic, sizeof(authentic)) ||
+        !compiler::BareMetalBuildService::source_current(owner, identity->build_handle))
+        return GX_ERROR_PERMISSION_DENIED;
     // The runtime checks task state and scheduler eligibility while interrupts are masked.
     if (!phase2_el0_task_start(execution, find_owner(owner)->task_id)) return GX_ERROR_FAILED;
     r->result.state = GX_STUDIO_READY;

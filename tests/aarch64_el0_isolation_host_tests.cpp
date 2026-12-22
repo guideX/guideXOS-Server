@@ -15,6 +15,8 @@
 
 extern "C" void* phase2_el0_host_physical_pointer(uint64_t physical_address);
 
+static bool test_source_current = true;
+
 namespace {
 
 static const uint64_t kPhysicalBase = UINT64_C(0x00100000);
@@ -650,6 +652,10 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
            "async preparation rejects substituted paths");
     expect(prepare(owner + 1, &identity, 10000, &request) != GX_OK && !request,
            "async preparation rejects foreign owners");
+    test_source_current = false;
+    expect(prepare(owner, &identity, 10000, &request) != GX_OK && !request,
+           "changed saved source rejects preparation");
+    test_source_current = true;
     expect(prepare(owner, &identity, 10000, &request) == GX_OK && request,
            "kernel prepares an owned request without starting a child");
     gx_studio_async_result_v1 result{};
@@ -668,6 +674,11 @@ static void test_studio_async_host_simulation(kernel::scheduler::Task* task)
            "wrong execution rejected");
     expect(kernel::studio_async::start(owner, request, execution, &wrong) != GX_OK,
            "stale generation rejected");
+    test_source_current = false;
+    expect(kernel::studio_async::start(owner, request, execution, &identity) != GX_OK &&
+           query(owner, request, &result) == GX_OK && result.state == GX_STUDIO_CREATED,
+           "source changed after preparation cannot start");
+    test_source_current = true;
     gx_studio_async_result_v2 details{};
     details.base.size = sizeof(details); details.base.version = 2;
     expect(query_details(owner, request, &details) == GX_OK &&
@@ -1345,6 +1356,11 @@ bool build_identity(uint64_t owner, gx_build_handle handle, const char* project,
     return true;
 }
 void abandon_owner(uint64_t) {} // Retained snapshot release remains observable in this simulation.
+bool source_current(uint64_t owner, gx_build_handle handle)
+{
+    return test_source_current && owner == g_testOwnedArtifact.ownerIdentity &&
+        handle == (g_testBuildHandle ? g_testBuildHandle : g_testOwnedArtifact.buildGeneration);
+}
 static uint64_t test_retained_token;
 static uint64_t test_next_token = 1;
 bool retain_artifact(uint64_t owner, gx_build_handle handle, const char* project,
