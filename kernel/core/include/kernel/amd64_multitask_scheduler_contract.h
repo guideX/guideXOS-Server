@@ -62,6 +62,12 @@ inline bool workload_loop_contains_rip(uint64_t rip, uint64_t loopStart,
            rip >= loopStart && rip < loopEnd;
 }
 
+inline bool valid_survivor_progress(uint64_t iterations, uint64_t observations,
+                                    uint64_t limit)
+{
+    return observations != 0u && iterations != 0u && iterations < limit;
+}
+
 inline bool workload_or_initialization_contains_rip(uint64_t rip,
                                                      uint64_t initializationStart,
                                                      uint64_t loopStart,
