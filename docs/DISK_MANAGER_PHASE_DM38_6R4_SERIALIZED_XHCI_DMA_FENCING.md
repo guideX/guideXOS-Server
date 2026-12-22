@@ -139,3 +139,49 @@ revocation and normal storage regression on the same candidate. Physical
 qualification requires separate authorization.
 
 Keep `.phase` at `last_completed=DM37` and `next_expected=DM38`.
+
+## Follow-up on `e5142bb1391d5afffbc3434f3c33c9e18551661a`
+
+The checkout already contained the R4 commit when this continuation began.
+The requested `a0dd557a17de68946af012de405c561b9404e7f5` is its parent.
+The index and worktree were clean, with no untracked files or pending Git
+operation. The cached upstream matched HEAD. A fresh SSH `ls-remote` did not
+finish within the observation window and was interrupted. Remote state remains
+unverified and no push was attempted. No history was rewritten.
+
+The workspace now initializes command and transfer link TRBs and the ERST
+using registry-backed IOVAs. It can bind one output context to a valid slot
+only after the active registry permits the DCBAA and context accesses. This
+is hosted structure initialization. The running controller transport is still
+unconnected, and these structures have not been consumed by hardware.
+
+The live QAC 2.0 coordinator reported zero reservations, managed sessions,
+queued requests and QEMU processes. An independent Windows process query found
+no QEMU processes. No process or coordinator state was changed. The retained
+R3 reservation record does not identify the process responsible for its
+incomplete census. The historical cause remains unknown. No exclusive grant
+was requested because the production fencing prerequisites remain unmet.
+
+The outcome remains `DM38_XHCI_FENCING_PARTIAL`. PCI serialization and the
+register protocol have hosted coverage. Firmware handoff, halt and drain have
+no new hardware evidence. The production driver still needs to consume the
+workspace, serialize configuration and submissions, settle endpoints and events,
+and establish independent fencing and ownership of all affected DRHD
+requesters. Translation enablement, authorized DMA, denied DMA faults, hardware
+invalidation and stale authority rejection remain unproven. Scenarios A–E
+were not run. DM38-7 remains ineligible and physical testing remains prohibited.
+
+Hosted results in this continuation include xHCI ownership 91/91, production
+VT-d 62/62, DMA authority 101/101, DMA lifecycle 138/138, offline VT-d 52/52,
+PCI diagnostics 12/12, workspace integration 70/70, ACPI handoff 6/6, DMA memory
+10/10 and storage 1,538/1,538. Read-only Modern Input tests passed for xHCI
+330, HID 27, keyboard 56, input manager 25, diagnostics 163, IOMMU manager
+977, IOMMU service 27 and trusted ownership 70. AMD64 and both UEFI Release
+profiles built in isolated output directories. Desktop build evidence and
+SHA-256 hashes are recorded with the follow-up artifacts.
+
+The desktop `build.bat` passed in an isolated source copy using the existing
+TLS dependency. Build warnings remain. The follow-up logs and `sha256.json`
+are in `E:/CodexArtifacts/guideXOSServer_DiskManagerImprovements/out/dm38/dm38-6r4-xhci-dma-fencing/followup-38d4eb63c99448cc9ab01341a1f65ac2/`.
+The final QAC census again reported zero reservations and zero QEMU processes.
+No virtual or physical guest was launched in this follow-up.

@@ -26,6 +26,17 @@ private:
     uint64_t owner_=0;
     unsigned width_=0;
     bool used_=false, complete_=false, revoked_=false;
+    // Hardware structures use device addresses exclusively. CPU pointers are
+    // used only to initialize the pinned backing.
+    struct Trb { uint64_t parameter; uint32_t status, control; };
+    struct ErstEntry { uint64_t address; uint32_t size, reserved; };
+    static_assert(sizeof(Trb)==16 && sizeof(ErstEntry)==16,"xHCI layout");
+    void initialize_ring(Region region,unsigned entries) {
+        auto* ring=static_cast<Trb*>(regions_[region].cpu);
+        // The allocator zeroes the backing. The final TRB links back to the
+        // segment and toggles the producer cycle on wrap.
+        ring[entries-1]={regions_[region].buffer.iova,0,(6u<<10)|2u|1u};
+    }
     bool add(Region region,uint64_t bytes,Direction direction,uint64_t alignment) {
         if (!bytes || bytes>UINT64_MAX-4095 || !alignment ||
             (alignment & (alignment-1)) || alignment>vtd_image::SlotBytes) return false;
@@ -75,7 +86,25 @@ public:
                 entries[i]=regions_[ScratchStorage].buffer.iova+i*scratchPage;
             static_cast<uint64_t*>(regions_[Dcbaa].cpu)[0]=regions_[ScratchArray].buffer.iova;
         }
+        initialize_ring(Command,64);
+        initialize_ring(Ep0Ring,8);
+        initialize_ring(HidRing,8);
+        auto* erst=static_cast<ErstEntry*>(regions_[Erst].cpu);
+        *erst={regions_[Event].buffer.iova,64,0};
         complete_=true; return true;
+    }
+    // Called after a successful Enable Slot completion and before Address
+    // Device. Slot zero belongs to the scratchpad array. This bounded workspace
+    // supplies one output context, so it cannot bind multiple live slots.
+    bool bind_slot(unsigned slot) {
+        if (!complete_ || !slot || slot>=256 ||
+            !permits(Dcbaa,slot*8ULL,8,Direction::DeviceRead) ||
+            !permits(OutputContext,0,regions_[OutputContext].bytes,Direction::Both)) return false;
+        auto* dcbaa=static_cast<uint64_t*>(regions_[Dcbaa].cpu);
+        for (unsigned i=1;i<256;++i) if (dcbaa[i]) return false;
+        dcbaa[slot]=regions_[OutputContext].buffer.iova;
+        __atomic_thread_fence(__ATOMIC_RELEASE);
+        return true;
     }
     bool view(Region region,View& out) const {
         out={};
