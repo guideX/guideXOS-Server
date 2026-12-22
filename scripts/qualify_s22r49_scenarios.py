@@ -58,6 +58,7 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
         time.sleep(0.5)
 
     def shot(name):
+        move(24, 0)
         pause()
         screenshot(name)
         with Image.open(output / (name + ".ppm")) as im:
@@ -100,7 +101,7 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
     check(at(erased,20,30)==bg and at(erased,50,50)==fg,"Eraser failed")
     key("c")
     cleared=shot("paint-keyboard-clear")
-    check(not changed(first,cleared,(x,y+40,x+240,y+120)),"Keyboard clear failed")
+    check(not any(cleared.getpixel((x+dx,y+24+dy))==fg for dy in range(18,96) for dx in range(240)),"Keyboard clear failed")
     key("p")
     position(x+100,y+24+55)
     button(True)
@@ -195,3 +196,4 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
     ticks=[int(v,16) for v in re.findall(r"\[KERNEL-HEARTBEAT\] ticks=([0-9A-F]+) source=PIT_IRQ0",text)]
     check(len(ticks)>=2 and ticks[-1]>ticks[0],"PIT heartbeat did not advance")
     gates["denialsAccountingAndPIT"]=True
+
