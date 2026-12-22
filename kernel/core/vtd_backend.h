@@ -1,5 +1,6 @@
 #pragma once
 #include "dma_authority_internal.h"
+#include "xhci_ownership.h"
 #include "kernel/vtd_image.h"
 #include "kernel/vtd_unit.h"
 #include "kernel/vtd_route.h"
@@ -19,6 +20,11 @@ struct VtdPlatform {
     const intel_dmar::Table* dmar;
     intel_dmar::PciPath path;
     vtd::PciRead pciRead;
+    // Owned by the serialized PCI dispatcher for the lifetime of the unit.
+    // Required by the kernel entry point. The controller independently
+    // rechecks identity and registers before admission and during revocation.
+    XhciOwnership* controller=nullptr;
+    unsigned stopPolls=0;
 };
 // Kernel owner only. All calls require the PCI/DMA service lock. The platform
 // objects and parsed table must outlive the installed unit.
@@ -77,7 +83,8 @@ class VtdBackend {
     }
     static bool ready(void* p,const Identity& id) {
         auto& a=self(p);
-        return isolated(p,id) && a.platform_.ready && a.platform_.ready(a.platform_.context,id);
+        return isolated(p,id) && a.platform_.ready && a.platform_.ready(a.platform_.context,id) &&
+            (!a.platform_.controller || a.platform_.controller->ready_for(id));
     }
     static Install install(void* p,const Identity& id,const Buffer& b) {
         auto& a=self(p);
@@ -98,7 +105,8 @@ class VtdBackend {
     }
     static bool drain(void* p,const Identity& id) {
         auto& a=self(p);
-        return a.current(id) && a.platform_.drain && a.platform_.drain(a.platform_.context,id);
+        return a.current(id) && a.platform_.drain && a.platform_.drain(a.platform_.context,id) &&
+            (!a.platform_.controller || a.platform_.controller->drain_for(id,a.platform_.stopPolls));
     }
     static bool remove(void* p,const Identity& id,const Buffer& b) {
         auto& a=self(p);
@@ -131,7 +139,8 @@ public:
         Identity observed{}; unsigned width=0;
         if (!platform.observe(platform.context,id.segment,id.bus,id.device,id.function,observed,width) ||
             !same(observed,id) || (width!=32 && width!=64) ||
-            !platform.ready(platform.context,id)) return false;
+            !platform.ready(platform.context,id) ||
+            (platform.controller && !platform.controller->ready_for(id))) return false;
         uint64_t cap=io.read64(io.context,8);
         unsigned mgaw=unsigned((cap>>16)&63)+1;
         unsigned nd=unsigned(cap&7);

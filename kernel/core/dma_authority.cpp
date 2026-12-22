@@ -93,6 +93,7 @@ bool initialize_vtd_backend(const VtdPlatform& platform,const Identity& id,
 #if defined(GXOS_DMA_IMAGE_POOL)
     if (vtdAttempted || !vtdPhysical || !registerBase || (registerBase&4095) ||
         registerBytes<4096 || (registerBytes&(registerBytes-1)) ||
+        !platform.controller || !platform.stopPolls || !platform.controller->ready_for(id) ||
         registerBase>UINT64_MAX-registerBytes || !platform.authorize ||
         !platform.dmar || platform.dmar!=vtd_dmar() ||
         platform.dmar->status!=intel_dmar::ParseStatus::Valid ||
