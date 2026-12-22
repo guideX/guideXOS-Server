@@ -1,0 +1,31 @@
+{
+  "observedAtUtc": "2026-12-22T22:41:51.557994+00:00",
+  "commands": {
+    "status": {
+      "exitCode": 0,
+      "stdout": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 188262s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+      "stderr": ""
+    },
+    "list": {
+      "exitCode": 0,
+      "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+      "stderr": ""
+    },
+    "queue": {
+      "exitCode": 0,
+      "stdout": "Queued reservations: 0\n",
+      "stderr": ""
+    }
+  },
+  "coordinatorPid": 12164,
+  "coordinatorProcess": {
+    "pid": 12164,
+    "parentPid": 10108,
+    "name": "GuideXOS.QAC.Coordinator.exe",
+    "imagePath": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Coordinator\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Coordinator.exe",
+    "owner": "LEON2_RDT\\guideX"
+  },
+  "currentUser": "leon2_rdt\\guidex",
+  "localQemuProcesses": [],
+  "eligible": true
+}

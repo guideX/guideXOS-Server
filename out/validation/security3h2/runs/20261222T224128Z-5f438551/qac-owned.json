@@ -1,0 +1,17 @@
+{
+  "reservation": {
+    "id": "a47b3ae64a6e4bf08d57cfe8aa9b46fe",
+    "state": "Running",
+    "queuePosition": 0,
+    "ownerPid": 29140,
+    "childPid": 14044,
+    "line": "  a47b3ae64a6e4bf08d57cfe8aa9b46fe | guideXOServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 29140) | owner Verified | child PID 14044"
+  },
+  "child": {
+    "pid": 14044,
+    "parentPid": 29140,
+    "name": "qemu-system-x86_64.exe",
+    "imagePath": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "owner": "LEON2_RDT\\guideX"
+  }
+}

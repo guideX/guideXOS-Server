@@ -1,0 +1,10 @@
+{"atUtc": "2026-12-22T22:41:57.612686+00:00", "direction": "connect", "payload": {"host": "127.0.0.1", "port": 54446}}
+{"atUtc": "2026-12-22T22:44:06.784862+00:00", "direction": "connect", "payload": {"host": "127.0.0.1", "port": 54446}}
+{"atUtc": "2026-12-22T22:44:06.784862+00:00", "direction": "recv", "payload": {"QMP": {"version": {"qemu": {"micro": 0, "minor": 0, "major": 11}, "package": "v11.0.0-12122-ga4bb4b10c9"}, "capabilities": ["oob"]}}}
+{"atUtc": "2026-12-22T22:44:10.015708+00:00", "direction": "send", "payload": {"execute": "qmp_capabilities", "id": 1}}
+{"atUtc": "2026-12-22T22:44:10.016707+00:00", "direction": "recv", "payload": {"return": {}, "id": 1}}
+{"atUtc": "2026-12-22T22:44:13.293706+00:00", "direction": "send", "payload": {"execute": "screendump", "id": 2, "arguments": {"filename": "D:\\dev\\guideXOSServer_SECURITY_SETTINGS\\out\\validation\\security3h2\\runs\\20261222T224128Z-5f438551\\desktop.png", "format": "png"}}}
+{"atUtc": "2026-12-22T22:44:13.437706+00:00", "direction": "recv", "payload": {"return": {}, "id": 2}}
+{"atUtc": "2026-12-22T22:44:16.345314+00:00", "direction": "send", "payload": {"execute": "quit", "id": 3}}
+{"atUtc": "2026-12-22T22:44:16.405314+00:00", "direction": "recv", "payload": {"timestamp": {"seconds": 1797979456, "microseconds": 404317}, "event": "SHUTDOWN", "data": {"guest": false, "reason": "host-qmp-quit"}}}
+{"atUtc": "2026-12-22T22:44:16.600316+00:00", "direction": "recv", "payload": {"return": {}, "id": 3}}

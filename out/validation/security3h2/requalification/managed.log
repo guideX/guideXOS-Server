@@ -1,0 +1,3 @@
+Running: C:\mingw64\bin\g++.exe -std=c++14 -Wall -Wextra -O2 -iquote kernel/core/include tests/managed_execution_lifecycle_test.cpp kernel/core/managed_execution.cpp kernel/core/identity.cpp kernel/core/identity_runtime.cpp kernel/core/authentication.cpp -o D:\dev\guideXOSServer_SECURITY_SETTINGS\out\validation\security3h2\requalification\managed.exe
+Managed execution lifecycle: 48/48 checks passed
+Managed execution lifecycle build and test PASS.

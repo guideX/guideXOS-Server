@@ -16,3 +16,5 @@ tests/fixtures/developerstudio-phase25-app.json text eol=lf
 out/validation/security3h2/** -text
 out/validation/security3h2/**/*.log -diff
 out/validation/security3h2/*.log -diff
+out/validation/security3h2/**/*.json whitespace=cr-at-eol
+out/validation/security3h2/**/*.jsonl whitespace=cr-at-eol

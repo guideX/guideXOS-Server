@@ -3,7 +3,7 @@
 from __future__ import annotations
 import ctypes
 from ctypes import wintypes
-import hashlib, json, os, re, shutil, socket, subprocess, sys, time, uuid
+import hashlib, json, os, re, shutil, socket, struct, subprocess, sys, time, uuid
 from pathlib import Path
 from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,13 +89,13 @@ def proc(pid, table=None):
     finally:
         K32.CloseHandle(h)
 
-def qac(args, timeout=15):
+def qac(args, timeout=45):
     r = subprocess.run([str(QAC), *args], capture_output=True, text=True, errors="replace", timeout=timeout,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return {"exitCode": r.returncode, "stdout": r.stdout, "stderr": r.stderr}
 
 def owned_row(text, owner_pid):
-    row = re.compile(r"^\s*(?P<id>[a-f0-9]{32})\s+\|\s+guideXOSServer\s+\|\s+acceptance\s+\|\s+(?P<state>\w+)\s+\|\s+queue\s+(?P<queue>\d+)\s+\|.*$", re.I)
+    row = re.compile(r"^\s*(?P<id>[a-f0-9]{32})\s+\|\s+guideXOServer\s+\|\s+acceptance\s+\|\s+(?P<state>\w+)\s+\|\s+queue\s+(?P<queue>\d+)\s+\|.*$", re.I)
     for line in text.splitlines():
         m = row.match(line)
         if not m or not re.search(rf"\(PID\s+{owner_pid}\)\s+\|\s+owner Verified", line, re.I):
@@ -124,17 +124,28 @@ def snapshot():
             "localQemuProcesses": qemus, "eligible": eligible}
 
 def netstat_listeners(port):
-    r = subprocess.run(["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True, errors="replace", timeout=8,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if r.returncode:
-        raise RuntimeError("netstat failed while verifying the QMP listener")
-    pids = []
-    for line in r.stdout.splitlines():
-        f = line.split()
-        if len(f) >= 5 and f[0].upper() == "TCP" and f[1] == f"127.0.0.1:{port}" and f[3].upper() == "LISTENING":
-            try: pids.append(int(f[4]))
-            except ValueError: pass
-    return pids
+    # Read the Windows TCP owner table directly. netstat can exceed its timeout
+    # under load, leaving a verified guest running without supervision.
+    class Row(ctypes.Structure):
+        _fields_ = [(name, wintypes.DWORD) for name in
+                    ("state", "localAddr", "localPort", "remoteAddr", "remotePort", "pid")]
+    get_table = ctypes.WinDLL("iphlpapi", use_last_error=True).GetExtendedTcpTable
+    get_table.argtypes = [wintypes.LPVOID, ctypes.POINTER(wintypes.DWORD), wintypes.BOOL,
+                          wintypes.ULONG, ctypes.c_int, wintypes.ULONG]
+    get_table.restype = wintypes.DWORD
+    size = wintypes.DWORD(0)
+    result = get_table(None, ctypes.byref(size), False, socket.AF_INET, 3, 0)
+    for _ in range(3):
+        if result not in (0, 122) or not size.value:
+            raise RuntimeError(f"TCP owner table failed: {result}")
+        table = ctypes.create_string_buffer(size.value)
+        result = get_table(table, ctypes.byref(size), False, socket.AF_INET, 3, 0)
+        if result == 0:
+            count = ctypes.cast(table, ctypes.POINTER(wintypes.DWORD))[0]
+            rows = (Row * count).from_buffer(table, ctypes.sizeof(wintypes.DWORD))
+            return [int(r.pid) for r in rows if socket.ntohs(r.localPort & 0xffff) == port
+                    and socket.inet_ntoa(struct.pack("<I", r.localAddr)) == "127.0.0.1"]
+    raise RuntimeError(f"TCP owner table failed: {result}")
 
 def verify_owner(reservation_id, owner_pid, child_pid):
     listing = qac(["list"])
@@ -153,11 +164,15 @@ def verify_owner(reservation_id, owner_pid, child_pid):
 class QMP:
     def __init__(self, port, transcript, verify):
         self.port=port; self.path=transcript; self.verify=verify; self.next_id=1
-        self.sock=socket.create_connection(("127.0.0.1",port),timeout=5); self.sock.settimeout(5)
+        self.sock=socket.create_connection(("127.0.0.1",port),timeout=30); self.sock.settimeout(30)
         self.reader=self.sock.makefile("r",encoding="utf-8",newline="\n")
-        self.record("connect",{"host":"127.0.0.1","port":port})
-        self.greeting=self.read()
-        self.command("qmp_capabilities")
+        try:
+            self.record("connect",{"host":"127.0.0.1","port":port})
+            self.greeting=self.read()
+            self.command("qmp_capabilities")
+        except Exception:
+            self.close()
+            raise
     def record(self,direction,value):
         with self.path.open("a",encoding="utf-8") as f: f.write(json.dumps({"atUtc":datetime.now(timezone.utc).isoformat(),"direction":direction,"payload":value})+"\n")
     def read(self):
@@ -223,7 +238,8 @@ def main():
         try:
             deadline = time.monotonic() + 600
             while p.poll() is None and time.monotonic() < deadline:
-                listing = qac(["list"]); r = owned_row(listing["stdout"], p.pid)
+                listing = qac(["list"]) if not qmp else None
+                r = owned_row(listing["stdout"], p.pid) if listing else row
                 if r and r["state"].lower() in ("queued","waiting","blocked"):
                     qac(["cancel",r["id"]]); raise RuntimeError("Owned request queued; cancelled")
                 if r and r["state"].lower() == "running" and r["childPid"]:
@@ -233,7 +249,8 @@ def main():
                         qmp = QMP(PORT, run / "qmp-transcript.jsonl", verify)
                         save("qac-owned.json", verify())
                 content = serial.read_text(encoding="utf-8", errors="replace") if serial.exists() else ""
-                if qmp and "[SECURITY3H2] fixture launch result=" in content:
+                completed = content.partition("[SECURITY3H2] fixture launch result=")[2]
+                if qmp and "[KERNEL] Entering main loop" in completed and "[desktop]" in completed:
                     qmp.command("screendump", {"filename":str(run / "desktop.png"),"format":"png"})
                     qmp.command("quit"); shutdown = True; break
                 time.sleep(0.75)
@@ -242,6 +259,14 @@ def main():
             p.wait(timeout=30)
         except Exception as exc:
             error = str(exc)
+            if not qmp and row and p.poll() is None:
+                try:
+                    verify = lambda: verify_owner(row["id"], p.pid, row["childPid"])
+                    verify()
+                    qmp = QMP(PORT, run / "qmp-transcript.jsonl", verify)
+                    save("qac-owned.json", verify())
+                except Exception as cleanup:
+                    error += "; verified QMP reconnect failed: " + str(cleanup)
             if qmp and p.poll() is None:
                 try: qmp.command("quit"); shutdown = True; p.wait(timeout=30)
                 except Exception as cleanup: error += "; " + str(cleanup)
@@ -254,12 +279,28 @@ def main():
     observations = {m: ("[SECURITY3H2] " + m) in content for m in markers}
     observations["schedulerSelfTest"] = "[NATIVE-SCHEDULER-SELFTEST] result=PASS" in content
     observations["serviceProgress"] = "service-progress-during-app-suspension" in content
+    observations["normalStackReap"] = ("schedulerState=Completed" in content and
+        "stackReleased=yes" in content and "state=Exited hasExitStatus=yes exitStatus=0x00000000" in content and
+        "resourcesReleased=yes schedulerStackReaped=yes" in content)
+    after_fixture = content.partition("[SECURITY3H2] fixture launch result=PASS")[2]
+    observations["desktopProgress"] = "[KERNEL] Entering main loop" in after_fixture and "[desktop]" in after_fixture
+    observations["orderedTransitions"] = all(
+        content.find("[SECURITY3H2] " + a) < content.find("[SECURITY3H2] " + b)
+        for a, b in zip(markers, markers[1:]))
     after = snapshot()
     released = qac(["inspect",row["id"]]) if row else None
-    passed = all(observations.values()) and shutdown and p.returncode == 0 and after["eligible"] and not error
+    try:
+        release_record = json.loads(released["stdout"]) if released and released["exitCode"] == 0 else {}
+    except (ValueError, TypeError):
+        release_record = {}
+    qac_log = (run / "qac-run.log").read_text(encoding="utf-8", errors="replace")
+    release_ok = bool(row and release_record.get("id") == row["id"] and
+        release_record.get("state") == "Released" and release_record.get("processId") == row["childPid"])
+    degraded = "is degraded" in qac_log.lower()
+    passed = all(observations.values()) and shutdown and p.returncode == 0 and release_ok and not degraded and after["eligible"] and not error
     save("run-result.json", {"status":"PASS" if passed else "PARTIAL","reservation":row,
          "qacExit":p.returncode,"shutdown":shutdown,"observations":observations,
-         "reservationFinal":released,"final":after,"error":error,
+         "reservationFinal":released,"releaseVerified":release_ok,"qacDegradedWarning":degraded,"final":after,"error":error,
          "serialSha256":sha(serial) if serial.exists() else None})
     print(json.dumps({"run":str(run),"passed":passed,"observations":observations,"released":after["eligible"],"error":error}))
     return 0 if passed else 1

@@ -1,0 +1,10 @@
+PASS zero ELF p_align is accepted
+PASS unit ELF p_align is accepted
+PASS page aligned ELF segment congruence is accepted
+PASS non power of two ELF p_align is rejected
+PASS mismatched ELF segment congruence is rejected
+PASS runtime image placement aligns the ELF load bias
+PASS alignment accounts for a non aligned virtual minimum
+PASS insufficient alignment padding is rejected
+PASS negative ELF load bias can remain aligned
+native ELF layout checks passed

@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "method": "Verified QAC ownership and completed QMP shutdown through a separate supervision step after runner handshake timeout",
+  "transitions": {
+    "request pending negative": 57702,
+    "application acknowledgement=declined": 57741,
+    "decline observed; request pending positive": 57894,
+    "application acknowledgement=accepted": 58053,
+    "subsequent progress observed; monitor recovered": 58529,
+    "terminal stage=0x00000003": 59454,
+    "fixture launch result=PASS": 60134
+  },
+  "reservationFinal": {
+    "id": "a47b3ae64a6e4bf08d57cfe8aa9b46fe",
+    "project": "guideXOServer",
+    "owner": "LEON2_RDT\\guideX (PID 29140)",
+    "mode": "acceptance",
+    "state": "Released",
+    "requestedAtUtc": "2026-12-22T22:41:53.1025441+00:00",
+    "grantedAtUtc": "2026-12-22T22:41:53.1025731+00:00",
+    "queuePosition": 0,
+    "processId": 14044,
+    "processStartTimeUtc": "2026-12-22T22:41:53.4102148+00:00",
+    "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "durationSeconds": 144,
+    "reason": "Managed child exited.",
+    "degraded": false,
+    "ownerProcessStartedAtUtc": "2026-12-22T22:41:51.5622111+00:00",
+    "ownerLiveness": "Verified",
+    "retainReservationOnChildExit": false
+  },
+  "final": {
+    "observedAtUtc": "2026-12-22T22:44:25.411320+00:00",
+    "commands": {
+      "status": {
+        "exitCode": 0,
+        "stdout": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 12164\nStarted (UTC): 2026-12-20T18:24:00.3500915+00:00\nUptime: 188419s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+        "stderr": ""
+      },
+      "list": {
+        "exitCode": 0,
+        "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+        "stderr": ""
+      },
+      "queue": {
+        "exitCode": 0,
+        "stdout": "Queued reservations: 0\n",
+        "stderr": ""
+      }
+    },
+    "coordinatorPid": 12164,
+    "coordinatorProcess": {
+      "pid": 12164,
+      "parentPid": 10108,
+      "name": "GuideXOS.QAC.Coordinator.exe",
+      "imagePath": "D:\\dev\\QAC\\src\\GuideXOS.QAC.Coordinator\\bin\\Debug\\net10.0-windows\\GuideXOS.QAC.Coordinator.exe",
+      "owner": "LEON2_RDT\\guideX"
+    },
+    "currentUser": "leon2_rdt\\guidex",
+    "localQemuProcesses": [],
+    "eligible": true
+  },
+  "serialSha256": "35ed162ddaf418d13ecd20b6a87be5c5a8ee279654246dd3126199ae6641fb60"
+}

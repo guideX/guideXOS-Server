@@ -163,6 +163,23 @@ int main() {
     check(executions.complete(next, false, true, 0, 0, 0, true) == managed_execution::Result::Ok, "completion lifecycle");
     recovery.finish(nextId);
     check(recovery.query(h, executions, &snap) == r::Result::Ok && snap.state == r::State::TargetEnded, "completion ends request");
+    // The managed registry currently permits one active execution at a time.
+    // Exercise repeated terminal-record reuse without inventing extra owners.
+    managed_execution::Handle reusable{};
+    check(executions.beginNativeElf("com.guidexos.capacity-fixture", &reusable) == managed_execution::Result::Ok, "reuse begin");
+    check(executions.markRunning(reusable) == managed_execution::Result::Ok, "reuse running");
+    r::Identity reuseId{reusable, {100, 1, 1}};
+    r::Runtime repeated{};
+    repeated.initialize();
+    check(repeated.bind(reuseId) == r::Result::Ok, "reuse bind");
+    r::Handle previous{}, reuseHandle{};
+    for (unsigned n = 0; n < 8; ++n) {
+        const uint64_t tick = 110 + n * 3;
+        check(repeated.request(reuseId, action, {tick,true}, tick + 2, executions, &reuseHandle) == r::Result::Ok, "reuse request");
+        if (n) check(repeated.acknowledge(reuseId, previous, r::Ack::Accepted, 0, {tick,true}) == r::Result::Stale, "reused token rejected");
+        check(repeated.acknowledge(reuseId, reuseHandle, r::Ack::Declined, 0, {tick + 1,true}) == r::Result::Ok, "reuse decline");
+        previous = reuseHandle;
+    }
     check(auth.signOutCurrent() == authentication::Result::Ok, "sign out");
     check(recovery.request(nextId, action, {100,true}, 110, executions, &h) == r::Result::Unauthorized, "unauthorized request");
     check(recovery.query(h, executions, &snap) == r::Result::Unauthorized, "unauthorized query");
