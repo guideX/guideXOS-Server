@@ -2000,3 +2000,13 @@ reservation prevents guest admission. See INPUT3D_R17R6_QUALIFICATION.md for
 the build, static ISO verification and remaining Gate E requirements.
 PHYSICAL_BOOT_HOLD remains in force.
 PHYSICAL_BOOT_HOLD remains active.
+
+## INPUT3D-R17R7
+
+Outcome **R17R7_RUNTIME_HANDOFF_PARTIAL**. The R17R6 ISO passed static
+verification. QAC admission did not yield a guest boot. The service records
+revalidated AHCI PCI identity while MMIO remains unknown pending verified
+resource extents. Hosted observation and handoff tests preserve R14 denial.
+Gate E remains blocked and PHYSICAL_BOOT_HOLD remains active.
+See [the qualification report](INPUT3D_R17R7_QUALIFICATION.md) and
+[the AHCI contract](INPUT3D_AHCI_HANDOFF_CONTRACT.md).

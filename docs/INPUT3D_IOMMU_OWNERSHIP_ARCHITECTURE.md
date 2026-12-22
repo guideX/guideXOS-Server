@@ -295,3 +295,14 @@ invalidation, independent isolation and fault verification, and a revocation
 protocol that retains memory until device access is impossible. Software
 invalidation cannot stop an already active device. See
 INPUT3D_R17R6_QUALIFICATION.md for current evidence and limitations.
+
+## R17R7 AHCI observations
+
+The service revalidates routed AHCI PCI identities and records BAR5 with
+the requester generation. Assigned resource lengths are unavailable, so
+production MMIO sampling remains blocked. The bounded register interpreter
+and owner-led handoff model are qualified through hosted fixtures.
+Neither can establish trusted ownership or DMA settlement. A future
+resource provider must prove the aperture and mapping before the read-only
+adapter can be connected. The complete affected-requester matrix and
+remaining Gate E blockers are in [the R17R7 report](INPUT3D_R17R7_QUALIFICATION.md).
