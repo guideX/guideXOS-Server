@@ -100,6 +100,16 @@ A–E are **NOT RUN** for this candidate. Authorized, denied and revoked DMA
 are **NOT PROVEN**. No exclusive QAC grant was requested because the
 production prerequisites remain unmet.
 
+Fresh hosted results were xHCI integration 315/315, DMA authority 101,
+DMA lifecycle 138, offline VT-d 52, production VT-d 62, xHCI ownership 91,
+PCI diagnostics 12, ACPI handoff 6 and DMA memory 10, all passing.
+The storage suite passed. Read-only Modern Input regressions passed for
+xHCI 330, HID 27, keyboard 56, input manager 25, diagnostics 163,
+IOMMU manager 977, IOMMU service 27 and trusted ownership 70.
+The AMD64 build and both UEFI Release profiles passed. The first AMD64
+attempt failed because the shell selected by make could not execute the
+Windows directory commands. The retry used `SHELL=cmd.exe`.
+
 Physical reconnaissance still quarantines VirtIO block, ATA/IDE, AHCI, NVMe,
 USB BOT/UAS, SCSI storage, automount, repair and storage proof operations.
 `NVME_WRITE_PROVEN=0` and `NVME_FLUSH_PROVEN=0` remain in force.
