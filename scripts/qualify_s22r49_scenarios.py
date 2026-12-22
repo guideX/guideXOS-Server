@@ -58,7 +58,8 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
         time.sleep(0.5)
 
     def shot(name):
-        move(24, 0)
+        # Keep the software cursor outside the window for pixel comparisons.
+        position(400, 300)
         pause()
         screenshot(name)
         with Image.open(output / (name + ".ppm")) as im:
@@ -86,12 +87,31 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
         return im.getpixel((x+dx,y+24+dy))
     check(at(first,20,30)==bg,"Initial canvas background mismatch")
     gates["desktopLaunch"]=True
+    canvas = (x, y+40, x+240, y+120)
+    # Begin inside the left edge and drag outside the window. The desktop
+    # outside the window must retain its original pixels.
+    position(x+4,y+60)
+    button(True)
+    position(x-15,y+60)
+    button(False)
+    clipped=shot("paint-clipped")
+    check(at(clipped,4,36)==fg,"Canvas edge stroke missing")
+    check(not changed(first,clipped,(x-20,y+40,x-2,y+80)),"Drawing escaped the window")
+    key("c")
+    reset=shot("paint-edge-clear")
+    check(not changed(first,reset,canvas),"Edge clear differs from initial canvas")
+    gates["canvasClipping"]=True
     position(x+20,y+24+30)
     button(True)
     position(x+50,y+24+50)
     button(False)
     drawn=shot("paint-mouse-stroke")
     check(at(drawn,20,30)==fg and at(drawn,50,50)==fg,"Mouse stroke missing")
+    # The injected movement follows an L-shaped path. Verify a connected
+    # stroke through both legs and an untouched region away from it.
+    check(all(at(drawn,i,30)==fg for i in range(20,51)) and
+          all(at(drawn,50,i)==fg for i in range(30,51)),"Stroke has gaps")
+    check(not changed(first,drawn,(x+70,y+50,x+110,y+90)),"Unrelated canvas region changed")
     gates["mouseDrawing"]=True
     key("e")
     position(x+20,y+24+30)
@@ -99,9 +119,10 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
     button(False)
     erased=shot("paint-erase")
     check(at(erased,20,30)==bg and at(erased,50,50)==fg,"Eraser failed")
+    check(not changed(drawn,erased,(x+23,y+51,x+240,y+120)),"Eraser changed distant pixels")
     key("c")
     cleared=shot("paint-keyboard-clear")
-    check(not any(cleared.getpixel((x+dx,y+24+dy))==fg for dy in range(18,96) for dx in range(240)),"Keyboard clear failed")
+    check(not changed(first, cleared, canvas), "Keyboard clear differs from initial canvas")
     key("p")
     position(x+100,y+24+55)
     button(True)
@@ -125,6 +146,21 @@ def exercise(qmp, wait_for, screenshot, output: Path, result, application="paint
     check(moved.getpixel((x+160+4,y+65+3))==(43,80,111),"Window movement failed")
     check(at(moved,100,55)==fg,"Exposed first canvas lost its mark")
     gates["independentInstancesAndMovement"]=True
+    # Focus the exposed first window and erase its mark. The moved second
+    # window must retain its own mark. Then restore the first mark.
+    position(x+100,y+24+55)
+    button(True); button(False)
+    key("e")
+    button(True); button(False)
+    focused=shot("paint-focus-first")
+    check(at(focused,100,55)==bg and
+          focused.getpixel((x+160+80,y+65+24+40))==fg,"Focus routed to wrong window")
+    key("p")
+    position(x+100,y+24+55)
+    button(True); button(False)
+    restored=shot("paint-focus-restored")
+    check(at(restored,100,55)==fg,"Focused window did not accept pen input")
+    gates["focusRouting"]=True
     position(x+160+240-6-8,y+65+12)
     button(True)
     button(False)

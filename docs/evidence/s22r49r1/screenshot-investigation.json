@@ -1,0 +1,14 @@
+{
+  "historicalFailure": "Keyboard clear failed",
+  "historicalClearSha256": "d2f60909a519822039bf00ff384bf89ae21f70eb3ad2ba9f64f457a390f2a38a",
+  "historicalAssertionForegroundPixels": 0,
+  "historicalAssertionWouldPassOnSavedFrame": true,
+  "historicalCanvasDifferenceBoundsRelativeToCanvas": [
+    68,
+    14,
+    155,
+    38
+  ],
+  "canvasMatchesInitialAfterCursorExclusion": true,
+  "interpretation": "The saved frame does not reproduce the reported predicate failure. Cursor movement inside the window contaminated whole-canvas comparisons. The historical cause cannot be established from the saved frame alone."
+}
