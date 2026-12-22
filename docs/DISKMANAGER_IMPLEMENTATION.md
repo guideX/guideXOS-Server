@@ -773,3 +773,10 @@ records the firmware handoff, boot-time requester routing and bounded
 translation engine. Hardware enforcement and controller drain remain
 unqualified. Physical xHCI and storage operations remain unauthorized.
 DM38 stays active.
+
+## DM38-6R3 xHCI ownership
+
+[The ownership and DMA fencing report](DISK_MANAGER_PHASE_DM38_6R3_XHCI_OWNERSHIP_AND_DMA_FENCING.md)
+records the bounded register protocol and the remaining platform fencing
+requirements. Virtual enforcement and physical xHCI remain unqualified.
+DM38 stays active.

@@ -174,3 +174,9 @@ It contains build and test logs, QAC command lines and ownership records,
 serial logs, the captured DMAR, binary hashes and `sha256-manifest.csv`.
 The final guest evidence is under `final-qac/`. Earlier R2 runs before the
 firmware handoff are retained separately. Historical R1 evidence is unchanged.
+
+## DM38-6R3 follow-up
+
+[The xHCI ownership report](DISK_MANAGER_PHASE_DM38_6R3_XHCI_OWNERSHIP_AND_DMA_FENCING.md)
+records the register protocol and the remaining live ownership and DMA drain
+gates. No virtual enforcement or physical execution is qualified.
