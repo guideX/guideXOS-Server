@@ -37,8 +37,8 @@ Earlier attempts exposed a stale build profile, a fault diagnostic flag mismatch
 
 The branch is suitable for review of the protected service and merged history. Complete Gate E before claiming full acceptance. Keep the service limited to the fixed read-only resource and one vCPU. A future phase can extend lifecycle coverage after these gates pass. S22R37 was not started.
 
-**Outcome: `QAC_UNAVAILABLE`**  
-**State: offline implementation and focused regressions pass; no S22R36 guest gate is claimed.**  
+**Outcome: `QAC_UNAVAILABLE`**
+**State: offline implementation and focused regressions pass; no S22R36 guest gate is claimed.**
 **DIAGNOSTIC â€” NOT PUBLIC RELEASE.**
 
 ## Qualification boundary

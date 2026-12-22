@@ -1,7 +1,7 @@
 # PHYSICAL1 — S22R34 desktop stall investigation
 
-**Status:** diagnostic builds prepared; physical cause not yet established.  
-**Scope:** `guideXOSServer` `main` and a read-only assessment of `MODERN_INPUT`.  
+**Status:** diagnostic builds prepared; physical cause not yet established.
+**Scope:** `guideXOSServer` `main` and a read-only assessment of `MODERN_INPUT`.
 **Evidence cutoff:** 2026-12-06 (America/Los_Angeles).
 
 ## Finding

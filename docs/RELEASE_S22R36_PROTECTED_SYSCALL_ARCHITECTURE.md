@@ -12,7 +12,7 @@ Commit `b2a479dd` adds an opt-in release build switch for the complete diagnosti
 
 The original assembly file and binary-capable patch are preserved under `D:\CodexArtifacts\S22R36R1\preserved`. Their SHA-256 hashes are `05d55c62229167a65e2725d78b319b6f499080d0cfa175fac8609a568e57e666` and `39d3781c93226caa253913e1bc2313da9290f2c1b325e50825061d494afdd923` respectively.
 
-**Status: diagnostic foundation implemented; managed guest qualification pending.**  
+**Status: diagnostic foundation implemented; managed guest qualification pending.**
 **DIAGNOSTIC — NOT PUBLIC RELEASE.**
 
 ## Source provenance

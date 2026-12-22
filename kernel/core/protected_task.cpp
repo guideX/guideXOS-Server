@@ -1317,6 +1317,20 @@ static uint64_t fill_diagnostic_payload(uint8_t* code, DiagnosticKind kind,
 #if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC)
         if (s_s22r34ExtendedActive)
             cursor = s22r34_emit_user_processor_state(code, cursor);
+#if defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
+        if (s_s22r34ExtendedActive && s_s22r33Scenario == S22R33Scenario::Fault) {
+            // Wait for the kernel to observe progress in the other task. A
+            // timeout traps with #UD and cannot pass the expected #PF check.
+            static const uint8_t waitForSurvivor[] = {
+                0xB9u, 0x00u, 0xE1u, 0xF5u, 0x05u, // mov ecx,100000000
+                0x48u, 0x83u, 0x7Au, 0x20u, 0x00u, // cmp qword [rdx+32],0
+                0x75u, 0x06u, 0xFFu, 0xC9u, 0x75u, 0xF5u, 0x0Fu, 0x0Bu,
+                0x68u, 0x02u, 0x02u, 0x00u, 0x00u, 0x9Du // restore user flags
+            };
+            for (uint32_t i = 0u; i < sizeof(waitForSurvivor); ++i)
+                code[cursor++] = waitForSurvivor[i];
+        }
+#endif
 #endif
         code[cursor++] = 0x48u; code[cursor++] = 0xBBu; // movabs rbx, imm64
         write_u64(code + cursor, memory::kTaskUserStackGuardAddress); cursor += 8u;
@@ -1977,6 +1991,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
         interrupts::set_pic_masks(0xFEu, 0xFFu);
         initialize_s22r30_scheduler_stack();
         s_s22r30PreemptionActive = true;
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
         if (isS22R31Workload) {
             s_s22r31Termination.taskIdentity = s_task.identity;
             s_s22r31Termination.taskGeneration = s_task.generation;
@@ -1988,6 +2003,7 @@ static bool run_one_cycle(uint32_t cycle, uint32_t taskIdBase,
             s_s22r31Termination.armed = true;
             serial::puts("[S22R31-WORKLOAD] id=integer-private-counter-loop mode=non-cooperative infinite=1 exit-path=none trigger=verified-user-irq0-count:4\n");
         }
+#endif
         s22r30Begin = take_s22r30_snapshot();
         print_s22r30_snapshot("BEGIN", s22r30Begin);
         if (isS22R30Workload) {
@@ -2742,6 +2758,7 @@ static bool initialize_s22r32_task(S22R32TaskSlot* slot,
         kind == DiagnosticKind::TimerExtendedStateB || extendedTaskA) {
         const bool taskA = kind == DiagnosticKind::TimerExtendedStateA || extendedTaskA;
         data[3] = taskA ? 0x3FF8000000000000ull : 0xC002000000000000ull;
+        if (kind == DiagnosticKind::PageFault) data[4] = 0u;
         data[5] = taskA ? 0x037Full : 0x027Full;
         data[8] = taskA ? 0x1122334455667788ull : 0x0123456789ABCDEFull;
         data[9] = taskA ? 0x99AABBCCDDEEFF00ull : 0xFEDCBA9876543210ull;
@@ -3494,14 +3511,38 @@ static void s22r32_scheduler_step(void* argument)
         }
     }
 
+#if defined(GXOS_ENABLE_S22R34_PROCESSOR_STATE_DIAGNOSTIC) && defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
+    if (s_s22r34ExtendedActive && s_s22r33Scenario == S22R33Scenario::Fault &&
+        !s_s22r33FaultAccepted && !s_s22r33SurvivorResumeIssued &&
+        currentIndex == 1u && current.task.diagnosticKind == DiagnosticKind::TimerExtendedStateB &&
+        amd64_multitask_scheduler::valid_survivor_progress(
+            current.lastIterations, current.progressObservations, kS22R32WorkloadIterations)) {
+        S22R32TaskSlot& faulting = s_s22r32Tasks[0];
+        if (faulting.task.diagnosticKind != DiagnosticKind::PageFault ||
+            faulting.task.state != amd64_protected_task::TaskState::Ready ||
+            faulting.task.terminalStatus != TerminalStatus::None ||
+            !amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, s22r32_handle_for(0u)) ||
+            !s22r32_task_resources_owned(faulting.task))
+            s22r32_scheduler_fail("fault-publication-owner", context);
+        uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
+            faulting.task.dataFrame, memory::FrameKind::TaskPrivateData, faulting.task.identity));
+        if (!data) s22r32_scheduler_fail("fault-publication-data", context);
+        data[4] = 1u;
+    }
+#endif
+
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
     if (s_s22r36ResourceLifecycleActive &&
         s_s22r33Scenario == S22R33Scenario::Fault && currentIndex == 1u &&
         current.task.diagnosticKind == DiagnosticKind::ProtectedResourceSurvivor &&
         s_s22r32Tasks[0].task.state == amd64_protected_task::TaskState::Ready &&
         s_s22r32Tasks[0].task.terminalStatus == TerminalStatus::None &&
-        current.progressObservations != 0u && current.lastIterations != 0u) {
+        amd64_multitask_scheduler::valid_survivor_progress(
+            current.lastIterations, current.progressObservations, kS22R32WorkloadIterations)) {
         S22R32TaskSlot& faulting = s_s22r32Tasks[0];
+        if (!amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, s22r32_handle_for(0u)) ||
+            !s22r32_task_resources_owned(faulting.task))
+            s22r32_scheduler_fail("resource-fault-publication-owner", context);
         uint64_t* data = static_cast<uint64_t*>(memory::task_frame_pointer(
             faulting.task.dataFrame, memory::FrameKind::TaskPrivateData,
             faulting.task.identity));
@@ -6199,9 +6240,9 @@ static uint32_t s22r33_record_multitask_fault(
     const bool survivorReady = survivor.task.state == amd64_protected_task::TaskState::Ready &&
         survivor.task.terminalStatus == TerminalStatus::None &&
         amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, survivorHandle) &&
-        survivor.lastIterations != 0u &&
-        survivor.lastIterations < kS22R32WorkloadIterations &&
-        survivor.progressObservations != 0u && s22r32_task_resources_owned(survivor.task) &&
+        amd64_multitask_scheduler::valid_survivor_progress(
+            survivor.lastIterations, survivor.progressObservations, kS22R32WorkloadIterations) &&
+        s22r32_task_resources_owned(survivor.task) &&
         amd64_multitask_scheduler::valid_saved_context({
             &survivor.context, survivor.task.identity, survivor.task.generation,
             survivor.task.state, survivor.task.addressSpace.rootPhysicalAddress,
@@ -6209,6 +6250,33 @@ static uint32_t s22r33_record_multitask_fault(
             memory::kTaskUserStackAddress, memory::kOwnedFrameBytes});
     if (amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, faultHandle) ||
         !survivorReady || !s22r32_task_resources_owned(*task)) {
+        // Report only on rejection. Preserve the original fail-closed checks.
+        const char* reason =
+            amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, faultHandle) ? "fault-in-queue" :
+            survivor.task.state != amd64_protected_task::TaskState::Ready ? "survivor-state" :
+            survivor.task.terminalStatus != TerminalStatus::None ? "survivor-terminal" :
+            !amd64_multitask_scheduler::queue_contains(s_s22r32RunnableQueue, survivorHandle) ? "survivor-queue" :
+            survivor.lastIterations == 0u ? "survivor-no-progress" :
+            survivor.lastIterations >= kS22R32WorkloadIterations ? "survivor-progress-range" :
+            survivor.progressObservations == 0u ? "survivor-no-observations" :
+            !s22r32_task_resources_owned(survivor.task) ? "survivor-resources" :
+            !amd64_multitask_scheduler::valid_saved_context({
+                &survivor.context, survivor.task.identity, survivor.task.generation,
+                survivor.task.state, survivor.task.addressSpace.rootPhysicalAddress,
+                memory::kTaskUserCodeAddress, memory::kOwnedFrameBytes,
+                memory::kTaskUserStackAddress, memory::kOwnedFrameBytes}) ? "survivor-context" :
+            "fault-resources";
+        serial::puts("[CPL3-FAULT] predicate="); serial::puts(reason);
+        serial::puts(" fault-id=0x"); serial::put_hex32(task->identity);
+        serial::puts(" fault-generation=0x"); serial::put_hex32(task->generation);
+        serial::puts(" survivor-id=0x"); serial::put_hex32(survivor.task.identity);
+        serial::puts(" survivor-generation=0x"); serial::put_hex32(survivor.task.generation);
+        serial::puts(" survivor-state=0x"); serial::put_hex8(static_cast<uint8_t>(survivor.task.state));
+        serial::puts(" progress=0x"); serial::put_hex64(survivor.lastIterations);
+        serial::puts(" observations=0x"); serial::put_hex64(survivor.progressObservations);
+        serial::puts(" saved-rip=0x"); serial::put_hex64(survivor.context.interrupt.rip);
+        serial::puts(" saved-cr3=0x"); serial::put_hex64(survivor.context.cr3);
+        serial::putc('\n');
         return reject_user_fault("multitask-runnable-survivor-or-frame-ownership");
     }
 
@@ -6354,9 +6422,29 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
         return s22r33_record_multitask_fault(frame, cr2, taskCr3);
 #endif
     ProtectedTaskDescriptor* task = s_activeTask;
-    if (!task || task != &s_task) return reject_user_fault("active-task-slot");
-    if (task->terminalStatus != TerminalStatus::None)
-        return reject_user_fault("terminal-state");
+    const bool activeTaskValid = frame && task && task == &s_task &&
+        task->state == amd64_protected_task::TaskState::Running &&
+        task->terminalStatus == TerminalStatus::None;
+    if (!activeTaskValid) {
+#if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
+        serial::puts("[CPL3-FAULT-REJECT] phase=active-task frame=");
+        serial::putc(frame ? '1' : '0');
+        serial::puts(" active=");
+        serial::putc(task ? '1' : '0');
+        serial::puts(" matches=");
+        serial::putc(task == &s_task ? '1' : '0');
+        serial::puts(" state=0x");
+        serial::put_hex8(task ? static_cast<uint8_t>(task->state) : 0xFFu);
+        serial::puts(" terminal=0x");
+        serial::put_hex8(task ? static_cast<uint8_t>(task->terminalStatus) : 0xFFu);
+        serial::putc('\n');
+#endif
+        const char* reason = !frame ? "null-frame" :
+            (!task || task != &s_task) ? "active-task-slot" :
+            task->state != amd64_protected_task::TaskState::Running ? "task-state" :
+            "terminal-state";
+        return reject_user_fault(reason);
+    }
 
     amd64_exception::RecoveryContract contract{};
     contract.frame = frame;
