@@ -39,6 +39,57 @@ static bool volume_label_matches(const char label[12])
     return true;
 }
 
+#if defined(GXOS_ENABLE_S22R35_LIFECYCLE_DIAGNOSTIC) || defined(GXOS_S22R36R2_PERSISTENCE_DIAGNOSTIC)
+static void run_lifecycle_persistence_probe(uint8_t deviceIndex)
+{
+    const block::BlockDevice* device = block::get_device(deviceIndex);
+    if (!device || !same_text(device->stableId, "GXOS-DATA-V1")) {
+        #if defined(GXOS_S22R36R2_PERSISTENCE_DIAGNOSTIC)
+        serial::puts("[S22R36R2-PERSISTENCE] status=SKIPPED reason=disposable-qac-device-not-selected\n");
+#else
+        serial::puts("[S22R35-PERSISTENCE] status=SKIPPED reason=disposable-qac-device-not-selected\n");
+#endif
+        return;
+    }
+
+#if defined(GXOS_S22R36R2_PERSISTENCE_DIAGNOSTIC)
+    static const char kProbePath[] = "/Documents/R36R2.TXT";
+    static const char kProbeContents[] = "S22R36R2 guest persistence probe v1\n";
+#else
+    static const char kProbePath[] = "/Documents/S22R35.TXT";
+    static const char kProbeContents[] = "S22R35 guest FAT32 persistence probe v1\n";
+#endif
+    const uint32_t expectedBytes = sizeof(kProbeContents) - 1u;
+    const int32_t written = vfs::create_file(kProbePath, kProbeContents, expectedBytes);
+    const bool writeOk = written == static_cast<int32_t>(expectedBytes);
+    char readback[sizeof(kProbeContents)] = {};
+    const int32_t readBytes = writeOk
+        ? vfs::read_file(kProbePath, readback, expectedBytes) : -1;
+    bool contentsMatch = readBytes == static_cast<int32_t>(expectedBytes);
+    for (uint32_t index = 0; contentsMatch && index < expectedBytes; ++index) {
+        contentsMatch = readback[index] == kProbeContents[index];
+    }
+    const bool passed = writeOk && contentsMatch;
+
+#if defined(GXOS_S22R36R2_PERSISTENCE_DIAGNOSTIC)
+    serial::puts("[S22R36R2-PERSISTENCE] status=");
+#else
+    serial::puts("[S22R35-PERSISTENCE] status=");
+#endif
+    serial::puts(passed ? "PASS" : "FAIL");
+    serial::puts(" stableId=GXOS-DATA-V1 path=");
+    serial::puts(kProbePath);
+    serial::puts(" bytes=");
+    serial::put_hex32(expectedBytes);
+    serial::puts(" guest-write=");
+    serial::puts(writeOk ? "PASS" : "FAIL");
+    serial::puts(" guest-read=");
+    serial::puts(readBytes == static_cast<int32_t>(expectedBytes) ? "PASS" : "FAIL");
+    serial::puts(" content-match=");
+    serial::puts(contentsMatch ? "PASS\n" : "FAIL\n");
+}
+#endif
+
 static MountStatus selection_mount_status(policy::SelectionStatus status)
 {
     switch (status) {
@@ -212,6 +263,9 @@ bool mount_documents()
     serial::puts(" generation=");
     serial::put_hex64(generation);
     serial::puts(" filesystem=FAT32 label=GXOSDATA partitionOffset=0\n");
+#if defined(GXOS_ENABLE_S22R35_LIFECYCLE_DIAGNOSTIC) || defined(GXOS_S22R36R2_PERSISTENCE_DIAGNOSTIC)
+    run_lifecycle_persistence_probe(deviceIndex);
+#endif
     return true;
 }
 

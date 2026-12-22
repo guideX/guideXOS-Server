@@ -33,3 +33,25 @@ The diagnostic requires nonzero low canonical user bases and matching task ident
 ## Qualification boundary
 
 The implementation is gated behind `S22R34_PROCESSOR_STATE_DIAGNOSTIC` and requires the accepted S22R33 diagnostic baseline. Hardware evidence, exact guest feature exposure, task-entry observations, fault/cancellation regressions, and whole-system continuation are recorded separately in [the guest qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md). No guest pass or public-release status follows from this architecture description alone.
+
+## S22R34R1 closeout — 2026-12-04
+
+The selector-order correction is present in the current source and in the identified diagnostic ELF. User-entry assembly saves the kernel FS/GS bases, loads DS/ES/FS/GS selectors, writes the task-owned FS/GS base MSRs, then builds the CPL3 IRETQ frame. The selected task bases are restored again on scheduler return; the kernel exit path loads kernel selectors before restoring kernel FS/GS bases. The offline source audit and candidate hash checks passed.
+
+A fresh AMD64 Public Preview default-off kernel build passed with all CPL3 and S22R30-S22R34 diagnostic switches set to zero. Its compile log contains no S22R34 diagnostic symbol and no AVX compiler flag. The fresh diagnostic-on stack build emitted 163 GCC stack-usage records; the resulting ELF matches the identified candidate ELF. These are offline results and do not replace managed-guest evidence.
+
+The current R1 disposition is QAC_UNAVAILABLE. The live coordinator did not answer status, reservation, or queue queries, so the corrected ISO has no fresh guest result. The current guest evidence and exact remaining qualification limits are recorded in [the S22R34 extended-state qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md). S22R34 remains diagnostic-only and does not authorize production Native ELF multitasking or SMP.
+
+## S22R34R1 managed-guest follow-up — 2026-12-05
+
+This follow-up supersedes the 2026-12-04 live-QAC status above; earlier failed guest attempts remain historical. The checked-out `main` base was `36b396fcc834a5dd976439c19a4c1f2e9d360776`, parent `079212c87b0809bbab6e1f6cdc89ea8e2371af0f`. The validated source delta used for the guest candidate had SHA-256 `7bb7b3d81abb82ef623c088e56254ded88b79293a83ad14f22aa19a26e931339`.
+
+Attempt 14 accepted Gates A–D on the trace-enabled diagnostic candidate ISO (SHA-256 `4cea913328ead8388fd616bd7f5673810d7f5d1e87c9d97718ac8398a9d07ef8`). The guest reported CPUID.XSAVE=1, OSXSAVE=1, XCR0 `0x7`, enabled components `0x1f`, XSAVE mask `0x7`, a 832-byte area aligned to 64 bytes, and AVX enabled. Per-task save/restore and distinct FS/GS bases were observed across real switching. The state isolation scenarios ended with zero state leaks and frames at baseline. The run used one vCPU, `qemu64,+xsave,+avx`, UEFI, a read-only ISO, no networking, and a writable disposable data-image clone. The prior accepted ISO (SHA-256 `8076911a7b2b12bd0ed548fe44aee2f12e5865aaf16562dbda555a13bbd6e199`) remained unchanged.
+
+The fresh Public Preview default-off build passed with the diagnostic defines disabled. Its ELF and PE hashes are `111ed019e21a9d3e12b55865021a66322b6b9fea5bdd5e7fe0a6fc2d207c82ae` and `c7cd0e15cb12c2f5eb1d0f87e9ff6984aa6a524b37a85ccc6c86555224aba3a9`; the inspected ELF had no relocations, imports, or S22R34/XSAVE instructions. Native ELF security and the focused memory, task, scheduler, exception, timer, RAMDISK, FAT/VFS, and data-policy regressions passed. The stack report is a per-function and assembly-entry audit, not a whole-kernel call-chain proof; unrelated high-stack paths remain as previously recorded.
+
+The result qualifies the diagnostic processor-state foundation only for the observed single-vCPU XSAVE/AVX profile. It does not qualify the FXSAVE fallback, general Native ELF multitasking, SMP, or public release. Gate E input, guest-originated shutdown, and a known-content guest save/readback remain open; see the current attempt record in [the guest qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md).
+
+### Final Gate E follow-up — attempts 16–18
+
+The later QAC runs repeated Gates A–D, exercised the keyboard path, and launched/exited the existing Nexgen PacMan Native ELF app through its F12 shortcut. PIT and desktop rendering continued afterward. Settings/mouse interaction remains unverified; an ACPI power-button request did not shut down the guest, and known-content persistence was not tested. Attempt 18 ended with owner-authorized host cleanup and a clean QAC release. The current details and exact limits are in [the extended-state guest qualification report](RELEASE_S22R34_EXTENDED_STATE_GUEST_QUALIFICATION.md).

@@ -39,6 +39,27 @@ struct PackageInfo {
     bool hasAudioOutput;
 };
 
+#if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+// Fixed, kernel-granted resource for the S22R36 CPL3 service diagnostic.
+// The caller supplies this numeric ID; it cannot supply a path.
+static const uint32_t kS22R36PacManManifestResourceId = 1u;
+
+struct S22R36ResourceAuthorization {
+    uint32_t resourceId;
+    uint32_t expectedBytes;
+    uint8_t mountIndex;
+    uint8_t blockDeviceIndex;
+    uint8_t volumeIndex;
+    uint8_t reserved;
+    uint64_t sourceGeneration;
+};
+
+bool authorize_s22r36_resource(uint32_t resourceId,
+                               S22R36ResourceAuthorization* outAuthorization);
+bool s22r36_resource_source_current(
+    const S22R36ResourceAuthorization& authorization);
+#endif
+
 enum AppsLifecycleCheckpoint : uint8_t {
     APPS_CHECKPOINT_INITIAL_MOUNT = 1,
     APPS_CHECKPOINT_PACMAN_REGISTERED,

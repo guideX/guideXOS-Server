@@ -290,6 +290,7 @@ bool perform_shutdown(const char* caller)
     // Keep the guest alive until the firmware/platform consumes this request.
     kernel::serial::puts("[SHUTDOWN] poweroff_request method=acpi-s5 pm1a=0x3400\n");
     outw_power(ACPI_PM1A_CNT, 0x3400);
+    kernel::serial::puts("[SHUTDOWN] method=Bochs-fallback port=0xB004 value=0x2000\n");
 
     // Retain the existing Bochs-compatible fallback for platforms that return
     // from the ACPI write without entering the powered-off state.
