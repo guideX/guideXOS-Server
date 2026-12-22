@@ -25,6 +25,9 @@ private:
     Handle handle_{};
     uint64_t owner_=0;
     unsigned width_=0;
+    unsigned scratchCount_=0;
+    uint64_t scratchPage_=0;
+    bool context64_=false;
     bool used_=false, complete_=false, revoked_=false;
     // Hardware structures use device addresses exclusively. CPU pointers are
     // used only to initialize the pinned backing.
@@ -66,6 +69,7 @@ public:
             scratchCount>512 || (scratchCount && (scratchPage<4096 ||
             scratchPage>65536 || (scratchPage & (scratchPage-1))))) return false;
         used_=true; handle_=h; owner_=owner; width_=width;
+        scratchCount_=scratchCount; scratchPage_=scratchPage; context64_=context64;
         const uint64_t context=context64 ? 64 : 32;
         const bool ok=add(Command,64*16,Direction::DeviceRead,64) &&
             add(Event,64*16,Direction::DeviceWrite,64) &&
@@ -93,6 +97,11 @@ public:
         *erst={regions_[Event].buffer.iova,64,0};
         complete_=true; return true;
     }
+    bool layout_matches(unsigned width,unsigned scratchCount,uint64_t scratchPage,bool context64) const {
+        return complete_ && width_==width && scratchCount_==scratchCount &&
+            (!scratchCount || scratchPage_==scratchPage) && context64_==context64;
+    }
+    unsigned context_bytes() const { return context64_ ? 64u : 32u; }
     // Called after a successful Enable Slot completion and before Address
     // Device. Slot zero belongs to the scratchpad array. This bounded workspace
     // supplies one output context, so it cannot bind multiple live slots.
@@ -130,7 +139,8 @@ public:
         for (auto& a:regions_) if (a.allocated) {
             if (release_dma_pages(a.token)) a={}; else ok=false;
         }
-        if (ok) { used_=false; revoked_=false; handle_={}; owner_=0; width_=0; }
+        if (ok) { used_=false; revoked_=false; handle_={}; owner_=0; width_=0;
+            scratchCount_=0; scratchPage_=0; context64_=false; }
         return ok;
     }
 };

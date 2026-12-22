@@ -786,3 +786,10 @@ DM38 stays active.
 The [DM38-6R4 report](DISK_MANAGER_PHASE_DM38_6R4_SERIALIZED_XHCI_DMA_FENCING.md)
 records hosted ownership and DMA workspace integration. Live transport,
 platform fencing and virtual enforcement remain unqualified. DM38 stays active.
+
+## DM38-6R4R1 bounded xHCI transport
+
+The [live transport report](DISK_MANAGER_PHASE_DM38_6R4R1_LIVE_XHCI_DMA_ENFORCEMENT.md)
+records the controller session, registry-backed ring operations and remaining
+platform fencing requirements. The session has no boot-time platform provider.
+Virtual enforcement and physical operation remain unqualified. DM38 stays active.

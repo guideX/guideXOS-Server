@@ -140,6 +140,12 @@ qualification requires separate authorization.
 
 Keep `.phase` at `last_completed=DM37` and `next_expected=DM38`.
 
+## DM38-6R4R1 follow-up
+
+The [bounded transport report](DISK_MANAGER_PHASE_DM38_6R4R1_LIVE_XHCI_DMA_ENFORCEMENT.md)
+records the controller session and hosted ring lifecycle checks. Shared-unit
+fencing and virtual enforcement remain unqualified.
+
 ## Follow-up on `e5142bb1391d5afffbc3434f3c33c9e18551661a`
 
 The checkout already contained the R4 commit when this continuation began.
