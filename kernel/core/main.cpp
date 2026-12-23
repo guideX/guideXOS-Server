@@ -1385,6 +1385,29 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts("[SECURITY3H2] fixture launch result=");
         kernel::serial::puts(recoveryFixtureLaunched ? "PASS\n" : "FAIL\n");
 #endif
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE) && defined(ARCH_AMD64)
+        // Isolated qualification uses the normal authentication service and
+        // a fresh candidate identity store. Recovery still requires desktop input.
+        kernel::authentication::Runtime& diagnosticAuth = kernel::authentication::runtime();
+        kernel::authentication::RuntimeSnapshotV1 diagnosticState{};
+        kernel::authentication::SessionReference diagnosticSession{};
+        (void)diagnosticAuth.snapshot(&diagnosticState);
+        const char diagnosticPassword[] = "isolated-recovery-ui-qualification";
+        auto diagnosticLogin = diagnosticState.bootstrapRequired
+            ? diagnosticAuth.bootstrapAdministrator("recovery-test", "Recovery Test",
+                diagnosticPassword, sizeof(diagnosticPassword) - 1, &diagnosticSession)
+            : kernel::authentication::Result::SessionUnavailable;
+        const bool diagnosticAuthorized = diagnosticLogin == kernel::authentication::Result::Ok ||
+            diagnosticLogin == kernel::authentication::Result::OkVolatile;
+        const bool diagnosticPointer = kernel::input::set_preferred_source(kernel::input::InputSource::PS2);
+        kernel::serial::puts(diagnosticAuthorized && diagnosticPointer
+            ? "[SECURITY3H3] authenticated diagnostic session and PS2 pointer ready\n"
+            : "[SECURITY3H3] diagnostic admission prerequisites unavailable\n");
+        const bool diagnosticLaunched = schedulerCanRun && diagnosticAuthorized && diagnosticPointer &&
+            kernel::native_elf::launch("com.guidexos.recovery-ui-fixture");
+        kernel::serial::puts(diagnosticLaunched ? "[SECURITY3H3] fixture returned PASS\n"
+                                               : "[SECURITY3H3] fixture returned FAIL\n");
+#endif
 #if defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE) && defined(ARCH_AMD64)
         kernel::serial::puts("[SECURITY3H] diagnostic fixture launch begin\n");
         const bool healthFixtureLaunched = schedulerCanRun &&

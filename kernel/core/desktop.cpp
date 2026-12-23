@@ -43,6 +43,7 @@
 #include "../../guideXOSBootLoader/guidexOSBootInfo.h"
 #endif
 #include "include/kernel/native_elf_baremetal.h"
+#include "include/kernel/application_recovery_view.h"
 #if defined(GXOS_BARE_METAL)
 #include "include/kernel/app_launch_target_resolver.h"
 #endif
@@ -398,6 +399,14 @@ void perform_sleep()
 
 namespace kernel {
 namespace desktop {
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+static void recovery_diagnostic_point(const char* label, uint32_t x, uint32_t y)
+{
+    serial::puts("[SECURITY3H3] point "); serial::puts(label);
+    serial::puts(" x=0x"); serial::put_hex32(x);
+    serial::puts(" y=0x"); serial::put_hex32(y); serial::putc('\n');
+}
+#endif
 
 // ============================================================
 // Color helpers
@@ -760,6 +769,10 @@ static int s_controlPanelHover = -1;  // 0 = Display, 1 = Device Manager, 2 = Ne
 
 // Device Manager window state
 static bool s_deviceManagerOpen = false;
+static bool s_applicationRecoveryOpen = false;
+static kernel::application_recovery_view::Row s_recoveryRows[kernel::managed_execution::kMaximumRecords];
+static size_t s_recoveryCount = 0, s_recoverySelection = 0;
+static kernel::native_app_health::Identity s_recoveryTarget{};
 static int s_deviceManagerScroll = 0;
 static int s_deviceManagerSelected = -1;
 
@@ -7360,6 +7373,15 @@ static void draw_taskbar_buttons(uint32_t startX, uint32_t tbY, uint32_t maxX)
 
 static void draw_taskbar()
 {
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    static bool loggedStart = false;
+    if (!loggedStart) {
+        const DesktopRect start = get_start_button_rect();
+        recovery_diagnostic_point("start", start.x + start.w / 2, start.y + start.h / 2);
+        recovery_diagnostic_point("initial-pointer", input::mouse_x(), input::mouse_y());
+        loggedStart = true;
+    }
+#endif
     apply_taskbar_layout();
     DesktopRect tb = get_current_taskbar_rect();
     bool vertical = is_vertical_taskbar(s_taskbarDockPosition);
@@ -7455,7 +7477,12 @@ static void draw_taskbar()
 
 static void draw_start_menu()
 {
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    static bool pointLogged = false;
+    if (!s_startMenuOpen) { pointLogged = false; return; }
+#else
     if (!s_startMenuOpen) return;
+#endif
 
     // Get current item count based on mode (pinned+recent or all programs)
     int itemCount = get_start_menu_item_count();
@@ -7502,6 +7529,12 @@ static void draw_start_menu()
     // === Left column: Recent Programs or All Programs ===
     uint32_t leftX = menuX;
     uint32_t contentY = menuY + headerH + 1;
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    if (!pointLogged) {
+        recovery_diagnostic_point("control-panel", menuX + leftColW + 24, contentY + 5 * kStartMenuRowH + 11);
+        pointLogged = true;
+    }
+#endif
 
     // Left column background
     framebuffer::fill_rect(leftX + 1, contentY, leftColW - 1, maxBodyH, rgb(42, 42, 52));
@@ -8211,15 +8244,27 @@ static const ControlPanelItem s_controlPanelItems[] = {
     {"Display",        0xFF606878},
     {"Device Mgr",     0xFF4690C8},
     {"Network",        0xFF50B478},
+    {"Recovery",       0xFFB58A50},
 };
-static const int kControlPanelItemCount = 3;
+static const int kControlPanelItemCount = 4;
 
 static void draw_control_panel()
 {
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    static bool pointLogged = false;
+    if (!s_controlPanelOpen) { pointLogged = false; return; }
+#else
     if (!s_controlPanelOpen) return;
+#endif
 
     uint32_t dlgX = (s_screenW - kControlPanelW) / 2;
     uint32_t dlgY = (s_screenH - kControlPanelH) / 2;
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    if (!pointLogged) {
+        recovery_diagnostic_point("recovery-icon", dlgX + 30 + 3 * kCPIconSpacing + 24, dlgY + 110);
+        pointLogged = true;
+    }
+#endif
 
     // Shadow
     framebuffer::fill_rect(dlgX + 4, dlgY + 4, kControlPanelW, kControlPanelH, rgb(10, 10, 15));
@@ -8295,7 +8340,7 @@ static int hit_test_control_panel(int32_t mx, int32_t my)
     uint32_t closeBtnY = dlgY + 4;
     if ((uint32_t)mx >= closeBtnX && (uint32_t)mx < closeBtnX + 20 &&
         (uint32_t)my >= closeBtnY && (uint32_t)my < closeBtnY + 20) {
-        return 3;
+        return kControlPanelItemCount;
     }
 
     // Icon hit test
@@ -8310,6 +8355,128 @@ static int hit_test_control_panel(int32_t mx, int32_t my)
     }
 
     return -1;
+}
+
+// Trusted desktop dialog. Selection is retained by generation-safe identity.
+static constexpr uint32_t kRecoveryW = 520, kRecoveryH = 300;
+static bool recovery_geometry(uint32_t& x, uint32_t& y)
+{
+    if (s_screenW < kRecoveryW || s_screenH < kRecoveryH) return false;
+    x = (s_screenW - kRecoveryW) / 2; y = (s_screenH - kRecoveryH) / 2;
+    return true;
+}
+static void recovery_button(uint32_t x, uint32_t y, uint32_t w, const char* label, bool enabled)
+{
+    framebuffer::fill_rect(x, y, w, 26, enabled ? rgb(50, 80, 120) : rgb(43, 43, 52));
+    draw_rect(x, y, w, 26, enabled ? rgb(90, 120, 165) : rgb(65, 65, 75));
+    draw_text_centered(x, y, w, 26, label, enabled ? rgb(220, 225, 240) : rgb(140, 140, 150), 1);
+}
+static void draw_application_recovery()
+{
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    static bool pointLogged = false;
+    if (!s_applicationRecoveryOpen) { pointLogged = false; return; }
+#else
+    if (!s_applicationRecoveryOpen) return;
+#endif
+    uint32_t x, y;
+    if (!recovery_geometry(x, y)) return;
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    if (!pointLogged) {
+        recovery_diagnostic_point("request", x + 392, y + 235);
+        pointLogged = true;
+    }
+#endif
+    using namespace kernel::application_recovery_view;
+    s_recoveryCount = enumerate(s_recoveryRows, kernel::managed_execution::kMaximumRecords);
+    size_t selected = s_recoveryCount;
+    for (size_t n = 0; n < s_recoveryCount; ++n)
+        if (sameTarget(s_recoveryTarget, s_recoveryRows[n].target)) { selected = n; break; }
+    if (selected == s_recoveryCount) {
+        selected = 0;
+        s_recoveryTarget = s_recoveryCount ? s_recoveryRows[0].target : kernel::native_app_health::Identity{};
+    }
+    s_recoverySelection = selected;
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    static uint64_t lastId = 0;
+    static unsigned lastHealth = 255, lastPolicy = 255, lastRecovery = 255;
+    if (s_recoveryCount) {
+        const auto& row = s_recoveryRows[selected];
+        unsigned health = static_cast<unsigned>(row.health);
+        unsigned policy = static_cast<unsigned>(row.policy.eligibility);
+        unsigned recovery = row.hasRecovery ? static_cast<unsigned>(row.recovery) : 255;
+        if (lastId != row.target.execution.runtimeId || lastHealth != health ||
+            lastPolicy != policy || lastRecovery != recovery) {
+            lastId = row.target.execution.runtimeId; lastHealth = health;
+            lastPolicy = policy; lastRecovery = recovery;
+            serial::puts("[SECURITY3H3] displayed target=0x"); serial::put_hex64(lastId);
+            serial::puts(" health=0x"); serial::put_hex32(health);
+            serial::puts(" policy=0x"); serial::put_hex32(policy);
+            serial::puts(" recovery=0x"); serial::put_hex32(recovery); serial::putc('\n');
+        }
+    }
+#endif
+    framebuffer::fill_rect(x + 4, y + 4, kRecoveryW, kRecoveryH, rgb(10, 10, 15));
+    framebuffer::fill_rect(x, y, kRecoveryW, kRecoveryH, rgb(35, 35, 45));
+    draw_rect(x, y, kRecoveryW, kRecoveryH, rgb(70, 90, 130));
+    framebuffer::fill_rect(x + 1, y + 1, kRecoveryW - 2, 28, rgb(50, 70, 110));
+    draw_text(x + 12, y + 8, "Application Recovery", rgb(220, 225, 240), 1);
+    recovery_button(x + kRecoveryW - 66, y + 3, 62, "Close", true);
+    if (!s_recoveryCount) {
+        draw_text(x + 16, y + 50, "No authorized application records", rgb(200, 200, 220), 1);
+    } else {
+        const Row& r = s_recoveryRows[selected];
+        char displayName[61]{};
+        for (size_t n = 0; n < 60 && r.name[n]; ++n) displayName[n] = r.name[n];
+        draw_text(x + 16, y + 44, displayName[0] ? displayName : "Unknown application", rgb(220, 225, 240), 1);
+        draw_text(x + 16, y + 68, lifecycleLabel(r.lifecycle), rgb(200, 200, 220), 1);
+        draw_text(x + 16, y + 90, healthLabel(r.health), rgb(200, 200, 220), 1);
+        draw_text(x + 16, y + 112, r.monitored ? "Monitoring supported" : "Monitoring unavailable",
+                  rgb(170, 180, 200), 1);
+        draw_text(x + 16, y + 134, r.cooperative ? "Cooperative recovery supported" :
+                  "Cooperative recovery unavailable", rgb(170, 180, 200), 1);
+        draw_text(x + 16, y + 158, r.progressDeadline ? "Progress deadline expired" :
+                  (r.hasRecovery ? recoveryLabel(r.recovery) : "No recovery request"),
+                  rgb(200, 200, 220), 1);
+        draw_text(x + 16, y + 182, kernel::application_recovery_policy::explanation(r.policy.eligibility),
+                  rgb(170, 180, 200), 1);
+    }
+    recovery_button(x + 16, y + 222, 80, "Previous", selected > 0 && s_recoveryCount > 0);
+    recovery_button(x + 104, y + 222, 64, "Next", selected + 1 < s_recoveryCount);
+    recovery_button(x + 176, y + 222, 80, "Refresh", true);
+    recovery_button(x + 282, y + 222, 220, "Request Recovery",
+        s_recoveryCount && s_recoveryRows[selected].policy.eligibility ==
+            kernel::application_recovery_policy::Eligibility::Available);
+}
+static void handle_application_recovery_click(int32_t mx, int32_t my)
+{
+    uint32_t x, y;
+    if (!recovery_geometry(x, y)) { s_applicationRecoveryOpen = false; return; }
+    auto hit = [&](uint32_t dx, uint32_t dy, uint32_t w, uint32_t h) {
+        return mx >= 0 && my >= 0 && static_cast<uint32_t>(mx) >= x + dx &&
+            static_cast<uint32_t>(mx) < x + dx + w && static_cast<uint32_t>(my) >= y + dy &&
+            static_cast<uint32_t>(my) < y + dy + h;
+    };
+    if (hit(kRecoveryW - 66, 3, 62, 26)) {
+        s_applicationRecoveryOpen = false; s_recoveryTarget = {};
+    } else if (hit(16, 222, 80, 26) && s_recoverySelection > 0) {
+        s_recoveryTarget = s_recoveryRows[--s_recoverySelection].target;
+    } else if (hit(104, 222, 64, 26) && s_recoverySelection + 1 < s_recoveryCount) {
+        s_recoveryTarget = s_recoveryRows[++s_recoverySelection].target;
+    } else if (hit(282, 222, 220, 26) && s_recoveryCount &&
+               s_recoveryRows[s_recoverySelection].policy.eligibility ==
+                   kernel::application_recovery_policy::Eligibility::Available) {
+        // The backend rechecks the live session, identity and policy.
+        const auto result = kernel::application_recovery_view::request(s_recoveryTarget);
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+        serial::puts("[SECURITY3H3] desktop request input target=0x");
+        serial::put_hex64(s_recoveryTarget.execution.runtimeId);
+        serial::puts(" generation=0x"); serial::put_hex32(s_recoveryTarget.execution.generation);
+        serial::puts(" result=0x"); serial::put_hex32(static_cast<uint32_t>(result)); serial::putc('\n');
+#else
+        (void)result;
+#endif
+    }
 }
 
 // ============================================================
@@ -9629,6 +9796,7 @@ void draw()
 
     // Desktop context menu is a top-level overlay and should stay above windows.
     draw_right_click_menu();
+    draw_application_recovery();
     
     // Present the back buffer to the screen (swap buffers)
     // This is the key to preventing flickering - all drawing is done
@@ -11320,6 +11488,11 @@ static bool close_shell_surface_if_open()
 
 static bool close_topmost_modal_dialog()
 {
+    if (s_applicationRecoveryOpen) {
+        s_applicationRecoveryOpen = false;
+        s_recoveryTarget = {};
+        return true;
+    }
     if (s_networkConfigOpen) {
         serial::puts("[desktop] shortcut alt-f4 close-request modal=network-config\n");
         s_networkConfigOpen = false;
@@ -12144,6 +12317,12 @@ static bool is_point_in_start_menu(int32_t mx, int32_t my)
 // Check if a point is inside any modal dialog (Control Panel, Device Manager, etc.)
 static bool is_point_in_modal_dialog(int32_t mx, int32_t my)
 {
+    uint32_t recoveryX, recoveryY;
+    if (s_applicationRecoveryOpen && recovery_geometry(recoveryX, recoveryY) &&
+        mx >= 0 && my >= 0 && static_cast<uint32_t>(mx) >= recoveryX &&
+        static_cast<uint32_t>(mx) < recoveryX + kRecoveryW &&
+        static_cast<uint32_t>(my) >= recoveryY && static_cast<uint32_t>(my) < recoveryY + kRecoveryH)
+        return true;
     // Shutdown dialog
     if (s_shutdownDialogOpen) {
         uint32_t dlgX = (s_screenW - kShutdownDlgW) / 2;
@@ -12487,6 +12666,11 @@ void draw_cursor(int32_t mx, int32_t my)
 void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
 {
     if (!s_initialized) return;
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    serial::puts("[SECURITY3H3] desktop pointer x=0x"); serial::put_hex32(static_cast<uint32_t>(mx));
+    serial::puts(" y=0x"); serial::put_hex32(static_cast<uint32_t>(my));
+    serial::puts(" buttons=0x"); serial::put_hex8(buttons); serial::putc('\n');
+#endif
 
 #if defined(GXOS_PS2_CLICK_TRACE)
     struct TraceFlushOnReturn {
@@ -12845,6 +13029,12 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
 
     // Left button press
     if (pressed & 0x01) {
+        if (s_applicationRecoveryOpen) {
+            handle_application_recovery_click(mx, my);
+            draw();
+            draw_cursor(mx, my);
+            return;
+        }
         // Desktop context menu consumes the next left click. If the click hits
         // an item, run it before closing; otherwise just dismiss the menu.
         if (s_rightClickMenuOpen) {
@@ -13144,7 +13334,7 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
         // Handle Control Panel dialog clicks
         if (s_controlPanelOpen) {
             int btn = hit_test_control_panel(mx, my);
-            if (btn == 3) {
+            if (btn == kControlPanelItemCount) {
                 // Close
                 s_controlPanelOpen = false;
                 draw();
@@ -13168,6 +13358,16 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
                 // Network Adapters
                 s_controlPanelOpen = false;
                 s_networkAdaptersOpen = true;
+                draw();
+                draw_cursor(mx, my);
+                return;
+            } else if (btn == 3) {
+                s_controlPanelOpen = false;
+                s_applicationRecoveryOpen = true;
+                s_recoveryTarget = {};
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+                serial::puts("[SECURITY3H3] desktop opened Application Recovery from Control Panel\n");
+#endif
                 draw();
                 draw_cursor(mx, my);
                 return;
@@ -13488,7 +13688,7 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
     // Control Panel hover tracking
     if (s_controlPanelOpen) {
         int newHover = hit_test_control_panel(mx, my);
-        if (newHover != 3 && newHover != s_controlPanelHover) {  // Don't track close button as hover
+        if (newHover != kControlPanelItemCount && newHover != s_controlPanelHover) {
             s_controlPanelHover = newHover;
             draw();
             draw_cursor(mx, my);

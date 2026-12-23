@@ -53,6 +53,11 @@ public:
     // ProcessQuery authorization is delegated to the managed registry.
     Result query(Identity identity, const managed_execution::Runtime& executions,
                  SnapshotV1* output) const;
+    Result queryExecution(const managed_execution::Handle& execution,
+                          const managed_execution::Runtime& executions,
+                          SnapshotV1* output) const;
+    // Trusted scheduler-root observation only. User-facing queries use query().
+    Result inspect(Identity identity, SnapshotV1* output) const;
 private:
     struct Record { bool occupied; SnapshotV1 value; };
     Record m_records[kCapacity];

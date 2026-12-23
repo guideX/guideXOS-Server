@@ -1,5 +1,5 @@
 #include "include/kernel/native_app_health.h"
-#if defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) && defined(GXOS_BARE_METAL) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+#if (defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) || defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)) && defined(GXOS_BARE_METAL) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include "include/kernel/serial_debug.h"
 #define HEALTH_LOG_TRANSITIONS 1
 #endif
@@ -166,5 +166,24 @@ Result Runtime::query(Identity i, const managed_execution::Runtime& executions,
         return Result::Unauthorized;
     *output = r->value;
     return Result::Ok;
+}
+Result Runtime::inspect(Identity i, SnapshotV1* out) const {
+    if (!out) return Result::InvalidArgument;
+    const Record* r = find(i);
+    if (!r) return Result::Stale;
+    *out = r->value;
+    return Result::Ok;
+}
+Result Runtime::queryExecution(const managed_execution::Handle& h,
+                               const managed_execution::Runtime& executions,
+                               SnapshotV1* out) const {
+    if (!out) return Result::InvalidArgument;
+    for (uint32_t n = 0; n < kCapacity; ++n) {
+        const auto& r = m_records[n];
+        const auto& e = r.value.identity.execution;
+        if (r.occupied && e.runtimeId == h.runtimeId && e.generation == h.generation && e.slot == h.slot)
+            return query(r.value.identity, executions, out);
+    }
+    return Result::Stale;
 }
 } }

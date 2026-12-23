@@ -46,6 +46,9 @@ public:
     void finish(Identity target);
     Result query(Handle handle, const managed_execution::Runtime& executions,
                  SnapshotV1* output) const;
+    Result queryTarget(Identity target, const managed_execution::Runtime& executions,
+                       SnapshotV1* output) const;
+    bool supports(Identity target) const;
 private:
     struct Binding { bool occupied; Identity target; };
     struct Record { bool occupied; SnapshotV1 value; };

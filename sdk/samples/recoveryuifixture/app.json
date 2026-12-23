@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "com.guidexos.recovery-ui-fixture",
+  "displayName": "Application Recovery UI Fixture",
+  "version": "0.1.0",
+  "publisher": "guideXOS SDK",
+  "description": "Isolated cooperative recovery UI qualification fixture.",
+  "category": "Samples",
+  "kind": "NativeElf",
+  "icon": "",
+  "minGuideXOSVersion": "0.1.0",
+  "supportedArchitectures": ["amd64"],
+  "entries": [{
+    "architecture": "amd64",
+    "path": "bin/amd64/recoveryuifixture.elf",
+    "entryPoint": "gx_main",
+    "abi": "guidexos-c-abi-v1",
+    "runtime": "native-elf",
+    "executionModel": "cooperative-scheduler-v1"
+  }],
+  "permissions": ["window"],
+  "fileAssociations": [],
+  "defaultWindow": {"width": 320, "height": 200, "resizable": false}
+}

@@ -29,6 +29,8 @@
 #include "include/kernel/authentication.h"
 #include "include/kernel/managed_execution.h"
 #include "include/kernel/native_app_recovery.h"
+#include "include/kernel/application_recovery_view.h"
+#include "include/kernel/native_app_health.h"
 #if (defined(GXOS_SECURITY3H_HEALTH_DIAGNOSTIC) || defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)) && !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include "include/kernel/native_app_health.h"
 #define GXOS_HEALTH_FIXTURE_ACTIVE 1
@@ -2267,6 +2269,7 @@ static gx_result GX_CALL host_recovery_enable(gx_app_context* context, uint32_t 
     if (r->recoveryEnabled) return GX_OK;
     auto& recovery = native_app_recovery::runtime();
     recovery.initialize();
+    application_recovery_policy::runtime().initialize();
     native_app_health::Identity id{r->executionHandle, r->schedulerHandle};
     if (recovery.bind(id) != native_app_recovery::Result::Ok) return GX_ERROR_BUSY;
     // The existing health fixture owns its diagnostic binding.
@@ -2310,6 +2313,11 @@ static gx_result GX_CALL host_recovery_ack(gx_app_context* context, gx_recovery_
         {token.id, token.generation, token.slot}, ack, r->appFrameSequence,
         {pit::ticks(), pit::heartbeat_seen()});
     if (status != native_app_recovery::Result::Ok) return GX_ERROR_FAILED;
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+    serial::puts("[SECURITY3H3] application acknowledgement=");
+    serial::puts(result == GX_RECOVERY_ACCEPT ? "accepted" : "declined");
+    serial::puts(" target=0x"); serial::put_hex64(id.execution.runtimeId); serial::putc('\n');
+#endif
 #if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
     serial::puts("[SECURITY3H2] application acknowledgement=");
     serial::puts(result == GX_RECOVERY_ACCEPT ? "accepted\n" : "declined\n");
@@ -2893,8 +2901,16 @@ static gx_result GX_CALL host_present_frame(gx_app_context* context, gx_handle w
     if (runtime->recoveryEnabled &&
         native_scheduler::runtime().isCurrent(runtime->schedulerHandle)) {
         native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
-        (void)native_app_recovery::runtime().progress(id, runtime->appFrameSequence,
-            {pit::ticks(), pit::heartbeat_seen()});
+        const auto recoveryProgress = native_app_recovery::runtime().progress(
+            id, runtime->appFrameSequence, {pit::ticks(), pit::heartbeat_seen()});
+#if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
+        if (recoveryProgress == native_app_recovery::Result::Ok) {
+            serial::puts("[SECURITY3H3] recovery confirmed target=0x");
+            serial::put_hex64(id.execution.runtimeId); serial::putc('\n');
+        }
+#else
+        (void)recoveryProgress;
+#endif
         if (!diagnostic_health_fixture(runtime->package->id))
             (void)s_health.progress(id, runtime->appFrameSequence, health_clock());
     }
@@ -3473,6 +3489,9 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
             (void)s_health.evaluate(id, health_clock());
 #endif
             native_app_recovery::runtime().evaluate(id, {pit::ticks(), pit::heartbeat_seen()});
+            native_app_health::SnapshotV1 observed{};
+            if (s_health.inspect(id, &observed) == native_app_health::Result::Ok)
+                application_recovery_policy::runtime().observe(observed, health_clock());
 #if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
             const char fixtureId[] = "com.guidexos.recovery-fixture";
             unsigned n = 0;
@@ -3538,6 +3557,7 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
             if (runtime->recoveryEnabled) {
                 native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
                 native_app_recovery::runtime().finish(id);
+                application_recovery_policy::runtime().finish(id);
 #if !defined(GXOS_HEALTH_FIXTURE_ACTIVE)
                 (void)s_health.finish(id, beforeSnapshot.state == native_scheduler::State::Faulted);
 #endif
@@ -3591,6 +3611,7 @@ static bool drive_scheduled_native_elf(Runtime* runtime,
             if (runtime->recoveryEnabled) {
                 native_app_health::Identity id{runtime->executionHandle, runtime->schedulerHandle};
                 native_app_recovery::runtime().finish(id);
+                application_recovery_policy::runtime().finish(id);
 #if !defined(GXOS_HEALTH_FIXTURE_ACTIVE)
                 (void)s_health.finish(id, snapshot.state == native_scheduler::State::Faulted);
 #endif
@@ -4271,3 +4292,53 @@ void audio_set_kernel_physical_base(uint64_t) {}
 
 } // namespace native_elf
 } // namespace kernel
+
+namespace kernel { namespace application_recovery_view {
+size_t enumerate(Row* rows, size_t capacity) {
+#if defined(ARCH_AMD64)
+    if (!rows || !capacity) return 0;
+    auto& executions = managed_execution::runtime();
+    managed_execution::SnapshotV1 records[managed_execution::kMaximumRecords]{};
+    size_t count = 0;
+    if (executions.enumerate(records, managed_execution::kMaximumRecords, &count) !=
+        managed_execution::Result::Ok) return 0;
+    size_t written = 0;
+    // Show the most recently started records first.
+    while (written < capacity && written < count) {
+        size_t best = count;
+        for (size_t n = 0; n < count; ++n)
+            if (records[n].version && (best == count ||
+                records[n].startSequence > records[best].startSequence)) best = n;
+        if (best == count) break;
+        const auto& x = records[best];
+        native_app_health::SnapshotV1 h{};
+        native_app_recovery::SnapshotV1 r{};
+        bool monitored = native_elf::s_health.queryExecution(x.handle, executions, &h) ==
+            native_app_health::Result::Ok;
+        auto& recovery = native_app_recovery::runtime();
+        bool supported = monitored && recovery.supports(h.identity);
+        bool requested = monitored && recovery.queryTarget(h.identity, executions, &r) ==
+            native_app_recovery::Result::Ok;
+        application_recovery_policy::Decision decision{
+            application_recovery_policy::Eligibility::MonitoringUnavailable, 0, 0};
+        if (monitored) decision = application_recovery_policy::runtime().evaluate(
+            h.identity, native_elf::health_clock(), native_elf::s_health, recovery, executions);
+        rows[written++] = makeRow(x, monitored ? &h : nullptr, supported,
+                                  requested ? &r : nullptr, decision);
+        records[best].version = 0;
+    }
+    return written;
+#else
+    (void)rows; (void)capacity; return 0;
+#endif
+}
+native_app_recovery::Result request(native_app_health::Identity selected) {
+#if defined(ARCH_AMD64)
+    native_app_recovery::Handle handle{};
+    return application_recovery_policy::runtime().request(selected, native_elf::health_clock(),
+        native_elf::s_health, native_app_recovery::runtime(), managed_execution::runtime(), &handle);
+#else
+    (void)selected; return native_app_recovery::Result::Unavailable;
+#endif
+}
+} }

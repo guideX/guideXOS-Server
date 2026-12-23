@@ -172,5 +172,18 @@ Result Runtime::query(Handle h, const managed_execution::Runtime& executions, Sn
     *out = r.value;
     return Result::Ok;
 }
+bool Runtime::supports(Identity target) const { return bound(target); }
+Result Runtime::queryTarget(Identity target, const managed_execution::Runtime& executions,
+                            SnapshotV1* out) const {
+    if (!out) return Result::InvalidArgument;
+    const Record* latest = nullptr;
+    if (!initialized) return Result::NotInitialized;
+    for (uint32_t n = 0; n < kCapacity; ++n) {
+        const Record& r = records[n];
+        if (r.occupied && same(r.value.target, target) &&
+            (!latest || r.value.handle.id > latest->value.handle.id)) latest = &r;
+    }
+    return latest ? query(latest->value.handle, executions, out) : Result::Unavailable;
+}
 Runtime& runtime() { static Runtime instance{}; return instance; }
 } }
