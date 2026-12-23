@@ -48,8 +48,11 @@ std::string text(const char* path)
         std::string(found->second.bytes.begin(), found->second.bytes.end());
 }
 
+static unsigned assertionCount = 0;
+
 bool check(bool condition, const char* name)
 {
+    ++assertionCount;
     if (condition) return true;
     std::fprintf(stderr, "compiler_build_service_host_test: FAIL: %s\n", name);
     return false;
@@ -590,6 +593,6 @@ int main()
     if (!check(kernel::compiler::BareMetalBuildService::release(escapedHandle) == GX_OK,
                "failed request releases its result snapshot")) return 20;
 
-    std::puts("compiler_build_service_host_test: PASS");
+    std::printf("compiler_build_service_host_test: PASS (%u assertions)\n", assertionCount);
     return 0;
 }

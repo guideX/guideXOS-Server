@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][string]$BuildDirectory,
     [Parameter(Mandatory)][string]$Return42Elf,
-    [Parameter(Mandatory)][string]$Return43Elf
+    [Parameter(Mandatory)][string]$Return43Elf,
+    [ValidatePattern('^[a-zA-Z0-9-]+$')][string]$CandidateName = 'candidate'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ $outRoot = [IO.Path]::GetFullPath((Join-Path $root 'out')).TrimEnd('\') + '\'
 if (!$build.StartsWith($outRoot, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Build directory must be under the server out directory.'
 }
-$candidate = Join-Path $build 'candidate'
+$candidate = Join-Path $build $CandidateName
 if (Test-Path -LiteralPath $candidate) { throw 'Candidate directory already exists.' }
 $record = Get-Content -Raw -LiteralPath (Join-Path $build 'host-build-manifest.json') | ConvertFrom-Json
 if ($record.scope -ne 'Studio RUN1 qualification build' -or
@@ -40,6 +41,7 @@ if ((Get-Digest $Return42Elf) -eq (Get-Digest $Return43Elf)) { throw 'Child fixt
 
 $files = [ordered]@{
     'kernel.elf' = (Join-Path $build 'kernel/kernel.elf')
+    'esp/kernel.elf' = (Join-Path $build 'kernel/kernel.elf')
     'BOOTAA64.EFI' = (Join-Path $build 'kernel/BOOTAA64.EFI')
     'esp/EFI/BOOT/BOOTAA64.EFI' = (Join-Path $build 'kernel/BOOTAA64.EFI')
     'esp/ramdisk.img' = (Join-Path $build 'kernel/esp/ramdisk-studio-v06.img')

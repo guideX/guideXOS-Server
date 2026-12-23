@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Recovery1Candidate)
+param([switch]$Recovery1Candidate, [string]$PreservedRepositoryRoot = "")
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -316,8 +316,11 @@ Assert-Case (!$session.qualifying -and $action -eq 'RetainQacOwnership') 'QAC re
 
 $runnerSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'run-aarch64-runsafe2-qac.ps1'))
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$artifactRoot = if ($PreservedRepositoryRoot) {
+    [IO.Path]::GetFullPath($PreservedRepositoryRoot)
+} else { $repoRoot }
 $candidateDirectory = if ($Recovery1Candidate) {
-    Join-Path $repoRoot 'out/aarch64-runsafe4b-native-recovery1-20261204-03'
+    Join-Path $artifactRoot 'out/aarch64-runsafe4b-native-recovery1-20261204-03'
 } else { Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03' }
 $candidateManifestPath = Join-Path $candidateDirectory 'candidate-manifest.json'
 $candidateManifestSha256 = if ($Recovery1Candidate) {
@@ -339,10 +342,10 @@ foreach ($artifact in @(
 }
 
 $return42Fixture = if ($Recovery1Candidate) {
-    Join-Path $repoRoot 'out/recovery1-runsafe4a-host/build-identity/compiled-arm64.elf'
+    Join-Path $artifactRoot 'out/recovery1-runsafe4a-host/build-identity/compiled-arm64.elf'
 } else { Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03-runsafe4a-host/build-identity/compiled-arm64.elf' }
 $return43Fixture = if ($Recovery1Candidate) {
-    Join-Path $repoRoot 'out/recovery1-return43-host/compiled-arm64.elf'
+    Join-Path $artifactRoot 'out/recovery1-return43-host/compiled-arm64.elf'
 } else { Join-Path $repoRoot 'out/aarch64-runsafe4b-native-20261114-03-runsafe4a-host/build-service-return43/compiled-arm64.elf' }
 Assert-Case ((Test-QacCandidateFileSha256 -Path $return42Fixture -ExpectedSha256 ([string]$candidateManifest.artifacts.compiledStudioElfQualification.historicalCompilerElfSha256)) -and
     (Test-QacCandidateFileSha256 -Path $return43Fixture -ExpectedSha256 ([string]$candidateManifest.artifacts.compiledStudioElfQualification.return43.historicalCompilerElfSha256))) 'Resident-compiler return-42 and return-43 ELF fixtures match preserved manifest provenance'
@@ -359,7 +362,18 @@ $committedSourcePaths = @(& git -C $repoRoot diff --no-renames --name-only ($can
 $workingSourcePaths = @(& git -C $repoRoot diff --no-renames --name-only HEAD)
 $untrackedSourcePaths = @(& git -C $repoRoot ls-files --others --exclude-standard)
 $actualSourcePaths = @($committedSourcePaths + $workingSourcePaths + $untrackedSourcePaths | Select-Object -Unique)
-Assert-Case (Test-QacCandidateSourcePathsSupported -Paths $actualSourcePaths) 'Current checkout differences retain the original candidate source provenance'
+if ($PreservedRepositoryRoot -and $artifactRoot -ne $repoRoot) {
+    Assert-Case (!(Test-QacCandidateSourcePathsSupported -Paths $actualSourcePaths)) 'Changed guest source cannot qualify the preserved candidate from this checkout'
+    $preservedHead = (& git -C $artifactRoot rev-parse HEAD).Trim()
+    & git -C $artifactRoot merge-base --is-ancestor $candidateManifest.server.head $preservedHead 2>$null
+    Assert-Case ($LASTEXITCODE -eq 0) 'Preserved artifact checkout retains the original source ancestry'
+    $preservedPaths = @(& git -C $artifactRoot diff --no-renames --name-only ($candidateManifest.server.head + '..' + $preservedHead))
+    $preservedPaths += @(& git -C $artifactRoot diff --no-renames --name-only HEAD)
+    $preservedPaths += @(& git -C $artifactRoot ls-files --others --exclude-standard)
+    Assert-Case (Test-QacCandidateSourcePathsSupported -Paths $preservedPaths) 'Preserved artifact checkout has only supported source differences'
+} else {
+    Assert-Case (Test-QacCandidateSourcePathsSupported -Paths $actualSourcePaths) 'Current checkout differences retain the original candidate source provenance'
+}
 Assert-Case (!(Test-QacCandidateSourcePathsSupported -Paths @('kernel/arch/arm64/phase4_main.cpp'))) 'Changed guest execution inputs invalidate preserved candidate provenance'
 Assert-Case (!(Test-QacCandidateSourcePathsSupported -Paths @('scripts/build-aarch64-phase12.ps1'))) 'Unreviewed build harness differences invalidate preserved candidate provenance'
 
