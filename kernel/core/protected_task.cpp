@@ -32,6 +32,9 @@ extern "C" { uint64_t gxos_s22r42_resume_frame = 0u; }
 #endif
 #include "include/kernel/arch.h"
 #include "include/kernel/protected_window_service.h"
+#if defined(GXOS_S22R51_NOTEPAD)
+#include "include/kernel/protected_document_kernel.h"
+#endif
 #include "include/kernel/interrupts.h"
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/physical_frame_owner.h"
@@ -1092,6 +1095,9 @@ static bool cleanup_task_selective(const memory::AddressSpacePlatform& platform)
     memory::FrameAccounting before{};
     memory::get_frame_accounting(&before);
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+#if defined(GXOS_S22R51_NOTEPAD)
+    protected_document::close_task(s_task.identity,s_task.generation);
+#endif
     if (!protected_window_service::close_task(s_task.identity, s_task.generation)) return false;
     if (!protected_resource_service::close_task(s_task.identity, s_task.generation)) {
         serial::puts("[S22R36-RESOURCE] lifecycle cleanup failed\n");
@@ -1685,6 +1691,9 @@ static bool cleanup_task(const memory::AddressSpacePlatform& platform,
         return false;
     }
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
+#if defined(GXOS_S22R51_NOTEPAD)
+    protected_document::close_task(s_task.identity,s_task.generation);
+#endif
     if (!protected_window_service::close_task(s_task.identity, s_task.generation)) return false;
     if (!protected_resource_service::close_task(s_task.identity, s_task.generation)) {
         serial::puts("[S22R36-RESOURCE] lifecycle cleanup failed\n");
@@ -5836,6 +5845,13 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
         caller.handleLimit=slot ? slot->process.grant.limits.handles : 0u;
         caller.transferLimit=slot ? slot->process.grant.limits.transferBytes : 0u;
         caller.outputLimit=slot ? slot->process.grant.limits.outputBytes : 0u;
+#if defined(GXOS_S22R51_NOTEPAD)
+        // The capability is derived from the admitted kernel policy identity.
+        // A different authenticated ELF cannot acquire document access.
+        if (slot && slot->task.diagnosticKind==DiagnosticKind::AuthenticatedElf &&
+            protected_launch::same_id(slot->process.application,"com.guidexos.notepad"))
+            caller.capability=protected_resource_service::Capability::S22R51Notepad;
+#endif
         if (slot && caller.capability==protected_resource_service::Capability::S22R40ManifestViewer &&
             !slot->grantDenialChecked && frame->rax==amd64_protected_resource_syscall::kResourceOpen) {
             protected_resource_service::Caller denied=caller;
@@ -5898,6 +5914,16 @@ extern "C" uint64_t gxos_amd64_user_exit_dispatch(
             frame->rax=static_cast<uint64_t>(answer);
             if (capturedBases && !s22r34_restore_user_bases(*slot))
                 s22r32_scheduler_fail("security-user-bases-return",nullptr);
+            return 1u;
+        }
+#endif
+#if defined(GXOS_S22R51_NOTEPAD)
+        if (frame->rax>=protected_document::OpenOp && frame->rax<=protected_document::CloseOp) {
+            const int64_t result=protected_document::dispatch_kernel(caller,frame->rax,
+                frame->rdi,frame->rsi,frame->rdx,frame->rcx,frame->r8);
+            frame->rax=static_cast<uint64_t>(result);
+            if (capturedBases && !s22r34_restore_user_bases(*slot))
+                s22r32_scheduler_fail("document-user-bases-return",nullptr);
             return 1u;
         }
 #endif
