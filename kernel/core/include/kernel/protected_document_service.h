@@ -106,6 +106,9 @@ public:
     void close_owner(Owner owner) {
         for (auto& s:slots_) if (s.token && same_owner(s.owner,owner)) clear(s);
     }
+    uint32_t owned_count(Owner owner) const {
+        uint32_t n=0; for (const auto& s:slots_) if (s.token && same_owner(s.owner,owner)) ++n; return n;
+    }
     uint32_t count() const {
         uint32_t n=0; for (const auto& s:slots_) if (s.token) ++n; return n;
     }

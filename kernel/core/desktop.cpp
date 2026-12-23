@@ -27,6 +27,9 @@
 #include "include/kernel/mouse_input_trace.h"
 #include "include/kernel/pit.h"
 #include "include/kernel/ps2keyboard.h"
+#if defined(GXOS_S22R51_NOTEPAD)
+#include "include/kernel/protected_window_service.h"
+#endif
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/system_font.h"
 #include "include/kernel/vfs.h"
@@ -11519,7 +11522,13 @@ void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
     // narrow desktop shortcut for this external package so QEMU/physical
     // keyboard validation does not depend on shell text-entry timing.
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
-    #if defined(GXOS_S22R49_PAINT)
+    #if defined(GXOS_S22R51_NOTEPAD)
+    if (key == 0x118) { // F9, opt-in protected Notepad.
+        const bool launched=native_elf::launch("com.guidexos.notepad");
+        serial::puts(launched ? "[S22R51R3] desktop-launch=PASS\n" : "[S22R51R3] desktop-launch=DENIED\n");
+        return;
+    }
+    #elif defined(GXOS_S22R49_PAINT)
     if (key == 0x119) { // F10, reserved for the opt-in Paint diagnostic.
         const bool launched=native_elf::launch("com.guidexos.paint");
         serial::puts(launched ? "[S22R49] desktop-launch=PASS\n" : "[S22R49] desktop-launch=DENIED\n");
@@ -11605,6 +11614,13 @@ void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
                 return;
             }
             
+#if defined(GXOS_S22R51_NOTEPAD)
+            if ((modifiers & ps2keyboard::KEY_MOD_CTRL) &&
+                protected_window_service::owns_window(focused->owner)) {
+                compositor::KernelCompositor::handleKeyDownWithModifiers(key,modifiers);
+                return;
+            }
+#endif
             // Route printable character keys to the compositor
             if (key >= 32 && key < 127) {
                 compositor::KernelCompositor::handleKeyChar((char)key);

@@ -2886,7 +2886,9 @@ bool protected_snapshot_digest(const uint8_t* bytes, uint32_t length, uint8_t di
 bool launch(const char* appName) {
     if (s_launchInProgress) return false;
 #if defined(GXOS_S22R40_MANIFEST_VIEWER) && defined(GXOS_ENABLE_S22R38_PROTECTED_EXECUTION_DIAGNOSTIC)
-#if defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+    const char* pilotId = "com.guidexos.notepad";
+#elif defined(GXOS_S22R49_PAINT)
     const char* pilotId = "com.guidexos.paint";
 #elif defined(GXOS_S22R47_CALCULATOR)
     const char* pilotId = "com.guidexos.calculator";

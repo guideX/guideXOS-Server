@@ -64,12 +64,31 @@ public:
     }
     void left(bool extend = false) { move(cursor_ ? cursor_ - 1 : 0, extend); }
     void right(bool extend = false) { move(cursor_ < size_ ? cursor_ + 1 : size_, extend); }
-    void erase(bool backward) {
-        if (cursor_ == anchor_) {
-            if (backward && cursor_) anchor_ = cursor_ - 1;
-            else if (!backward && cursor_ < size_) anchor_ = cursor_ + 1;
+    bool insert_byte(char c) {
+        if (!valid_byte(static_cast<uint8_t>(c))) return false;
+        size_t first=cursor_<anchor_?cursor_:anchor_;
+        size_t last=cursor_>anchor_?cursor_:anchor_;
+        if (first==last && size_==capacity) return false;
+        if (first==last) {
+            for (size_t i=size_;i>first;--i) text_[i]=text_[i-1];
+            ++size_;
+        } else {
+            for (size_t i=last;i<size_;++i) text_[first+1+i-last]=text_[i];
+            size_=size_-(last-first)+1;
         }
-        insert(nullptr, 0);
+        text_[first]=c; cursor_=anchor_=first+1; modified_=true;
+        return true;
+    }
+    void erase(bool backward) {
+        size_t first=cursor_<anchor_?cursor_:anchor_;
+        size_t last=cursor_>anchor_?cursor_:anchor_;
+        if (first==last) {
+            if (backward && first) --first;
+            else if (!backward && last<size_) ++last;
+            else return;
+        }
+        for (size_t i=last;i<size_;++i) text_[first+i-last]=text_[i];
+        size_-=last-first; cursor_=anchor_=first; modified_=true;
     }
     size_t line_start(size_t p) const {
         if (p > size_) p = size_;

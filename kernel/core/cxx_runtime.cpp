@@ -398,7 +398,7 @@ namespace {
     alignas(KERNEL_HEAP_ALIGNMENT) static uint8_t g_kernelHeap[KERNEL_HEAP_SIZE];
     static KernelHeapBlock* g_heapHead = nullptr;
     static bool g_heapInitialized = false;
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
     static uint64_t g_heapInvalidFrees = 0;
 #endif
 
@@ -474,7 +474,7 @@ namespace {
         kernel_heap_init();
 
         KernelHeapBlock* block = payload_block(ptr);
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
         // Check membership before reading a possibly coalesced block header.
         KernelHeapBlock* live = g_heapHead;
         while (live && block_payload(live) != ptr) live = live->next;
@@ -540,7 +540,7 @@ void operator delete[](void* ptr, size_t) noexcept
     kernel_free(ptr);
 }
 
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
 extern "C" void gxos_s22r43r2_heap_accounting(uint64_t* blocks, uint64_t* bytes,
                                                uint64_t* invalidFrees)
 {

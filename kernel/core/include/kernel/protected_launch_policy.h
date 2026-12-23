@@ -68,7 +68,7 @@ inline Result authorize(const Policy* policy, const Manifest* manifest,
     const Limits& l=manifest->limits;
     if (!l.handles || l.handles>3 || !l.transferBytes || l.transferBytes>512 ||
         !l.outputBytes || l.outputBytes>128 || l.codePages!=1 ||
-        l.dataPages!=1 || l.stackPages!=1) return Result::LimitsExceeded;
+        (l.dataPages!=1 && !(l.dataPages==4 && same_id(manifest->application,"com.guidexos.notepad"))) || l.stackPages!=1) return Result::LimitsExceeded;
     grant->capabilities=manifest->declarations & policy->allowed;
     grant->limits=l;
     return Result::Ok;

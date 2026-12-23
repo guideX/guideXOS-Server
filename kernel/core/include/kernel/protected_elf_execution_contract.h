@@ -3,7 +3,10 @@
 #include "amd64_protected_task_contract.h"
 
 namespace kernel { namespace protected_elf {
-#if defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+static const size_t kExitInstructionOffset = 25u;
+static const size_t kGuardReadInstructionOffset = 29u;
+#elif defined(GXOS_S22R49_PAINT)
 static const size_t kExitInstructionOffset = 1209u;
 static const size_t kGuardReadInstructionOffset = 1178u;
 #elif defined(GXOS_S22R47_CALCULATOR)

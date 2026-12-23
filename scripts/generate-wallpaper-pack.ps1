@@ -1482,7 +1482,12 @@ Write-Host "      staged Image Viewer smoke PNG fixture at /system/wall/ivsmoke.
 if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $source = (Resolve-Path -LiteralPath $DiagnosticElfPath).Path
     $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
-    if ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R49_PAINT(\s|$)') {
+    if ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R51_NOTEPAD(\s|$)') {
+        if ((Get-Item -LiteralPath $source).Length -ne 8789 -or
+            $diagnosticHash -ne '4782EEBEB4E2E0A20ED54EE523C2BDC5F0A7B4E045D4031A960EB22B9F2E3B02') {
+            throw 'S22R51R3 Notepad ELF identity mismatch'
+        }
+    } elseif ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R49_PAINT(\s|$)') {
         if ((Get-Item -LiteralPath $source).Length -ne 8248 -or
             $diagnosticHash -ne '1AE4C607F5176ED83C631C9BEDD6131E29CAB949021FA47C6715145D658D1BB1') {
             throw 'S22R49 Paint ELF identity mismatch'

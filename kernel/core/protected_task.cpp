@@ -280,7 +280,7 @@ struct S22R32Counters {
 };
 
 static S22R32TaskSlot s_s22r32Tasks[amd64_multitask_scheduler::kRunnableQueueCapacity]{};
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
 extern "C" void gxos_s22r43r2_heap_accounting(uint64_t*,uint64_t*,uint64_t*);
 struct WindowAccounting {
     uint64_t heapBlocks, heapBytes, invalidFrees;
@@ -296,6 +296,12 @@ static WindowAccounting window_accounting() {
     memory::get_frame_accounting(&a.frames);
     a.windows=protected_window_service::accounting();
     a.handles=protected_resource_service::open_handle_count();
+#if defined(GXOS_S22R51_NOTEPAD)
+    a.handles+=protected_document::kernel_service().count();
+#endif
+#if defined(GXOS_S22R51_NOTEPAD)
+    a.handles+=protected_document::kernel_service().count();
+#endif
     for (unsigned i=0;i<2;++i) {
         const auto& slot=s_s22r32Tasks[i];
         if (s_s22r42Live[i]) ++a.processes;
@@ -4867,7 +4873,9 @@ static bool run_s22r33_isolation_diagnostic(S22R33Scenario scenario,
 static protected_launch::Policy manifest_viewer_policy()
 {
     protected_launch::Policy p{};
-#if defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+    const char id[] = "com.guidexos.notepad";
+#elif defined(GXOS_S22R49_PAINT)
     const char id[] = "com.guidexos.paint";
 #elif defined(GXOS_S22R47_CALCULATOR)
     const char id[] = "com.guidexos.calculator";
@@ -4879,7 +4887,9 @@ static protected_launch::Policy manifest_viewer_policy()
     for (unsigned i=0; i<sizeof(id); ++i) p.manifest.application[i]=id[i];
     for (unsigned i=0; i<32; ++i) p.manifest.imageDigest[i]=protected_elf::kDigest[i];
     p.manifest.imageBytes=protected_elf::kFileBytes;
-#if defined(GXOS_ENABLE_S22R43_TALLY_COUNTER) || defined(GXOS_S22R47_CALCULATOR) || defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+    p.manifest.declarations=protected_launch::WindowAccess | protected_launch::DocumentRead | protected_launch::DocumentWrite;
+#elif defined(GXOS_ENABLE_S22R43_TALLY_COUNTER) || defined(GXOS_S22R47_CALCULATOR) || defined(GXOS_S22R49_PAINT)
     p.manifest.declarations=protected_launch::WindowAccess;
 #else
     p.manifest.declarations=protected_launch::ResourceRead | protected_launch::DiagnosticWrite
@@ -4888,8 +4898,12 @@ static protected_launch::Policy manifest_viewer_policy()
 #endif
         ;
 #endif
-#if defined(GXOS_S22R47_CALCULATOR) || defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD) || defined(GXOS_S22R47_CALCULATOR) || defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+    p.manifest.limits={1u,512u,1u,1u,4u,1u};
+#else
     p.manifest.limits={1u,512u,1u,1u,1u,1u};
+#endif
 #else
     p.manifest.limits={3u,512u,128u,1u,1u,1u};
 #endif
@@ -5277,7 +5291,7 @@ static bool s22r42_launch()
         s_activeTask || s_s22r32MultitaskActive) {
         s22r32_restore_interrupts(flags); return false;
     }
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
     if (!s_s22r42Live[0] && !s_s22r42Live[1]) {
         s_windowBaseline=window_accounting();
         s_windowBaselineValid=true;
@@ -5422,7 +5436,7 @@ void window_pilot_tick()
             gxos_amd64_call_on_lifecycle_stack(&s22r42_reap_on_stack,&request);
             if (!request.ok) halt_forever();
             s_s22r42Live[i]=false;
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
             const auto after=window_accounting();
             log_window_accounting("reaped",after);
             if (!s_s22r42Live[0] && !s_s22r42Live[1] && s_windowBaselineValid) {
@@ -5662,7 +5676,9 @@ static bool s22r36_validate_user_service_entry(
             frame->cs, frame->userSs, frame->rip, frame->userRsp, frame->rflags) &&
         frame->rip >= memory::kTaskUserCodeAddress &&
         frame->rip < memory::kTaskUserCodeAddress + memory::kOwnedFrameBytes &&
+#if !defined(GXOS_S22R51_NOTEPAD)
         frame->userRsp == slot.task.expectedUserRsp &&
+#endif
         frame->userRsp >= memory::kTaskUserStackAddress &&
         frame->userRsp <= stackTop;
 }

@@ -46,6 +46,25 @@ bool map_image(Image* image, const uint8_t* bytes, size_t length,
         if (map_task_frame(&image->space,addresses[index],pending,p)!=AddressSpaceStatus::Ok) break;
         pending=0; // Ownership transferred to the address space.
     }
+#if defined(GXOS_S22R51_NOTEPAD)
+    // Private, zero-filled document and readback pages. The guard stays unmapped.
+    if (index==3) {
+        for (unsigned page=0;page<3;++page) {
+            pending=0;
+            if (allocate_task_frame(FrameKind::TaskPrivateData,taskId,&pending)!=FrameStatus::Ok) {
+                index=0; break;
+            }
+            auto* dest=static_cast<uint8_t*>(task_frame_pointer(pending,FrameKind::TaskPrivateData,taskId));
+            if (!dest) { index=0; break; }
+            for (size_t n=0;n<kPage;++n) dest[n]=0;
+            if (map_task_frame(&image->space,kCode+0x4000+page*kPage,pending,p)!=AddressSpaceStatus::Ok) {
+                index=0; break;
+            }
+            pending=0;
+        }
+        if (pending) { (void)release_task_frame(pending,FrameKind::TaskPrivateData,taskId); pending=0; }
+    }
+#endif
     if (index==3 && permissions(image->space,p) &&
         verify_task_access(&image->space,layout.entry,UserAccess::Execute,p)==AddressSpaceStatus::Ok)
         return true;

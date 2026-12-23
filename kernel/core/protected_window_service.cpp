@@ -23,7 +23,7 @@ public:
     uint32_t* pixels=nullptr;
     EventQueue queue;
     bool registered=false;
-#if defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
     bool qualificationProbed=false;
 #endif
     ~Window() override {
@@ -77,7 +77,9 @@ public:
         m_window->w=w; m_window->h=h+compositor::TITLEBAR_HEIGHT;
         m_window->x=(sw-w)/2; m_window->y=(sh-m_window->h)/2;
         m_window->flags=app::WF_VISIBLE|app::WF_TITLEBAR|app::WF_CLOSABLE;
-#if defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+        setTitle("Notepad");
+#elif defined(GXOS_S22R49_PAINT)
         setTitle("Paint");
 #elif defined(GXOS_S22R47_CALCULATOR)
         setTitle("Calculator");
@@ -98,7 +100,9 @@ uint64_t sequence=1;
 bool authorized(const Caller& c) {
     return c.identity && c.generation && c.addressSpace &&
         (c.grants & protected_launch::WindowAccess) &&
-#if defined(GXOS_S22R49_PAINT)
+#if defined(GXOS_S22R51_NOTEPAD)
+        c.capability==protected_resource_service::Capability::S22R51Notepad;
+#elif defined(GXOS_S22R49_PAINT)
         c.capability==protected_resource_service::Capability::S22R49Paint;
 #elif defined(GXOS_S22R47_CALCULATOR)
         c.capability==protected_resource_service::Capability::S22R47Calculator;
@@ -179,6 +183,18 @@ int64_t dispatch(const Caller& c,uint64_t n,uint64_t version,uint64_t object,
             "[S22R45] viewer-grant-and-buffer-denials=FAIL\n");
     }
 #endif
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    if (n==Upload && !w->qualificationProbed) {
+        w->qualificationProbed=true;
+        Caller restricted=c;
+        restricted.grants &= ~protected_launch::WindowAccess;
+        const bool denied=dispatch(restricted,Create,Version,240,120,0)==kPermissionDenied &&
+            protected_resource_service::open(c,1)==kPermissionDenied &&
+            dispatch(c,Upload,Version,object,0x00007f8000002000ull,20)==kBadAddress;
+        serial::puts(denied ? "[S22R51R3] window-denials=PASS CPL=3\n" :
+                              "[S22R51R3] window-denials=FAIL\n");
+    }
+#endif
 #if defined(GXOS_S22R49_PAINT_QUALIFICATION)
     if (n==Upload && !w->qualificationProbed) {
         w->qualificationProbed=true;
@@ -251,7 +267,7 @@ uint32_t owned_count(uint32_t id,uint32_t gen) {
     for (auto* w:slots) if (w && w->identity==id && w->generation==gen) ++n;
     return n;
 }
-#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || defined(GXOS_S22R49_PAINT_QUALIFICATION))
+#if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC) || defined(GXOS_S22R45_VIEWER_QUALIFICATION) || (defined(GXOS_S22R47_CALCULATOR_QUALIFICATION) || (defined(GXOS_S22R49_PAINT_QUALIFICATION) || defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)))
 Accounting accounting() {
     Accounting a{};
     for (auto* w:slots) if (w) {
