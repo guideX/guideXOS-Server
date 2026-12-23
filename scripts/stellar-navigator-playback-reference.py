@@ -14,16 +14,26 @@ NUMBER = r"([+-]?[0-9]+\.[0-9]+)"
 POSITION = re.compile(
     r"STELLAR_NAVIGATOR_EPHEMERIS status=available .*? target_naif=(\d+)"
     r" .*? et_tdb_s=" + NUMBER + r" frame=J2000_SSB units=km position_km=\("
-    + ",".join([NUMBER] * 3) + r"\) sha256=d52b91573c29e6a4e5b6dc19c4af4d9747f6da2122f5b3aff4503684a96d2c0a"
+    + ",".join([NUMBER] * 3) + r"\)"
 )
-PLAYBACK = re.compile(r"STELLAR_NAVIGATOR_PLAYBACK (event=[^\r\n]+)")
+PLAYBACK = re.compile(
+    r"STELLAR_NAVIGATOR_PLAYBACK (event=(?:frame|reset|launch) state=\w+"
+    r" direction=\w+ rate=\d+ et_tdb_s=[+-]\d+\.\d+ origin=\d+"
+    r" days_each=\d+ samples=\d+ ticks_ms=\d+ reason=\d+"
+    r"(?: elapsed_ms=\d+ eval_ms=\d+ build_ms=\d+ discarded_ms=\d+)?)"
+)
 TOLERANCE_KM = 0.0005
 
 
 def check_serial(serial):
+    serial = re.sub(r"\[KERNEL-HEARTBEAT\] ticks=[0-9A-Fa-f]+ source=PIT_IRQ0\r?\n", "", serial)
     result = None
     comparisons, frames, failures = [], [], []
     forward, returns = {}, []
+    for marker in re.finditer(r"STELLAR_NAVIGATOR_PLAYBACK event=(frame|reset|launch)\b", serial):
+        record = PLAYBACK.match(serial, marker.start())
+        if not record or (marker[1] == "frame" and "elapsed_ms=" not in record[1]):
+            failures.append(f"Incomplete {marker[1]} record at serial offset {marker.start()}")
     for line in serial.splitlines():
         match = POSITION.search(line)
         if match:

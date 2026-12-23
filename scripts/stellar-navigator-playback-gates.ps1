@@ -22,7 +22,8 @@ function Wait-PlaybackDefaults([string]$Event, [int]$Start) {
 }
 
 function Get-PlaybackFrames([int]$Start) {
-    foreach ($match in [regex]::Matches($capture.Snapshot().Substring($Start), "$PlaybackRecord$PlaybackFrameTail\r?\n")) {
+    $text = Convert-GuestSerialText $capture.Snapshot().Substring($Start)
+    foreach ($match in [regex]::Matches($text, "$PlaybackRecord$PlaybackFrameTail\r?\n")) {
         Read-PlaybackRecord $match
     }
 }
@@ -143,13 +144,23 @@ function Invoke-PlaybackGates {
         Assert-PlaybackTiming $rate $faster
         $prior = @(Get-PlaybackFrames $reverseStart | Where-Object { [long]$_.ticks -le [long]$rate.ticks -and $_.rate -eq '86400' })[-1]
         if ($prior.epoch -ne $rate.epoch) { throw 'Changing the rate shifted the displayed epoch.' }
-        $gates.E = [ordered]@{ passed = $true; previous = $prior; change = $rate; faster = $faster }
+        $fastStart = $capture.Snapshot().Length
+        $fastestRate = Invoke-PlaybackKey 'equal' rate
+        $fastest = Wait-PlaybackEvent 'STELLAR_NAVIGATOR_PLAYBACK event=frame state=playing direction=reverse rate=2592000 ' $fastStart
+        Assert-PlaybackTiming $fastestRate $fastest
+        $fastPrior = @(Get-PlaybackFrames $rateStart | Where-Object { [long]$_.ticks -le [long]$fastestRate.ticks -and $_.rate -eq '604800' })[-1]
+        if (-not $fastPrior -or $fastPrior.epoch -ne $fastestRate.epoch) { throw 'Fastest rate change shifted the displayed epoch.' }
+        $fastPause = Invoke-PlaybackKey 'spc' pause
+        if ($fastPause.state -ne 'paused') { throw 'Pause did not respond at the fastest rate.' }
+        $gates.E = [ordered]@{ passed = $true; previous = $prior; change = $rate; faster = $faster;
+            fastestChange = $fastestRate; fastest = $fastest; fastestPause = $fastPause }
     } catch {
         $gates[$runningGate] = [ordered]@{ passed = $false; error = $_.Exception.Message }
         Write-Warning "Playback gate $runningGate failed. Continuing with Focus and lifecycle checks."
     }
 
     try {
+        [void](Invoke-PlaybackKey 'spc' play)
         $text = $capture.Snapshot()
         $prior = [regex]::Matches($text, $PlaybackRecord) | Select-Object -Last 1
         $start = $text.Length

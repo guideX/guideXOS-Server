@@ -2,7 +2,7 @@
 param(
     [ValidateRange(20, 1800)]
     [int]$TimeoutSeconds = 120,
-    [ValidateRange(5, 60)]
+    [ValidateRange(5, 1800)]
     [int]$LaneAcquireTimeoutSeconds = 20,
     [ValidateSet('none', 'gtk')]
     [string]$DisplayBackend = 'gtk',
@@ -487,6 +487,11 @@ function Get-GuestFailureMarker([string]$Text) {
     return $null
 }
 
+function Convert-GuestSerialText([string]$Text) {
+    # PIT interrupt logging can interrupt a native serial write mid-record.
+    return [regex]::Replace($Text, '\[KERNEL-HEARTBEAT\] ticks=[0-9A-Fa-f]+ source=PIT_IRQ0\r?\n', '')
+}
+
 function Wait-SerialPattern {
     param(
         [Parameter(Mandatory = $true)]$Capture,
@@ -499,7 +504,7 @@ function Wait-SerialPattern {
     while ($timer.Elapsed.TotalSeconds -lt $Seconds) {
         $snapshot = $Capture.Snapshot()
         if ($StartIndex -lt 0 -or $StartIndex -gt $snapshot.Length) { throw 'Serial marker start index is outside the captured stream.' }
-        $text = $snapshot.Substring($StartIndex)
+        $text = Convert-GuestSerialText $snapshot.Substring($StartIndex)
         $guestFailure = Get-GuestFailureMarker $text
         if ($guestFailure) { throw "GUEST_FAILURE: guest emitted a fatal kernel/native marker: $guestFailure" }
         if ($text -match $Pattern) { return $text }
@@ -1347,13 +1352,23 @@ function Invoke-QmpCommand {
 }
 
 function New-QmpSession([int]$Port, [int]$TimeoutSeconds = 10) {
-    $client = [Net.Sockets.TcpClient]::new()
     $timeoutMs = [Math]::Max(1000, $TimeoutSeconds * 1000)
+    $deadline = [Diagnostics.Stopwatch]::StartNew()
+    $client = $null
+    $lastConnectError = 'connection timed out'
+    while ($deadline.ElapsedMilliseconds -lt $timeoutMs) {
+        $client = [Net.Sockets.TcpClient]::new()
+        try {
+            $connect = $client.ConnectAsync([Net.IPAddress]::Loopback, $Port)
+            if ($connect.Wait(1000) -and $client.Connected) { break }
+        } catch { $lastConnectError = $_.Exception.GetBaseException().Message }
+        $client.Dispose()
+        $client = $null
+        Start-Sleep -Milliseconds 200
+    }
+    if (-not $client) { throw "QMP_CONNECT_FAILURE: $lastConnectError" }
     $client.ReceiveTimeout = 500
     $client.SendTimeout = $timeoutMs
-    $connect = $client.ConnectAsync([Net.IPAddress]::Loopback, $Port)
-    if (-not $connect.Wait([Math]::Min($timeoutMs, 3000))) { $client.Dispose(); throw 'QMP_CONNECT_TIMEOUT: timed out connecting to the owned QEMU endpoint.' }
-    if ($connect.IsFaulted) { $client.Dispose(); throw "QMP_CONNECT_FAILURE: $($connect.Exception.GetBaseException().Message)" }
     $stream = $client.GetStream()
     $stream.ReadTimeout = 500
     $stream.WriteTimeout = $timeoutMs
@@ -1493,6 +1508,11 @@ function Invoke-SelfTest {
         [System.Management.Automation.Language.Parser]::ParseFile($PSCommandPath, [ref]$tokens, [ref]$parseErrors) | Out-Null
         if (@($parseErrors).Count -ne 0) { throw "Windows PowerShell parser returned $(@($parseErrors).Count) error(s): $($parseErrors[0].Message)" }
         $runnerResult.checks.scriptParsing = [ordered]@{ passed = $true; parser = 'Windows PowerShell 5.1 Parser.ParseFile'; parseErrors = 0 }
+        $splitFixture = 'position_km=(1,' + "[KERNEL-HEARTBEAT] ticks=00AF source=PIT_IRQ0`r`n" + '2,3)'
+        if ((Convert-GuestSerialText $splitFixture) -cne 'position_km=(1,2,3)') {
+            throw 'Serial heartbeat normalization failed to restore an interrupted record.'
+        }
+        $runnerResult.checks.serialHeartbeatNormalization = [ordered]@{ passed = $true; rawLogPreserved = $true }
         $runnerResult.checks.candidateIdentityOverrides = [ordered]@{
             passed = $true
             kernelArtifactPath = [IO.Path]::GetFullPath($Kernel)
@@ -1905,7 +1925,7 @@ $overall = [ordered]@{
     checks = [ordered]@{}
     evidenceDirectory = $script:RunRoot
 }
-$script:RunDeadline = [DateTimeOffset]::UtcNow.AddSeconds($TimeoutSeconds)
+$script:RunDeadline = [DateTimeOffset]::UtcNow.AddSeconds($TimeoutSeconds + $LaneAcquireTimeoutSeconds)
 
 try {
     if ($overall.branch -cne 'STELLAR_NAVIGATOR' -or $overall.phase -cne 'SN11') {
@@ -1936,7 +1956,7 @@ try {
         laneAvailable = $laneCensus.available
         reservationNotRequested = $true
         queueSnapshot = $qacQueue
-        acquisition = 'one QAC-managed acceptance request only after a fresh empty-lane census'
+        acquisition = 'one QAC-managed acceptance request through the FIFO queue'
         acquisitionWaitBoundSeconds = $LaneAcquireTimeoutSeconds
         statusPath = (Join-Path $script:RunRoot 'qac-status-before.log')
         listPath = (Join-Path $script:RunRoot 'qac-list-before.log')
@@ -1947,11 +1967,7 @@ try {
         $overall.checks.qacPreflight.reservationNotRequested = $true
         throw 'QAC lane census is incomplete; no reservation was requested.'
     }
-    if (-not $laneCensus.available) {
-        $overall.blocker = 'QAC_OCCUPIED'
-        $overall.checks.qacPreflight.foreignResourcesUntouched = $true
-        throw 'QAC lane is occupied; no reservation was requested and no foreign session was changed.'
-    }
+    $overall.checks.qacPreflight.foreignResourcesUntouched = $true
 
     $runtimeDiskPath = Join-Path $script:RunRoot 'qac-disposable-disk.raw'
     $runtimeDiskCopy = New-DisposableQemuDiskCopy $CandidateDiskPath $runtimeDiskPath
@@ -2050,6 +2066,8 @@ try {
 
     if (-not $script:ReservationId) { $script:ReservationId = Get-QacReservationId $script:ManagedQac }
     if (-not $script:ReservationId) { throw 'QAC launched QEMU but its reservation identity could not be read.' }
+    $script:RunDeadline = [DateTimeOffset]::UtcNow.AddSeconds($TimeoutSeconds)
+    $overall.checks.qacPreflight.reservationNotRequested = $false
     $cim = $script:Owned.Cim
     $overall.checks.qacReservation = [ordered]@{
         acquired = $true
@@ -2081,7 +2099,7 @@ try {
     }
 
     try {
-        $script:QmpSession = New-QmpSession $script:QmpPort 10
+        $script:QmpSession = New-QmpSession $script:QmpPort 30
     } catch {
         throw "INPUT_TRANSPORT_UNAVAILABLE: could not establish an owned QMP session: $($_.Exception.Message)"
     }
@@ -2460,6 +2478,8 @@ try {
     elseif ($overall.blocker) { $overall.classification = 'BLOCKED' }
     else { $overall.classification = 'FAIL'; $overall.blocker = $null }
     $overall.error = $_.Exception.Message
+    $overall.errorLocation = $_.ScriptStackTrace
+    $overall | ConvertTo-Json -Depth 18 | Set-Content -LiteralPath (Join-Path $script:RunRoot 'failure-before-cleanup.json') -Encoding utf8
 } finally {
     if ($script:QmpSession) {
         Close-QmpSession $script:QmpSession
@@ -2469,7 +2489,9 @@ try {
         try {
             Assert-OwnedQemuIdentity $script:Owned
             [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
-            [void](Send-OwnedMonitorCommand 'quit')
+            try { [void](Send-OwnedMonitorCommand 'quit') } catch {
+                $overall.monitorCleanupWarning = $_.Exception.Message
+            }
             if (-not $script:Owned.Process.WaitForExit(8000) -and -not $script:Owned.Process.HasExited) {
                 Assert-OwnedQemuIdentity $script:Owned
                 [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
@@ -2481,7 +2503,9 @@ try {
     if ($capture) {
         [void]$capture.WaitForCompletion(3000)
         $overall.checks.serialCaptureFinal = [ordered]@{ connected = $capture.Connected; bytesReceived = $capture.BytesReceived; completed = $capture.Completed; error = $capture.ErrorMessage; logPath = $serialLog }
-        $capture.Dispose()
+        try { $capture.Dispose() } catch {
+            $overall.serialCleanupWarning = $_.Exception.Message
+        }
     }
     if ($script:ManagedQac) {
         if (-not $script:ManagedQac.HasExited) { [void]$script:ManagedQac.WaitForExit(30000) }
