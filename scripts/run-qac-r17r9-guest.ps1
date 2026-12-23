@@ -139,6 +139,9 @@ try {
     if (-not (Test-Input3dQacRelease ([string](Get-Content $childLog -Raw)) $childEvidence $process.ExitCode)) {
         throw 'QAC child exit or reservation release was not verified'
     }
+    if ([string](Get-Content $childLog -Raw) -match 'QAC warning:.*degraded') {
+        throw 'QAC reported degraded exclusivity during the reservation'
+    }
 } catch { $failure = $_.ToString() + ' at ' + $_.ScriptStackTrace }
 finally {
     if ($null -ne $writer -and $endpointVerified -and -not $quit) {
@@ -149,7 +152,10 @@ finally {
     if ($null -ne $reader) { $reader.Dispose() }
     if ($null -ne $client) { $client.Dispose() }
     try { $null = Get-Census (Join-Path $run 'postflight.log') } catch { $failure = $_.Exception.Message }
-    $result = @{scenario=$Scenario; boot=$boot; dmaBlocked=$blocked; desktopInput=($serialText -match '\[INPUT-R12\] desktop=DELIVERED source=PS2_KEYBOARD'); firmwareCollected=($serialText -match '\[PCI-RESOURCE\] records='); handoffAccepted=($serialText -match 'handoff accepted records='); ahciObserved=($serialText -match 'MMIO=RETIRED'); qmpQuit=$quit; error=$failure
+    $qacLogPath=Join-Path $run 'qac.stderr.log'
+    $qacText=if (Test-Path $qacLogPath) { [string](Get-Content $qacLogPath -Raw) } else { '' }
+    $exclusiveClean=($null -ne $childEvidence -and $qacText -notmatch 'QAC warning:.*degraded')
+    $result = @{scenario=$Scenario; boot=$boot; dmaBlocked=$blocked; desktopInput=($serialText -match '\[INPUT-R12\] desktop=DELIVERED source=PS2_KEYBOARD'); firmwareCollected=($serialText -match '\[PCI-RESOURCE\] records='); handoffAccepted=($serialText -match 'handoff accepted records='); ahciObserved=($serialText -match 'MMIO=RETIRED'); qmpQuit=$quit; qacExclusiveClean=$exclusiveClean; error=$failure
         qacExited=($null -ne $process -and $process.HasExited); isoSha256=$IsoSha256}
     $result | ConvertTo-Json | Set-Content (Join-Path $run 'result.json')
     Write-Output "$run"
