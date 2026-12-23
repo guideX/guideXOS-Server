@@ -2019,3 +2019,11 @@ The PCI resource validation contract is hosted-qualified. Firmware handoff and r
 Firmware PCI resource handoff and scoped read-only AHCI observation are
 covered in [the handoff contract](INPUT3D_FIRMWARE_PCI_RESOURCE_HANDOFF.md)
 and [qualification report](INPUT3D_R17R9_QUALIFICATION.md).
+
+## R17R10 qualification
+
+Two independent R17R9 guest executions completed functionally with degraded
+QAC evidence. Exclusive acceptance remains withheld. The coordinator source
+can omit active entries when bounding terminal history. See
+INPUT3D_R17R10_QUALIFICATION.md and INPUT3D_REQUESTER_OWNERSHIP_GAP_MATRIX.md.
+Gate E and PHYSICAL_BOOT_HOLD remain closed.

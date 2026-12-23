@@ -315,3 +315,10 @@ The service continues to publish informational AHCI identity only. Resource and 
 The existing service retains the scoped AHCI sample and its resource and
 mapping generations. PCI changes invalidate the sample. Resource admission
 and read-only MMIO access confer no hardware ownership or DMA authorization.
+
+## R17R10 evidence
+
+The two guest observations retained unknown firmware ownership and drain.
+The complete requester inventory and remaining isolation prerequisites are
+recorded in INPUT3D_REQUESTER_OWNERSHIP_GAP_MATRIX.md. No hardware
+translation or DMA authorization was added.

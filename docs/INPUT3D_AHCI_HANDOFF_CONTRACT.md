@@ -83,3 +83,10 @@ The boot observer may use a validated firmware BAR and an exclusive read-only
 mapping. Its lease ends before unmapping. A valid sample remains informational
 and establishes no ownership or DMA drain. See
 [the firmware handoff contract](INPUT3D_FIRMWARE_PCI_RESOURCE_HANDOFF.md).
+
+## R17R10 evidence
+
+Both guest runs observed AHCI 1.0 with six implemented ports and retired
+the read-only mapping. Firmware handoff and drain remain unknown. No
+ownership request or engine-control write was performed. See the requester
+ownership gap matrix for the future owner prerequisites.
