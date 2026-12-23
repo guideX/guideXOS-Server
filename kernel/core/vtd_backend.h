@@ -25,6 +25,8 @@ struct VtdPlatform {
     // rechecks identity and registers before admission and during revocation.
     XhciOwnership* controller=nullptr;
     unsigned stopPolls=0;
+    // Kernel-owned census validation. Production installs this hook internally.
+    bool (*membership)(const Identity&,uint64_t)=nullptr;
 };
 // Kernel owner only. All calls require the PCI/DMA service lock. The platform
 // objects and parsed table must outlive the installed unit.
@@ -77,6 +79,7 @@ class VtdBackend {
     static bool isolated(void* p,const Identity& id) {
         auto& a=self(p);
         return a.current(id) && a.routed(id) && a.unit_.healthy() &&
+            a.platform_.membership && a.platform_.membership(id,a.registerBase_) &&
             a.platform_.authorize && a.platform_.authorize(a.platform_.context,id,
                 a.registerBase_,a.tableBase_,vtd_image::TablePages*4096ULL);
     }
@@ -106,16 +109,18 @@ class VtdBackend {
         auto& a=self(p);
         // Stop the controller before requesting the platform/unit fence.
         // The platform must still own the whole DRHD for global invalidation.
-        return a.current(id) && a.platform_.controller &&
+        return a.current(id) && a.platform_.membership &&
+            a.platform_.membership(id,a.registerBase_) && a.platform_.controller &&
             a.platform_.controller->drain_for(id,a.platform_.stopPolls) &&
             a.platform_.drain && a.platform_.drain(a.platform_.context,id) &&
-            a.platform_.authorize && a.platform_.authorize(a.platform_.context,id,
+            a.platform_.membership(id,a.registerBase_) && a.platform_.authorize && a.platform_.authorize(a.platform_.context,id,
                 a.registerBase_,a.tableBase_,vtd_image::TablePages*4096ULL) &&
             a.unit_.drain_exclusive(true);
     }
     static bool remove(void* p,const Identity& id,const Buffer& b) {
         auto& a=self(p);
-        if (!a.current(id) || !a.platform_.authorize ||
+        if (!a.current(id) || !a.platform_.membership ||
+            !a.platform_.membership(id,a.registerBase_) || !a.platform_.authorize ||
             !a.platform_.authorize(a.platform_.context,id,a.registerBase_,a.tableBase_,
                 vtd_image::TablePages*4096ULL)) return false;
         for (auto& r:a.records_) {
@@ -138,6 +143,7 @@ public:
                     vtd::Registers io,uint64_t (*tables)[512],uint64_t physical,
                     uint8_t hostBits,unsigned polls) {
         if (bound_ || !platform.observe || !platform.authorize || !platform.owns ||
+            !platform.membership || !platform.membership(id,registerBase) ||
             !platform.ready || !platform.drain || !platform.controller || !platform.stopPolls || id.segment || id.device>=32 ||
             id.function>=8 || id.classCode!=0x0c0330 || !id.enumeration || !id.owner ||
             !registerBase || (registerBase&4095) || !io.read64 || !io.context ||

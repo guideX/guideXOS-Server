@@ -7,6 +7,7 @@
 #include "dma_owned_backend.h"
 #include "vtd_backend.h"
 #include "vtd_dmar_internal.h"
+#include "kernel/vtd_membership.h"
 #if defined(GXOS_BARE_METAL) && defined(__x86_64__)
 #include "kernel/mmio.h"
 #define GXOS_DMA_IMAGE_POOL 1
@@ -30,6 +31,28 @@ OwnedBackend ownedBackend(pages,vtdBackend.backend);
 Registry authority(&ownedBackend.backend);
 intel_dmar::Table dmarTable{};
 bool dmarValid=false;
+vtd::Membership bootMembership, currentMembership;
+bool read_membership_pci(void*,uint8_t b,uint8_t d,uint8_t f,uint8_t o,uint32_t& value) {
+#if defined(GXOS_BARE_METAL) && defined(__x86_64__)
+    value=msi::pci_config_read32(b,d,f,o); return true;
+#else
+    (void)b; (void)d; (void)f; (void)o; (void)value; return false;
+#endif
+}
+// Called only with serviceLock held. The same lock covers all registry and
+// VT-d mapping, invalidation and revocation operations.
+#if defined(GXOS_BARE_METAL) && defined(__x86_64__)
+bool validate_membership(const Identity& id,uint64_t base) {
+    Identity observed{}; unsigned width=0;
+    return dmarValid && bootMembership.valid() &&
+        pciOwner.observe(id.segment,id.bus,id.device,id.function,observed,width) &&
+        same(observed,id) &&
+        currentMembership.capture(dmarTable,read_membership_pci,nullptr,bootMembership.generation()) &&
+        bootMembership.matches(currentMembership,id.bus,id.device,id.function) &&
+        currentMembership.permits_exclusive(dmarTable,id.segment,id.bus,id.device,id.function,
+            (uint32_t(id.deviceId)<<16)|id.vendor,base);
+}
+#endif
 #if defined(GXOS_DMA_IMAGE_POOL)
 alignas(4096) uint8_t poolStorage[16 * 4096];
 alignas(4096) uint64_t vtdTables[vtd_image::TablePages][512];
@@ -50,6 +73,11 @@ void write_vtd64(void*,unsigned o,uint64_t v) {
     *reinterpret_cast<volatile uint64_t*>(vtdVirtual+o)=v;
 }
 #endif
+}
+bool publish_boot_vtd_membership() {
+    ServiceLock::Guard guard(serviceLock);
+    if (bootMembership.valid() || !dmarValid) return false;
+    return bootMembership.capture(dmarTable,read_membership_pci,nullptr,1);
 }
 bool initialize_vtd_dmar(uint64_t copy,uint32_t length,uint64_t memoryMap,
                          uint64_t count,uint64_t stride) {
@@ -119,6 +147,7 @@ bool initialize_vtd_backend(const VtdPlatform& platform,const Identity& id,
     if (vtdAttempted || !vtdPhysical || !registerBase || (registerBase&4095) ||
         registerBytes<4096 || (registerBytes&(registerBytes-1)) ||
         !platform.controller || !platform.stopPolls || !platform.controller->ready_for(id) ||
+        !validate_membership(id,registerBase) ||
         registerBase>UINT64_MAX-registerBytes || !platform.authorize ||
         !platform.dmar || platform.dmar!=vtd_dmar() ||
         platform.dmar->status!=intel_dmar::ParseStatus::Valid ||
@@ -138,7 +167,9 @@ bool initialize_vtd_backend(const VtdPlatform& platform,const Identity& id,
         return false;
     vtdAttempted=true;
     const vtd::Registers io{&vtdVirtual,read_vtd32,read_vtd64,write_vtd32,write_vtd64,4096};
-    return vtdBackend.initialize(platform,id,registerBase,io,vtdTables,vtdPhysical,hostBits,polls);
+    VtdPlatform checked=platform;
+    checked.membership=validate_membership;
+    return vtdBackend.initialize(checked,id,registerBase,io,vtdTables,vtdPhysical,hostBits,polls);
 #else
     (void)platform; (void)id; (void)registerBase; (void)registerBytes;
     (void)hostBits; (void)polls; return false;

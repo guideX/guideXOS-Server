@@ -12,6 +12,7 @@
 
 #include "include/kernel/msi.h"
 #include "include/kernel/serial_debug.h"
+#include "dma_service_lock.h"
 
 #if defined(_MSC_VER)
 #define GXOS_MSVC_STUB 1
@@ -94,6 +95,8 @@ static inline uint8_t inb(uint16_t port) { (void)port; return 0; }
 // PCI config space ports
 static const uint16_t PCI_CONFIG_ADDR = 0x0CF8;
 static const uint16_t PCI_CONFIG_DATA = 0x0CFC;
+// Serialize each CF8/CFC transaction, including interrupt reentry.
+static dma_authority::ServiceLock pciConfigLock;
 
 // ================================================================
 // Helper Functions
@@ -150,36 +153,42 @@ void init()
 
 uint8_t pci_config_read8(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
+    dma_authority::ServiceLock::Guard guard(pciConfigLock);
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     return inb(PCI_CONFIG_DATA + (offset & 3));
 }
 
 uint16_t pci_config_read16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
+    dma_authority::ServiceLock::Guard guard(pciConfigLock);
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     return inw(PCI_CONFIG_DATA + (offset & 2));
 }
 
 uint32_t pci_config_read32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
+    dma_authority::ServiceLock::Guard guard(pciConfigLock);
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     return inl(PCI_CONFIG_DATA);
 }
 
 void pci_config_write8(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint8_t value)
 {
+    dma_authority::ServiceLock::Guard guard(pciConfigLock);
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     outb(PCI_CONFIG_DATA + (offset & 3), value);
 }
 
 void pci_config_write16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint16_t value)
 {
+    dma_authority::ServiceLock::Guard guard(pciConfigLock);
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     outw(PCI_CONFIG_DATA + (offset & 2), value);
 }
 
 void pci_config_write32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint32_t value)
 {
+    dma_authority::ServiceLock::Guard guard(pciConfigLock);
     outl(PCI_CONFIG_ADDR, pci_addr(bus, dev, func, offset));
     outl(PCI_CONFIG_DATA, value);
 }

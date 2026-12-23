@@ -19,6 +19,7 @@
 #include "../../core/vtd_dmar_internal.h"
 #include "../../core/pci_xhci_service.h"
 #include <kernel/serial_debug.h>
+#include <kernel/msi.h>
 #include <kernel/pit.h>
 #include <stddef.h>
 
@@ -64,25 +65,13 @@ static const uint16_t PCI_CONFIG_DATA = 0x0CFC;
 
 static uint32_t pci_read32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
-    uint32_t addr = 0x80000000u |
-                    (static_cast<uint32_t>(bus)  << 16) |
-                    (static_cast<uint32_t>(dev)  << 11) |
-                    (static_cast<uint32_t>(func) << 8)  |
-                    (offset & 0xFC);
-    arch::amd64::outl(PCI_CONFIG_ADDR, addr);
-    return arch::amd64::inl(PCI_CONFIG_DATA);
+    return msi::pci_config_read32(bus,dev,func,offset);
 }
 
 static void pci_write16(uint8_t bus, uint8_t dev, uint8_t func,
                         uint8_t offset, uint16_t value)
 {
-    uint32_t addr = 0x80000000u |
-                    (static_cast<uint32_t>(bus)  << 16) |
-                    (static_cast<uint32_t>(dev)  << 11) |
-                    (static_cast<uint32_t>(func) << 8)  |
-                    (offset & 0xFC);
-    arch::amd64::outl(PCI_CONFIG_ADDR, addr);
-    arch::amd64::outw(static_cast<uint16_t>(PCI_CONFIG_DATA + (offset & 0x02)), value);
+    msi::pci_config_write16(bus,dev,func,offset,value);
 }
 
 // ================================================================
@@ -834,6 +823,9 @@ void print_pci_boot_census()
     // explicit invalidation before another publication.
     if (summary.xhci==1 && summary.reported==summary.controllers)
         dma_authority::publish_boot_xhci(bootXhci);
+    const bool membership=dma_authority::publish_boot_vtd_membership();
+    serial::puts(membership ? "[VT-D] boot requester census captured; authority unassigned\n"
+                            : "[VT-D] requester census unavailable; DMA denied\n");
     serial::puts("[USB-PCI] controllers=0x");
     serial::put_hex32(summary.controllers);
     serial::puts(" xhci=0x");

@@ -91,7 +91,8 @@ struct Platform {
         s.type=1; s.startBus=0; s.pathCount=1; s.path[0]={3,0};
         intel_dmar::PciPath path{}; path.valid=true; path.count=1;
         path.entries[0]={0,3,0};
-        return {this,observe,authorize,owns,ready,drain,&routeTable,path,pci,&controller,3};
+        return {this,observe,authorize,owns,ready,drain,&routeTable,path,pci,&controller,3,
+                [](const Identity&,uint64_t base) { return base==0xfed90000; }};
     }
 };
 alignas(4096) static uint64_t tables[vtd_image::TablePages][512];
@@ -104,6 +105,15 @@ static bool pci(void*,uint8_t b,uint8_t d,uint8_t f,uint8_t o,uint32_t& v) {
     return true;
 }
 int main(int argc,char** argv) {
+    {
+        Hardware hw; Platform p; VtdBackend v;
+        auto hooks=p.hooks(); hooks.membership=nullptr;
+        CHECK(!v.initialize(hooks,p.id,0xfed90000,hw.io(),tables,0x100000,48,10));
+        CHECK(hw.writes==0);
+        hooks.membership=[](const Identity&,uint64_t) { return false; };
+        CHECK(!v.initialize(hooks,p.id,0xfed90000,hw.io(),tables,0x100000,48,10));
+        CHECK(hw.writes==0);
+    }
     {
         Hardware hw; vtd::Unit u;
         CHECK(!u.start(hw.io(),0x100000,48,false,10));

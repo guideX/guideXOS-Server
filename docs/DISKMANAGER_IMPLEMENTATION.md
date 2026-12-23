@@ -1,5 +1,12 @@
 # Disk Manager: Current Implementation Status
 
+## DM38-6R4R2 — Platform DMA fencing
+
+Outcome B — `DM38_PLATFORM_FENCING_PARTIAL`. The
+[platform fencing report](DISK_MANAGER_PHASE_DM38_6R4R2_PLATFORM_DMA_FENCING.md)
+records the membership checks and remaining independent drain and boot
+admission blockers. DM38 remains active.
+
 ## DM38-5 — Modern Input assessment
 
 Outcome B — `DM38_MODERN_INPUT_DMA_BLOCKED`. AMD64 reconnaissance boots now

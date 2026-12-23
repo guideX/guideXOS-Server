@@ -104,7 +104,7 @@ public:
     bool synchronize() {
         if (state_!=State::Enabled) return false;
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
-        if (!healthy() || !invalidate()) {
+        if (!healthy() || !invalidate() || !healthy()) {
             state_=State::Uncertain; return false;
         }
         return true;
