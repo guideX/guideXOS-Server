@@ -57,26 +57,6 @@ uint8_t PciRead8(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
     return (uint8_t)(dword >> ((offset & 3) * 8));
 }
 
-void PciWrite32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint32_t value)
-{
-    uint32_t addr = 0x80000000u |
-                    ((uint32_t)bus  << 16) |
-                    ((uint32_t)dev  << 11) |
-                    ((uint32_t)func << 8)  |
-                    (offset & 0xFC);
-    
-    PortWrite32(PCI_CONFIG_ADDR, addr);
-    PortWrite32(PCI_CONFIG_DATA, value);
-}
-
-void PciWrite16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint16_t value)
-{
-    uint32_t dword = PciRead32(bus, dev, func, offset & 0xFC);
-    uint32_t shift = (offset & 2) * 8;
-    dword = (dword & ~(0xFFFFu << shift)) | ((uint32_t)value << shift);
-    PciWrite32(bus, dev, func, offset & 0xFC, dword);
-}
-
 // ================================================================
 // PCI Device Detection
 // ================================================================
@@ -120,57 +100,12 @@ bool GetBar0Info(uint8_t bus, uint8_t dev, uint8_t func,
         phys |= ((uint64_t)bar1 << 32);
     }
     
-    // Determine BAR size by writing all 1s and reading back
-    // Save original value first
-    uint32_t origBar0 = bar0;
-    uint32_t origBar1 = 0;
-    if (*outIs64bit) {
-        origBar1 = PciRead32(bus, dev, func, 0x14);
-    }
-    
-    // Write all 1s
-    PciWrite32(bus, dev, func, 0x10, 0xFFFFFFFF);
-    if (*outIs64bit) {
-        PciWrite32(bus, dev, func, 0x14, 0xFFFFFFFF);
-    }
-    
-    // Read back
-    uint32_t sizeBar0 = PciRead32(bus, dev, func, 0x10);
-    uint64_t size = (~(sizeBar0 & 0xFFFFFFF0u)) + 1;
-    
-    if (*outIs64bit) {
-        uint32_t sizeBar1 = PciRead32(bus, dev, func, 0x14);
-        uint64_t size64 = ((uint64_t)sizeBar1 << 32) | (sizeBar0 & 0xFFFFFFF0u);
-        size = (~size64) + 1;
-    }
-    
-    // Restore original BAR values
-    PciWrite32(bus, dev, func, 0x10, origBar0);
-    if (*outIs64bit) {
-        PciWrite32(bus, dev, func, 0x14, origBar1);
-    }
-    
-    // Sanity check size (E1000 is typically 128KB or 256KB)
-    if (size == 0 || size > 0x1000000) {  // Max 16MB
-        // Use default size for E1000
-        size = 0x20000;  // 128KB
-    }
-    
     *outPhys = phys;
-    *outSize = size;
+    // Configuration space does not establish the size. The caller must obtain
+    // an independently validated firmware resource before mapping.
+    *outSize = 0;
     
     return true;
-}
-
-void EnablePciDevice(uint8_t bus, uint8_t dev, uint8_t func)
-{
-    // Read command register
-    uint16_t cmd = PciRead16(bus, dev, func, 0x04);
-    
-    // Enable bus mastering (bit 2) and memory space (bit 1)
-    cmd |= (1u << 2) | (1u << 1);
-    
-    PciWrite16(bus, dev, func, 0x04, cmd);
 }
 
 // ================================================================
@@ -332,7 +267,6 @@ bool FindHdaController(HdaBootInfo* out)
                     continue; // I/O BAR: not usable for HDA MMIO
                 }
                 if (phys == 0) continue;
-                if (size < 0x4000) size = 0x4000; // HDA registers need 16 KiB
 
                 out->vendorId = (uint16_t)(id & 0xFFFF);
                 out->deviceId = (uint16_t)(id >> 16);

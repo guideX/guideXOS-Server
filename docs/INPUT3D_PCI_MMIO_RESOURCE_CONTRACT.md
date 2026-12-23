@@ -32,3 +32,9 @@ contiguous range, roll back partial failures, enforce read-only access, serializ
 readers with retirement and perform required TLB shootdowns before reuse.
 Until those requirements and trusted resource handoff exist, no AHCI mapping
 or register read is performed.
+
+## R17R9
+
+The inline BootInfo v5 handoff and scoped read-only mapping replace the
+proposed interface above. See [the handoff contract](INPUT3D_FIRMWARE_PCI_RESOURCE_HANDOFF.md)
+for admission rules, firmware limitations and mapping lifetime.

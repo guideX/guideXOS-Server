@@ -35,6 +35,8 @@ enum MapFlags : uint32_t {
     MAP_FLAG_UNCACHED        = 1u << 2,
     MAP_FLAG_WRITE_THROUGH   = 1u << 3,
     MAP_FLAG_WRITE_COMBINING = 1u << 4,
+    // Exclusive page-table read-only device mapping for bounded observers.
+    MAP_FLAG_READ_ONLY       = 1u << 5,
 };
 
 struct MappingReport {

@@ -47,7 +47,9 @@ struct AhciSnapshot {
     RouteRecord route;
     uint32_t bar;
     ahci_observation::Sample sample;
-    bool pciVerified, resourceExtentKnown;
+    uint64_t resourceBase, resourceBytes;
+    uint32_t mappingGeneration;
+    bool pciVerified, resourceExtentKnown, mappingOwned, mappingRetired, observationValid;
 };
 void observe_ahci_boot();
 bool ahci_snapshot(AhciSnapshot& out);

@@ -45,4 +45,6 @@ class DiscoveryPublisher {
 };
 // BootInfo handoff only. The backing span is fixed inside the kernel service.
 void initialize_buffer_pool(uint64_t physicalBase, const dma_memory::MemoryMapView& map);
+// Called once at boot after PCI discovery, with the validated inline BootInfo section.
+void load_pci_resources(const uint8_t* section,uint32_t capacity,const dma_memory::MemoryMapView& map);
 } }

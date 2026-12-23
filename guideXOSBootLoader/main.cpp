@@ -34,6 +34,8 @@ Forbidden:
 #include "bootinfo.h"          // legacy, gradually being phased out
 #include "elf.h"
 #include "guidexOSBootInfo.h"   // canonical BootInfo v4
+#include "pci_resource_discovery.h"
+#include "pci_exit_lifecycle.h"
 #include "uefi_shim.h"         // UEFI shims for freestanding environment
 #include "debug_helpers.h"     // Post-ExitBootServices debugging
 #include "paging.h"            // minimal identity page tables
@@ -579,73 +581,8 @@ EFI_STATUS ExitBootServicesWithMemoryMapInBuffer(
         return EFI_INVALID_PARAMETER;
     }
 
-    EFI_STATUS status;
-    EFI_MEMORY_DESCRIPTOR* tempMap = NULL;
-    UINTN tempMapSize = 0;
-    UINTN mapKey = 0;
-    UINTN descriptorSize = 0;
-    UINT32 descriptorVersion = 0;
-
-    status = SystemTable->BootServices->GetMemoryMap(
-        &tempMapSize,
-        tempMap,
-        &mapKey,
-        &descriptorSize,
-        &descriptorVersion);
-
-    if (status != EFI_BUFFER_TOO_SMALL) {
-        return status;
-    }
-
-    tempMapSize += 2 * descriptorSize;
-
-    status = SystemTable->BootServices->AllocatePool(EfiLoaderData, tempMapSize, (void**)&tempMap);
-    if (EFI_ERROR(status)) return status;
-
-    for (;;) {
-        UINTN curMapSize = tempMapSize;
-        status = SystemTable->BootServices->GetMemoryMap(
-            &curMapSize,
-            tempMap,
-            &mapKey,
-            &descriptorSize,
-            &descriptorVersion);
-
-        if (status == EFI_BUFFER_TOO_SMALL) {
-            SystemTable->BootServices->FreePool(tempMap);
-            tempMapSize = curMapSize + 2 * descriptorSize;
-            status = SystemTable->BootServices->AllocatePool(EfiLoaderData, tempMapSize, (void**)&tempMap);
-            if (EFI_ERROR(status)) return status;
-            continue;
-        }
-
-        if (EFI_ERROR(status)) {
-            SystemTable->BootServices->FreePool(tempMap);
-            return status;
-        }
-
-        if (curMapSize > finalMapCapacityBytes) {
-            SystemTable->BootServices->FreePool(tempMap);
-            return EFI_BUFFER_TOO_SMALL;
-        }
-
-        CopyMem(finalMap, tempMap, curMapSize);
-
-        status = SystemTable->BootServices->ExitBootServices(ImageHandle, mapKey);
-        if (status == EFI_SUCCESS) {
-            // Boot services are gone. tempMap is leaked (acceptable for handoff).
-            *outDescriptorSize = descriptorSize;
-            *outEntryCount = curMapSize / descriptorSize;
-            return EFI_SUCCESS;
-        }
-
-        if (status != EFI_INVALID_PARAMETER) {
-            SystemTable->BootServices->FreePool(tempMap);
-            return status;
-        }
-
-        // stale MapKey -> retry
-    }
+    return gx_pci_discovery::exit_with_map(SystemTable->BootServices,ImageHandle,
+        finalMap,finalMapCapacityBytes,outEntryCount,outDescriptorSize);
 }
 
 
@@ -973,7 +910,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     EFI_STATUS status = SystemTable->BootServices->AllocatePages(
         AllocateAnyPages,
         EfiLoaderData,
-        1, // BootInfo v4 remains below one page
+        1, // BootInfo v5, including inline PCI records, fits one page
         &bootInfoPhys
     );
     if (EFI_ERROR(status)) {
@@ -1270,6 +1207,14 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     SetMem((void*)(UINTN)trampolinePhys, trampolinePages * EFI_PAGE_SIZE, 0);
     SetupTrampoline((void*)(UINTN)trampolinePhys);
 
+    // All PCI protocol calls and temporary pool releases precede final
+    // GetMemoryMap/ExitBootServices. The records live in the BootInfo page.
+    gx_pci_discovery::Stats pciResourceStats{};
+    gx_pci_discovery::collect(SystemTable, v1BootInfo->PciResources,&pciResourceStats);
+    Print(L"[PCI-RESOURCE] records=%u flags=%u\n",
+          gx_pci_wire::u32(v1BootInfo->PciResources+20),
+          gx_pci_wire::u32(v1BootInfo->PciResources+24));
+
     // --- PCI Enumeration: Find NIC and get MMIO address ---
     Print(L"\n=== PCI Enumeration ===\n");
     guideXOS::pci::PciEnumResult pciResult;
@@ -1288,7 +1233,10 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     EFI_PHYSICAL_ADDRESS nicMmioPhys = 0;
     UINTN nicMmioSize = 0;
     
-    if (pciResult.nic != nullptr && pciResult.nic->isMemoryBar) {
+    if (pciResult.nic != nullptr && pciResult.nic->isMemoryBar &&
+        (pciResult.nic->bar0Size=gx_pci_discovery::lookup_bar0(v1BootInfo->PciResources,
+            pciResult.nic->bus,pciResult.nic->device,pciResult.nic->function,
+            pciResult.nic->vendorId,pciResult.nic->deviceId,pciResult.nic->bar0Phys)) != 0) {
         guideXOS::pci::PciDevice* nic = pciResult.nic;
         
         Print(L"\n*** Using NIC at [%02x:%02x.%x] ***\n",
@@ -1318,11 +1266,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
         // Track for page table mapping
         nicMmioPhys = (EFI_PHYSICAL_ADDRESS)nic->bar0Phys;
         nicMmioSize = (UINTN)nic->bar0Size;
-        if (nicMmioSize == 0) nicMmioSize = 0x20000;  // Default 128KB for E1000
-        
-        // Enable bus mastering and memory space for the NIC
-        guideXOS::pci::EnablePciDevice(nic->bus, nic->device, nic->function);
-        Print(L"    PCI bus mastering enabled\n");
+        Print(L"    PCI command unchanged\n");
     } else {
         Print(L"\nNo supported NIC found for MMIO mapping\n");
     }
@@ -1336,15 +1280,16 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     UINTN hdaMmioSize = 0;
     {
         guideXOS::pci::HdaBootInfo hda{};
-        if (guideXOS::pci::FindHdaController(&hda) && hda.found) {
+        if (guideXOS::pci::FindHdaController(&hda) && hda.found &&
+            (hda.bar0Size=gx_pci_discovery::lookup_bar0(v1BootInfo->PciResources,
+                hda.bus,hda.device,hda.function,hda.vendorId,hda.deviceId,hda.bar0Phys)) != 0) {
             Print(L"*** Using HDA audio at [%02x:%02x.%x] ***\n",
                   (UINTN)hda.bus, (UINTN)hda.device, (UINTN)hda.function);
             Print(L"    Vendor: %04x  Device: %04x\n", (UINTN)hda.vendorId, (UINTN)hda.deviceId);
             Print(L"    MMIO Phys: %016lx  Size: %lx\n", hda.bar0Phys, hda.bar0Size);
             hdaMmioPhys = (EFI_PHYSICAL_ADDRESS)hda.bar0Phys;
             hdaMmioSize = (UINTN)hda.bar0Size;
-            guideXOS::pci::EnablePciDevice(hda.bus, hda.device, hda.function);
-            Print(L"    PCI bus mastering enabled\n");
+            Print(L"    PCI command unchanged\n");
         } else {
             Print(L"No HDA audio controller found for MMIO mapping\n");
         }
@@ -1629,8 +1574,8 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
         &memoryMapDescSize
     );
     if (EFI_ERROR(statusExit)) {
-        Print(L"ExitBootServices failed: %r\n", statusExit);
-        return statusExit;
+        // Firmware may be partially shut down. Do not return to it or print.
+        for (;;) __halt();
     }
 
     // *** CRITICAL: No Print() or any UEFI Boot Services calls after ExitBootServices! ***
@@ -1715,6 +1660,21 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     }
 
     guideXOS::debug::SerialInit();
+    guideXOS::debug::SerialPrint("[PCI-RESOURCE] records=");
+    guideXOS::debug::SerialPrintHex32(gx_pci_wire::u32(v1BootInfo->PciResources+20));
+    guideXOS::debug::SerialPrint(" flags=");
+    guideXOS::debug::SerialPrintHex32(gx_pci_wire::u32(v1BootInfo->PciResources+24));
+    guideXOS::debug::SerialPrint(" handles=");
+    guideXOS::debug::SerialPrintHex32(pciResourceStats.handles);
+    guideXOS::debug::SerialPrint(" queries=");
+    guideXOS::debug::SerialPrintHex32(pciResourceStats.queries);
+    guideXOS::debug::SerialPrint(" rejected=");
+    guideXOS::debug::SerialPrintHex32(pciResourceStats.rejected);
+    guideXOS::debug::SerialPrint(" firstMax=");
+    guideXOS::debug::SerialPrintHex64(pciResourceStats.firstMax);
+    guideXOS::debug::SerialPrint(" firstLength=");
+    guideXOS::debug::SerialPrintHex64(pciResourceStats.firstLength);
+    guideXOS::debug::SerialPrint("\n");
 
     // === FRAMEBUFFER MARKER (Stage 6: Orange = Serial initialized) ===
     if (v1BootInfo->FramebufferBase != 0) {

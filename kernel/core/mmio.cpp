@@ -46,7 +46,7 @@ static const uint64_t CR4_LA57 = (1ULL << 12);
 static const uint64_t PTE_ADDR_MASK = 0x000FFFFFFFFFF000ULL;
 static const uint64_t SUPPORTED_FLAG_MASK =
     MAP_FLAG_NON_USER | MAP_FLAG_NO_EXEC | MAP_FLAG_UNCACHED |
-    MAP_FLAG_WRITE_THROUGH | MAP_FLAG_WRITE_COMBINING;
+    MAP_FLAG_WRITE_THROUGH | MAP_FLAG_WRITE_COMBINING | MAP_FLAG_READ_ONLY;
 static uint64_t s_kernelPhysicalBase = KERNEL_VIRTUAL_BASE;
 static bool s_nxEnabled = false;
 static bool s_nxStateKnown = false;
@@ -67,6 +67,7 @@ static const char* uc_pat_mode_name(uint8_t index)
 
 struct PageRecord {
     bool active;
+    bool readOnly;
     uint64_t physicalPage;
     uint64_t virtualPage;
     uint32_t refCount;
@@ -74,6 +75,12 @@ struct PageRecord {
 
 static PageRecord s_windowPages[MMIO_WINDOW_PAGE_COUNT];
 static uint64_t s_nextWindowPage = 0;
+static unsigned s_mappingLock=0;
+struct MappingGuard {
+    bool held;
+    MappingGuard() : held(!__atomic_exchange_n(&s_mappingLock,1u,__ATOMIC_ACQUIRE)) {}
+    ~MappingGuard() { if (held) __atomic_store_n(&s_mappingLock,0u,__ATOMIC_RELEASE); }
+};
 
 static const uint64_t kPageTablePoolPages = 64;
 GXOS_ALIGN_4096 static uint8_t s_pageTablePool[kPageTablePoolPages][PAGE_SIZE_BYTES];
@@ -386,18 +393,52 @@ static bool walk_to_pt(uint64_t virtualAddress, uint64_t** ptOut, const char** r
     return true;
 }
 
-static uint64_t make_mmio_leaf(uint64_t physicalPage)
+// Check the loader's identity mappings without creating page tables. A
+// conflicting identity alias is conservatively rejected for exclusive maps.
+static bool identity_is_mapped(uint64_t address)
+{
+    if (address >= (1ULL<<47)) return true;
+    uint64_t* table=current_cr3_root();
+    const unsigned shifts[]={39,30,21,12};
+    for (unsigned level=0;level<4;++level) {
+        if (!table) return true;
+        uint64_t entry=table[(address>>shifts[level])&511];
+        if (!(entry&PTE_PRESENT)) return false;
+        if (level==3 || (level>0 && (entry&PTE_PS))) return true;
+        table=lookup_page_table_virtual(entry&PTE_ADDR_MASK);
+    }
+    return true;
+}
+
+// Undo only newly created exclusive slots. Slots are never reused, so a
+// failed rollback remains quarantined and cannot alias a future allocation.
+static void rollback_exclusive(uint64_t first)
+{
+    for (uint64_t slot=first;slot<s_nextWindowPage;++slot) {
+        PageRecord& r=s_windowPages[slot];
+        if (!r.active || !r.readOnly) continue;
+        uint64_t* pt=nullptr;
+        if (!walk_to_pt(r.virtualPage,&pt,nullptr)) continue;
+        uint64_t& leaf=pt[(r.virtualPage>>12)&511];
+        if (!(leaf&PTE_PRESENT) || (leaf&PTE_ADDR_MASK)!=r.physicalPage) continue;
+        leaf=0;
+        kernel::arch::invalidate_tlb_entry(r.virtualPage);
+        r.active=false; r.refCount=0;
+    }
+}
+
+static uint64_t make_mmio_leaf(uint64_t physicalPage, bool readOnly=false)
 {
     uint64_t cacheFlags = 0u;
     if ((s_ucPatIndex & 0x1u) != 0u) cacheFlags |= PTE_PWT;
     if ((s_ucPatIndex & 0x2u) != 0u) cacheFlags |= PTE_PCD;
     if ((s_ucPatIndex & 0x4u) != 0u) cacheFlags |= PTE_PS; // PAT bit in a 4-KiB PTE.
-    return (physicalPage & PTE_ADDR_MASK) | PTE_PRESENT | PTE_WRITABLE |
+    return (physicalPage & PTE_ADDR_MASK) | PTE_PRESENT | (readOnly ? 0 : PTE_WRITABLE) |
            cacheFlags | (s_nxEnabled ? PTE_NX : 0ULL);
 }
 
 static bool map_single_page(uint64_t physicalPage, uint64_t* mappedVirtualPageOut,
-                            bool* createdNewOut, const char** reasonOut)
+                            bool* createdNewOut, const char** reasonOut, bool readOnly)
 {
     if (mappedVirtualPageOut == nullptr || createdNewOut == nullptr) {
         if (reasonOut != nullptr) {
@@ -409,6 +450,11 @@ static bool map_single_page(uint64_t physicalPage, uint64_t* mappedVirtualPageOu
     const int existingIndex = find_page_record(physicalPage);
     if (existingIndex >= 0) {
         PageRecord& record = s_windowPages[existingIndex];
+        // Read-only mappings are exclusive. Never create a writable alias.
+        if (readOnly || record.readOnly || record.refCount==UINT32_MAX) {
+            if (reasonOut) *reasonOut="MMIO page ownership conflict";
+            return false;
+        }
         if (record.virtualPage < MMIO_WINDOW_BASE || record.virtualPage >= MMIO_WINDOW_LIMIT) {
             if (reasonOut != nullptr) {
                 *reasonOut = "conflicting MMIO mapping already occupies the window slot";
@@ -461,7 +507,7 @@ static bool map_single_page(uint64_t physicalPage, uint64_t* mappedVirtualPageOu
 
     const uint64_t ptIndex = (virtualPage >> 12) & 0x1FFULL;
     const uint64_t currentLeaf = pt[ptIndex];
-    const uint64_t expectedLeaf = make_mmio_leaf(physicalPage);
+    const uint64_t expectedLeaf = make_mmio_leaf(physicalPage,readOnly);
     if ((currentLeaf & PTE_PRESENT) != 0u) {
         if ((currentLeaf & PTE_ADDR_MASK) != (expectedLeaf & PTE_ADDR_MASK) ||
             (currentLeaf & (PTE_PRESENT | PTE_WRITABLE | PTE_PCD | PTE_PWT | PTE_PS | PTE_NX | PTE_USER)) !=
@@ -479,6 +525,7 @@ static bool map_single_page(uint64_t physicalPage, uint64_t* mappedVirtualPageOu
 
     PageRecord& record = s_windowPages[slot];
     record.active = true;
+    record.readOnly = readOnly;
     record.physicalPage = physicalPage;
     record.virtualPage = virtualPage;
     record.refCount = 1;
@@ -490,7 +537,7 @@ static bool map_single_page(uint64_t physicalPage, uint64_t* mappedVirtualPageOu
 
 static bool map_page_range(uint64_t alignedBase, uint64_t pageCount,
                            uint64_t* virtualBaseOut, bool* createdNewOut,
-                           const char** reasonOut)
+                           const char** reasonOut, bool readOnly)
 {
     if (virtualBaseOut == nullptr || createdNewOut == nullptr) {
         if (reasonOut != nullptr) {
@@ -509,18 +556,35 @@ static bool map_page_range(uint64_t alignedBase, uint64_t pageCount,
         return false;
     }
 
+    const uint64_t firstSlot=s_nextWindowPage;
+    if (readOnly) {
+        // Exclusive maps cannot reuse any existing window or identity alias.
+        if (pageCount>16 || firstSlot>MMIO_WINDOW_PAGE_COUNT-pageCount) {
+            if (reasonOut) *reasonOut="exclusive MMIO range exceeds capacity";
+            return false;
+        }
+        for (uint64_t i=0;i<pageCount;++i) {
+            uint64_t page=alignedBase+i*PAGE_SIZE_BYTES;
+            if (find_page_record(page)>=0 || identity_is_mapped(page)) {
+                if (reasonOut) *reasonOut="exclusive MMIO range has an existing alias";
+                return false;
+            }
+        }
+    }
     uint64_t firstVirtualPage = 0;
     for (uint64_t i = 0; i < pageCount; ++i) {
         uint64_t mappedVirtualPage = 0;
         bool createdNew = false;
         const uint64_t physicalPage = alignedBase + (i * PAGE_SIZE_BYTES);
-        if (!map_single_page(physicalPage, &mappedVirtualPage, &createdNew, reasonOut)) {
+        if (!map_single_page(physicalPage, &mappedVirtualPage, &createdNew, reasonOut, readOnly)) {
+            if (readOnly) rollback_exclusive(firstSlot);
             return false;
         }
 
         if (i == 0) {
             firstVirtualPage = mappedVirtualPage;
         } else if (mappedVirtualPage != firstVirtualPage + (i * PAGE_SIZE_BYTES)) {
+            if (readOnly) rollback_exclusive(firstSlot);
             if (reasonOut != nullptr) {
                 *reasonOut = "physical pages do not form one contiguous virtual MMIO range";
             }
@@ -565,6 +629,12 @@ bool mapForDevice(uint64_t physicalBase, uint64_t length,
     report.mappedLength = report.alignedLength;
 
 #if defined(ARCH_AMD64)
+    MappingGuard mappingGuard;
+    if (!mappingGuard.held) {
+        report.reason="MMIO mapper busy";
+        if (reportOut) *reportOut=report;
+        return false;
+    }
     if ((flags & ~SUPPORTED_FLAG_MASK) != 0u) {
         report.reason = "MMIO mapping received unknown flags";
         report.nextKernelFeature = "flag validation";
@@ -660,7 +730,8 @@ bool mapForDevice(uint64_t physicalBase, uint64_t length,
     const uint64_t offset = report.pageOffset;
     uint64_t virtualBase = 0;
     bool createdNew = false;
-    const bool mapped = map_page_range(report.alignedBase, pageCount, &virtualBase, &createdNew, &report.reason);
+    const bool mapped = map_page_range(report.alignedBase, pageCount, &virtualBase, &createdNew,
+                                       &report.reason, (flags & MAP_FLAG_READ_ONLY)!=0);
     if (!mapped) {
         if (report.reason == nullptr) {
             report.reason = "reserved MMIO window mapping failed";
@@ -709,6 +780,11 @@ bool mapForDevice(uint64_t physicalBase, uint64_t length,
 bool unmap(uint64_t mappedVirtual, uint64_t length, const char** reasonOut)
 {
 #if defined(ARCH_AMD64)
+    MappingGuard mappingGuard;
+    if (!mappingGuard.held) {
+        if (reasonOut) *reasonOut="MMIO mapper busy";
+        return false;
+    }
     if (reasonOut != nullptr) {
         *reasonOut = nullptr;
     }
@@ -763,7 +839,7 @@ bool unmap(uint64_t mappedVirtual, uint64_t length, const char** reasonOut)
 
         const uint64_t ptIndex = (expectedVirtualPage >> 12) & 0x1FFULL;
         uint64_t& leaf = pt[ptIndex];
-        const uint64_t expectedLeaf = make_mmio_leaf(expectedPhysicalPage);
+        const uint64_t expectedLeaf = make_mmio_leaf(expectedPhysicalPage,record.readOnly);
         if ((leaf & PTE_PRESENT) == 0u || (leaf & PTE_ADDR_MASK) != (expectedLeaf & PTE_ADDR_MASK)) {
             if (reasonOut != nullptr) {
                 *reasonOut = "MMIO unmap encountered a conflicting leaf mapping";

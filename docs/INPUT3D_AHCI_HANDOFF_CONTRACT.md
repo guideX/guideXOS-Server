@@ -77,3 +77,9 @@ implemented in this phase.
 ## R17R8
 
 BAR decoding is checked before the service records AHCI identity. Trusted per-BAR extents and a generation-bound mapping owner remain unavailable. No register reads are enabled. See INPUT3D_PCI_MMIO_RESOURCE_CONTRACT.md.
+## R17R9
+
+The boot observer may use a validated firmware BAR and an exclusive read-only
+mapping. Its lease ends before unmapping. A valid sample remains informational
+and establishes no ownership or DMA drain. See
+[the firmware handoff contract](INPUT3D_FIRMWARE_PCI_RESOURCE_HANDOFF.md).

@@ -115,17 +115,10 @@ uint32_t PciRead32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset);
 uint16_t PciRead16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset);
 uint8_t  PciRead8(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset);
 
-// Write PCI configuration space
-void PciWrite32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint32_t value);
-void PciWrite16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset, uint16_t value);
-
 // Get BAR0 physical address and size
 // Returns true if BAR0 is a valid memory BAR
 bool GetBar0Info(uint8_t bus, uint8_t dev, uint8_t func,
                  uint64_t* outPhys, uint64_t* outSize, bool* outIs64bit);
-
-// Enable PCI bus mastering and memory space access
-void EnablePciDevice(uint8_t bus, uint8_t dev, uint8_t func);
 
 // ================================================================
 // HDA Audio Controller Info (for MMIO mapping; MC6)

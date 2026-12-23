@@ -2014,3 +2014,8 @@ See [the qualification report](INPUT3D_R17R7_QUALIFICATION.md) and
 ## R17R8
 
 The PCI resource validation contract is hosted-qualified. Firmware handoff and runtime AHCI mapping remain blocked. Two R17R6 QAC boots reached the main loop with DMA refused. See INPUT3D_R17R8_QUALIFICATION.md for limits.
+## INPUT3D-R17R9
+
+Firmware PCI resource handoff and scoped read-only AHCI observation are
+covered in [the handoff contract](INPUT3D_FIRMWARE_PCI_RESOURCE_HANDOFF.md)
+and [qualification report](INPUT3D_R17R9_QUALIFICATION.md).

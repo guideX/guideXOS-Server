@@ -2,6 +2,12 @@
 #include "include/kernel/iommu_buffer_pool.h"
 #include "include/kernel/msi.h"
 #include "include/kernel/pci_resource_contract.h"
+#include "include/kernel/pci_firmware_resources.h"
+#include "include/kernel/mmio.h"
+#include "include/kernel/mmio_lifetime.h"
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && !defined(GXOS_IOMMU_HOSTED_TEST)
+#include "include/kernel/serial_debug.h"
+#endif
 
 #if defined(__x86_64__) && !defined(GXOS_IOMMU_HOSTED_TEST)
 extern "C" char __kernel_start[], __kernel_end[];
@@ -24,6 +30,16 @@ PciProof proofs[iommu_manager::MaxRequesters]{};
 Observation observations[iommu_manager::MaxEvidence]{};
 AhciSnapshot ahciObservation{};
 uint32_t ahciEpoch=0;
+uint8_t pciResources[gx_pci_wire::Capacity]{};
+bool pciResourcesLoaded=false, pciResourcesValid=false;
+bool pciDeviceMemory[gx_pci_wire::MaxRecords]{};
+uint32_t pciResourceEpoch=0;
+#if !defined(GXOS_IOMMU_HOSTED_TEST)
+uint32_t mappingSequence=0;
+unsigned observerLock=0;
+mmio_lifetime::Lifetime ahciMapping{};
+uint64_t quarantinedAddress=0, quarantinedLength=0;
+#endif
 #if defined(GXOS_IOMMU_HOSTED_TEST)
 bool (*testProbe)(const iommu_manager::RequesterIdentity&, PciProof&) = nullptr;
 #endif
@@ -226,15 +242,62 @@ bool route_snapshot(unsigned index, RouteRecord& out) {
         !routes[index].bootObservation) return false;
     out=routes[index]; return true;
 }
-// Called once after route discovery. PCI reads are outside the registry lock.
-// The current PCI interface supplies BAR values but no assigned resource
-// lengths. Never infer the aperture size by writing the BAR or by mapping an
-// arbitrary physical range. The register reader remains blocked here.
+void load_pci_resources(const uint8_t* section,uint32_t capacity,const dma_memory::MemoryMapView& map) {
+    Guard guard;
+    if (!guard.held || pciResourcesLoaded || state!=State::Ready) return;
+    pciResourcesLoaded=true;
+    if (!pci_firmware::section_valid(section,capacity) ||
+        gx_pci_wire::u32(section+24)!=gx_pci_wire::Complete) {
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && !defined(GXOS_IOMMU_HOSTED_TEST)
+        serial::puts("[PCI-RESOURCE] handoff rejected or incomplete\n");
+#endif
+        return;
+    }
+    uint32_t count=gx_pci_wire::u32(section+20);
+    for (uint32_t i=0;i<count;++i) {
+        const uint8_t* r=section+gx_pci_wire::HeaderBytes+i*gx_pci_wire::RecordBytes;
+        pciDeviceMemory[i]=pci_firmware::device_memory(map,gx_pci_wire::u64(r+16),gx_pci_wire::u64(r+24));
+    }
+    for (unsigned i=0;i<gx_pci_wire::Capacity;++i) pciResources[i]=section[i];
+    pciResourceEpoch=appliedEpoch;
+    pciResourcesValid=true;
+#if defined(GXOS_INPUT3D_DIAGNOSTICS) && !defined(GXOS_IOMMU_HOSTED_TEST)
+    serial::puts("[PCI-RESOURCE] handoff accepted records="); serial::put_hex32(count); serial::puts("\n");
+#endif
+}
+#if !defined(GXOS_IOMMU_HOSTED_TEST)
+// A scoped lease: no pointer escapes this adapter and only its owner can
+// unmap. Epoch changes stop subsequent reads; retirement follows the last read.
+struct ScopedAhciReader {
+    uint64_t address, length;
+    uint32_t epoch;
+    uint32_t identity, pciClass, bar;
+    uint8_t bus, device, function;
+    bool live;
+    bool read32(uint32_t offset,uint32_t& value) {
+        if (!live || !address || length<4 || (offset&3) || offset>length-4 ||
+            epoch!=__atomic_load_n(&changeEpoch,__ATOMIC_ACQUIRE)) return false;
+        if (msi::pci_config_read32(bus,device,function,0)!=identity ||
+            (msi::pci_config_read32(bus,device,function,8)>>8)!=pciClass ||
+            msi::pci_config_read32(bus,device,function,0x24)!=bar ||
+            !(msi::pci_config_read32(bus,device,function,4)&2)) {
+            notify_change(ChangeReason::IdentityChanged);
+            return false;
+        }
+        value=*reinterpret_cast<volatile const uint32_t*>(static_cast<uintptr_t>(address+offset));
+        return true;
+    }
+};
+#endif
+// Boot-only observation. No mapping pointer is published to the service.
 void observe_ahci_boot() {
 #if defined(GXOS_IOMMU_HOSTED_TEST)
     // Hosted discovery has no PCI configuration adapter.
     return;
 #else
+    if (__atomic_exchange_n(&observerLock,1u,__ATOMIC_ACQUIRE)) return;
+    struct Unlock { ~Unlock() { __atomic_store_n(&observerLock,0u,__ATOMIC_RELEASE); } } unlock;
+    if (quarantinedAddress) return;
     AhciSnapshot result{};
     uint32_t epoch=__atomic_load_n(&changeEpoch,__ATOMIC_ACQUIRE);
     for (unsigned i=0;i<iommu_manager::MaxRequesters;++i) {
@@ -260,6 +323,63 @@ void observe_ahci_boot() {
         if (!result.pciVerified) {
             result.route=r; result.requesterSlot=i; result.bar=bar; result.pciVerified=true;
             result.sample.identity=ahci_observation::Identity::Verified;
+        }
+        const uint8_t* candidate=nullptr;
+        if (pciResourcesValid && pciResourceEpoch==epoch) {
+            uint32_t count=gx_pci_wire::u32(pciResources+20);
+            for (uint32_t j=0;j<count;++j) {
+                const uint8_t* record=pciResources+gx_pci_wire::HeaderBytes+j*gx_pci_wire::RecordBytes;
+                if (pciDeviceMemory[j] && record[5]==5 &&
+                    pci_firmware::match(record,r.segment,r.requesterId,r.vendor,r.deviceId,
+                        r.pciClass,bars)==pci_firmware::Admission::Validated) {
+                    candidate=record; break;
+                }
+            }
+        }
+        if (!candidate) continue;
+        uint64_t bytes=gx_pci_wire::u64(candidate+24);
+        // Only whole verified pages are mapped. Limit the observation window
+        // to 8 KiB, sufficient for the AHCI register file.
+        uint64_t span=bytes<8192?bytes:8192;
+        if ((base&4095) || span<4096 || (span&4095) ||
+            !(msi::pci_config_read32(bus,dev,fn,4)&2) || revalidate(h)!=Status::Ok ||
+            msi::pci_config_read32(bus,dev,fn,0x24)!=bar) continue;
+        uint64_t address=0;
+        mmio::MappingReport report{};
+        if (!mmio::mapForDevice(base,span,&address,&report,mmio::MAP_FLAG_NON_USER |
+            mmio::MAP_FLAG_NO_EXEC | mmio::MAP_FLAG_UNCACHED | mmio::MAP_FLAG_READ_ONLY)) continue;
+        uint32_t generation=0;
+        {
+            Guard guard;
+            if (guard.held && epoch==appliedEpoch && epoch==__atomic_load_n(&changeEpoch,__ATOMIC_ACQUIRE) &&
+                mappingSequence!=UINT32_MAX) generation=++mappingSequence;
+        }
+        mmio_lifetime::Token token{};
+        bool leased=generation && ahciMapping.begin(generation,r.deviceGeneration,epoch) &&
+            ahciMapping.acquire(generation,r.deviceGeneration,epoch,token);
+        ScopedAhciReader reader{address,span,epoch,uint32_t(r.vendor)|(uint32_t(r.deviceId)<<16),
+            r.pciClass,bar,bus,dev,fn,leased};
+        ahci_observation::Access access{r.pciClass,bar,r.deviceGeneration,r.deviceGeneration,
+            base,bytes,address,span,true,true,leased};
+        ahci_observation::Sample sample{};
+        bool observed=leased && ahci_observation::observe(access,reader,sample);
+        reader.live=false;
+        bool canUnmap=!generation;
+        if (generation && leased) {
+            canUnmap=ahciMapping.release(token) && ahciMapping.begin_retire(generation) &&
+                ahciMapping.drained(generation);
+        }
+        bool unmapped=canUnmap && mmio::unmap(address,span,nullptr);
+        if (generation && canUnmap) ahciMapping.finish(generation,unmapped);
+        if (!unmapped) { quarantinedAddress=address; quarantinedLength=span; break; }
+        if (observed && unmapped && revalidate(h)==Status::Ok &&
+            msi::pci_config_read32(bus,dev,fn,0x24)==bar &&
+            epoch==__atomic_load_n(&changeEpoch,__ATOMIC_ACQUIRE)) {
+            result.route=r; result.requesterSlot=i; result.bar=bar; result.pciVerified=true;
+            result.resourceBase=base; result.resourceBytes=bytes; result.resourceExtentKnown=true;
+            result.mappingGeneration=generation; result.mappingOwned=true; result.mappingRetired=true;
+            result.sample=sample; result.observationValid=true;
+            break;
         }
     }
     Guard guard;
@@ -310,6 +430,7 @@ Status retire_requester(Handle requester) {
     auto result=manager.retire_requester({requester.slot,requester.generation});
     if (result == iommu_manager::Result::Ok) {
         routes[requester.slot].bootObservation=false; increment(invalidations);
+        notify_change(ChangeReason::DriverReleased);
     }
     return translate(result);
 }

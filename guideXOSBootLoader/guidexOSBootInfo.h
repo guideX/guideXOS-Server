@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <stdint.h>
+#include "pci_resource_wire.h"
 
 #pragma pack(push, 1)
 
@@ -126,6 +127,8 @@ namespace guideXOS
         uint64_t AcpiDmarCopyBase;
         uint32_t AcpiDmarCopyLength;
         uint32_t AcpiDmarTableCount;
+        // Optional, inline, loader-owned PCI resource section. No firmware pointers.
+        uint8_t PciResources[gx_pci_wire::Capacity];
     };
 
     static inline bool guidexos_framebuffer_descriptor_identity_matches(
@@ -229,7 +232,13 @@ namespace guideXOS
 {
     // Magic and version constants for BootInfo v4
     static const uint32_t GUIDEXOS_BOOTINFO_MAGIC   = 0x49425847; // 'GXBI'
-    static const uint16_t GUIDEXOS_BOOTINFO_VERSION = 4;
+    static const uint16_t GUIDEXOS_BOOTINFO_VERSION = 5;
+    static const uint16_t GUIDEXOS_BOOTINFO_V4_SIZE = sizeof(BootInfo)-gx_pci_wire::Capacity;
+    static_assert(sizeof(BootInfo)<=4096, "BootInfo must fit its allocated page");
+    static inline bool guidexos_bootinfo_layout_valid(const BootInfo* bi) {
+        return bi && ((bi->Version==5 && bi->Size==sizeof(BootInfo)) ||
+                      (bi->Version==4 && bi->Size==GUIDEXOS_BOOTINFO_V4_SIZE));
+    }
 
     // Early panic: implemented in a .cpp file, infinite loop and/or framebuffer error.
     [[noreturn]] void guidexos_early_panic(const BootInfo* bi);
@@ -240,7 +249,7 @@ namespace guideXOS
         if (!bi) return false;
         if (bi->Size == 0u) return false;
         uint32_t byteCount = bi->Size & ~0x3u; // round down to multiple of 4
-        if (byteCount < sizeof(BootInfo)) return false;
+        if (!guidexos_bootinfo_layout_valid(bi)) return false;
 
         const uint32_t* p = reinterpret_cast<const uint32_t*>(bi);
         uint32_t count = byteCount / 4u;
@@ -258,18 +267,12 @@ namespace guideXOS
         }
 
         // Basic size check before trusting any other fields
-        if (bi->Size < sizeof(BootInfo)) {
+        if (!guidexos_bootinfo_layout_valid(bi)) {
             guidexos_early_panic(nullptr);
         }
 
         // 1. Magic, version, size (size equality is strict for v1)
         if (bi->Magic != GUIDEXOS_BOOTINFO_MAGIC) {
-            guidexos_early_panic(bi);
-        }
-        if (bi->Version != GUIDEXOS_BOOTINFO_VERSION) {
-            guidexos_early_panic(bi);
-        }
-        if (bi->Size != sizeof(BootInfo)) {
             guidexos_early_panic(bi);
         }
 

@@ -776,8 +776,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     } else {
         bootinfo = static_cast<guideXOS::BootInfo*>(boot_environment);
         if (bootinfo && bootinfo->Magic == guideXOS::GUIDEXOS_BOOTINFO_MAGIC) {
-            if (bootinfo->Version != guideXOS::GUIDEXOS_BOOTINFO_VERSION ||
-                bootinfo->Size != sizeof(guideXOS::BootInfo) ||
+            if (!guideXOS::guidexos_bootinfo_layout_valid(bootinfo) ||
                 !guideXOS::guidexos_bootinfo_checksum_valid(bootinfo)) {
                 kernel::serial::puts("[KERNEL] ERROR: invalid BootInfo v4 version, size, or checksum; halting\n");
                 while (1) { }
@@ -1075,6 +1074,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             else if (bootinfo->AcpiIvrsTableCount == 1 && bootinfo->AcpiDmarTableCount == 0)
                 kernel::amd_iommu::collect_service_routes();
         }
+        if (is_bootinfo && bootinfo && bootinfo->Version==5 && (bootinfo->Flags & 1u)) {
+            kernel::dma_memory::MemoryMapView map{
+                reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(bootinfo->MemoryMap)),
+                bootinfo->MemoryMapEntryCount,bootinfo->MemoryMapDescriptorSize};
+            kernel::iommu_service::load_pci_resources(bootinfo->PciResources,
+                sizeof(bootinfo->PciResources),map);
+        }
         kernel::iommu_service::observe_ahci_boot();
 #if defined(GXOS_INPUT3D_DIAGNOSTICS)
         {
@@ -1092,7 +1098,18 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                     kernel::serial::puts(" unit="); kernel::serial::put_hex64(a.route.remappingRegisterBase);
                     kernel::serial::puts(" bar5="); kernel::serial::put_hex32(a.bar);
                 }
-                kernel::serial::puts(" MMIO=UNKNOWN handoff=UNKNOWN drain=UNKNOWN DMA=BLOCKED\n");
+                if (a.observationValid) {
+                    kernel::serial::puts(" resource="); kernel::serial::put_hex64(a.resourceBytes);
+                    kernel::serial::puts(" mapping="); kernel::serial::put_hex32(a.mappingGeneration);
+                    kernel::serial::puts(" CAP="); kernel::serial::put_hex32(a.sample.cap);
+                    kernel::serial::puts(" GHC="); kernel::serial::put_hex32(a.sample.ghc);
+                    kernel::serial::puts(" PI="); kernel::serial::put_hex32(a.sample.pi);
+                    kernel::serial::puts(" VS="); kernel::serial::put_hex32(a.sample.version);
+                    kernel::serial::puts(" CAP2="); kernel::serial::put_hex32(a.sample.cap2);
+                    kernel::serial::puts(" BOHC="); kernel::serial::put_hex32(a.sample.bohc);
+                    kernel::serial::puts(" ports="); kernel::serial::put_hex32(a.sample.portsRead);
+                    kernel::serial::puts(" MMIO=RETIRED handoff=UNKNOWN drain=UNKNOWN DMA=BLOCKED\n");
+                } else kernel::serial::puts(" MMIO=UNKNOWN handoff=UNKNOWN drain=UNKNOWN DMA=BLOCKED\n");
             }
         }
 #endif

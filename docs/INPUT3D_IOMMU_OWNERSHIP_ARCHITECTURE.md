@@ -310,3 +310,8 @@ remaining Gate E blockers are in [the R17R7 report](INPUT3D_R17R7_QUALIFICATION.
 ## R17R8
 
 The service continues to publish informational AHCI identity only. Resource and mapping authority remain unavailable. The historical requester matrix and unresolved Gate E prerequisites are recorded in INPUT3D_R17R8_QUALIFICATION.md.
+## R17R9
+
+The existing service retains the scoped AHCI sample and its resource and
+mapping generations. PCI changes invalidate the sample. Resource admission
+and read-only MMIO access confer no hardware ownership or DMA authorization.
