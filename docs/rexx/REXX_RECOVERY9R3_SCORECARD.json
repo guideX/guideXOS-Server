@@ -1,0 +1,117 @@
+{
+  "schema": "guidexos.rexx.recovery9r3.scorecard.v1",
+  "outcome_a": true,
+  "outcome": "PASS_DECLARED_SUPPORTED_SCOPE",
+  "scope": [
+    "hardware DF IST5",
+    "CPL0 UD IST3",
+    "nested same IST3 terminal",
+    "NMI IST6",
+    "separate CPL3 lifecycle compatibility profile"
+  ],
+  "baseline": {
+    "local": "d75b3981928c59a0fa9b716223ea3b5b23346770",
+    "published": "28bdc286e29334660c4a7c9cff6de98b25d9692f",
+    "tree": "0b8e7f3351ff35b333c7dbca6d08292f3ce68576"
+  },
+  "native": {
+    "df": {
+      "result": "PASS",
+      "kernel_elf_sha256": "87f16879267fde46244f4c25e2ab857c5679f99370433d1dab33e9b684cab4d6",
+      "kernel_pe_sha256": "5fd71506114bd14f8031f90d6dceced534694f0c989945808a7eb5e5754073e3",
+      "serial_sha256": "00fe42b8a53a20ba7425cda188a6f13bff43121e6d233fccbada57e8e48d39bf",
+      "reservation": "512c9394d0594e239b13e38948a09a7e",
+      "reservation_released": true,
+      "qemu_pid_exited": true,
+      "evidence": "recovery9r3/native/df/",
+      "trace_sha256": "225e77f5eda6f9483b0cdc9c8561501c6829b5c4e3bc91e2c9ece5ae839afea0"
+    },
+    "ud": {
+      "result": "PASS",
+      "kernel_elf_sha256": "87f16879267fde46244f4c25e2ab857c5679f99370433d1dab33e9b684cab4d6",
+      "kernel_pe_sha256": "5fd71506114bd14f8031f90d6dceced534694f0c989945808a7eb5e5754073e3",
+      "serial_sha256": "c2a5eac7414ce34929e62b6da5f7805a390134feef6b21f522d6a9f9fec5a4c2",
+      "reservation": "45911d730f824e25a5cf97d335420d3d",
+      "reservation_released": true,
+      "qemu_pid_exited": true,
+      "evidence": "recovery9r3/native/ud/",
+      "trace_sha256": "c315d317c2dc04c678ac8c61753f0532a26fe1644a4462d78bb3f8381e542928"
+    },
+    "nested": {
+      "result": "PASS",
+      "kernel_elf_sha256": "87f16879267fde46244f4c25e2ab857c5679f99370433d1dab33e9b684cab4d6",
+      "kernel_pe_sha256": "5fd71506114bd14f8031f90d6dceced534694f0c989945808a7eb5e5754073e3",
+      "serial_sha256": "9379aa5e6a955dd3427967d91e746f172809f15952ff089a5e4e7347e1be26fb",
+      "reservation": "cd20ec58675f40da8af4b7c35a8fb4d3",
+      "reservation_released": true,
+      "qemu_pid_exited": true,
+      "evidence": "recovery9r3/native/nested/",
+      "trace_sha256": "99b4a83b1736d4babe7a7bf5ce74ef1e5b596141eb8e137fc6b5100603d84779"
+    },
+    "nmi": {
+      "result": "PASS",
+      "kernel_elf_sha256": "87f16879267fde46244f4c25e2ab857c5679f99370433d1dab33e9b684cab4d6",
+      "kernel_pe_sha256": "5fd71506114bd14f8031f90d6dceced534694f0c989945808a7eb5e5754073e3",
+      "serial_sha256": "bfa318df2d564a22399d74eef2a524f55623623d15db41d67c6086790dbdaee2",
+      "reservation": "5ba151e06cb4429c83faa70e159a8f65",
+      "reservation_released": true,
+      "qemu_pid_exited": true,
+      "evidence": "recovery9r3/native/nmi/",
+      "trace_sha256": "82766e379df1e373fe2e04a56d515fe0390046a5eadc6cc5aea73b9dc568d72e"
+    },
+    "lifecycle": {
+      "result": "PASS",
+      "kernel_elf_sha256": "36df7f7579b3ff44e1569c38d737125680ea1dc5b99f8ffaab94daa1f5ccfa03",
+      "kernel_pe_sha256": "0645362e413a1dbcd043cf41a661637f81166894b5b14fbd8787669608c44d65",
+      "serial_sha256": "bb921d50166aef307acdfe6a86cdf0c01b4f1bdb516927dec1545d1513c33c9a",
+      "reservation": "d89fe44c18554d1d9dbfcde3861f5aad",
+      "reservation_released": true,
+      "qemu_pid_exited": true,
+      "evidence": "recovery9r3/native/lifecycle/",
+      "scope": "separate public-preview compatibility profile",
+      "media_sha256": "f2643920cb0ffc5ee3ce66e82d4fa7f9438cf72225295313355b5ef37288bf47"
+    }
+  },
+  "retained_r2": {
+    "cpl3_pf_ist4": "PASS_SAME_NATIVE_ELF",
+    "cpl3_ud_gp_exit_0x80": "PASS_SAME_LIFECYCLE_ELF",
+    "handoff_irq": "OBSERVED_OUTSIDE_GUARDED_RANGE_SAME_LIFECYCLE_ELF"
+  },
+  "unqualified": {
+    "mc_ist7": "NOT_RUN_NO_QUALIFIED_INJECTION",
+    "different_ist_nesting": "NOT_RUN_NO_BOUNDED_NATIVE_DIAGNOSTIC",
+    "entry_release_windows": "NOT_RUN_NO_BOUNDED_NATIVE_DIAGNOSTIC",
+    "faulting_iret": "NOT_RUN_NO_BOUNDED_SUPPORTED_DIAGNOSTIC",
+    "nmi_blocking": "NOT_RUN_NO_BOUNDED_SUPPORTED_DIAGNOSTIC",
+    "smp": "NOT_RUN_SINGLE_CPU_PROFILE",
+    "normal_rexx_stack": "INCOMPLETE"
+  },
+  "offline": {
+    "hosted_regressions": "PASS",
+    "handoff_negative_control": "PASS",
+    "stack_audits": "PASS",
+    "ist1_bytes": {
+      "optin": 1104,
+      "pf": 1088,
+      "timer": 1120
+    },
+    "timer_ist2_bytes": 920,
+    "synchronous_compile_bound_bytes": 68304,
+    "default_off_amd64_pe_elf": "PASS",
+    "optin_amd64_pe_elf": "PASS",
+    "default_symbol_isolation": "PASS",
+    "diagnostic_isolation": "PASS"
+  },
+  "production": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "vm_execution": "DISABLED",
+    "release_iso": false,
+    "mainline_merged": false
+  },
+  "evidence_archive": {
+    "file": "REXX_RECOVERY9R3_EVIDENCE.zip",
+    "sha256": "e85100b2929a2b347ed4107be4db22473d832fb33e7cb3064016f6fa850792ec"
+  },
+  "publication_target": "integration/rexx-recovery9r3"
+}
