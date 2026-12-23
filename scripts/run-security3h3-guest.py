@@ -42,6 +42,8 @@ def main():
         "-drive", f"if=pflash,format=raw,unit=0,file={q.CODE},readonly=on",
         "-drive", f"if=pflash,format=raw,unit=1,file={run / 'vars.fd'}",
         "-drive", f"format=raw,file=fat:rw:{run / 'ESP'}", "-boot", "menu=off",
+        "-object", "rng-builtin,id=rng0",
+        "-device", "virtio-rng-pci,rng=rng0,disable-modern=on,max-bytes=1024,period=1000",
         "-display", "none", "-monitor", "none", "-net", "none",
         "-serial", f"file:{serial}", "-qmp", f"tcp:127.0.0.1:{q.PORT},server=on,wait=off",
         "-no-reboot", "-d", "guest_errors", "-D", str(run / "qemu-debug.log")]
