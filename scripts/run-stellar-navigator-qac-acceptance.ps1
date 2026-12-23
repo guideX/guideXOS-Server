@@ -19,6 +19,7 @@ param(
     [switch]$ViewerR3,
     [switch]$TrailsR4,
     [switch]$PlaybackR5,
+    [switch]$ProjectionR6,
     [switch]$VerifyCandidateOnly,
     [switch]$SelfTest
 )
@@ -26,7 +27,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+if ($ProjectionR6) { $PlaybackR5 = $true }
 if ($PlaybackR5) { . (Join-Path $PSScriptRoot 'stellar-navigator-playback-gates.ps1') }
+if ($ProjectionR6) { . (Join-Path $PSScriptRoot 'stellar-navigator-projection-gates.ps1') }
 $Qemu = 'C:\Program Files\qemu\qemu-system-x86_64.exe'
 $QacCli = 'D:\dev\QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
 $Kernel = Join-Path $CandidateEspPath 'kernel.elf'
@@ -880,7 +883,7 @@ function Get-OwnedViewerCursor([string]$Name) {
     throw 'CURSOR_GEOMETRY: cursor or Reset panel could not be verified.'
 }
 
-function Move-OwnedViewerCursorToButton([ValidateSet('reset','play')] [string]$Button = 'reset', [string]$EvidencePrefix = '') {
+function Move-OwnedViewerCursorToButton([ValidateSet('reset','play','projection')] [string]$Button = 'reset', [string]$EvidencePrefix = '') {
     # A keyboard redraw can erase the front-buffer cursor until the next move.
     [void](Get-OwnedQacReservation $script:ReservationId $script:Owned.Process.Id)
     $probe = Invoke-QmpCommand -Session $script:QmpSession -Execute 'input-send-event' -Arguments @{ events = @((New-QmpMouseRelativeEvent 'x' 1)) }
@@ -2176,6 +2179,7 @@ try {
         inputEventLog = Join-Path $script:RunRoot 'guest-input-events.jsonl'
     }
 
+    if ($ProjectionR6) { Invoke-ProjectionGates }
     if ($PlaybackR5) { Invoke-PlaybackGates }
     if ($TrailsR4) {
         # Select Jupiter from the default Earth state, observing every transition.
@@ -2448,6 +2452,7 @@ try {
     $overall.checks.repeatEphemerisParity = [ordered]@{ first = $firstEphemeris.comparison; second = $secondEphemeris.comparison; bothGuestEvaluationsPassed = $true; referenceToleranceKm = 0.0005 }
     $overall.checks.deferredLaunchFinalContract = Get-SN10DeferredLaunchRuntimeContract $capture.Snapshot() -RequireResult
     if ($PlaybackR5) { Complete-PlaybackGates $firstCloseText $secondCloseText }
+    if ($ProjectionR6) { Complete-ProjectionGates }
     $overall.classification = 'PASS'
     $overall.blocker = $null
 } catch {

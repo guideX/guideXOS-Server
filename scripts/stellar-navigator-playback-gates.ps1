@@ -67,7 +67,14 @@ function Invoke-PlaybackKey([string]$Key, [string]$Event) {
 }
 
 function Invoke-PlaybackMouse([string]$Button, [string]$Event) {
+    # The desktop redraw can erase its cursor from a screendump during playback.
+    # Position it while paused, then resume before the genuine mouse click.
+    $snapshot = Convert-GuestSerialText $capture.Snapshot()
+    $last = [regex]::Matches($snapshot, $PlaybackRecord) | Select-Object -Last 1
+    $resumeAfterPosition = $last -and $last.Groups['state'].Value -eq 'playing'
+    if ($resumeAfterPosition) { [void](Invoke-PlaybackKey 'spc' pause) }
     $geometry = Move-OwnedViewerCursorToButton $Button 'playback-'
+    if ($resumeAfterPosition) { [void](Invoke-PlaybackKey 'spc' play) }
     $text = $capture.Snapshot()
     $start = $text.Length
     $prior = [regex]::Matches($text, $PlaybackRecord) | Select-Object -Last 1

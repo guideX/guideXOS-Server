@@ -19,9 +19,11 @@ The viewer validates the six supported center chains against the authenticated i
 
 Use the target buttons or Left/Right to select a body. Use the day buttons, Up/Down, or the bracket keys to step one TDB day. Use `M` to switch views and `T` to cycle trail duration. Each duration applies on both sides of the displayed epoch.
 
+Use the projection button or `P` to switch between J2000 equatorial and J2000 mean ecliptic X–Y. The map origin is the Sun in Overview and the moving Earth–Moon barycenter in Focus. The numerical panel always shows J2000 equatorial SSB coordinates.
+
 Use Play/Pause or Space to toggle playback. Use Forward (`F`) and Reverse (`B`) to choose the direction. Slower (`-`) and Faster (`=`) select 1 TDB hour, 1 TDB day, 7 TDB days, or 30 TDB days per real second. Direction and rate changes take effect from the displayed epoch. Manual day steps pause playback.
 
-Reset (`R` or the Reset button) restores Earth geocenter at ET/TDB zero, Overview, Trail Off, and paused forward playback at one TDB day per real second. Escape and the close button terminate the viewer. The viewer opens paused.
+Reset (`R` or the Reset button) restores Earth geocenter at ET/TDB zero, Overview, equatorial projection, Trail Off, and paused forward playback at one TDB day per real second. Escape and the close button terminate the viewer. The viewer opens paused.
 
 Epochs are ET/TDB seconds past J2000 (`JD 2451545.0 TDB`). One day is exactly 86,400 TDB seconds. Positions are displayed to 0.001 km and epochs to 0.000001 seconds. At a coverage stop the viewer holds the last complete frame and allows reversal. A trail that extends beyond coverage is reported as unavailable.
 
@@ -54,3 +56,5 @@ The native suite authenticates the same asset, verifies projection and trail sam
 ## Guest qualification
 
 Use the candidate's `run-acceptance.ps1` handoff for exclusive QAC-managed qualification. See [SN11R5 playback qualification](../../../docs/STELLAR_NAVIGATOR_SN11R5_TIME_PLAYBACK.md) for the candidate and evidence.
+
+See [SN11R6 ecliptic projection qualification](../../../docs/STELLAR_NAVIGATOR_SN11R6_ECLIPTIC_PROJECTION.md) for the projection convention and acceptance evidence.

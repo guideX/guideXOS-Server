@@ -66,6 +66,12 @@ def locate(data):
     if all(pixel(x, y) == panel for x, y in
            [(px, py), (px + 133, py), (px, py + 26), (px + 133, py + 26)]):
         result["play"] = dict(left=px, top=py, right=px + 134, bottom=py + 27)
+    px, py = wx + 230, wy + 24 + 52
+    if all(pixel(x, y) == panel for x, y in
+           [(px, py), (px + 161, py), (px, py + 29), (px + 161, py + 29)]) and all(
+               pixel(x, y) != panel for x, y in
+               [(px, py - 1), (px + 162, py), (px, py + 30)]):
+        result["projection"] = dict(left=px, top=py, right=px + 162, bottom=py + 30)
     return result
 
 

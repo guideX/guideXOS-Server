@@ -91,6 +91,7 @@ static bool near_reference(const stellar_native::Vector3& value,
 
 #include "trajectory_tests.h"
 #include "playback_tests.h"
+#include "projection_tests.h"
 
 int main(int argc, char** argv) {
     if (argc != 2) {
@@ -333,6 +334,7 @@ int main(int argc, char** argv) {
 
     test_trails(file);
     test_playback(file);
+    test_projection(file);
     stellar_native::shutdown(&g_context);
     check(!g_context.initialized &&
           stellar_native::evaluatePosition(&g_context, 399, 0.0, &repeated) ==

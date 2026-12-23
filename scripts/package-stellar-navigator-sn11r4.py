@@ -19,6 +19,8 @@ BOOT_HASH = "07e5350656e93e28f30cda66bbb924aef7d3d7053498547b27cc469b88d21783"
 BASE_SUMS_HASH = "5899ce826d5f4063d46c6550ce5565c63ac1fafb173e0d8c6f4045a178380bfb"
 R4_BASE = Path(r"E:\bkup\artifacts\SN11R4_20261219\candidate-r5")
 R4_SUMS_HASH = "ac51b315042087e12e5ee5cc96c37db9dd417389f793091ca551972fed6b251e"
+R5_BASE = Path(r"E:\bkup\artifacts\SN11R5_20261219\candidate-r1")
+R5_SUMS_HASH = "d733c5beaf9dd15950f90763fe35e5620c839c988a7b36b327a42dd0b50261fd"
 
 def sha(path):
     h = hashlib.sha256()
@@ -50,16 +52,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--playback-r5", action="store_true")
+    parser.add_argument("--projection-r6", action="store_true")
     args = parser.parse_args()
     out = args.output.resolve()
     if out.exists():
         raise SystemExit("Refusing to overwrite an existing candidate")
-    milestone = "SN11R5" if args.playback_r5 else "SN11R4"
-    base, sums_hash = (R4_BASE, R4_SUMS_HASH) if args.playback_r5 else (BASE, BASE_SUMS_HASH)
+    milestone = "SN11R6" if args.projection_r6 else "SN11R5" if args.playback_r5 else "SN11R4"
+    base, sums_hash = ((R5_BASE, R5_SUMS_HASH) if args.projection_r6 else
+                      (R4_BASE, R4_SUMS_HASH) if args.playback_r5 else (BASE, BASE_SUMS_HASH))
     baseline_count = verify_sums(base, sums_hash)
     elf = REPO / ELF
     manifest = REPO / MANIFEST
-    if args.playback_r5 and manifest.read_bytes() != (base / "esp" / MANIFEST).read_bytes():
+    if (args.playback_r5 or args.projection_r6) and manifest.read_bytes() != (base / "esp" / MANIFEST).read_bytes():
         raise SystemExit("Unexpected application manifest change")
     if sha(REPO / DATA) != DATA_HASH:
         raise SystemExit("Unexpected DE440s resource")
@@ -107,7 +111,8 @@ def main():
     report = json.loads((out / "media-build/stellar-navigator-sn10r8-verification.json").read_text(encoding="utf-8"))
     if not report["passed"] or sha(Path(report["imagePath"])) != report["imageSha256"]:
         raise ValueError("Raw disk verification failed")
-    shutil.copy2(REPO / "scripts/run-stellar-navigator-sn11r4.ps1", out / "run-acceptance.ps1")
+    handoff = "run-stellar-navigator-sn11r6.ps1" if args.projection_r6 else "run-stellar-navigator-sn11r4.ps1"
+    shutil.copy2(REPO / "scripts" / handoff, out / "run-acceptance.ps1")
     write_json(out / "integrity-report.json", {
         "passed": True, "milestone": milestone, "candidate": out.name,
         "baselineChecksumEntries": baseline_count, "espFiles": len(files),

@@ -1,4 +1,5 @@
 #include "viewer_state.h"
+#include "reference_frames.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -12,7 +13,8 @@ static const char kDataPath[] =
 static const int kWindowWidth = 640;
 static const int kWindowHeight = 480;
 static const gx_rect kPreviousBodyButton = { 20, 52, 100, 30 };
-static const gx_rect kNextBodyButton = { 232, 52, 90, 30 };
+static const gx_rect kNextBodyButton = { 125, 52, 100, 30 };
+static const gx_rect kProjectionButton = { 230, 52, 162, 30 };
 static const gx_rect kPreviousDayButton = { 20, 91, 100, 30 };
 static const gx_rect kResetButton = { 230, 91, 92, 30 };
 static const gx_rect kNextDayButton = { 125, 91, 100, 30 };
@@ -34,6 +36,7 @@ struct AppData {
     bool datasetReady;
     bool available;
     bool focus;
+    stellar_frame::Projection projection;
     stellar_native::Error error;
     stellar_viewer::Frame frame;
     stellar_viewer::Frame pendingFrame;
@@ -372,7 +375,7 @@ static bool draw_trail(gx_app_context* app, gx_handle window, const AppData& dat
     const double radius=data.focus?500000.0:1000000000.0;
     for (uint32_t i=1;i<stellar_trail::kSamples;++i) {
         stellar_view::Point a={}, b={};
-        if (stellar_view::projectSegment(trail.positions[i-1],trail.positions[i],
+        if (stellar_frame::mapSegment(trail.positions[i-1],trail.positions[i],data.projection,
                                           kViewport,radius,&a,&b) &&
             !draw_line(app,window,a,b,i<=stellar_trail::kHalfIntervals?kPastColor:kFutureColor))
             ok=false;
@@ -388,7 +391,7 @@ static bool map_points(const AppData& data, stellar_view::Point* points, bool* v
     if (center == data.targetCount) return false;
     const double radius = data.focus ? 500000.0 : 1000000000.0;
     for (uint32_t i = 0; i < data.targetCount; ++i) {
-        visible[i] = stellar_view::project(data.frame.ssb[i], data.frame.ssb[center],
+        visible[i] = stellar_frame::mapPoint(data.frame.ssb[i], data.frame.ssb[center], data.projection,
             kViewport, radius, &points[i], 5);
     }
     return true;
@@ -416,6 +419,8 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     if (!draw_label(app, window, 24, 30, "STELLAR NAVIGATOR | Solar System Position Viewer")) ok = false;
     if (!draw_button(app, window, kPreviousBodyButton, "Prev")) ok = false;
     if (!draw_button(app, window, kNextBodyButton, "Next")) ok = false;
+    if (!draw_button(app, window, kProjectionButton,
+        data.projection == stellar_frame::Projection::Equatorial ? "Ecliptic [P]" : "Equatorial [P]")) ok=false;
     if (!draw_button(app, window, kPreviousDayButton, "- Day")) ok = false;
     if (!draw_button(app, window, kNextDayButton, "+ Day")) ok = false;
     if (!draw_button(app, window, kResetButton, "Reset")) ok = false;
@@ -476,7 +481,8 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
         if (!draw_panel(app, window, {350,y-10,7,7}, legendColors[i])) ok = false;
         if (!draw_label(app, window, 365, y, label)) ok = false;
     }
-    if (!draw_label(app, window, 24, 352, "J2000 equatorial X-Y | +Y up")) ok = false;
+    if (!draw_label(app, window, 24, 352, data.projection == stellar_frame::Projection::Equatorial
+        ? "J2000 equatorial X-Y | +Y up" : "J2000 mean ecliptic X-Y | +Y up")) ok = false;
     if (!draw_panel(app,window,{350,330,12,8},kPastColor) ||
         !draw_label(app,window,370,340,"Past") ||
         !draw_panel(app,window,{440,330,12,8},kFutureColor) ||
@@ -484,9 +490,11 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     if (!draw_label(app,window,350,359,data.focus ? "Origin: moving Earth-Moon barycenter" : "Origin: Sun")) ok=false;
     if (!draw_panel(app, window, info, 0x202E42u)) ok = false;
     line[0]=0; used=0;
-    append_text(line,sizeof(line),&used,"SSB km | ");
+    append_text(line,sizeof(line),&used,"J2000 equatorial SSB km | ");
     const stellar_explorer::TargetOption* option = target_option(selected_target_id(data));
     append_text(line,sizeof(line),&used,option ? option->label : "Unavailable");
+    append_text(line,sizeof(line),&used," | NAIF ");
+    append_uint64(line,sizeof(line),&used,static_cast<uint64_t>(selected_target_id(data)));
     if (!draw_label(app,window,24,387,line)) ok=false;
     if (data.available) {
         const stellar_native::Vector3& position = data.frame.ssb[data.explorer.selectedTargetIndex];
@@ -532,6 +540,7 @@ static void initialize_explorer(gx_app_context* app, AppData* data, FileSource* 
     stellar_playback::reset(data->playback);
     data->pending = false;
     data->focus = false;
+    data->projection = stellar_frame::Projection::Equatorial;
     data->targetCount = 0u;
     data->datasetReady = false;
     data->available = false;
@@ -588,7 +597,7 @@ static void stop_playback(AppData& data, stellar_playback::Stop reason = stellar
     discard_pending(data);
 }
 
-enum class Action { None, Previous, Next, Select, Earlier, Later, Reset, View, Trail,
+enum class Action { None, Previous, Next, Select, Earlier, Later, Reset, View, Trail, Projection,
                     PlayPause, Reverse, Forward, Slower, Faster };
 
 static Action key_action(const gx_event& event) {
@@ -600,6 +609,7 @@ static Action key_action(const gx_event& event) {
     case GX_KEY_UP: case ']': case '}': return Action::Later;
     case 'r': case 'R': return Action::Reset;
     case 'm': case 'M': return Action::View;
+    case 'p': case 'P': return Action::Projection;
     case 't': case 'T': return Action::Trail;
     case ' ': return Action::PlayPause;
     case 'b': case 'B': return Action::Reverse;
@@ -616,6 +626,7 @@ static Action mouse_action(const gx_event& event, const AppData& data, uint32_t&
         {kPreviousBodyButton, Action::Previous}, {kNextBodyButton, Action::Next},
         {kPreviousDayButton, Action::Earlier}, {kNextDayButton, Action::Later},
         {kResetButton, Action::Reset}, {kModeButton, Action::View}, {kTrailButton, Action::Trail},
+        {kProjectionButton, Action::Projection},
         {kPlayButton, Action::PlayPause}, {kReverseButton, Action::Reverse},
         {kForwardButton, Action::Forward}, {kSlowerButton, Action::Slower}, {kFasterButton, Action::Faster},
     };
@@ -695,6 +706,7 @@ static const char* apply_action(gx_app_context* app, AppData& data, Action actio
             recalculate(app, data, defaults.etTdbSeconds)) {
             data.explorer = defaults;
             data.focus = false;
+            data.projection = stellar_frame::Projection::Equatorial;
             data.duration = stellar_trail::Duration::Off;
             data.trails.clear();
         } else stop_for_error(data);
@@ -722,6 +734,11 @@ static const char* apply_action(gx_app_context* app, AppData& data, Action actio
     case Action::Trail:
         data.duration = stellar_trail::nextForMode(data.duration, view_mode(data));
         break;
+    case Action::Projection:
+        data.projection = data.projection == stellar_frame::Projection::Equatorial
+            ? stellar_frame::Projection::Ecliptic : stellar_frame::Projection::Equatorial;
+        // Screen geometry is produced on demand; astronomical frames and trails remain valid.
+        return "projection";
     case Action::None:
         return nullptr;
     }
@@ -784,6 +801,40 @@ static void log_playback(gx_app_context* app, const AppData& data, const char* e
         number(" discarded_ms=", clock.discardedMs);
     }
     app->host->log(app, line);
+}
+
+static void log_projection(gx_app_context* app, const AppData& data) {
+    if (!data.available) return;
+    const int32_t origin = data.focus ? 3 : 10;
+    uint32_t center=0;
+    while (center<data.targetCount && data.targetIds[center]!=origin) ++center;
+    if (center==data.targetCount) return;
+    stellar_native::Vector3 relative={}, displayed={};
+    if (!stellar_view::relative(data.frame.ssb[data.explorer.selectedTargetIndex],
+                                data.frame.ssb[center],&relative) ||
+        !stellar_frame::displayVector(relative,data.projection,&displayed)) return;
+    char line[384], value[48];
+    line[0]=0;
+    uint32_t used=0;
+    append_text(line,sizeof(line),&used,"STELLAR_NAVIGATOR_PROJECTION frame=");
+    append_text(line,sizeof(line),&used,data.projection==stellar_frame::Projection::Equatorial
+        ? "equatorial" : "ecliptic");
+    append_text(line,sizeof(line),&used," origin_naif=");
+    append_int32(line,sizeof(line),&used,origin);
+    append_text(line,sizeof(line),&used," target_naif=");
+    append_int32(line,sizeof(line),&used,selected_target_id(data));
+    if (!format_signed_fixed(data.explorer.etTdbSeconds,6,value,sizeof(value))) return;
+    append_text(line,sizeof(line),&used," et_tdb_s=");
+    append_text(line,sizeof(line),&used,value);
+    append_text(line,sizeof(line),&used," units=km xyz=(");
+    const double values[3]={displayed.x,displayed.y,displayed.z};
+    for (unsigned i=0;i<3;++i) {
+        if (!format_fixed(values[i],6,value,sizeof(value))) return;
+        if (i) append_text(line,sizeof(line),&used,",");
+        append_text(line,sizeof(line),&used,value);
+    }
+    append_text(line,sizeof(line),&used,")");
+    app->host->log(app,line);
 }
 
 static const char* service_playback(gx_app_context* app, AppData& data) {
@@ -869,6 +920,7 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
         : "STELLAR_NAVIGATOR_UI status=initial-draw-failed");
     if (firstDrawSucceeded) emit_stage(app, "application-ready", false, 0u);
     log_playback(app, data, "launch");
+    log_projection(app, data);
     bool done = false;
     bool focused = true;
     while (!done) {
@@ -922,6 +974,7 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
             make_result_log(data, resultLog, sizeof(resultLog), frame ? 6 : 3);
             host->log(app, resultLog[0] ? resultLog : "STELLAR_NAVIGATOR_EPHEMERIS status=log-format-error");
             log_playback(app, data, update ? update : operation);
+            log_projection(app, data);
         }
     }
 
