@@ -1484,7 +1484,7 @@ if (-not [string]::IsNullOrWhiteSpace($DiagnosticElfPath)) {
     $diagnosticHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
     if ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R51_NOTEPAD(\s|$)') {
         if ((Get-Item -LiteralPath $source).Length -ne 8789 -or
-            $diagnosticHash -ne '4782EEBEB4E2E0A20ED54EE523C2BDC5F0A7B4E045D4031A960EB22B9F2E3B02') {
+            $diagnosticHash -ne 'A49A328B406812E5E2FB7F75BB66EACA6BD6CB5E0AAC231E769C52069EDC6AFD') {
             throw 'S22R51R3 Notepad ELF identity mismatch'
         }
     } elseif ($env:EXTRA_CFLAGS -match '(^|\s)-DGXOS_S22R49_PAINT(\s|$)') {

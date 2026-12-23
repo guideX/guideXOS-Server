@@ -16,4 +16,7 @@ uint64_t diagnostic_fingerprint();
 // Called by the compositor before its normal synchronous close.
 bool request_close(const void* owner);
 bool owns_window(const void* owner);
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+bool request_fault(const void* owner);
+#endif
 } }

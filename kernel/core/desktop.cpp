@@ -11523,6 +11523,15 @@ void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
     // keyboard validation does not depend on shell text-entry timing.
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
     #if defined(GXOS_S22R51_NOTEPAD)
+    #if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    if (key == 0x117) {
+        auto* w=compositor::KernelCompositor::getFocusedWindow();
+        if (w && protected_window_service::request_fault(w->owner)) {
+            serial::puts("[S22R51R3] fault-request=PASS\n");
+            return;
+        }
+    }
+    #endif
     if (key == 0x118) { // F9, opt-in protected Notepad.
         const bool launched=native_elf::launch("com.guidexos.notepad");
         serial::puts(launched ? "[S22R51R3] desktop-launch=PASS\n" : "[S22R51R3] desktop-launch=DENIED\n");

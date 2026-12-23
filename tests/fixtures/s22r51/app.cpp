@@ -139,7 +139,7 @@ static void action(u32 a) {
     else if(a==1) open_doc();
     else save_doc();
 }
-static void changed() { status=doc->modified()?1:0; }
+static void changed() { if(doc->modified()) status=1; }
 extern "C" void app_main() {
     doc=new (reinterpret_cast<void*>(0x00007f8000004000ull)) Document();
     long w=call(0x1101,1,240,120);

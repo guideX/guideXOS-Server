@@ -249,6 +249,9 @@ struct S22R32TaskSlot {
     uint64_t pilotHandle;
     protected_launch::Process process;
     bool grantDenialChecked;
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    bool faultRequested;
+#endif
 #if defined(GXOS_ENABLE_S22R43R2_SECURITY_DIAGNOSTIC)
     bool diagnosticGrantWithdrawn;
     uint32_t diagnosticStep;
@@ -5383,6 +5386,24 @@ bool cancel_window_pilot(uint32_t id,uint32_t generation)
     return ok;
 }
 
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+bool fault_window_pilot(uint32_t id,uint32_t generation)
+{
+    const uint64_t flags=s22r32_mask_interrupts();
+    bool ok=false;
+    for (unsigned i=0;i<2;++i) if (s_s22r42Live[i]) {
+        auto& slot=s_s22r32Tasks[i];
+        if (slot.task.identity==id && slot.task.generation==generation &&
+            s_s22r42Started[i] && slot.context.valid &&
+            slot.task.state==amd64_protected_task::TaskState::Ready) {
+            slot.faultRequested=true; ok=true;
+        }
+    }
+    s22r32_restore_interrupts(flags);
+    return ok;
+}
+#endif
+
 void window_pilot_tick()
 {
     const uint64_t flags=s22r32_mask_interrupts();
@@ -5396,6 +5417,18 @@ void window_pilot_tick()
             slot.process.state=protected_launch::State::Cancelled;
             slot.task.terminalStatus=TerminalStatus::Terminated;
         } else if (slot.task.state==amd64_protected_task::TaskState::Ready) {
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+            if (slot.faultRequested) {
+                const auto* code=static_cast<const uint8_t*>(memory::task_frame_pointer(
+                    slot.task.codeFrame,memory::FrameKind::TaskPrivateCode,slot.task.identity));
+                if (!slot.context.valid || !protected_elf::valid_guard_read_instruction(code)) halt_forever();
+                slot.context.interrupt.rip=protected_elf::kCode+protected_elf::kGuardReadInstructionOffset;
+                slot.context.interrupt.rsi=protected_elf::kGuard;
+                slot.context.interrupt.rdi=protected_elf::kData;
+                slot.context.interrupt.rcx=1;
+                slot.context.interrupt.rflags &= ~(1ull<<10);
+            }
+#endif
             if (!s22r34_task_state_valid(slot) || !s22r34_install_task_stack(slot) ||
                 !s22r34_select_user_bases_for_entry(slot) ||
                 !transition_descriptor(slot.task,amd64_protected_task::TaskState::Running))
@@ -6344,6 +6377,15 @@ extern "C" uint32_t gxos_amd64_record_user_fault(
                                                    *frame,cr2,taskCr3) ||
             !transition_descriptor(slot->task,amd64_protected_task::TaskState::Faulted))
             return reject_user_fault("window-fault-ownership");
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+        if (slot->faultRequested) {
+            const bool expected=frame->vector==14 && frame->errorCode==4 &&
+                frame->rip==protected_elf::kCode+protected_elf::kGuardReadInstructionOffset &&
+                cr2==protected_elf::kGuard;
+            serial::puts(expected ? "[S22R51R3] guard-fault=PASS CPL=3\n" :
+                                   "[S22R51R3] guard-fault=FAIL\n");
+        }
+#endif
         slot->task.terminalStatus=TerminalStatus::Faulted;
         s_activeTask=nullptr;
         s_s22r42Slice=false;

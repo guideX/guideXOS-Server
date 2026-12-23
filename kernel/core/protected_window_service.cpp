@@ -304,6 +304,13 @@ uint64_t diagnostic_fingerprint() {
 }
 #endif
 uint32_t window_count() { uint32_t n=0; for (auto* w:slots) if (w) ++n; return n; }
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+bool request_fault(const void* owner) {
+    for (auto* w:slots) if (w && static_cast<const app::KernelApp*>(w)==owner)
+        return protected_task::fault_window_pilot(w->identity,w->generation);
+    return false;
+}
+#endif
 bool owns_window(const void* owner) {
     for (auto* w:slots) if (w && static_cast<const app::KernelApp*>(w)==owner) return true;
     return false;

@@ -14,6 +14,9 @@ bool launch_manifest_viewer();
 #if defined(GXOS_ENABLE_S22R42_PROTECTED_WINDOWS)
 void window_pilot_tick();
 bool cancel_window_pilot(uint32_t identity, uint32_t generation);
+#if defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+bool fault_window_pilot(uint32_t identity, uint32_t generation);
+#endif
 #endif
 #endif
 
