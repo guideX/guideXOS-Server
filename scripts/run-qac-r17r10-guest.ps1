@@ -177,4 +177,3 @@ finally {
     $result
 }
 if ($failure -or -not $boot) { throw 'Guest qualification incomplete' }
-

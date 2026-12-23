@@ -46,7 +46,7 @@ registered child as unmanaged and degraded the grant.
 | Run | Reservation | Child PID | Owner PID | Result |
 | --- | --- | --- | --- | --- |
 | Boot1 | c1995a6b94634568a9d3bfd67a2cf1ff | 31720 | 22204 | Functional, degraded |
-| InputProbe | 28c6bfb9bc6340cd94a71633cd7c71e4 | 24108 | See ownership samples | Functional, degraded |
+| InputProbe | 28c6bfb9bc6340cd94a71633cd7c71e4 | 24108 | 18916 | Functional, degraded |
 
 The first child started at 23:02:06.7622232 UTC. Its executable and parent
 matched the registered identity. Inspect reported Running with the same
@@ -128,8 +128,8 @@ Reexecuted existing hosted binaries successfully. R17R4 977, R17R5 27,
 R17R6 71, R17R7 443, R17R8 33 and R17R9 117. Ownership model 81,
 VT-d offline image 52 and qualification 48, DMAR 92, xHCI 330,
 USB controller PASS, HID 27, keyboard 56, input manager 25 and diagnostics
-163. QAC policy 17. Python discovery ran 8 tests with two skipped before
-the new evidence tests. The new evidence validator tests valid and rejected
+163. QAC policy 17. Python discovery ran 10 tests with two skipped after
+the new evidence tests. The new evidence validator passed two test methods with 14 rejection cases. It tests valid and rejected
 envelopes, including identity reuse, stale samples, missing cleanup,
 historical evidence and degraded grants. It is an offline model and grants
 no admission. Logs are under out/input3d-r17r10/hosted.
@@ -145,3 +145,4 @@ independent admissions with matching identity and nondegraded evidence.
 Then qualify device-specific ownership and draining, followed by remapping
 and isolation in a separately authorized phase. No live handoff, translation
 or native xHCI DMA is authorized. PHYSICAL_BOOT_HOLD remains active.
+
