@@ -80,3 +80,5 @@ The isolated AMD64 build passed using MinGW GCC 15.2.0, C++14 freestanding, no e
 Fresh tests passed 977 manager, 27 service, 71 trusted ownership and 443 AHCI checks. VT-d qualification, Intel DMAR, xHCI, USB HID, keyboard, input manager, diagnostics and USB controller scripts passed. Logs are in out/input3d-r17r8. The historical 70-check ownership baseline has been superseded by 71 checks.
 
 QAC reservation IDs f1d002ae96154e8885267ab99ec0f121 and e87f72616f2b480380d66a66ab67716b were released. Final census was zero QEMU processes, sessions, queued and blocked requests. No physical testing occurred.
+
+Both R17R6 boots also captured QMP query-pci inventories. The first confirms the seven BDFs and vendor/device IDs in the matrix above. QMP region sizes are host-side model evidence and are unavailable as trusted kernel BAR descriptors. QMP inventory does not verify BME, aliases, ownership or drain. The PCI census Python suite passed two tests.
