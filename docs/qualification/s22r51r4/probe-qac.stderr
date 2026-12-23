@@ -1,0 +1,7 @@
+QAC reservation requested: id=6ba779274d2548bd91e3037a1c84cd94 project=guideXOSServer mode=acceptance
+QAC exclusive reservation granted: id=6ba779274d2548bd91e3037a1c84cd94
+QAC QEMU launched: reservation=6ba779274d2548bd91e3037a1c84cd94 pid=27428 executable=C:\Program Files\qemu\qemu-system-x86_64.exe launch_utc=2026-12-23T23:00:45.4161237+00:00
+{"reservationId":"6ba779274d2548bd91e3037a1c84cd94","state":"Running","childProcessId":27428,"processIdentity":"C:\\Program Files\\qemu\\qemu-system-x86_64.exe","processStartTimeUtc":"2026-12-23T23:00:45.4161237+00:00"}
+QAC warning: reservation 6ba779274d2548bd91e3037a1c84cd94 is degraded. Exclusive conditions compromised: 1 unmanaged QEMU process(es) detected.
+QAC QEMU exited: reservation=6ba779274d2548bd91e3037a1c84cd94 pid=27428 exitCode=0 exit_utc=2026-12-23T23:01:39.9054711Z
+QAC reservation released: id=6ba779274d2548bd91e3037a1c84cd94 pid=27428

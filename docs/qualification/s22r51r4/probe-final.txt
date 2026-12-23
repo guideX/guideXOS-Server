@@ -1,0 +1,14 @@
+Coordinator: Online
+Name: guideXOS QAC
+Version: 2.0.0
+PID: 12164
+Started (UTC): 2026-12-20T18:24:00.3500915+00:00
+Uptime: 275861s
+QEMU processes: 0 (0 foreign)
+Managed development limit: 2
+Managed sessions: 0; queued: 0; blocked: 0
+Coordinator: Online (guideXOS QAC 2.0.0)
+Reservations: 0
+Managed sessions: 0
+Queued reservations: 0
+{"id":"6ba779274d2548bd91e3037a1c84cd94","project":"guideXOSServer","owner":"LEON2_RDT\\guideX (PID 21052)","mode":"acceptance","state":"Released","requestedAtUtc":"2026-12-23T23:00:44.9420816+00:00","grantedAtUtc":"2026-12-23T23:00:44.9421095+00:00","queuePosition":0,"processId":27428,"processStartTimeUtc":"2026-12-23T23:00:45.4161237+00:00","processIdentity":"C:\\Program Files\\qemu\\qemu-system-x86_64.exe","durationSeconds":54,"reason":"Managed child exited.","degraded":false,"ownerProcessStartedAtUtc":"2026-12-23T23:00:44.8179867+00:00","ownerLiveness":"Verified","retainReservationOnChildExit":false}

@@ -1,0 +1,68 @@
+[
+  {
+    "inspect": {
+      "id": "6ba779274d2548bd91e3037a1c84cd94",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 21052)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-23T23:00:44.9420816+00:00",
+      "grantedAtUtc": "2026-12-23T23:00:44.9421095+00:00",
+      "queuePosition": 0,
+      "processId": 27428,
+      "processStartTimeUtc": "2026-12-23T23:00:45.4161237+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 51,
+      "reason": "Exclusive conditions compromised: 1 unmanaged QEMU process(es) detected.",
+      "degraded": true,
+      "ownerProcessStartedAtUtc": "2026-12-23T23:00:44.8179867+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 27428 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-23T23:00:45.4161237+00:00 | unmanaged/foreign\nReservations: 0\nManaged sessions: 0\nCoordinator warning: 1 foreign QEMU process(es) detected; acceptance reservations are blocked.\n"
+  },
+  {
+    "inspect": {
+      "id": "6ba779274d2548bd91e3037a1c84cd94",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 21052)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-23T23:00:44.9420816+00:00",
+      "grantedAtUtc": "2026-12-23T23:00:44.9421095+00:00",
+      "queuePosition": 0,
+      "processId": 27428,
+      "processStartTimeUtc": "2026-12-23T23:00:45.4161237+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 52,
+      "reason": "Exclusive conditions compromised: 1 unmanaged QEMU process(es) detected.",
+      "degraded": true,
+      "ownerProcessStartedAtUtc": "2026-12-23T23:00:44.8179867+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 27428 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-23T23:00:45.4161237+00:00 | unmanaged/foreign\nReservations: 0\nManaged sessions: 0\nCoordinator warning: 1 foreign QEMU process(es) detected; acceptance reservations are blocked.\n"
+  },
+  {
+    "inspect": {
+      "id": "6ba779274d2548bd91e3037a1c84cd94",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 21052)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-23T23:00:44.9420816+00:00",
+      "grantedAtUtc": "2026-12-23T23:00:44.9421095+00:00",
+      "queuePosition": 0,
+      "processId": 27428,
+      "processStartTimeUtc": "2026-12-23T23:00:45.4161237+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 53,
+      "reason": "Exclusive conditions compromised: 1 unmanaged QEMU process(es) detected.",
+      "degraded": true,
+      "ownerProcessStartedAtUtc": "2026-12-23T23:00:44.8179867+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 27428 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-23T23:00:45.4161237+00:00 | unmanaged/foreign\nReservations: 0\nManaged sessions: 0\nCoordinator warning: 1 foreign QEMU process(es) detected; acceptance reservations are blocked.\n"
+  }
+]
