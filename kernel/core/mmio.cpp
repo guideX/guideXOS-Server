@@ -643,6 +643,14 @@ bool mapForDevice(uint64_t physicalBase, uint64_t length,
         }
         return false;
     }
+    // Supervisor writes honor a read-only leaf only while CR0.WP is set.
+    // Do not silently weaken an exclusive read-only mapping.
+    if ((flags & MAP_FLAG_READ_ONLY) && !(kernel::arch::read_cr0() & (1ULL<<16))) {
+        report.reason="read-only MMIO requires CR0 write protection";
+        report.nextKernelFeature="CR0.WP";
+        if (reportOut) *reportOut=report;
+        return false;
+    }
 
     if (length == 0) {
         report.reason = "MMIO range length is zero";

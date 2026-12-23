@@ -39,7 +39,8 @@ firmware memory from mapping admission. A topology epoch change invalidates
 the handoff. Reuse of a BDF cannot restore it.
 
 The boot-only AHCI observer uses the existing MMIO mapper with exclusive,
-supervisor-only, uncached, NX, read-only leaves. It rejects existing window
+supervisor-only, uncached, NX, read-only leaves. The mapper requires CR0.WP
+for read-only mappings. It rejects existing window
 and identity aliases. The scoped owner holds a generation-bound lease and
 retires the mapping after the last reader. Failed unmapping quarantines the
 mapping and prevents further observation. This path relies on the current

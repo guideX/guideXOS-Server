@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Boot1','Boot2')]
+    [ValidateSet('Boot1','Boot2','InputProbe','R6InputProbe')]
     [string]$Scenario,
     [Parameter(Mandatory)]
     [string]$IsoSha256,
@@ -32,8 +32,10 @@ function Get-Census([string]$File) {
     $lines | Set-Content $File
     return ($lines -join "`n")
 }
-function Send-Qmp([string]$Command) {
-    $writer.WriteLine((@{execute=$Command} | ConvertTo-Json -Compress))
+function Send-Qmp([string]$Command, $Arguments=$null) {
+    $request=@{execute=$Command}
+    if ($null -ne $Arguments) { $request.arguments=$Arguments }
+    $writer.WriteLine(($request | ConvertTo-Json -Depth 6 -Compress))
     Add-Content $qmpLog ("UTC={0:o} SEND {1}" -f [DateTime]::UtcNow, $Command)
     while ($true) {
         $line = $reader.ReadLine()
@@ -119,7 +121,16 @@ try {
         if ($serialText -match '\[KERNEL\] Entering main loop') { $boot = $true; break }
         Start-Sleep -Milliseconds 250
     }
-        $blocked = $serialText -match '\[XHCI\] DMA blocked:'
+    if ($boot -and $Scenario -like '*InputProbe') {
+        Send-Qmp 'send-key' @{keys=@(@{type='qcode';data='a'}); 'hold-time'=100}
+        $deadline=[DateTime]::UtcNow.AddSeconds(8)
+        while ([DateTime]::UtcNow -lt $deadline) {
+            $serialText=[string](Get-Content $serial -Raw)
+            if ($serialText -match '\[INPUT-R12\] desktop=DELIVERED source=PS2_KEYBOARD') { break }
+            Start-Sleep -Milliseconds 200
+        }
+    }
+    $blocked = $serialText -match '\[XHCI\] DMA blocked:'
     Send-Qmp 'query-version'
     Send-Qmp 'query-pci'
     Send-Qmp 'query-blockstats'
@@ -138,13 +149,10 @@ finally {
     if ($null -ne $reader) { $reader.Dispose() }
     if ($null -ne $client) { $client.Dispose() }
     try { $null = Get-Census (Join-Path $run 'postflight.log') } catch { $failure = $_.Exception.Message }
-    $result = @{scenario=$Scenario; boot=$boot; dmaBlocked=$blocked; firmwareCollected=($serialText -match '\[PCI-RESOURCE\] records='); handoffAccepted=($serialText -match 'handoff accepted records='); ahciObserved=($serialText -match 'MMIO=RETIRED'); qmpQuit=$quit; error=$failure
+    $result = @{scenario=$Scenario; boot=$boot; dmaBlocked=$blocked; desktopInput=($serialText -match '\[INPUT-R12\] desktop=DELIVERED source=PS2_KEYBOARD'); firmwareCollected=($serialText -match '\[PCI-RESOURCE\] records='); handoffAccepted=($serialText -match 'handoff accepted records='); ahciObserved=($serialText -match 'MMIO=RETIRED'); qmpQuit=$quit; error=$failure
         qacExited=($null -ne $process -and $process.HasExited); isoSha256=$IsoSha256}
     $result | ConvertTo-Json | Set-Content (Join-Path $run 'result.json')
     Write-Output "$run"
     $result
 }
 if ($failure -or -not $boot) { throw 'Guest qualification incomplete' }
-
-
-
