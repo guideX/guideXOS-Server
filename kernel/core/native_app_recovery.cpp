@@ -185,5 +185,17 @@ Result Runtime::queryTarget(Identity target, const managed_execution::Runtime& e
     }
     return latest ? query(latest->value.handle, executions, out) : Result::Unavailable;
 }
+Result Runtime::queryLastTerminal(Identity target, const managed_execution::Runtime& executions,
+                                  SnapshotV1* out) const {
+    if (!out) return Result::InvalidArgument;
+    if (!initialized) return Result::NotInitialized;
+    const Record* latest = nullptr;
+    for (uint32_t n = 0; n < kCapacity; ++n) {
+        const Record& r = records[n];
+        if (r.occupied && same(r.value.target, target) && !live(r.value.state) &&
+            (!latest || r.value.handle.id > latest->value.handle.id)) latest = &r;
+    }
+    return latest ? query(latest->value.handle, executions, out) : Result::Unavailable;
+}
 Runtime& runtime() { static Runtime instance{}; return instance; }
 } }

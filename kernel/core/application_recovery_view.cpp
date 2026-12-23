@@ -9,6 +9,7 @@ bool sameTarget(native_app_health::Identity a, native_app_health::Identity b) {
 }
 Row makeRow(const managed_execution::SnapshotV1& x, const native_app_health::SnapshotV1* h,
     bool cooperative, const native_app_recovery::SnapshotV1* r,
+    const native_app_recovery::SnapshotV1* outcome,
     application_recovery_policy::Decision decision) {
     Row row{};
     row.target.execution = x.handle;
@@ -28,8 +29,11 @@ Row makeRow(const managed_execution::SnapshotV1& x, const native_app_health::Sna
     row.cooperative = cooperative;
     if (r) {
         row.hasRecovery = true; row.recovery = r->state;
-        row.progressDeadline = r->state == native_app_recovery::State::TimedOut &&
-            r->acknowledgement == native_app_recovery::Ack::Accepted;
+    }
+    if (outcome) {
+        row.hasOutcome = true; row.outcome = outcome->state;
+        row.progressDeadline = outcome->state == native_app_recovery::State::TimedOut &&
+            outcome->acknowledgement == native_app_recovery::Ack::Accepted;
     }
     return row;
 }

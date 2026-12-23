@@ -4312,7 +4312,7 @@ size_t enumerate(Row* rows, size_t capacity) {
         if (best == count) break;
         const auto& x = records[best];
         native_app_health::SnapshotV1 h{};
-        native_app_recovery::SnapshotV1 r{};
+        native_app_recovery::SnapshotV1 r{}, outcome{};
         bool monitored = native_elf::s_health.queryExecution(x.handle, executions, &h) ==
             native_app_health::Result::Ok;
         auto& recovery = native_app_recovery::runtime();
@@ -4323,8 +4323,15 @@ size_t enumerate(Row* rows, size_t capacity) {
             application_recovery_policy::Eligibility::MonitoringUnavailable, 0, 0};
         if (monitored) decision = application_recovery_policy::runtime().evaluate(
             h.identity, native_elf::health_clock(), native_elf::s_health, recovery, executions);
+        bool terminal = monitored && application_recovery_policy::runtime().lastOutcome(
+            h.identity, executions, &outcome);
+        native_app_recovery::SnapshotV1 latestTerminal{};
+        if (monitored && recovery.queryLastTerminal(h.identity, executions, &latestTerminal) ==
+            native_app_recovery::Result::Ok && (!terminal || latestTerminal.handle.id > outcome.handle.id)) {
+            outcome = latestTerminal; terminal = true;
+        }
         rows[written++] = makeRow(x, monitored ? &h : nullptr, supported,
-                                  requested ? &r : nullptr, decision);
+                                  requested ? &r : nullptr, terminal ? &outcome : nullptr, decision);
         records[best].version = 0;
     }
     return written;

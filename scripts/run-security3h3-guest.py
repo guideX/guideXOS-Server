@@ -19,10 +19,11 @@ spec.loader.exec_module(q)
 q.BASE = BASE
 
 def main():
-    manifest = json.loads((BASE / "candidate-manifest.json").read_text())
-    if q.tree(BASE / "candidate/ESP") != (manifest["espTreeSha256"], manifest["espFileCount"]):
+    candidate = BASE / "candidate-v2"
+    manifest = json.loads((BASE / "candidate-v2-manifest.json").read_text())
+    if q.tree(candidate / "ESP") != (manifest["espTreeSha256"], manifest["espFileCount"]):
         raise RuntimeError("Candidate ESP hash mismatch")
-    for key, path in (("varsSha256", BASE / "candidate/vars.fd"), ("qemuSha256", q.QEMU),
+    for key, path in (("varsSha256", candidate / "vars.fd"), ("qemuSha256", q.QEMU),
                       ("codeSha256", q.CODE)):
         if q.sha(path) != manifest[key]: raise RuntimeError(key + " mismatch")
     run = BASE / "runs" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
@@ -32,8 +33,8 @@ def main():
     first = q.snapshot(); save("qac-preflight.json", first)
     if not first["eligible"]:
         save("result.json", {"status": "QAC_DEFERRED", "admitted": False}); return 20
-    shutil.copytree(BASE / "candidate/ESP", run / "ESP")
-    shutil.copyfile(BASE / "candidate/vars.fd", run / "vars.fd")
+    shutil.copytree(candidate / "ESP", run / "ESP")
+    shutil.copyfile(candidate / "vars.fd", run / "vars.fd")
     q.PORT = q.select_qmp_port()
     serial = run / "serial.log"
     args = ["-name", "SECURITY3H3-Diagnostic", "-machine", "pc,accel=tcg", "-smp", "1",

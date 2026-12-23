@@ -48,6 +48,8 @@ public:
                  SnapshotV1* output) const;
     Result queryTarget(Identity target, const managed_execution::Runtime& executions,
                        SnapshotV1* output) const;
+    Result queryLastTerminal(Identity target, const managed_execution::Runtime& executions,
+                             SnapshotV1* output) const;
     bool supports(Identity target) const;
 private:
     struct Binding { bool occupied; Identity target; };

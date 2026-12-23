@@ -27,6 +27,8 @@ public:
     void initialize(Limits limits = kDiagnosticDefaults);
     void observe(const native_app_health::SnapshotV1& health, native_app_health::Clock now);
     void finish(native_app_health::Identity target);
+    bool lastOutcome(native_app_health::Identity target,
+        const managed_execution::Runtime& executions, native_app_recovery::SnapshotV1* output);
     Decision evaluate(native_app_health::Identity target, native_app_health::Clock now,
         const native_app_health::Runtime& health, const native_app_recovery::Runtime& recovery,
         const managed_execution::Runtime& executions);
@@ -36,9 +38,10 @@ public:
         native_app_recovery::Handle* output);
 private:
     struct Episode {
-        bool occupied, stalled, progressed, hasRequest, terminalSeen, clockValid;
+        bool occupied, stalled, progressed, hasRequest, terminalSeen, clockValid, hasOutcome;
         native_app_health::Identity target;
         native_app_recovery::Handle request;
+        native_app_recovery::SnapshotV1 outcome;
         uint64_t stallSequence, lastTick, terminalTick;
         uint8_t attempts;
     };

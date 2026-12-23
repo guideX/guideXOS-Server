@@ -69,7 +69,19 @@ void Runtime::sync(Episode& e, native_app_health::Clock c,
     if (!live(r.state)) {
         e.terminalSeen = true;
         e.terminalTick = r.lastObservedTick > c.tick ? c.tick : r.lastObservedTick;
+        e.outcome = r;
+        e.hasOutcome = true;
     }
+}
+bool Runtime::lastOutcome(native_app_health::Identity target,
+    const managed_execution::Runtime& executions, native_app_recovery::SnapshotV1* out) {
+    managed_execution::SnapshotV1 authorized{};
+    if (!out || executions.query(target.execution, &authorized) != managed_execution::Result::Ok)
+        return false;
+    Episode* e = find(target);
+    if (!e || !e->hasOutcome) return false;
+    *out = e->outcome;
+    return true;
 }
 Decision Runtime::evaluate(native_app_health::Identity target, native_app_health::Clock c,
     const native_app_health::Runtime& health, const native_app_recovery::Runtime& recovery,

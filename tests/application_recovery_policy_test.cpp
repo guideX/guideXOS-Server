@@ -97,7 +97,11 @@ int main() {
     check(decision(1540).eligibility == E::Available, "cooldown exact boundary");
     check(policy.request(id, {1540,true}, health, recovery, executions, &second) == r::Result::Ok &&
         second.id != first.id, "new request identity");
+    check(policy.lastOutcome(id, executions, &rs) && rs.state == r::State::TimedOut,
+        "previous outcome survives request record reuse");
     check(recovery.acknowledge(id, second, r::Ack::Declined, 1, {1541,true}) == r::Result::Ok, "decline");
+    check(recovery.queryLastTerminal(id, executions, &rs) == r::Result::Ok &&
+        rs.state == r::State::Declined, "last terminal outcome");
     check(decision(1541).eligibility == E::RetryLimitReached, "retry exhausted");
     for (int i = 0; i < 5; ++i) check(decision(1542).attempts == 2, "same episode retains attempts");
     check(health.progress(id, 2, {1543,true}) == h::Result::Ok, "genuine progress");
@@ -148,7 +152,7 @@ int main() {
     managed_execution::SnapshotV1 x{};
     check(executions.query(own, &x) == M::Ok, "authorized snapshot");
     std::memset(x.appId, 'X', sizeof(x.appId)); x.appId[0] = '\n';
-    auto row = v::makeRow(x, nullptr, false, nullptr, {E::MonitoringUnavailable,0,0});
+    auto row = v::makeRow(x, nullptr, false, nullptr, nullptr, {E::MonitoringUnavailable,0,0});
     check(row.name[0] == '?' && row.name[sizeof(row.name)-1] == 0, "bounded sanitized name");
     check(!row.monitored && !row.cooperative && !row.hasRecovery &&
         std::strcmp(v::healthLabel(row.health), "Monitoring unavailable") == 0, "unmonitored label");

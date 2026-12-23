@@ -8435,10 +8435,15 @@ static void draw_application_recovery()
                   rgb(170, 180, 200), 1);
         draw_text(x + 16, y + 134, r.cooperative ? "Cooperative recovery supported" :
                   "Cooperative recovery unavailable", rgb(170, 180, 200), 1);
-        draw_text(x + 16, y + 158, r.progressDeadline ? "Progress deadline expired" :
-                  (r.hasRecovery ? recoveryLabel(r.recovery) : "No recovery request"),
+        const bool pending = r.hasRecovery && (r.recovery == kernel::native_app_recovery::State::Pending ||
+            r.recovery == kernel::native_app_recovery::State::Acknowledged);
+        draw_text(x + 16, y + 158, "Current:", rgb(170, 180, 200), 1);
+        draw_text(x + 100, y + 158, pending ? recoveryLabel(r.recovery) : "No active request",
                   rgb(200, 200, 220), 1);
-        draw_text(x + 16, y + 182, kernel::application_recovery_policy::explanation(r.policy.eligibility),
+        draw_text(x + 16, y + 179, "Last outcome:", rgb(170, 180, 200), 1);
+        draw_text(x + 124, y + 179, r.progressDeadline ? "Progress deadline expired" :
+                  (r.hasOutcome ? recoveryLabel(r.outcome) : "None"), rgb(170, 180, 200), 1);
+        draw_text(x + 16, y + 199, kernel::application_recovery_policy::explanation(r.policy.eligibility),
                   rgb(170, 180, 200), 1);
     }
     recovery_button(x + 16, y + 222, 80, "Previous", selected > 0 && s_recoveryCount > 0);
