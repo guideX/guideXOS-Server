@@ -1,6 +1,7 @@
 #include "iommu_service_internal.h"
 #include "include/kernel/iommu_buffer_pool.h"
 #include "include/kernel/msi.h"
+#include "include/kernel/pci_resource_contract.h"
 
 #if defined(__x86_64__) && !defined(GXOS_IOMMU_HOSTED_TEST)
 extern "C" char __kernel_start[], __kernel_end[];
@@ -244,7 +245,17 @@ void observe_ahci_boot() {
         if (revalidate(h) != Status::Ok || r.segment) continue;
         uint8_t bus=uint8_t(r.requesterId>>8), dev=uint8_t((r.requesterId>>3)&31);
         uint8_t fn=uint8_t(r.requesterId&7);
-        uint32_t bar=msi::pci_config_read32(bus,dev,fn,0x24);
+        uint32_t header=msi::pci_config_read32(bus,dev,fn,0x0c);
+        if (((header >> 16) & 0x7f) != 0) continue;
+        pci_resource::Bars bars{};
+        bars.count=6;
+        for (unsigned j=0;j<6;++j)
+            bars.value[j]=msi::pci_config_read32(bus,dev,fn,uint8_t(0x10+4*j));
+        pci_resource::Type type;
+        uint64_t base;
+        if (!pci_resource::decode(bars,5,type,base) || type!=pci_resource::Type::Memory32 ||
+            (bars.value[5] & 15) || (base & 0x3ff)) continue;
+        uint32_t bar=bars.value[5];
         if (bar != msi::pci_config_read32(bus,dev,fn,0x24) || revalidate(h) != Status::Ok) continue;
         if (!result.pciVerified) {
             result.route=r; result.requesterSlot=i; result.bar=bar; result.pciVerified=true;

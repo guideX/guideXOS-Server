@@ -73,3 +73,7 @@ accounting, coordinated ownership of each affected device and the remapping
 unit, preserved mappings for continuing devices, and separately qualified
 hardware programming and isolation. No live handoff or engine stop is
 implemented in this phase.
+
+## R17R8
+
+BAR decoding is checked before the service records AHCI identity. Trusted per-BAR extents and a generation-bound mapping owner remain unavailable. No register reads are enabled. See INPUT3D_PCI_MMIO_RESOURCE_CONTRACT.md.

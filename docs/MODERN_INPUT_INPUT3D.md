@@ -2010,3 +2010,7 @@ resource extents. Hosted observation and handoff tests preserve R14 denial.
 Gate E remains blocked and PHYSICAL_BOOT_HOLD remains active.
 See [the qualification report](INPUT3D_R17R7_QUALIFICATION.md) and
 [the AHCI contract](INPUT3D_AHCI_HANDOFF_CONTRACT.md).
+
+## R17R8
+
+The PCI resource validation contract is hosted-qualified. Firmware handoff and runtime AHCI mapping remain blocked. Two R17R6 QAC boots reached the main loop with DMA refused. See INPUT3D_R17R8_QUALIFICATION.md for limits.
