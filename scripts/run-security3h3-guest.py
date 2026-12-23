@@ -19,8 +19,8 @@ spec.loader.exec_module(q)
 q.BASE = BASE
 
 def main():
-    candidate = BASE / "candidate-v2"
-    manifest = json.loads((BASE / "candidate-v2-manifest.json").read_text())
+    candidate = BASE / "candidate-v3"
+    manifest = json.loads((BASE / "candidate-v3-manifest.json").read_text())
     if q.tree(candidate / "ESP") != (manifest["espTreeSha256"], manifest["espFileCount"]):
         raise RuntimeError("Candidate ESP hash mismatch")
     for key, path in (("varsSha256", candidate / "vars.fd"), ("qemuSha256", q.QEMU),
@@ -61,6 +61,9 @@ def main():
                 end = min(deadline, time.monotonic() + timeout)
                 while time.monotonic() < end and child.poll() is None:
                     text = content()
+                    if "[SECURITY3H3] diagnostic admission prerequisites unavailable" in text or \
+                            "[SECURITY3H3] fixture returned FAIL" in text:
+                        raise RuntimeError("Diagnostic fixture prerequisites or launch failed; see serial.log")
                     match = re.search(pattern, text[after:])
                     if match: return match, after + match.end()
                     time.sleep(.15)

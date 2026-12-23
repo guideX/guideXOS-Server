@@ -26,7 +26,7 @@ def tree(root):
     return hashlib.sha256("\n".join(rows).encode()).hexdigest(), len(files)
 
 def main():
-    candidate = BASE / "candidate-v2"
+    candidate = BASE / "candidate-v3"
     if candidate.exists():
         raise SystemExit("Candidate already exists; preserve it and choose a new output directory.")
     proof = ROOT / "kernel/build/security3h3-proof/bin/kernel.elf"
@@ -62,7 +62,7 @@ def main():
         "proofBuildLogSha256": sha(BASE / "proof-build.log"),
         "normalBuildLogSha256": sha(BASE / "normal-build.log"),
     }
-    (BASE / "candidate-v2-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (BASE / "candidate-v3-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(json.dumps(manifest, indent=2))
 
 if __name__ == "__main__":

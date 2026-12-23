@@ -1398,11 +1398,18 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
                 diagnosticPassword, sizeof(diagnosticPassword) - 1, &diagnosticSession)
             : kernel::authentication::Result::SessionUnavailable;
         const bool diagnosticAuthorized = diagnosticLogin == kernel::authentication::Result::Ok ||
+            diagnosticLogin == kernel::authentication::Result::OkPersistent ||
             diagnosticLogin == kernel::authentication::Result::OkVolatile;
         const bool diagnosticPointer = kernel::input::set_preferred_source(kernel::input::InputSource::PS2);
         kernel::serial::puts(diagnosticAuthorized && diagnosticPointer
             ? "[SECURITY3H3] authenticated diagnostic session and PS2 pointer ready\n"
             : "[SECURITY3H3] diagnostic admission prerequisites unavailable\n");
+        if (!diagnosticAuthorized || !diagnosticPointer) {
+            kernel::serial::puts("[SECURITY3H3] authentication result=");
+            kernel::serial::puts(kernel::authentication::resultName(diagnosticLogin));
+            kernel::serial::puts(" pointer=");
+            kernel::serial::puts(diagnosticPointer ? "yes\n" : "no\n");
+        }
         const bool diagnosticLaunched = schedulerCanRun && diagnosticAuthorized && diagnosticPointer &&
             kernel::native_elf::launch("com.guidexos.recovery-ui-fixture");
         kernel::serial::puts(diagnosticLaunched ? "[SECURITY3H3] fixture returned PASS\n"
