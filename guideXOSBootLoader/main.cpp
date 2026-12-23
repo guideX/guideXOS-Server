@@ -1670,6 +1670,8 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     guideXOS::debug::SerialPrintHex32(pciResourceStats.queries);
     guideXOS::debug::SerialPrint(" rejected=");
     guideXOS::debug::SerialPrintHex32(pciResourceStats.rejected);
+    guideXOS::debug::SerialPrint(" edkAlignment=");
+    guideXOS::debug::SerialPrintHex32(pciResourceStats.alignmentDescriptors);
     guideXOS::debug::SerialPrint(" firstMax=");
     guideXOS::debug::SerialPrintHex64(pciResourceStats.firstMax);
     guideXOS::debug::SerialPrint(" firstLength=");

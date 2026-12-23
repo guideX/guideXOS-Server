@@ -30,7 +30,13 @@ struct Io {
     UINT64 romSize; VOID* rom;
 };
 using Locate=EFI_STATUS (EFIAPI *)(UINT32,EFI_GUID*,VOID*,UINTN*,EFI_HANDLE**);
-struct Stats { UINT32 handles, queries, accepted, rejected; UINT64 firstMax, firstLength; };
+struct Stats { UINT32 handles, queries, accepted, rejected, alignmentDescriptors; UINT64 firstMax, firstLength; };
+static inline bool edk_vendor(const CHAR16* vendor) {
+    static const CHAR16 name[]={'E','D','K',' ','I','I',0};
+    if (!vendor) return false;
+    for (unsigned i=0;i<7;++i) if (vendor[i]!=name[i]) return false;
+    return true;
+}
 static inline bool readable_pool_span(EFI_BOOT_SERVICES* bs,VOID* scratch,UINTN capacity,
                                      const VOID* ptr,UINTN bytes) {
     UINTN size=capacity,key=0,stride=0; UINT32 version=0;
@@ -54,6 +60,7 @@ static inline void collect(EFI_SYSTEM_TABLE* st,UINT8* out,Stats* stats=nullptr)
     using namespace gx_pci_wire;
     for (UINT32 i=0;i<Capacity;++i) out[i]=0;
     UINT32 count=0; bool partial=false;
+    bool edk=edk_vendor(st->FirmwareVendor);
     auto* bs=st->BootServices;
     EFI_GUID guid={0x4cf5b200,0x68b8,0x4ca5,{0x9e,0xec,0xb2,0x3e,0x3f,0x50,0x02,0x9a}};
     EFI_HANDLE* handles=nullptr; UINTN n=0;
@@ -96,10 +103,10 @@ static inline void collect(EFI_SYSTEM_TABLE* st,UINT8* out,Stats* stats=nullptr)
             VOID* resources=nullptr;
             if (stats) ++stats->queries;
             status=io->getBar(io,(UINT8)index,nullptr,&resources);
-            UINT64 length=0; bool ok=false;
+            UINT64 length=0; bool ok=false,alignment=false;
             if (!EFI_ERROR(status) && resources &&
                 readable_pool_span(bs,scratch,scratchBytes,resources,48)) {
-                ok=parse_bar((const UINT8*)resources,48,width,base,length);
+                ok=parse_bar((const UINT8*)resources,48,width,base,length,edk,&alignment);
                 if (!ok && stats && !stats->rejected) {
                     stats->firstMax=u64((const UINT8*)resources+22);
                     stats->firstLength=u64((const UINT8*)resources+38);
@@ -112,10 +119,11 @@ static inline void collect(EFI_SYSTEM_TABLE* st,UINT8* out,Stats* stats=nullptr)
             r[3]=(UINT8)dev; r[4]=(UINT8)fn; r[5]=(UINT8)index; r[6]=width;
             r[8]=(UINT8)id; r[9]=(UINT8)(id>>8); r[10]=(UINT8)(id>>16); r[11]=(UINT8)(id>>24);
             r[12]=(UINT8)(cls>>8); r[13]=(UINT8)(cls>>16); r[14]=(UINT8)(cls>>24);
-            put64(r+16,base); put64(r+24,length); put32(r+32,FirmwarePciIo); put32(r+36,1);
+            put64(r+16,base); put64(r+24,length); put32(r+32,FirmwarePciIo); put32(r+36,alignment?3:1);
             if (!record_valid(r)) { for (unsigned t=0;t<RecordBytes;++t) r[t]=0; partial=true; continue; }
             ++count;
             if (stats) ++stats->accepted;
+            if (stats && alignment) ++stats->alignmentDescriptors;
         }
     }
     if (handles) bs->FreePool(handles);

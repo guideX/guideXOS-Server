@@ -76,6 +76,10 @@ int main() {
     descriptor(); pool[3]=1; CHECK(!parse_bar(pool,48,32,0xfebf0000,size));
     descriptor(); put64(pool+38,0); CHECK(!parse_bar(pool,48,32,0xfebf0000,size));
     descriptor(); put64(pool+30,1); CHECK(!parse_bar(pool,48,32,0xfebf0000,size));
+    descriptor(); put64(pool+22,4095); bool alignment=false;
+    CHECK(!parse_bar(pool,48,32,0xfebf0000,size));
+    CHECK(parse_bar(pool,48,32,0xfebf0000,size,true,&alignment) && alignment && size==4096);
+    put64(pool+22,4094); CHECK(!parse_bar(pool,48,32,0xfebf0000,size,true,&alignment));
     descriptor(); put64(pool+6,64); put64(pool+14,0x100000000ULL);
     put64(pool+22,0x100000fffULL);
     CHECK(parse_bar(pool,48,64,0x100000000ULL,size) && size==4096);
