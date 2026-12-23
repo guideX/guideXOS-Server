@@ -98,8 +98,9 @@ the cause of the earlier interruption.
 
 QAC was online with one managed session and one managed QEMU process during
 preflight. Its owner and reservation were left untouched. No exclusive grant
-was requested because platform prerequisites remain unqualified. The final
-census reported zero reservations, sessions, queued requests and QEMU processes.
+was requested because platform prerequisites remain unqualified. An intermediate
+census was clear. The final census showed a new managed session and one QEMU
+process belonging to another owner. That session was left untouched.
 Scenarios A–E
 are **NOT RUN**. Authorized, denied and revoked DMA remain **NOT PROVEN**.
 
