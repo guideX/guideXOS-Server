@@ -38,6 +38,7 @@ extern "C" { uint64_t gxos_s22r42_resume_frame = 0u; }
 #include "include/kernel/interrupts.h"
 #include "include/kernel/native_elf_fault.h"
 #include "include/kernel/physical_frame_owner.h"
+#include "include/kernel/protected_reap_contract.h"
 #include "include/kernel/serial_debug.h"
 #include "include/kernel/task_address_space.h"
 
@@ -299,9 +300,6 @@ static WindowAccounting window_accounting() {
     memory::get_frame_accounting(&a.frames);
     a.windows=protected_window_service::accounting();
     a.handles=protected_resource_service::open_handle_count();
-#if defined(GXOS_S22R51_NOTEPAD)
-    a.handles+=protected_document::kernel_service().count();
-#endif
 #if defined(GXOS_S22R51_NOTEPAD)
     a.handles+=protected_document::kernel_service().count();
 #endif
@@ -1064,24 +1062,6 @@ static bool release_unmapped_frame(uint64_t physical,
 
 #if defined(GXOS_ENABLE_S22R32_MULTITASK_DIAGNOSTIC) && \
     defined(GXOS_ENABLE_S22R33_ISOLATION_DIAGNOSTIC)
-static bool s22r32_task_reap_delta_valid(const memory::FrameAccounting& before,
-                                         const memory::FrameAccounting& after)
-{
-    if (before.pageTableFrames < after.pageTableFrames ||
-        before.freeFrames > after.freeFrames) return false;
-    const uint32_t pageTableDelta = before.pageTableFrames - after.pageTableFrames;
-    return before.capacityFrames == after.capacityFrames &&
-           before.reservedFrames == after.reservedFrames &&
-           before.kernelOwnedFrames == after.kernelOwnedFrames &&
-           before.sharedKernelFrames == after.sharedKernelFrames &&
-           before.taskDataFrames == after.taskDataFrames + 1u &&
-           before.taskCodeFrames == after.taskCodeFrames + 1u &&
-           before.taskStackFrames == after.taskStackFrames + 1u &&
-           pageTableDelta != 0u &&
-           before.mappedTaskFrames == after.mappedTaskFrames + 3u &&
-           after.freeFrames == before.freeFrames + 3u + pageTableDelta;
-}
-
 static bool cleanup_task_selective(const memory::AddressSpacePlatform& platform)
 {
     uint64_t currentRsp = 0u;
@@ -1103,6 +1083,7 @@ static bool cleanup_task_selective(const memory::AddressSpacePlatform& platform)
 
     memory::FrameAccounting before{};
     memory::get_frame_accounting(&before);
+    const uint32_t mappings=s_task.addressSpace.mappingCount;
 #if defined(GXOS_ENABLE_S22R36_PROTECTED_SYSCALL_DIAGNOSTIC)
 #if defined(GXOS_S22R51_NOTEPAD)
     protected_document::close_task(s_task.identity,s_task.generation);
@@ -1132,7 +1113,13 @@ static bool cleanup_task_selective(const memory::AddressSpacePlatform& platform)
     }
     memory::FrameAccounting after{};
     memory::get_frame_accounting(&after);
-    if (!s22r32_task_reap_delta_valid(before, after)) {
+    if (!protected_reap::valid_delta(before,after,mappings,
+#if defined(GXOS_S22R51_NOTEPAD)
+        true
+#else
+        false
+#endif
+    )) {
         serial::puts("[S22R33-REAP] failure=selective-frame-delta\n");
         return false;
     }
