@@ -20,3 +20,9 @@ docs/QAC_RECOVERY2_REPORT.md text eol=lf
 
 # S22R45 evidence inventory covers the captured bytes.
 docs/evidence/s22r45/** -text
+
+# S22R51R3 evidence checksums cover the exact stored bytes.
+docs/qualification/s22r51r3/** -text
+docs/qualification/s22r51r3/*.json text eol=lf
+docs/qualification/s22r51r3/*.txt text eol=lf
+docs/qualification/s22r51r3/SHA256SUMS text eol=lf

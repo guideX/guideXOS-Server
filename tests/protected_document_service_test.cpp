@@ -21,7 +21,8 @@ struct Files {
         path=p; pos=0; return 1;
     }
     int64_t write(int,const uint8_t* p,uint32_t n) {
-        if (failWrite) return n-1;
+        if (failWrite==1) return n-1;
+        if (failWrite==2) return -28; // storage full
         auto& v=files[path]; v.insert(v.end(),p,p+n); return n;
     }
     int64_t read(int,uint8_t* p,uint32_t n) {
@@ -78,12 +79,13 @@ int main() {
     assert(svc.close(a,h)==0 && svc.close(a,h)==BadHandle);
     assert(svc.read(a,h,0,out,1)==BadHandle);
     svc.close_owner(b); assert(svc.count()==0);
-    for (int failure=0;failure<4;++failure) {
+    for (int failure=0;failure<5;++failure) {
         Backend f; f.files.files[path]={'o','l','d'};
         if (failure==0) f.files.failWrite=1;
         if (failure==1) f.files.failSync=1;
         if (failure==2) f.files.failRename=2;
         if (failure==3) f.files.failSync=2;
+        if (failure==4) f.files.failWrite=2;
         assert(!f.replace(path,data,12));
         assert((f.files.files[path]==std::vector<uint8_t>{'o','l','d'}));
         assert(f.files.files.size()==1);

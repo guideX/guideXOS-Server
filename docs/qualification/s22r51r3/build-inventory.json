@@ -1,0 +1,110 @@
+{
+  "diagnostic": {
+    "buildId": "4b3abebc-626c-4b29-ba53-8b95a87d74e9",
+    "sourceCommit": "232dbc562ef795f141513e5506dcecb2ce6f5ad3",
+    "cleanSource": true,
+    "flags": "-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE -DGXOS_S22R36_DIAGNOSTIC_BUILD -DGXOS_S22R38_DIAGNOSTIC_BUILD -DGXOS_S22R40_MANIFEST_VIEWER -DGXOS_ENABLE_S22R42_PROTECTED_WINDOWS -DGXOS_S22R51_NOTEPAD -DGXOS_S22R51_NOTEPAD_QUALIFICATION",
+    "bootloaderSha256": "b1334f83e97b770918e0dce675f61d98ff2017bc604e51bd14324d519bb51e56",
+    "kernelSha256": "9f1b88aeb450a8a8ef17baf1f697a3084c5e12f23410cfbd666fcce562b227d9",
+    "ramdiskSha256": "40db209463fe8868528f2b679db1ff8afb2925dcfdc2c094abc2e6a0c6acdcc1",
+    "notepadPresent": true,
+    "notepadSha256": "a49a328b406812e5e2fb7f75bb66eaca6bd6cb5e0aac231e769c52069edc6afd"
+  },
+  "production": {
+    "buildId": "79443124-8c86-48fc-a055-4af1663d619f",
+    "sourceCommit": "232dbc562ef795f141513e5506dcecb2ce6f5ad3",
+    "cleanSource": true,
+    "flags": "-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE",
+    "bootloaderSha256": "9c795bedc9a0979d425d72ff1a12a09f49ba132b73ae1f7d2ad407caf201423f",
+    "kernelSha256": "0878946d5f2b82c1c04e74745a3d4052d2101cf694bd881f257c31587d3fb873",
+    "ramdiskSha256": "27fc2310f78aa38d47a2813f07cbec829dd81cfa4211f90b28e28cb572feb578",
+    "notepadPresent": false
+  },
+  "iso": {
+    "path": "S22R51R3-NOTEPAD-NOT-PUBLIC.iso",
+    "bytes": 134285312,
+    "sha256": "a81e84fa9696cf5911b2fc57cb553483de5453687001b7e2f70dccf7c71f07a5"
+  },
+  "hosted": [
+    {
+      "test": "test-s22r37-protected-elf",
+      "exitCode": 0
+    },
+    {
+      "test": "test-s22r38-protected-execution",
+      "exitCode": 0
+    },
+    {
+      "test": "test-s22r39-protected-services",
+      "exitCode": 0
+    },
+    {
+      "test": "test-s22r40-pilot",
+      "exitCode": 0
+    },
+    {
+      "test": "test-s22r41-launch-policy",
+      "exitCode": 0
+    },
+    {
+      "test": "test-s22r42-window-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-context-switch",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-exception-recovery-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-extended-state-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-multitask-scheduler-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-protected-resource-syscall-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-protected-task-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-task-termination-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-amd64-timer-preemption-contract",
+      "exitCode": 0
+    },
+    {
+      "test": "test-cpl3-fault-recovery-diagnostic-gate",
+      "exitCode": 0
+    },
+    {
+      "test": "test-native-elf-security-policy",
+      "exitCode": 0
+    },
+    {
+      "test": "protected_notepad_model_test",
+      "exitCode": 0
+    },
+    {
+      "test": "protected_document_service_test",
+      "exitCode": 0
+    },
+    {
+      "test": "protected_notepad_dispatch_test",
+      "exitCode": 0
+    },
+    {
+      "test": "protected_reap_contract_test",
+      "exitCode": 0
+    }
+  ]
+}

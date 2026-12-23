@@ -1,0 +1,516 @@
+{
+  "fxsave-A": {
+    "gates": {
+      "desktopLaunch": true,
+      "scrollRedraw": true,
+      "multilineKeyboard": true,
+      "keyboardSelection": true,
+      "mouseSelection": true,
+      "authorizedSave": true,
+      "authorizedOpen": true,
+      "independentInstances": true,
+      "cancellationCleanup": true,
+      "faultCleanup": true,
+      "closeRelaunchAndBaseline": true,
+      "legacyExplorer": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "xstate": "FXSAVE",
+    "qac": {
+      "mode": "acceptance",
+      "registeredChildVerified": true,
+      "terminalState": "Released",
+      "censusReportedSamePidForeign": true,
+      "degraded": true,
+      "noOtherQemuInAdmissionCensus": true
+    },
+    "guestShutdown": {
+      "guest": true,
+      "reason": "guest-shutdown"
+    },
+    "hostQuitAfterGuestShutdown": true,
+    "serialSha256": "517592b43394881317082d24400a2729b5049b24d9a07808a3ec1825f7e81205",
+    "serialGzipSha256": "bf6e207b805bd873b53a6e3647c23b53fbcb9d32ed6675393ae7476d987d142f",
+    "qmpLogSha256": "8c91bce7ea21f921ac0adbfc9d7c58efa3ba0a6556da0d0caf7e48fa3d3f7822",
+    "summarySha256": "e900171df46a5e9ced16d0e407dfc921079f7d9c6cb22d95a603197099516a63",
+    "offline": {
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 7,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 1389,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 8,
+          "size": 10,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 10,
+      "documentHex": "616c7068610a62657461",
+      "documentSha256": "bbfb79e82216bd2db1ad2c507d44ddf80aeb12f64f9562056afe93aad43154d9"
+    },
+    "screenshots": {
+      "scrolled": {
+        "originalPpmSha256": "2961c6208140a33fb6e3dd858b613b2e982065688444dfa296907361dbbe4d23",
+        "pngSha256": "943a2878fe0f7b1ec1a8d170e352eec673c9ae73686a23efa2f1820fdd00ad80",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "typed": {
+        "originalPpmSha256": "821d600b4e230623097ab62c3a6c07e0f42ee19ffde7e1deedb08ffee8812007",
+        "pngSha256": "57cbbe8e8457b55fccea36f0274f37902ba1dfd4b752d9d6c152c92dc4880858",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "keyboard-selection": {
+        "originalPpmSha256": "3410a34286f765e668956ff953d9e82741cbdc2bdb8689185ec3200959d16fb0",
+        "pngSha256": "741613b300201340a475c6dc66feaa233ad048b7b09cb2758e290c5f23ca5d50",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "mouse-selection": {
+        "originalPpmSha256": "a9ebd4d7be211b1b51a2937892879d8a87ab0d46d1d1da44186abd2d5d3c74a1",
+        "pngSha256": "ab44b7423d1b033c61d723b0ab3074adea374ce0452f717748f018aee2499f8e",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "saved": {
+        "originalPpmSha256": "239e8829c8e531c4afe9b6feb3458d1b81dc996cd53d9168d6fd8358c41b6c94",
+        "pngSha256": "3886055585e59d444791fb419db563a7c9b96828db50bcb24c0e684d79567a38",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "reopened": {
+        "originalPpmSha256": "a07e1f1a8e733fcda737d26ecbd84d4dc9ccb2631d114ab5635160251bb0c0c7",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "second-instance": {
+        "originalPpmSha256": "a4048e419388454e6b2f041c51052ddb27b6f7e533c6770be2a5ce3a3e6f58c5",
+        "pngSha256": "7c672804b0a295cccde981ccb76432333f9323bf5f498ab29ee0fd6d591dc4b0",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "surviving-instance": {
+        "originalPpmSha256": "a07e1f1a8e733fcda737d26ecbd84d4dc9ccb2631d114ab5635160251bb0c0c7",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "after-fault": {
+        "originalPpmSha256": "6500aa2e2ab59dc1fbbaeb972ac7ad6175ec1fe55982ef8334ecc188c5b2ed08",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "legacy-explorer": {
+        "originalPpmSha256": "5ad20919c60be77d90a7980e4e11ec6a85f85291a8118877ff2af005126852bf",
+        "pngSha256": "7f9fe7b99e9c59e4f6915afa27ed27ffa9a208ea65a9f1598131dc93d8b8d35c",
+        "crop": null
+      }
+    }
+  },
+  "fxsave-B": {
+    "gates": {
+      "desktopLaunch": true,
+      "persistentReopen": true,
+      "resave": true,
+      "baselineRestored": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "xstate": "FXSAVE",
+    "qac": {
+      "mode": "acceptance",
+      "registeredChildVerified": true,
+      "terminalState": "Released",
+      "censusReportedSamePidForeign": true,
+      "degraded": true,
+      "noOtherQemuInAdmissionCensus": true
+    },
+    "guestShutdown": {
+      "guest": true,
+      "reason": "guest-shutdown"
+    },
+    "hostQuitAfterGuestShutdown": true,
+    "serialSha256": "7b07326a825c47335e00ed4c9ade448f42e057cc75601ee45ca7d2441668fc6f",
+    "serialGzipSha256": "6e48edcb7d7fe7fc0e94397f0c4d0ff3fefa2c4a3cbf6f9116ed6d18cdef2444",
+    "qmpLogSha256": "a584799e75d70854e2c5749b2509eb48af05d37a7b3e8fa329f80aa4b6d7d814",
+    "summarySha256": "e23f55a0c1d830151b36c0a17ce9ccf8a5041361401accde4187d48cf27b2c7d",
+    "offline": {
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 7,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 1389,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 9,
+          "size": 16,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 16,
+      "documentHex": "616c7068610a626574610a67616d6d61",
+      "documentSha256": "f3220283d05d1ff2ae350cfe9e0e367cb5aef46e10efb203c8a53c678e2218c8"
+    },
+    "screenshots": {
+      "saved": {
+        "originalPpmSha256": "085943057bf9528edd5431a869cc692277df26c4df47a6ceb6d4332bb9000596",
+        "pngSha256": "08546620f5f94bc963c68905405798f66ca9bb4ca28849b1fbcc4e63d1415379",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "reopened": {
+        "originalPpmSha256": "e8a6b5e93a4122f64075227fce6af8c4f0dfe71a5b252783b6660501212c7aa3",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      }
+    }
+  },
+  "xsave-A": {
+    "gates": {
+      "desktopLaunch": true,
+      "scrollRedraw": true,
+      "multilineKeyboard": true,
+      "keyboardSelection": true,
+      "mouseSelection": true,
+      "authorizedSave": true,
+      "authorizedOpen": true,
+      "independentInstances": true,
+      "cancellationCleanup": true,
+      "faultCleanup": true,
+      "closeRelaunchAndBaseline": true,
+      "legacyExplorer": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "xstate": "XSAVE",
+    "qac": {
+      "mode": "acceptance",
+      "registeredChildVerified": true,
+      "terminalState": "Released",
+      "censusReportedSamePidForeign": true,
+      "degraded": true,
+      "noOtherQemuInAdmissionCensus": true
+    },
+    "guestShutdown": {
+      "guest": true,
+      "reason": "guest-shutdown"
+    },
+    "hostQuitAfterGuestShutdown": true,
+    "serialSha256": "b6ac609aa81906c1c0b64212f335a80556f8f55cbafd2a24199c3764cea6e18f",
+    "serialGzipSha256": "ec21b75ce70a83a8c8d35143c45c314463cabc3d353a29f0fc6d297fdaa462c1",
+    "qmpLogSha256": "4fe3888c42729dc1745eabfb6b102aff8e289fc9a22985a08cc9f0f165d89c6d",
+    "summarySha256": "c8af92eb14b8e2022a6a1c4f9b9694128741c84b1804e496ebee7bb70f5cfb09",
+    "offline": {
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 25,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 10241,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 26,
+          "size": 10,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 10,
+      "documentHex": "616c7068610a62657461",
+      "documentSha256": "bbfb79e82216bd2db1ad2c507d44ddf80aeb12f64f9562056afe93aad43154d9"
+    },
+    "screenshots": {
+      "scrolled": {
+        "originalPpmSha256": "fedaa39729620b406e4e4992616c9125db9c782431d742011bd01a00b5982f21",
+        "pngSha256": "943a2878fe0f7b1ec1a8d170e352eec673c9ae73686a23efa2f1820fdd00ad80",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "typed": {
+        "originalPpmSha256": "2628de6544fa0b5c92471b1578c753031879aeee42b4eddc08acbd7b07c076ad",
+        "pngSha256": "57cbbe8e8457b55fccea36f0274f37902ba1dfd4b752d9d6c152c92dc4880858",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "keyboard-selection": {
+        "originalPpmSha256": "35480bb2c703468d79684ed7b6706b03f9e24e415bf27d8c01c987aa2574508d",
+        "pngSha256": "741613b300201340a475c6dc66feaa233ad048b7b09cb2758e290c5f23ca5d50",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "mouse-selection": {
+        "originalPpmSha256": "d67ef4f55bb0ad277bfebcf97edcb9d9ca553bc4a43f9e0d8f686a40f087b70b",
+        "pngSha256": "ab44b7423d1b033c61d723b0ab3074adea374ce0452f717748f018aee2499f8e",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "saved": {
+        "originalPpmSha256": "748023c0fe683287994c1ba126c30a5abcd99f01de03aebc28e687bb895d9cb9",
+        "pngSha256": "3886055585e59d444791fb419db563a7c9b96828db50bcb24c0e684d79567a38",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "reopened": {
+        "originalPpmSha256": "302ee27fa26e20d47f1162b09090bd6f7aedd84a294d20435fe537160c7df781",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "second-instance": {
+        "originalPpmSha256": "244326974dcaf196c2e68a15ed63666d935c29caf060f9d416ddbf3ab3db25ca",
+        "pngSha256": "7c672804b0a295cccde981ccb76432333f9323bf5f498ab29ee0fd6d591dc4b0",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "surviving-instance": {
+        "originalPpmSha256": "19db1ef166a2afdbe335171da2bfa50ff59c35870286b8e1af78cbd032710249",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "after-fault": {
+        "originalPpmSha256": "19db1ef166a2afdbe335171da2bfa50ff59c35870286b8e1af78cbd032710249",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "legacy-explorer": {
+        "originalPpmSha256": "32d3cb2dbd9cc8bed824c471b3970c41b2fce859d4a47b35bb3d6eca65e9e065",
+        "pngSha256": "62ce122e46637aaf19b6f00f136892e1690b338865dd8c8dc96d3fae5de40584",
+        "crop": null
+      }
+    }
+  },
+  "xsave-B": {
+    "gates": {
+      "desktopLaunch": true,
+      "persistentReopen": true,
+      "resave": true,
+      "baselineRestored": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "xstate": "XSAVE",
+    "qac": {
+      "mode": "acceptance",
+      "registeredChildVerified": true,
+      "terminalState": "Released",
+      "censusReportedSamePidForeign": true,
+      "degraded": true,
+      "noOtherQemuInAdmissionCensus": true
+    },
+    "guestShutdown": {
+      "guest": true,
+      "reason": "guest-shutdown"
+    },
+    "hostQuitAfterGuestShutdown": true,
+    "serialSha256": "4868b470f504b380f4475d47733883d7c45cc1866c56d5122282f87515b34f28",
+    "serialGzipSha256": "4e8474193fa29fe3d188c64222a7020596dfbc38551974c373ec8008c5871f34",
+    "qmpLogSha256": "47211cfb87c7ec60e05c100d6688fab6cc6136954939a9b833e74b7243610c5c",
+    "summarySha256": "e3f9898a202f136f680579c1aaa90b846456bfb5bf324ae3818d2d9014bdb4cf",
+    "offline": {
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 25,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 10241,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 27,
+          "size": 16,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 16,
+      "documentHex": "616c7068610a626574610a67616d6d61",
+      "documentSha256": "f3220283d05d1ff2ae350cfe9e0e367cb5aef46e10efb203c8a53c678e2218c8"
+    },
+    "screenshots": {
+      "saved": {
+        "originalPpmSha256": "3730a67c103b347e97fce58797687c21757f579ad99df6cae007cbd16e8e634f",
+        "pngSha256": "08546620f5f94bc963c68905405798f66ca9bb4ca28849b1fbcc4e63d1415379",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      },
+      "reopened": {
+        "originalPpmSha256": "3ce00b50d9552937ad55865b9a6632fff6101664d261f1cc9d54b5335bae972d",
+        "pngSha256": "455759553ea851b1066e6823e19060f5dde77e4ec5d098bc057165e2906dd692",
+        "crop": [
+          510,
+          320,
+          770,
+          480
+        ]
+      }
+    }
+  }
+}

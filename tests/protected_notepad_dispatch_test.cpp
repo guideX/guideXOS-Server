@@ -60,4 +60,11 @@ int main() {
     assert(!memcmp(cp.data+60,"a\nb",3));
     svc.close_owner(one);
     assert(svc.count()==0 && svc.close(one,h)==BadHandle);
+    assert(dispatch(svc,cp,one,OpenOp,Version,Read,1,UINT64_MAX,0)==Invalid);
+    assert(dispatch(svc,cp,one,ReadOp,Version,h,40,1,UINT64_MAX)==Invalid);
+    assert(dispatch(svc,cp,one,CloseOp,Version,h^0x1000,0,0,0)==BadHandle);
+    auto reopened=dispatch(svc,cp,one,OpenOp,Version,Read,1,19,0);
+    assert(reopened>0 && reopened!=h);
+    assert(dispatch(svc,cp,one,ReadOp,Version,reopened,1023,2,0)==BadAddress);
+    assert(svc.close(one,reopened)==0);
 }
