@@ -64,7 +64,9 @@ The gate suite runs the real scheduler, wait queue, event and thread sources, pl
 - The small `BackgroundWork` block allocated by the runtime is not freed. It belongs to the image discard.
 - The R3B2 evaluator does not check the new line. It needs a rule for it before the next guest boot.
 
-## Scheduler defect found (not fixed)
+## Scheduler defect found
+
+**Update:** fixed later in `90b9fc0a`; see `docs/runtime/SCHEDULER_THREAD_EXIT_HANG.md`. The text below describes the state at `0f8b0808`.
 
 `exit_current_thread` in `kernel/core/process.cpp` halts forever if no thread is ready at the moment a thread exits. It never looks at the ready queue again, so a thread woken later by the timer is never resumed. The hosted suite hit this when a helper thread exited while the main thread was in a timed wait and the worker was parked. `terminate_process_threads` has the same loop.
 
