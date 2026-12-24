@@ -10,7 +10,7 @@ All source changes are in the isolated Server v0.5 candidate.
 
 | Checkout | Branch | Starting HEAD | Ending source/test HEAD | State |
 |---|---|---|---|---|
-| `D:\dev\guideXOSServer_DBG_PROD1_V05` | `codex/dbg-prod1-v05-integration` | `118961b461aa745d87dfa52c1305ce34ade9d2b5` | `61bcdb11f7ae735c4f33a3a2613ed2217b667dbd` | Launcher and fake-test commit; this report is committed separately. |
+| `D:\dev\guideXOSServer_DBG_PROD1_V05` | `codex/dbg-prod1-v05-integration` | `118961b461aa745d87dfa52c1305ce34ade9d2b5` | `dd486166ddc9d66c97c50b228d6855920e48f977` | Launcher and actual-entrypoint fake-test commits; this report is committed separately. |
 | `D:\dev\DeveloperStudio_DEBUG` | `DEVELOPER_STUDIO_DEBUGGING` | `c1acdb975984f4c0d0c7c3bbcb87d710debfc966` | same | Read-only. Three pre-existing recovery reports remain untouched. |
 | Requested `D:\dev\guideXOS_QAC` | — | — | — | Path absent. Read-only source reference was `D:\dev\QAC`, `main` at `e645cc557b0fbb556b6e18ec1ab6499395063094`; its pre-existing untracked `.vs/` was preserved. |
 | `D:\dev\guideXOSServer` | `codex/s22r43r2` | final audit: `76609b19cb5e89dc07e6ad0dc6c23196e787051e` | same | Clean; not edited. |
@@ -19,7 +19,7 @@ All source changes are in the isolated Server v0.5 candidate.
 | `D:\dev\guideXOSServer_DOTNET_SUPPORT` | `dotnet-recovery2` | final audit: `90b9fc0a3de030dd72c68fe302167f479ba37213` | same | Clean; not edited. |
 | Task Manager worktrees | — | — | — | Not edited. |
 
-No reset, stash, rebase, clean, force checkout, or push was performed. The launcher/test implementation commit is `61bcdb11f7ae735c4f33a3a2613ed2217b667dbd`. The final documentation update is the candidate branch tip reported in the task closeout.
+No reset, stash, rebase, clean, force checkout, or push was performed. Launcher and owner-sequence implementation is committed as `61bcdb11f7ae735c4f33a3a2613ed2217b667dbd`; the actual Phase28Q entrypoint fake checks are committed as `dd486166ddc9d66c97c50b228d6855920e48f977`. The final documentation update is the candidate branch tip reported in the task closeout.
 
 ## 2. QAC protocol and installed compatibility
 
@@ -68,7 +68,7 @@ All listed PowerShell runs used Windows PowerShell 5.1.
 
 | Check and invocation | Result |
 |---|---:|
-| `powershell.exe -ExecutionPolicy Bypass -File tests\test-phase28q-qac-admission.ps1` | **13/13 assertions passed** |
+| `powershell.exe -ExecutionPolicy Bypass -File tests\test-phase28q-qac-admission.ps1` | **15/15 assertions passed** |
 | `powershell.exe -ExecutionPolicy Bypass -File tests\test-phase30b-qac-owner.ps1` | **16/16 assertions passed** |
 | `powershell.exe -ExecutionPolicy Bypass -File tests\test-developer-studio-qac-acceptance.ps1` | **35/35 assertions passed** |
 | `System.Management.Automation.Language.Parser::ParseFile` on the retained-session module, owner-runner, modified bootstrap, and both new test files | **5/5 parsed with zero errors** |
@@ -78,7 +78,7 @@ All listed PowerShell runs used Windows PowerShell 5.1.
 
 The native runtime compile emitted two warnings in unchanged source (`strncpy` truncation and misleading indentation); the build and all five executions succeeded. Test executables were placed under `%TEMP%`, not in the candidate checkout.
 
-The tests call the production shared launch helpers and owner-sequence code used by the entrypoints, with an in-memory transport and fake process factory; source assertions verify that the bootstrap and owner entrypoints call those same functions. They do not execute the full image staging/build workflow. The Phase28Q fixtures cover denial, unavailable coordinator, ambiguous admission without retry, late-response reconciliation, stale identity, valid child registration/finish while retaining the owner, queued cancellation, proven startup failure, cleanup failure, and foreign-process safety. Phase30B fixtures cover one reservation across five attempts, independent evidence, competing managed admission rejection, failure on attempts 1/3/5, nonzero child exit, cancellation, stale owner, ambiguous admission, late response, launch failure, cleanup failure, and one safe terminal release.
+The Phase28Q test invokes the real `smoke-compiler-bootstrap.ps1 -Phase28QOnly` entrypoint with fake QAC denial and stale retained ownership, and asserts that neither path reaches the fake process factory. It also calls the production shared launch helper for valid, failure, and cleanup cases. The Phase30B test calls the production owner-sequence code used by `Invoke-DeveloperStudioPhase30BOwner.ps1`; source assertions verify both entrypoints call those functions. The full image staging/build workflow is not executed. Phase28Q fixtures cover denial, unavailable coordinator, ambiguous admission without retry, late-response reconciliation, stale identity, valid child registration/finish while retaining the owner, queued cancellation, proven startup failure, cleanup failure, and foreign-process safety. Phase30B fixtures cover one reservation across five attempts, independent evidence, competing managed admission rejection, failure on attempts 1/3/5, nonzero child exit, cancellation, stale owner, ambiguous admission, late response, launch failure, cleanup failure, and one safe terminal release.
 
 ## 8. Debugger regression evidence
 
