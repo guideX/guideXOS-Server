@@ -36,6 +36,7 @@ Write-Host ""
 $RootDir = $PSScriptRoot
 Import-Module -Name (Join-Path $RootDir 'scripts\release-build-integrity.psm1') -Force
 Import-Module -Name (Join-Path $RootDir 'scripts\native-elf-stack-gate.psm1') -Force
+Import-Module -Name (Join-Path $RootDir 'scripts\native-elf-admission.psm1') -Force
 $ReleaseProfileContract = Get-ReleaseProfileContract -Profile $ReleaseProfile
 Write-Host "Release profile: $ReleaseProfile (Native ELF packages: $($ReleaseProfileContract.PackageNames -join ', '))" -ForegroundColor Cyan
 $DeveloperStudioSignedOffIdentity = Get-DeveloperStudioSignedOffIdentity
@@ -345,6 +346,28 @@ Write-Host "[1c/6] Building PacMan Native ELF package..." -ForegroundColor Yello
 Build-PacmanPackage
 Write-Host ""
 
+# CPU7D5: inspect the packages this profile ships and generate the admission
+# table the kernel below is linked with (docs/CPU_IMPROVEMENTS_CPU7D5.md). The
+# kernel admits only the exact ELF and manifest bytes recorded here.
+$AdmissionRecords = @{}
+$AdmissionTable = $null
+if ($Arch -eq 'amd64' -and !$SkipKernel) {
+    Write-Host "[1d/6] Generating Native ELF admission table..." -ForegroundColor Yellow
+    $admissionDir = Join-Path $RootDir ("out\native-elf-admission\" + $BuildId)
+    foreach ($packageName in $ReleaseProfileContract.PackageNames) {
+        $admissionSource = if ($packageName -eq 'PacMan') { $PacmanPackageOutputDir } else { Join-Path $RootDir "Apps\$packageName" }
+        $AdmissionRecords[$packageName] = New-NativeElfAdmissionRecord -Name $packageName -PackageRoot $admissionSource `
+            -ReportDirectory $admissionDir -Architecture $Arch -RepositoryRoot $RootDir
+        Write-Host "      $packageName compatible=$($AdmissionRecords[$packageName].Compatible) sha256=$($AdmissionRecords[$packageName].ElfSha256)" -ForegroundColor Cyan
+    }
+    $AdmissionTable = Write-NativeElfAdmissionTable -Records @($ReleaseProfileContract.PackageNames | ForEach-Object { $AdmissionRecords[$_] }) `
+        -Profile $ReleaseProfile -KernelDirectory $KernelDir -OutputDirectory $admissionDir -Architecture $Arch
+    $script:BuildIdentity['nativeElfAdmission.tableSha256'] = $AdmissionTable.Sha256
+    $script:BuildIdentity['nativeElfAdmission.tableBytes'] = [string]$AdmissionTable.Bytes
+    Write-Host "      Admission table sha256=$($AdmissionTable.Sha256)" -ForegroundColor Cyan
+    Write-Host ""
+}
+
 # Step 2: Build UEFI Bootloader
 Write-Host "[2/6] Building UEFI Bootloader..." -ForegroundColor Yellow
 
@@ -628,6 +651,14 @@ elseif (Test-Path $KernelBin) {
     }
     Copy-Item $KernelBin $TargetKernel -Force
     Write-Host "      Copied: kernel.elf ($(((Get-Item $TargetKernel).Length / 1KB).ToString('0.0')) KB)" -ForegroundColor Cyan
+    if ($AdmissionTable) {
+        try {
+            Assert-NativeElfAdmissionTableEmbedded -KernelPath $TargetKernel -TablePath $AdmissionTable.Path
+        } catch {
+            Fail-Build "Native ELF admission table check failed: $($_.Exception.Message)" 'kernel'
+        }
+        Set-BuildIdentityValue 'nativeElfAdmission.kernelTable' 'verified'
+    }
     Set-BuildIdentityValue 'stage.kernel' 'passed'
     Set-BuildArtifact 'kernel' 'kernel.elf'
 
@@ -726,12 +757,13 @@ function Stage-AppModelPackages {
             # The only accepted failure: the hash-pinned, prebuilt Phase 25
             # DeveloperStudio ELF in the Development profile, and only for
             # genuine frame-size findings. Its 25-87 KiB frames can step over
-            # the 16 KiB runtime-stack guard, so it is NOT guard-protected.
+            # the 16 KiB runtime-stack guard. It is staged, but its admission
+            # record says "incompatible" and the kernel refuses to launch it.
             $onlyFrameFindings = @($stackGate.Findings | Where-Object { $_.Rule -ne 'stack-gap-limit' }).Count -eq 0
             if ($ReleaseProfile -eq 'Development' -and $spec.Name -eq 'DeveloperStudio' -and
                 $spec.ExpectedElfHash -and $sourceElfHash -eq $spec.ExpectedElfHash -and $onlyFrameFindings) {
                 $stackGateVerdict = 'development-known-incompatible'
-                Write-Host "      WARNING: DeveloperStudio fails the Native ELF stack gate ($($stackGate.Findings.Count) frame(s) exceed the guard policy); staged for the Development profile only and NOT protected by the runtime-stack guard. Report: $($stackGate.ReportText)" -ForegroundColor Yellow
+                Write-Host "      WARNING: DeveloperStudio fails the Native ELF stack gate ($($stackGate.Findings.Count) frame(s) exceed the guard policy); staged for the Development profile only, and the kernel will REFUSE to launch it. Report: $($stackGate.ReportText)" -ForegroundColor Yellow
             } else {
                 $first = @($stackGate.Findings | Select-Object -First 8 | ForEach-Object { $_.ToString() })
                 Fail-Build ("$($spec.Name) Native ELF stack gate FAILED (sha256 $($stackGate.Sha256), $($stackGate.Findings.Count) finding(s)): " +
@@ -785,6 +817,13 @@ function Stage-AppModelPackages {
             Assert-NativeElfInspectedBytes -Path $stagedElf -Sha256 $stackGate.Sha256
         } catch {
             Fail-Build "staged $($spec.Name) ELF is not the stack-gate-inspected ELF: $($_.Exception.Message)" $stageIdentityName
+        }
+        if ($AdmissionTable) {
+            try {
+                Assert-NativeElfAdmissionRecordMatches -Record $AdmissionRecords[$spec.Name] -ElfPath $stagedElf -ManifestPath $stagedManifest
+            } catch {
+                Fail-Build "staged $($spec.Name) package does not match the kernel's admission record: $($_.Exception.Message)" $stageIdentityName
+            }
         }
         Write-Host "      Staged /Apps/$($spec.Name) App Model package ($($actualFiles -join ', '))" -ForegroundColor Green
         Write-Host "      $($spec.Name) ELF bytes=$((Get-Item -LiteralPath $stagedElf).Length) sha256=$elfHash" -ForegroundColor Cyan

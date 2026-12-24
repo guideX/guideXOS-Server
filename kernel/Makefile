@@ -164,6 +164,9 @@ CFLAGS += -DGXOS_ENABLE_RUNTIME_STACK_DIAGNOSTIC=$(RUNTIME_STACK_DIAGNOSTIC)
 endif
 endif
 CFLAGS += -I. -I.. -Icore/include -Iarch/$(ARCH)/include
+# CPU7D5: build.ps1 writes native_elf_admission_table.inc here. Without it the
+# kernel links an empty admission table and refuses every Native ELF launch.
+CFLAGS += -I$(BUILD_DIR)/generated
 CFLAGS += $(EXTRA_CFLAGS)
 ifneq ($(MBEDTLS_GUIDEXOS_COMPILE_PROBE_ENABLED),0)
 CFLAGS += $(MBEDTLS_GUIDEXOS_CFLAGS)

@@ -161,6 +161,11 @@ namespace GuideXOS.NativeElfStack
 
     public static class Inspector
     {
+        // CPU7D5: recorded in the kernel's admission table and matched against
+        // kInspectorVersion (native_elf_admission.h). Raise both whenever a
+        // change here could turn a previous PASS into a FAIL.
+        public const int Version = 1;
+
         const uint PT_NULL = 0, PT_LOAD = 1, PT_NOTE = 4, PT_PHDR = 6;
         const uint PT_GNU_STACK = 0x6474e551u, PT_GNU_RELRO = 0x6474e552u, PT_GNU_PROPERTY = 0x6474e553u;
         const ulong PageMask = 0xFFFul;

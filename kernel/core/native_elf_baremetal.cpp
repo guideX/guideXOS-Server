@@ -24,12 +24,12 @@
 #include "sdk/include/guidexos/app.h"
 #include "include/kernel/native_elf_security_policy.h"
 #include "include/kernel/native_elf_rebase.h"
+#include "include/kernel/native_elf_admission.h"
 #if defined(__x86_64__)
 #include "include/kernel/amd64_guard_pages.h"
+#include "include/kernel/amd64_native_elf_stack.h"
 #endif
-#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 #include <psa/crypto.h>
-#endif
 
 extern "C" uint32_t gxos_amd64_record_user_fault(
     uint64_t vector, uint64_t errorCode, uint64_t rip, uint64_t cs, uint64_t cr2);
@@ -346,6 +346,8 @@ struct Runtime {
     gx_host_calls host;
     uint8_t* verifiedElf;
     uint32_t verifiedElfBytes;
+    // CPU7D5: set only after verifiedElf matched its admission record.
+    bool admitted;
     uint8_t* image;
     uint64_t imageBytes;
     gx_result (GX_CALL *entry)(gx_app_context*);
@@ -638,32 +640,8 @@ static bool package_path(const Package* package, const char* relative, char* out
     return true;
 }
 
-static bool read_at(const char* path, uint64_t offset, void* buffer, uint32_t length, uint32_t* outRead) {
-    if (outRead) *outRead = 0;
-    if (!path || !buffer || length == 0) return false;
-    const uint8_t handle = vfs::open(path, vfs::OPEN_READ);
-    if (handle == 0xFF) return false;
-    bool okay = vfs::seek(handle, static_cast<int64_t>(offset), vfs::SEEK_SET) == vfs::VFS_OK;
-    uint32_t total = 0;
-    while (okay && total < length) {
-        const int32_t amount = vfs::read(handle, static_cast<uint8_t*>(buffer) + total, length - total);
-        if (amount <= 0) break;
-        total += static_cast<uint32_t>(amount);
-    }
-    vfs::close(handle);
-    if (outRead) *outRead = total;
-    return okay && total == length;
-}
-
-static bool read_file_exact(const char* path, void* buffer, uint32_t length) {
-    uint32_t amount = 0;
-    return read_at(path, 0, buffer, length, &amount) && amount == length;
-}
-
-#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
 static bool s_sha256Initialized = false;
 static bool s_sha256InitializationFailed = false;
-static bool s_sourceRejectReported = false;
 
 static bool compute_sha256(const void* bytes, uint32_t length, uint8_t output[32]) {
     if (!bytes || length == 0 || !output || s_sha256InitializationFailed) return false;
@@ -680,6 +658,9 @@ static bool compute_sha256(const void* bytes, uint32_t length, uint8_t output[32
                                                   output, 32u, &outputLength);
     return status == PSA_SUCCESS && outputLength == 32u;
 }
+
+#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+static bool s_sourceRejectReported = false;
 
 static void copy_digest(uint8_t destination[32], const uint8_t source[32]) {
     for (uint32_t i = 0; i < 32u; ++i) destination[i] = source[i];
@@ -822,6 +803,13 @@ static bool parse_package(const char* directory, Package* package) {
         return false;
     }
     package->manifestBytes = static_cast<uint32_t>(count);
+#else
+    // CPU7D5: digest of the exact manifest bytes parsed below. The launch
+    // compares it with the admission record; if hashing fails, manifestBytes
+    // stays 0 and no record can match.
+    if (compute_sha256(s_manifest, static_cast<uint32_t>(count), package->manifestSha256)) {
+        package->manifestBytes = static_cast<uint32_t>(count);
+    }
 #endif
     s_manifest[count] = '\0';
     char kind[32];
@@ -1532,31 +1520,133 @@ static bool read_approved_executable_snapshot(Runtime* runtime) {
 }
 #endif
 
-static bool read_executable_at(Runtime* runtime, const char* path, uint64_t offset,
-                               void* buffer, uint32_t length, uint32_t* outRead = nullptr) {
-    if (outRead) *outRead = 0;
-#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
-    if (!runtime || !runtime->verifiedElf || !buffer || length == 0 ||
-        offset > runtime->verifiedElfBytes ||
-        static_cast<uint64_t>(length) > runtime->verifiedElfBytes - offset) return false;
-    const uint8_t* source = runtime->verifiedElf + static_cast<uint32_t>(offset);
-    uint8_t* destination = static_cast<uint8_t*>(buffer);
-    for (uint32_t i = 0; i < length; ++i) destination[i] = source[i];
-    if (outRead) *outRead = length;
+#if !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+// CPU7D5: one bounded read of the whole ELF through one handle. Everything
+// after this (hash, headers, segments) uses the buffer, never the file.
+static bool read_executable_snapshot(Runtime* runtime, uint32_t expectedBytes) {
+    char path[256];
+    if (!package_path(runtime->package, runtime->package->executable, path, sizeof(path))) return false;
+    const uint8_t handle = vfs::open(path, vfs::OPEN_READ);
+    if (handle == 0xFFu) return false;
+    if (vfs::file_size(handle) != static_cast<int64_t>(expectedBytes)) {
+        vfs::close(handle);
+        return false;
+    }
+    uint8_t* snapshot = new uint8_t[expectedBytes];
+    uint32_t total = 0;
+    while (snapshot && total < expectedBytes) {
+        uint32_t requested = expectedBytes - total;
+        if (requested > kReadChunkBytes) requested = kReadChunkBytes;
+        const int32_t amount = vfs::read(handle, snapshot + total, requested);
+        if (amount <= 0 || static_cast<uint32_t>(amount) > requested) break;
+        total += static_cast<uint32_t>(amount);
+    }
+    vfs::close(handle);
+    if (!snapshot || total != expectedBytes) {
+        delete[] snapshot;
+        return false;
+    }
+    runtime->verifiedElf = snapshot;
+    runtime->verifiedElfBytes = expectedBytes;
     return true;
-#else
-    (void)runtime;
-    return read_at(path, offset, buffer, length, outRead);
-#endif
 }
-static bool load_image(Runtime* runtime) {
-#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
-    if (!read_approved_executable_snapshot(runtime)) return false;
 #endif
+
+static void put_digest(const uint8_t digest[32]) {
+    static const char hex[] = "0123456789abcdef";
+    for (uint32_t i = 0; i < 32u; ++i) {
+        serial::putc(hex[digest[i] >> 4]);
+        serial::putc(hex[digest[i] & 15u]);
+    }
+}
+
+static bool refuse_admission(const Package* package, const char* reason) {
+    serial::puts("[CPU7D5] admission decision=REFUSE package=");
+    serial_put_bounded(package->id, sizeof(package->id));
+    serial::puts(" directory=");
+    serial_put_bounded(package->directory, sizeof(package->directory));
+    serial::puts(" reason=");
+    serial::puts(reason);
+    serial::puts(" fallback=none\n");
+    return false;
+}
+
+// CPU7D5: the only way an ELF reaches the loader, in every profile. The
+// record comes from the table linked into this kernel; the policy it must
+// match comes from this kernel's own guard constants.
+static bool admit_executable(Runtime* runtime) {
+    const Package* package = runtime->package;
+    admission::RuntimePolicy policy = {};
+#if defined(__x86_64__)
+    policy.guardBytes = static_cast<uint32_t>(memory::runtime_stack::kGuardBytes);
+    policy.maxGapBytes = static_cast<uint32_t>(memory::guard_pages::kMaxStackStepBytes);
+    policy.exceptionFrameBytes = 192u;
+#endif
+#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+    policy.publicPreview = true;
+#endif
+    const admission::PackageClaim claim = {package->directory, package->id, package->executable,
+                                           package->manifestBytes, package->manifestSha256};
+    admission::Record record = {};
+    bool found = false;
+    admission::Decision decision = admission::select_record(
+        g_admissionTable, g_admissionTableBytes, policy, claim, &record, &found);
+    if (decision != admission::Decision::Admitted) {
+        if (found) {
+            serial::puts("[CPU7D5] admission record observed-gap=0x"); serial::put_hex64(record.observedGap);
+            serial::puts(" record-limit=0x"); serial::put_hex32(record.maxGapBytes);
+            serial::puts(" runtime-limit=0x"); serial::put_hex32(policy.maxGapBytes);
+            serial::puts(" findings=0x"); serial::put_hex32(record.findings);
+            serial::puts(" inspector=0x"); serial::put_hex32(record.inspectorVersion);
+            serial::puts(" policy=0x"); serial::put_hex32(record.policyVersion);
+            serial::putc('\n');
+        }
+        return refuse_admission(package, admission::decision_name(decision));
+    }
+    // load_image bounds its header checks with the size seen at discovery.
+    if (package->executableBytes != record.elfBytes) {
+        return refuse_admission(package, admission::decision_name(admission::Decision::ElfSizeMismatch));
+    }
+#if defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+    if (!read_approved_executable_snapshot(runtime)) return refuse_admission(package, "preview-policy-rejected");
+#else
+    if (!read_executable_snapshot(runtime, record.elfBytes)) return refuse_admission(package, "elf-read-failed-or-size-changed");
+#endif
+    uint8_t digest[32] = {};
+    decision = admission::verify_elf(record, runtime->verifiedElf, runtime->verifiedElfBytes, compute_sha256, digest);
+    if (decision != admission::Decision::Admitted) {
+        serial::puts("[CPU7D5] admission elf-sha256="); put_digest(digest);
+        serial::puts(" record-sha256="); put_digest(record.elfSha256);
+        serial::putc('\n');
+        return refuse_admission(package, admission::decision_name(decision));
+    }
+    runtime->admitted = true;
+    serial::puts("[CPU7D5] admission decision=ADMIT package=");
+    serial::puts(record.id);
+    serial::puts(" elf-sha256="); put_digest(digest);
+    serial::puts(" bytes=0x"); serial::put_hex32(runtime->verifiedElfBytes);
+    serial::puts(" observed-gap=0x"); serial::put_hex64(record.observedGap);
+    serial::puts(" limit=0x"); serial::put_hex32(record.maxGapBytes);
+    serial::puts(" inspector=0x"); serial::put_hex32(record.inspectorVersion);
+    serial::puts(" policy=0x"); serial::put_hex32(record.policyVersion);
+    serial::puts(" source=retained-snapshot\n");
+    return true;
+}
+
+static bool read_executable_at(Runtime* runtime, uint64_t offset, void* buffer, uint32_t length) {
+    return runtime->admitted && admission::copy_from_snapshot(
+        runtime->verifiedElf, runtime->verifiedElfBytes, offset, buffer, length);
+}
+
+static bool load_image(Runtime* runtime) {
+    if (!admit_executable(runtime)) {
+        log_runtime(runtime, "launch FAIL=admission-refused policy=fail-closed fallback=none");
+        return false;
+    }
     char path[256];
     if (!package_path(runtime->package, runtime->package->executable, path, sizeof(path))) return false;
     Elf64Header header;
-    if (!read_executable_at(runtime, path, 0, &header, sizeof(header))) {
+    if (!read_executable_at(runtime, 0, &header, sizeof(header))) {
         log_runtime(runtime, "load FAIL=elf-header-read");
         return false;
     }
@@ -1568,7 +1658,7 @@ static bool load_image(Runtime* runtime) {
         return false;
     }
 
-    const uint64_t executableBytes = runtime->package->executableBytes;
+    const uint64_t executableBytes = runtime->verifiedElfBytes;
     const uint64_t programTableBytes = static_cast<uint64_t>(header.phnum) * header.phentsize;
     if (header.phoff > executableBytes || programTableBytes > executableBytes - header.phoff) {
         log_runtime(runtime, "load FAIL=program-table-bounds");
@@ -1587,7 +1677,7 @@ static bool load_image(Runtime* runtime) {
     for (uint16_t i = 0; i < header.phnum; ++i) {
         Elf64ProgramHeader program;
         const uint64_t offset = header.phoff + static_cast<uint64_t>(i) * header.phentsize;
-        if (offset > runtime->package->executableBytes || sizeof(program) > runtime->package->executableBytes - offset || !read_executable_at(runtime, path, offset, &program, sizeof(program))) {
+        if (offset > executableBytes || sizeof(program) > executableBytes - offset || !read_executable_at(runtime, offset, &program, sizeof(program))) {
             log_runtime(runtime, "load FAIL=program-header-read");
             return false;
         }
@@ -1651,14 +1741,13 @@ static bool load_image(Runtime* runtime) {
     for (uint16_t i = 0; i < header.phnum; ++i) {
         Elf64ProgramHeader program;
         const uint64_t offset = header.phoff + static_cast<uint64_t>(i) * header.phentsize;
-        if (!read_executable_at(runtime, path, offset, &program, sizeof(program)) || program.type != kElfLoad) continue;
+        if (!read_executable_at(runtime, offset, &program, sizeof(program)) || program.type != kElfLoad) continue;
         uint64_t copied = 0;
         while (copied < program.filesz) {
             uint32_t chunk = static_cast<uint32_t>(program.filesz - copied);
             if (chunk > kReadChunkBytes) chunk = kReadChunkBytes;
-            uint32_t amount = 0;
-            if (!read_executable_at(runtime, path, program.offset + copied,
-                         runtime->image + (program.vaddr - minimum) + copied, chunk, &amount) || amount != chunk) {
+            if (!read_executable_at(runtime, program.offset + copied,
+                         runtime->image + (program.vaddr - minimum) + copied, chunk)) {
                 log_runtime(runtime, "load FAIL=segment-copy");
                 return false;
             }
@@ -2618,6 +2707,13 @@ static bool run_package(Package* package) {
         runtime.verifiedElf = nullptr;
         return false;
     }
+#if !defined(GXOS_PUBLIC_PREVIEW_SECURITY_PROFILE)
+    // The image is built from the verified buffer, which is not needed again.
+    // (The preview profile re-hashes it immediately before entry.)
+    delete[] runtime.verifiedElf;
+    runtime.verifiedElf = nullptr;
+    runtime.verifiedElfBytes = 0;
+#endif
     if (!acquire_runtime_stack(&runtime)) {
         delete[] runtime.image;
         delete[] runtime.verifiedElf;
@@ -2665,7 +2761,7 @@ static bool run_package(Package* package) {
 #else
     uint8_t* const stackTop = runtime.stack + kRuntimeStackBytes;
 #endif
-    if (stackTop != runtime.stack + kRuntimeStackBytes) {
+    if (stackTop != runtime.stack + kRuntimeStackBytes || !runtime.admitted) {
         (void)release_runtime_stack(&runtime);
         delete[] runtime.image;
         delete[] runtime.verifiedElf;
