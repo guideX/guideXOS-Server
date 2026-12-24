@@ -415,6 +415,13 @@ if (-not $NoMutations) {
     Invoke-Mutant 'destroy-keeps-slot-live' $c '    slot->live = false;
     slot->taskId = 0u;
     slot->space = TaskAddressSpace{};' '    slot->space = TaskAddressSpace{};' 'adapter'
+    # RECOVERY3-R3B1: the per-task budget and the lifecycle fixture's
+    # byte-level reclamation and ownership proofs.
+    Invoke-Mutant 'r3b1-budget-ignored' $c '        return TaskMemoryStatus::BudgetExceeded; // nothing allocated' '        (void)0;' 'adapter'
+    Invoke-Mutant 'r3b1-budget-not-charged' $c '    slot->ownedFrames += freeBefore - free_frames();' '    (void)freeBefore;' 'adapter'
+    # (Skipping the zero or pattern comparison alone is an equivalent mutant on
+    # correct code; the zero comparison is proven load-bearing by
+    # r3b1-shared-release-no-scrub below.)
     $t = 'kernel\core\task_address_space.cpp'
     Invoke-Mutant 'shared-code-writable' $t '    if (leafInfo.kind == FrameKind::TaskPrivateCode) {
         executable = true;' '    if (leafInfo.kind == FrameKind::TaskPrivateCode) {
@@ -430,6 +437,10 @@ if (-not $NoMutations) {
     if (record.mapped) return FrameStatus::FrameMapped;
     void* pointer' '    if (record.mapped) return FrameStatus::FrameMapped;
     void* pointer' 'adapter'
+    # Release without scrub: allocation still clears, so only the lifecycle
+    # fixture's free-and-zero read of a reclaimed frame can see it.
+    Invoke-Mutant 'r3b1-shared-release-no-scrub' $f '    clear_bytes(pointer, kOwnedFrameBytes);
+    clear_record(record);' '    clear_record(record);' 'adapter'
     Invoke-Mutant 'shared-no-loader-data-check' $f '    if (!arena_is_loader_data(config, arenaEnd)) {' '    if (false) {' 'adapter'
     $a = 'kernel\core\address_space.cpp'
     Invoke-Mutant 'window-fixed-address' $a '    return reinterpret_cast<uintptr_t>(g_physicalAccessWindowPages) +' '    return static_cast<uintptr_t>(0x07F00000u) +' 'window'

@@ -418,6 +418,12 @@ static void test_initialization()
            "destroy refused before initialization");
     expect(!task_memory_initialized() && !frame_owner_initialized() && task_memory_platform() == nullptr,
            "nothing is bound before initialization");
+    TaskLifecycleReport lifecycle{};
+    expect(run_task_lifecycle_fixture(1u, &lifecycle) == TaskMemoryStatus::NotInitialized &&
+           lifecycle.status == TaskMemoryStatus::NotInitialized,
+           "R3B1: lifecycle fixture refused before initialization");
+    expect(task_memory_usage(TaskMemoryHandle{0u, 1u}, nullptr, nullptr) == TaskMemoryStatus::NotInitialized &&
+           task_frame_budget() == 0u, "R3B1: usage and budget unavailable before initialization");
 
     TaskMemoryEnvironment environment = make_environment();
     TaskMemoryEnvironment broken = environment;
@@ -498,6 +504,189 @@ static void test_fixture()
            "zero-cycle fixture rejected");
     expect(run_task_memory_fixture(1u, nullptr) == TaskMemoryStatus::InvalidArgument,
            "fixture without report rejected");
+}
+
+// ---------------------------------------------------------------------------
+// D2. RECOVERY3-R3B1 per-task frame budget
+// ---------------------------------------------------------------------------
+
+static uint32_t owned_frames(TaskMemoryHandle handle)
+{
+    uint32_t owned = 0u;
+    return task_memory_usage(handle, &owned, nullptr) == TaskMemoryStatus::Ok ? owned : 0xFFFFFFFFu;
+}
+
+static void test_budget()
+{
+    snapshot_tables();
+    const FrameAccounting baseline = accounting();
+    const uint32_t budget = task_frame_budget();
+    expect(budget == kArenaFrames / kMaxTaskMemorySlots, "R3B1: budget is an equal share of the arena");
+
+    TaskMemoryHandle a{};
+    expect(create_task_memory(&a) == TaskMemoryStatus::Ok && owned_frames(a) == 1u,
+           "R3B1: a new task owns exactly its root");
+    uint32_t reported = 0u;
+    expect(task_memory_usage(a, nullptr, &reported) == TaskMemoryStatus::Ok && reported == budget,
+           "R3B1: usage reports the budget");
+    expect(map_task_page(a, kTaskUserCodeAddress, FrameKind::TaskPrivateCode, nullptr) == TaskMemoryStatus::Ok &&
+           owned_frames(a) == 5u, "R3B1: first page charges the leaf and three private tables");
+    expect(map_task_page(a, kTaskUserDataAddress, FrameKind::TaskPrivateData, nullptr) == TaskMemoryStatus::Ok &&
+           owned_frames(a) == 6u, "R3B1: a page in an existing table charges one frame");
+    expect(map_task_page(a, kTaskUserWindowBase + 0x200000u, FrameKind::TaskPrivateData, nullptr) ==
+           TaskMemoryStatus::Ok && owned_frames(a) == 8u, "R3B1: a new 2 MiB region charges its page table");
+    expect(map_task_page(a, kTaskUserWindowBase + 0x40000000u, FrameKind::TaskPrivateData, nullptr) ==
+           TaskMemoryStatus::Ok && owned_frames(a) == 11u, "R3B1: a new 1 GiB region charges PD and PT");
+    const FrameAccounting used = accounting();
+    expect(baseline.freeFrames - used.freeFrames == owned_frames(a),
+           "R3B1: charged frames equal the frames the owner handed out");
+
+    // Fill to the budget exactly, then refuse.
+    uint32_t page = 0u;
+    while (owned_frames(a) < budget) {
+        if (map_task_page(a, kTaskUserWindowBase + 0x10000u + page * kPage, FrameKind::TaskPrivateData, nullptr) !=
+            TaskMemoryStatus::Ok) break;
+        ++page;
+    }
+    expect(owned_frames(a) == budget, "R3B1: a task can use its whole budget");
+    const FrameAccounting full = accounting();
+    expect(map_task_page(a, kTaskUserWindowBase + 0x10000u + page * kPage, FrameKind::TaskPrivateData, nullptr) ==
+           TaskMemoryStatus::BudgetExceeded, "R3B1: allocation beyond the budget refused");
+    expect(map_task_page(a, kTaskUserWindowBase + 0x80000000u, FrameKind::TaskPrivateStack, nullptr) ==
+           TaskMemoryStatus::BudgetExceeded, "R3B1: a mapping needing new tables refused at the budget");
+    expect(accounting_equal(full, accounting()) && owned_frames(a) == budget,
+           "R3B1: a refused mapping allocates nothing and charges nothing");
+
+    // Another task still gets its full budget; a third still builds.
+    TaskMemoryHandle b{};
+    expect(create_task_memory(&b) == TaskMemoryStatus::Ok, "R3B1: second task created beside a full one");
+    page = 0u;
+    TaskMemoryStatus fill = TaskMemoryStatus::Ok;
+    while (fill == TaskMemoryStatus::Ok && page <= budget) {
+        fill = map_task_page(b, kTaskUserWindowBase + page * kPage, FrameKind::TaskPrivateData, nullptr);
+        ++page;
+    }
+    expect(fill == TaskMemoryStatus::BudgetExceeded && owned_frames(b) == budget,
+           "R3B1: second task reaches its own budget, not the first task's leftovers");
+    TaskMemoryHandle c{};
+    expect(create_task_memory(&c) == TaskMemoryStatus::Ok &&
+           map_task_page(c, kTaskUserCodeAddress, FrameKind::TaskPrivateCode, nullptr) == TaskMemoryStatus::Ok &&
+           map_task_page(c, kTaskUserDataAddress, FrameKind::TaskPrivateData, nullptr) == TaskMemoryStatus::Ok &&
+           map_task_page(c, kTaskUserStackAddress, FrameKind::TaskPrivateStack, nullptr) == TaskMemoryStatus::Ok,
+           "R3B1: two full tasks cannot starve a third");
+
+    // Arena exhaustion below the budget is still the frame owner's refusal.
+    uint64_t held[kArenaFrames] = {};
+    uint32_t heldCount = 0u;
+    while (allocate_task_frame(FrameKind::TaskPrivateData, 0x7100u, &held[heldCount]) == FrameStatus::Ok) ++heldCount;
+    const uint32_t cOwned = owned_frames(c);
+    expect(cOwned < budget &&
+           map_task_page(c, kTaskUserWindowBase + 0x10000u, FrameKind::TaskPrivateData, nullptr) ==
+           TaskMemoryStatus::FrameAllocationFailure && last_frame() == FrameStatus::OutOfFrames &&
+           owned_frames(c) == cOwned, "R3B1: an empty arena under budget fails as allocation failure, uncharged");
+    for (uint32_t i = 0; i < heldCount; ++i) (void)release_task_frame(held[i], FrameKind::TaskPrivateData, 0x7100u);
+
+    // Invalid size/alignment and stale usage.
+    expect(map_task_page(c, kTaskUserWindowBase + 0x10008u, FrameKind::TaskPrivateData, nullptr) ==
+           TaskMemoryStatus::MappingFailure && last_address() == AddressSpaceStatus::InvalidAddress &&
+           owned_frames(c) == cOwned, "R3B1: misaligned mapping refused uncharged");
+    expect(destroy_task_memory(a) == TaskMemoryStatus::Ok && destroy_task_memory(b) == TaskMemoryStatus::Ok &&
+           destroy_task_memory(c) == TaskMemoryStatus::Ok, "R3B1: budget tasks destroyed");
+    expect(task_memory_usage(a, nullptr, nullptr) == TaskMemoryStatus::StaleHandle,
+           "R3B1: usage through a destroyed handle refused");
+    TaskMemoryHandle again{};
+    expect(create_task_memory(&again) == TaskMemoryStatus::Ok && again.slot == a.slot && owned_frames(again) == 1u,
+           "R3B1: a reused slot starts a fresh charge");
+    expect(destroy_task_memory(again) == TaskMemoryStatus::Ok, "R3B1: destroy reused slot");
+    expect(accounting_equal(baseline, accounting()) && tables_unchanged() && live_tasks() == 0u,
+           "R3B1: budget test leaks nothing");
+}
+
+// ---------------------------------------------------------------------------
+// D3. RECOVERY3-R3B1 lifecycle fixture (the guest runs the same code)
+// ---------------------------------------------------------------------------
+
+static void test_lifecycle()
+{
+    snapshot_tables();
+    const FrameAccounting baseline = accounting();
+    TaskLifecycleReport r{};
+    const TaskMemoryStatus status = run_task_lifecycle_fixture(6u, &r);
+    std::printf("LIFECYCLE status=%s cycles=%u failed-cycle=%u failed-check=%u a=0x%X b=0x%X s=0x%X "
+                "words=%u scrubbed=%u reused=%u stale=%u budget=%u filled=%u\n",
+                task_memory_status_name(status), r.cyclesCompleted, r.failedCycle, r.failedCheck,
+                r.firstTaskA, r.firstTaskB, r.sentinelTask, r.patternWordsVerified,
+                r.reclaimedFramesScrubbed, r.framesReusedByB, r.staleRefusals, r.budgetFrames,
+                r.budgetFilledFrames);
+    expect(status == TaskMemoryStatus::Ok && r.status == TaskMemoryStatus::Ok && r.cyclesCompleted == 6u,
+           "R3B1: lifecycle fixture passes 6 cycles");
+    expect(r.ownershipVerified && r.contentsVerified && r.quiescedBeforeReclaim && r.reclaimed,
+           "R3B1: ownership, contents, quiescence and reclamation verified");
+    expect(r.patternWordsVerified == 6u * 6u * 512u, "R3B1: every A and B page pattern verified word by word");
+    expect(r.reclaimedFramesScrubbed == 6u * 7u, "R3B1: every A frame proven free and zero");
+    expect(r.framesReusedByB > 0u, "R3B1: B actually received frames A owned (reuse exercised, not avoided)");
+    expect(r.staleRejected && r.staleRefusals == 6u * 6u, "R3B1: stale handle and frame references refused");
+    expect(r.budgetEnforced && r.budgetFrames == kArenaFrames / kMaxTaskMemorySlots &&
+           r.budgetFilledFrames == r.budgetFrames, "R3B1: budget filled exactly and then enforced");
+    expect(r.incompleteStartupReclaimed, "R3B1: incomplete startup reclaimed");
+    expect(r.sentinelIntact, "R3B1: concurrent sentinel task untouched by A/B teardown");
+    expect(r.firstTaskA != 0u && r.firstTaskB > r.firstTaskA && r.sentinelTask < r.firstTaskA,
+           "R3B1: identities are distinct and monotonic");
+    expect(r.kernelRootUnchanged && r.accountingReturnedToBaseline && accounting_equal(baseline, accounting()),
+           "R3B1: kernel root unchanged and accounting at baseline");
+    expect(tables_unchanged() && live_tasks() == 0u, "R3B1: no kernel table write, no live task left");
+
+    expect(run_task_lifecycle_fixture(0u, &r) == TaskMemoryStatus::InvalidArgument,
+           "R3B1: zero-cycle lifecycle fixture refused");
+    expect(run_task_lifecycle_fixture(1u, nullptr) == TaskMemoryStatus::InvalidArgument,
+           "R3B1: lifecycle fixture without report refused");
+
+    // Fail closed: a foreign active root stops the fixture before anything is
+    // reclaimed, and nothing is left behind.
+    s_cr3 = kTablePhysBase + 5u * kPage;
+    expect(run_task_lifecycle_fixture(1u, &r) == TaskMemoryStatus::KernelRootChanged &&
+           !r.ownershipVerified && !r.reclaimed && !r.budgetEnforced,
+           "R3B1: lifecycle fixture fails closed when the kernel root is not active");
+    s_cr3 = s_kernelRoot;
+    expect(accounting_equal(baseline, accounting()) && live_tasks() == 0u,
+           "R3B1: failed lifecycle fixture leaks nothing");
+
+    // Fail closed with live tasks: a mapper failure injected at sampled points
+    // of one lifecycle cycle (construction, pattern checks, teardown, scrub
+    // reads) must be reported as a failure, never as a pass.
+    s_failMapAt = 0u;
+    s_mapCalls = 0u;
+    (void)run_task_lifecycle_fixture(1u, &r);
+    const uint32_t mapsBefore = s_mapCalls;
+    expect(mapsBefore > 0u && accounting_equal(baseline, accounting()), "R3B1: reference lifecycle run");
+    uint32_t injected = 0u;
+    uint32_t injectedLeaks = 0u;
+    uint32_t injectedPasses = 0u;
+    for (uint32_t at = 1u; at <= mapsBefore; at += 7u) {
+        s_mapCalls = 0u;
+        s_failMapAt = at;
+        const TaskMemoryStatus s = run_task_lifecycle_fixture(1u, &r);
+        s_failMapAt = 0u;
+        ++injected;
+        if (s == TaskMemoryStatus::Ok) ++injectedPasses;
+        // A stranded teardown keeps frames owned by design (see test G); the
+        // regression recovers them so later checks start from the baseline.
+        for (uint32_t i = 0; i < kArenaFrames; ++i) {
+            const uint64_t frame = kArenaPhys + i * kPage;
+            FrameInfo fi{};
+            (void)query_frame(frame, &fi);
+            if (fi.kind == FrameKind::Free) continue;
+            ++injectedLeaks;
+            if (fi.mapped) (void)set_task_frame_mapped(frame, fi.kind, fi.taskId, false);
+            (void)release_task_frame(frame, fi.kind, fi.taskId);
+        }
+        for (uint32_t slot = 0; slot < kMaxTaskMemorySlots; ++slot) test_abandon_slot(slot);
+    }
+    std::printf("LIFECYCLE-INJECTION points=%u passes=%u stranded-frames=%u\n", injected, injectedPasses,
+                injectedLeaks);
+    expect(injected > 10u && injectedPasses < injected,
+           "R3B1: mapper failures inside the lifecycle fixture are reported, not passed");
+    expect(accounting_equal(baseline, accounting()), "R3B1: injection recovery returns to baseline");
 }
 
 // ---------------------------------------------------------------------------
@@ -1020,7 +1209,7 @@ static void test_identity_exhaustion()
 
 static void test_names()
 {
-    for (uint32_t s = 0; s <= static_cast<uint32_t>(TaskMemoryStatus::KernelRootChanged); ++s) {
+    for (uint32_t s = 0; s <= static_cast<uint32_t>(TaskMemoryStatus::LifecycleMismatch); ++s) {
         expect(std::strcmp(task_memory_status_name(static_cast<TaskMemoryStatus>(s)), "unknown") != 0,
                "every task-memory status is named");
     }
@@ -1044,6 +1233,8 @@ int main()
     test_initialization();
     if (s_failures == 0u) {
         test_fixture();
+        test_budget();
+        test_lifecycle();
         test_generations();
         test_isolation();
         test_exhaustion();

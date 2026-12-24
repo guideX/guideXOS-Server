@@ -31,6 +31,7 @@ static const uint64_t kEferNxEnable = 1ull << 11;
 static const uint64_t kCr4Pcide = 1ull << 17;
 static const uint64_t kRflagsInterrupt = 1ull << 9;
 static const uint32_t kFixtureCycles = 4u;
+static const uint32_t kLifecycleCycles = 4u; // RECOVERY3-R3B1
 
 // The arena is part of the kernel image: one EfiLoaderData allocation, mapped
 // linearly at __kernel_start by the bootloader and absent from the general
@@ -206,6 +207,62 @@ bool initialize_task_memory_port(const void* bootInfoPointer)
         serial::puts(" cr3-loaded=no cpl3=disabled\n");
         return false;
     }
+
+    // RECOVERY3-R3B1: allocation, ownership, contents, reclamation, reuse,
+    // stale refusal and budget, across kLifecycleCycles A/B generations with
+    // a sentinel task live throughout. Kernel-side writes only; no CR3 load.
+    TaskLifecycleReport lifecycle{};
+    const TaskMemoryStatus life = run_task_lifecycle_fixture(kLifecycleCycles, &lifecycle);
+    serial::puts("[TASK-MEMORY-R3B1] lifecycle=");
+    serial::puts(life == TaskMemoryStatus::Ok ? "pass" : "fail");
+    serial::puts(" status=");
+    serial::puts(task_memory_status_name(life));
+    serial::puts(" cycles=0x");
+    serial::put_hex32(lifecycle.cyclesCompleted);
+    serial::puts(" failed-cycle=0x");
+    serial::put_hex32(lifecycle.failedCycle);
+    serial::puts(" failed-check=0x");
+    serial::put_hex32(lifecycle.failedCheck);
+    serial::puts(" task-a=0x");
+    serial::put_hex32(lifecycle.firstTaskA);
+    serial::puts(" task-b=0x");
+    serial::put_hex32(lifecycle.firstTaskB);
+    serial::puts(" sentinel=0x");
+    serial::put_hex32(lifecycle.sentinelTask);
+    serial::puts("\n[TASK-MEMORY-R3B1] ownership=");
+    serial::puts(lifecycle.ownershipVerified ? "verified" : "unverified");
+    serial::puts(" contents=");
+    serial::puts(lifecycle.contentsVerified ? "verified" : "unverified");
+    serial::puts(" pattern-words=0x");
+    serial::put_hex32(lifecycle.patternWordsVerified);
+    serial::puts(" quiesced=");
+    serial::puts(lifecycle.quiescedBeforeReclaim ? "root-inactive" : "unverified");
+    serial::puts(" reclaimed=");
+    serial::puts(lifecycle.reclaimed ? "free-and-zero" : "unverified");
+    serial::puts(" scrubbed-frames=0x");
+    serial::put_hex32(lifecycle.reclaimedFramesScrubbed);
+    serial::puts(" reused-by-b=0x");
+    serial::put_hex32(lifecycle.framesReusedByB);
+    serial::puts("\n[TASK-MEMORY-R3B1] stale=");
+    serial::puts(lifecycle.staleRejected ? "rejected" : "unverified");
+    serial::puts(" stale-refusals=0x");
+    serial::put_hex32(lifecycle.staleRefusals);
+    serial::puts(" budget=");
+    serial::puts(lifecycle.budgetEnforced ? "enforced" : "unverified");
+    serial::puts(" budget-frames=0x");
+    serial::put_hex32(lifecycle.budgetFrames);
+    serial::puts(" budget-filled=0x");
+    serial::put_hex32(lifecycle.budgetFilledFrames);
+    serial::puts(" incomplete-startup=");
+    serial::puts(lifecycle.incompleteStartupReclaimed ? "reclaimed" : "unverified");
+    serial::puts(" sentinel=");
+    serial::puts(lifecycle.sentinelIntact ? "intact" : "damaged");
+    serial::puts(" accounting=");
+    serial::puts(lifecycle.accountingReturnedToBaseline ? "baseline" : "drift");
+    serial::puts(" kernel-root=");
+    serial::puts(lifecycle.kernelRootUnchanged ? "unchanged" : "changed");
+    serial::puts(" isolation=software-walk cr3-loaded=no cpl3=disabled\n");
+    if (life != TaskMemoryStatus::Ok) return false;
 
     serial::puts("[TASK-MEMORY] port=ready arena-virtual=0x");
     serial::put_hex64(environment.layout.virtualBase);

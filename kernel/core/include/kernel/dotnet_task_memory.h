@@ -128,7 +128,10 @@ enum class TaskMemoryStatus : uint8_t {
     TeardownFailure,
     AccountingMismatch,
     KernelHalfMismatch,
-    KernelRootChanged
+    KernelRootChanged,
+    // RECOVERY3-R3B1: appended so earlier values keep their numbers.
+    BudgetExceeded,
+    LifecycleMismatch
 };
 
 struct TaskMemoryHandle {
@@ -173,6 +176,16 @@ TaskMemoryStatus task_identity(TaskMemoryHandle handle, uint32_t* outTaskId,
 TaskMemoryStatus destroy_task_memory(TaskMemoryHandle handle);
 void get_task_memory_diagnostics(TaskMemoryDiagnostics* outDiagnostics);
 
+// RECOVERY3-R3B1 per-task frame budget. Every frame a task owns (its root,
+// its private page tables and its leaf pages) counts against one budget of
+// arena frames / kMaxTaskMemorySlots, fixed at initialization, so one task can
+// never take the frames another slot needs. map_task_page() computes the exact
+// frames a mapping needs (one leaf plus each missing private table) before it
+// allocates anything and refuses with BudgetExceeded, allocating nothing.
+TaskMemoryStatus task_memory_usage(TaskMemoryHandle handle, uint32_t* outOwnedFrames,
+                                   uint32_t* outBudgetFrames);
+uint32_t task_frame_budget();
+
 struct TaskMemoryFixtureReport {
     TaskMemoryStatus status;
     uint32_t cyclesCompleted;
@@ -190,6 +203,47 @@ struct TaskMemoryFixtureReport {
 // Builds, checks and destroys code/data/guard/stack task roots 'cycles'
 // times. It never activates a root.
 TaskMemoryStatus run_task_memory_fixture(uint32_t cycles, TaskMemoryFixtureReport* outReport);
+
+// RECOVERY3-R3B1 lifecycle fixture. A sentinel task S stays live for the whole
+// run. Each cycle creates task A, maps code, data and stack, writes a
+// deterministic pattern through the frame owner's kernel mapping and reads it
+// back, proves A's root is not the active CR3, destroys A, proves every frame
+// A owned is Free and all-zero (read through the arena mapping, not counted),
+// proves every A handle and frame-owner lookup is refused, then creates task
+// B, proves its pages are fresh (zero) and B-owned, that A's old frames are
+// reused under B's identity where the allocator chose them, and that S's
+// pattern and ownership are unchanged. Cycle 0 also fills B to its budget and
+// proves the next mapping is refused with nothing allocated, and builds an
+// incomplete task (startup stopped after the code page) and reclaims it.
+// Memory is written by the kernel through the arena mapping; no task root is
+// ever loaded and nothing executes at CPL3.
+struct TaskLifecycleReport {
+    TaskMemoryStatus status;
+    uint32_t cyclesCompleted;
+    uint32_t failedCycle;           // valid when status != Ok
+    uint32_t failedCheck;           // 1-based check number within the cycle
+    uint32_t firstTaskA;            // identities of cycle 0
+    uint32_t firstTaskB;
+    uint32_t sentinelTask;
+    uint32_t budgetFrames;
+    uint32_t budgetFilledFrames;    // frames B owned when refused (cycle 0)
+    uint32_t patternWordsVerified;
+    uint32_t reclaimedFramesScrubbed;
+    uint32_t framesReusedByB;       // A frames handed to B (reuse evidence)
+    uint32_t staleRefusals;
+    bool ownershipVerified;         // M3/M9
+    bool contentsVerified;          // M4
+    bool quiescedBeforeReclaim;     // M6
+    bool reclaimed;                 // M7
+    bool staleRejected;             // M10
+    bool budgetEnforced;
+    bool incompleteStartupReclaimed;
+    bool sentinelIntact;
+    bool kernelRootUnchanged;
+    bool accountingReturnedToBaseline;
+};
+
+TaskMemoryStatus run_task_lifecycle_fixture(uint32_t cycles, TaskLifecycleReport* outReport);
 const char* task_memory_status_name(TaskMemoryStatus status);
 
 #if defined(GXOS_DOTNET_TASK_MEMORY_HOSTED_TEST)
