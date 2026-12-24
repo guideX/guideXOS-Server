@@ -84,6 +84,7 @@ param(
     [string]$EvidenceOutputDirectory = '',
     [string]$QacCliPath = '',
     [int]$QacAdmissionTimeoutSeconds = 1800,
+    [string]$QacRetainedSessionId = '',
     [switch]$Phase29ISentinelOnly,
     [switch]$Phase29EManifestOnly
 )
@@ -112,15 +113,38 @@ if ($Comp4FNativeBuildRun) { $Phase27WOnly = $true }
 $Comp4KNativeBuildRun = [bool]$Comp4KNativeBuildRunOnly
 if ($Comp4KNativeBuildRun) { $Phase27WOnly = $true }
 $Phase29LOwnershipGate = $Phase29LOwnershipOnly -or $Phase29LFullAcceptance
-$qacAcceptanceEnabled = [bool]$QacDeveloperStudioAcceptance
+$qacPhase28QEnabled = [bool]$Phase28QOnly
+$qacRetainedOwnerEnabled = $qacPhase28QEnabled
+$qacAcceptanceEnabled = [bool]$QacDeveloperStudioAcceptance -and -not $qacPhase28QEnabled
 $qacCliResolved = ''
-$qacAcceptancePhase = ''
+$qacAcceptancePhase = if ($qacPhase28QEnabled) { '28Q' } else { '' }
 $script:qacRecoveryRequired = $false
+$script:qacPhase28QRetainedSessionId = ''
+$script:qacPhase28QSessionOwnedHere = $false
+if (-not [string]::IsNullOrWhiteSpace($QacRetainedSessionId) -and -not $qacPhase28QEnabled) {
+    throw '-QacRetainedSessionId is valid only with the Phase28Q launch path.'
+}
+if ($qacPhase28QEnabled -and ($QacAdmissionTimeoutSeconds -lt 1 -or $QacAdmissionTimeoutSeconds -gt 86400)) {
+    throw 'QacAdmissionTimeoutSeconds must be between 1 and 86400 seconds.'
+}
+if ($qacPhase28QEnabled) {
+    $retainedModulePath = Join-Path $PSScriptRoot 'DeveloperStudio.QacRetainedSession.psm1'
+    if (-not (Test-Path -LiteralPath $retainedModulePath -PathType Leaf)) {
+        throw "Phase28Q requires the retained-session QAC client module: $retainedModulePath"
+    }
+    $loadedRetainedModule = Get-Module -Name 'DeveloperStudio.QacRetainedSession' | Select-Object -First 1
+    if ($loadedRetainedModule) {
+        if ([IO.Path]::GetFullPath($loadedRetainedModule.Path) -cne [IO.Path]::GetFullPath($retainedModulePath)) {
+            throw "Phase28Q found a different QAC retained-session module already loaded: $($loadedRetainedModule.Path)"
+        }
+    } else { Import-Module $retainedModulePath }
+    $script:qacPhase28QSessionOwnedHere = [string]::IsNullOrWhiteSpace($QacRetainedSessionId)
+    if (-not $script:qacPhase28QSessionOwnedHere) { $script:qacPhase28QRetainedSessionId = $QacRetainedSessionId }
+}
 if ($qacAcceptanceEnabled) {
     if ($Comp4KNativeBuildRun) { $qacAcceptancePhase = 'COMP4K' }
     elseif ($Comp4FNativeBuildRun) { $qacAcceptancePhase = 'COMP4F' }
     elseif ($Comp4DNativeBuildRun) { $qacAcceptancePhase = 'COMP4D' }
-    elseif ($Phase28QOnly) { $qacAcceptancePhase = '28Q' }
     elseif ($Phase28OOnly) { $qacAcceptancePhase = '28O' }
     elseif ($Phase27F) { $qacAcceptancePhase = '27F' }
     elseif ($Phase27E) { $qacAcceptancePhase = '27E' }
@@ -1089,7 +1113,7 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
         )
     }
     $qacQmpPort = $null
-    if ($qacAcceptanceEnabled) {
+    if ($qacAcceptanceEnabled -or $qacRetainedOwnerEnabled) {
         $qacQmpPort = New-QacLoopbackQmpPort
         $qemuArguments += @('-qmp', "tcp:127.0.0.1:$qacQmpPort,server=on,wait=off")
     }
@@ -1098,44 +1122,62 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
             $runNumber, [IO.Path]::GetFullPath($qemu), [IO.Path]::GetFullPath($activeEspDirectory)) -ForegroundColor DarkCyan
     }
 
-    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    if ($qacAcceptanceEnabled) {
-        $startInfo.FileName = $qacCliResolved
-        $startInfo.Arguments = New-QacManagedRunArgumentString -Project 'DeveloperStudio' -Mode acceptance `
-            -QemuExecutable $qemu -QemuArguments $qemuArguments
+    $qacManagedRun = $qacAcceptanceEnabled -or $qacRetainedOwnerEnabled
+    $process = $null
+    $qacOwnedChild = $null
+    if ($qacRetainedOwnerEnabled) {
+        try {
+            $qacOwnedChild = Start-QacOwnedQemuChild -ReservationId $script:qacPhase28QRetainedSessionId `
+                -Retained $true -QemuExecutable $qemu -QemuArguments $qemuArguments -QmpPort $qacQmpPort
+            $process = $qacOwnedChild.Process
+        } catch {
+            $script:qacRecoveryRequired = $true
+            Write-P29JHostTrace $hostTracePath 'QAC RETAINED CHILD START FAILED' ("boot={0} reservation={1} error={2}" -f
+                $runNumber, $script:qacPhase28QRetainedSessionId, $_.Exception.Message)
+            throw
+        }
     } else {
-        $startInfo.FileName = $qemu
-        $startInfo.Arguments = (($qemuArguments | ForEach-Object { Quote-ProcessArgument $_ }) -join " ")
+        $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+        if ($qacAcceptanceEnabled) {
+            $startInfo.FileName = $qacCliResolved
+            $startInfo.Arguments = New-QacManagedRunArgumentString -Project 'DeveloperStudio' -Mode acceptance `
+                -QemuExecutable $qemu -QemuArguments $qemuArguments
+        } else {
+            $startInfo.FileName = $qemu
+            $startInfo.Arguments = (($qemuArguments | ForEach-Object { Quote-ProcessArgument $_ }) -join " ")
+        }
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
     }
-    $startInfo.UseShellExecute = $false
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
 
-    $commandLine = if ($qacAcceptanceEnabled) {
+    $commandLine = if ($qacManagedRun) {
         '[QAC run: QEMU arguments redacted; argument_count={0}]' -f $qemuArguments.Count
     } else {
         '"{0}" {1}' -f [IO.Path]::GetFullPath($qemu), $startInfo.Arguments
     }
-    if ($finalEspAudit -or $qacAcceptanceEnabled) {
+    if ($finalEspAudit -or $qacManagedRun) {
         Write-P29JHostTrace $hostTracePath 'P29J HOST 03 qemu_spawn_begin' ("boot={0} qemu={1} command_line={2}" -f
             $runNumber, [IO.Path]::GetFullPath($qemu), $commandLine)
     }
 
-    $process = New-Object System.Diagnostics.Process
-    $process.StartInfo = $startInfo
-    $spawnSucceeded = $false
-    try {
-        $spawnSucceeded = $process.Start()
-    } catch {
-        if ($finalEspAudit) {
-            Write-P29JHostTrace $hostTracePath 'P29J HOST 08 qemu_spawn_failed' ("boot={0} error={1}" -f $runNumber, $_.Exception.Message)
-            Write-P29JHostTrace $hostTracePath 'P29J HOST 12 classification' 'QEMU_SPAWN_FAILED'
+    $spawnSucceeded = $qacRetainedOwnerEnabled
+    if (-not $qacRetainedOwnerEnabled) {
+        $process = New-Object System.Diagnostics.Process
+        $process.StartInfo = $startInfo
+        try {
+            $spawnSucceeded = $process.Start()
+        } catch {
+            if ($finalEspAudit) {
+                Write-P29JHostTrace $hostTracePath 'P29J HOST 08 qemu_spawn_failed' ("boot={0} error={1}" -f $runNumber, $_.Exception.Message)
+                Write-P29JHostTrace $hostTracePath 'P29J HOST 12 classification' 'QEMU_SPAWN_FAILED'
+            }
+            throw
         }
-        throw
     }
     if (!$spawnSucceeded) {
-        if ($finalEspAudit -or $qacAcceptanceEnabled) {
+        if ($finalEspAudit -or $qacManagedRun) {
             Write-P29JHostTrace $hostTracePath 'P29J HOST 08 qemu_spawn_failed' ("boot={0} error=Process.Start returned false" -f $runNumber)
             Write-P29JHostTrace $hostTracePath 'P29J HOST 12 classification' 'QEMU_SPAWN_FAILED'
         }
@@ -1180,6 +1222,19 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
         DiagnosticReaderState = @{ Offset = [long]0; Carry = '' }
         SerialProbeIOExceptionCount = 0
         SerialBytesObserved = [long]0
+        RetainedOwner = [bool]$qacRetainedOwnerEnabled
+        ChildFinished = $false
+    }
+    if ($qacRetainedOwnerEnabled) {
+        $qacState.ReservationId = $script:qacPhase28QRetainedSessionId
+        $qacState.ChildProcessId = [int]$process.Id
+        $qacState.ProcessIdentity = [string]$qacOwnedChild.ProcessIdentity
+        $qacState.Pending = $false
+        $qacState.AdmissionRecorded = $true
+        $qacState.Granted = $true
+        $qacState.Launched = $true
+        $qacState.RunStartedAtUtc = [DateTime]::UtcNow
+        $qacState.RunDeadline = $qacState.RunStartedAtUtc.AddSeconds($TimeoutSeconds)
     }
     $cancelHandler = $null
     if ($qacAcceptanceEnabled) {
@@ -1193,11 +1248,19 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
         Write-Host "QAC: Waiting for coordinator admission for DeveloperStudio acceptance (boot $runNumber)." -ForegroundColor DarkCyan
         Write-P29JHostTrace $hostTracePath 'QAC REQUEST' ("boot={0} project=DeveloperStudio mode=acceptance wait_timeout_seconds={1} qac_cli_pid={2}" -f
             $runNumber, $QacAdmissionTimeoutSeconds, $process.Id)
+    } elseif ($qacRetainedOwnerEnabled) {
+        $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+        $stderrTask = $process.StandardError.ReadToEndAsync()
+        $cancelHandler = Register-QacConsoleCancellation -State $qacState
+        Write-Host ("QAC: retained acceptance owner {0} registered QEMU child {1} for boot {2}." -f
+            $script:qacPhase28QRetainedSessionId, $process.Id, $runNumber) -ForegroundColor DarkCyan
+        Write-P29JHostTrace $hostTracePath 'QAC RETAINED CHILD REGISTERED' ("boot={0} reservation={1} qemu_pid={2} process_identity={3}" -f
+            $runNumber, $script:qacPhase28QRetainedSessionId, $process.Id, $qacState.ProcessIdentity)
     } else {
         $stdoutTask = $process.StandardOutput.ReadToEndAsync()
         $stderrTask = $process.StandardError.ReadToEndAsync()
     }
-    if ($finalEspAudit -or $qacAcceptanceEnabled) {
+    if ($finalEspAudit -or $qacManagedRun) {
         Write-P29JHostTrace $hostTracePath 'P29J HOST 04 qemu_spawned' ("boot={0} pid={1} launch_utc={2} process_state=running" -f
             $runNumber, $(if ($qacAcceptanceEnabled) { 'qac_cli:' + $process.Id } else { $process.Id }), [DateTime]::UtcNow.ToString('o'))
         Write-P29JHostTrace $hostTracePath 'P29J HOST 06 serial_attached' ("boot={0} destination={1} backend=file expected_boot_disk={2} firmware={3}" -f
@@ -1215,16 +1278,41 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
     $sawLoaderMarker = $false
 
     try {
-        if ($qacAcceptanceEnabled) {
+        if ($qacAcceptanceEnabled -or $qacRetainedOwnerEnabled) {
             while ($true) {
-                $stdoutResult = Receive-QacProcessOutputLine -PendingLine $stdoutLine -Reader $process.StandardOutput `
-                    -Buffer $stdoutBuffer -QacState $qacState -StreamName 'stdout' -HostTracePath $hostTracePath -RunNumber $runNumber
-                $stdoutLine = $stdoutResult.PendingLine
-                $stdoutFinished = $stdoutResult.Finished
-                $stderrResult = Receive-QacProcessOutputLine -PendingLine $stderrLine -Reader $process.StandardError `
-                    -Buffer $stderrBuffer -QacState $qacState -StreamName 'stderr' -HostTracePath $hostTracePath -RunNumber $runNumber
-                $stderrLine = $stderrResult.PendingLine
-                $stderrFinished = $stderrResult.Finished
+                if ($qacAcceptanceEnabled) {
+                    $stdoutResult = Receive-QacProcessOutputLine -PendingLine $stdoutLine -Reader $process.StandardOutput `
+                        -Buffer $stdoutBuffer -QacState $qacState -StreamName 'stdout' -HostTracePath $hostTracePath -RunNumber $runNumber
+                    $stdoutLine = $stdoutResult.PendingLine
+                    $stdoutFinished = $stdoutResult.Finished
+                    $stderrResult = Receive-QacProcessOutputLine -PendingLine $stderrLine -Reader $process.StandardError `
+                        -Buffer $stderrBuffer -QacState $qacState -StreamName 'stderr' -HostTracePath $hostTracePath -RunNumber $runNumber
+                    $stderrLine = $stderrResult.PendingLine
+                    $stderrFinished = $stderrResult.Finished
+                } else {
+                    $stdoutFinished = $stdoutTask.IsCompleted
+                    $stderrFinished = $stderrTask.IsCompleted
+                    if ($process.HasExited -and -not $qacState.QemuExited) {
+                        $qacState.QemuExited = $true
+                        $qacState.QemuExitedAtUtc = [DateTime]::UtcNow
+                        $qacState.QemuExitCode = $process.ExitCode
+                    }
+                    if ($process.HasExited -and -not $qacState.ChildFinished) {
+                        $completion = Complete-QacOwnedQemuChild -ReservationId $script:qacPhase28QRetainedSessionId `
+                            -Retained $true -Process $process
+                        if ($completion.Confirmed) {
+                            $qacState.ChildFinished = $true
+                            Write-P29JHostTrace $hostTracePath 'QAC RETAINED CHILD FINISHED' ("boot={0} reservation={1} qemu_pid={2} session_state={3}" -f
+                                $runNumber, $script:qacPhase28QRetainedSessionId, $process.Id, $completion.State)
+                        } else {
+                            $qacState.RecoveryRequired = $true
+                            $script:qacRecoveryRequired = $true
+                            Write-P29JHostTrace $hostTracePath 'QAC RECOVERY REQUIRED' ("boot={0} reservation={1} qemu_pid={2} reason=retained_child_finish_unverified" -f
+                                $runNumber, $script:qacPhase28QRetainedSessionId, $process.Id)
+                            break
+                        }
+                    }
+                }
 
                 if ($qacState.Launched -and $null -eq $qacState.RunDeadline) {
                     if ($null -eq $qacState.RunStartedAtUtc) { $qacState.RunStartedAtUtc = [DateTime]::UtcNow }
@@ -1375,10 +1463,11 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
                     break
                 }
 
-                if ($process.HasExited -and $null -eq $releaseVerificationDeadline -and $qacState.Launched -and -not $qacState.Released) {
+                $childCompletionPending = if ($qacRetainedOwnerEnabled) { -not $qacState.ChildFinished } else { -not $qacState.Released }
+                if ($process.HasExited -and $null -eq $releaseVerificationDeadline -and $qacState.Launched -and $childCompletionPending) {
                     $releaseVerificationDeadline = [DateTime]::UtcNow.AddSeconds(30)
                 }
-                if ($process.HasExited -and $qacState.Launched -and -not $qacState.Released -and
+                if ($process.HasExited -and $qacState.Launched -and $childCompletionPending -and
                     $null -ne $releaseVerificationDeadline -and [DateTime]::UtcNow -ge $releaseVerificationDeadline) {
                     $qacState.RecoveryRequired = $true
                     $script:qacRecoveryRequired = $true
@@ -1388,17 +1477,23 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
                     break
                 }
 
-                if ($process.HasExited -and $stdoutFinished -and $stderrFinished) { break }
+                $childCompletionConfirmed = if ($qacRetainedOwnerEnabled) { $qacState.ChildFinished } else { $qacState.Released }
+                if ($process.HasExited -and $stdoutFinished -and $stderrFinished -and $childCompletionConfirmed) { break }
                 Start-Sleep -Milliseconds 125
             }
 
             if (-not $qacState.RecoveryRequired -and $process.HasExited) {
                 $process.WaitForExit()
             }
-            $stdout = $stdoutBuffer.ToString()
-            $stderr = $stderrBuffer.ToString()
+            if ($qacAcceptanceEnabled) {
+                $stdout = $stdoutBuffer.ToString()
+                $stderr = $stderrBuffer.ToString()
+            } else {
+                $stdout = $stdoutTask.GetAwaiter().GetResult()
+                $stderr = $stderrTask.GetAwaiter().GetResult()
+            }
             if ($process.HasExited) {
-                $qacCliExitCode = $process.ExitCode
+                $qacCliExitCode = if ($qacAcceptanceEnabled) { $process.ExitCode } else { $null }
                 $exitedBeforeHarnessStop = $harnessStopReason -eq 'none'
             } else {
                 $qacCliExitCode = $null
@@ -1409,12 +1504,17 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
                 $null -ne $qacState.RequiredMarkerObservedAtUtc -and $null -ne $qacState.QemuExitedAtUtc -and
                 (Test-QacMarkerObservedBeforeChildExit -ObservedAtUtc $qacState.RequiredMarkerObservedAtUtc `
                     -ChildExitAtUtc $qacState.QemuExitedAtUtc)
-            $qacState.ManagedSuccess = ($null -ne $qacCliExitCode -and $null -ne $qemuExitCode -and
-                (Test-QacManagedAcceptanceSuccess -CliExitCode $qacCliExitCode -QemuExitCode $qemuExitCode -ReservationReleased $qacState.Released `
-                    -MarkerObservedWithinDeadline $qacMarkerEligible -AdmissionTimedOut $qacState.AdmissionTimedOut `
-                    -RunTimedOut $qacState.RuntimeTimedOut -CancellationRequested $qacState.CancelRequested `
-                    -RecoveryRequired $qacState.RecoveryRequired -CoordinatorUnavailable $qacState.CoordinatorUnavailable) -and
-                -not $qacState.AdmissionTimedOut)
+            if ($qacRetainedOwnerEnabled) {
+                $qacState.ManagedSuccess = ($null -ne $qemuExitCode -and $qemuExitCode -eq 0 -and $qacState.ChildFinished -and
+                    $qacMarkerEligible -and -not $qacState.RuntimeTimedOut -and -not $qacState.CancelRequested -and -not $qacState.RecoveryRequired)
+            } else {
+                $qacState.ManagedSuccess = ($null -ne $qacCliExitCode -and $null -ne $qemuExitCode -and
+                    (Test-QacManagedAcceptanceSuccess -CliExitCode $qacCliExitCode -QemuExitCode $qemuExitCode -ReservationReleased $qacState.Released `
+                        -MarkerObservedWithinDeadline $qacMarkerEligible -AdmissionTimedOut $qacState.AdmissionTimedOut `
+                        -RunTimedOut $qacState.RuntimeTimedOut -CancellationRequested $qacState.CancelRequested `
+                        -RecoveryRequired $qacState.RecoveryRequired -CoordinatorUnavailable $qacState.CoordinatorUnavailable) -and
+                    -not $qacState.AdmissionTimedOut)
+            }
             Write-P29JHostTrace $hostTracePath 'QAC RESULT' ("boot={0} reservation={1} qac_cli_exit_code={2} qemu_pid={3} qemu_exit_code={4} released={5} cancelled={6} admission_timeout={7} runtime_timeout={8} recovery_required={9} managed_success={10}" -f
                 $runNumber, $qacState.ReservationId, $qacCliExitCode, $qacState.ChildProcessId, $qemuExitCode,
                 [int]$qacState.Released, [int]$qacState.CancelRequested, [int]$qacState.AdmissionTimedOut, [int]$qacState.RuntimeTimedOut,
@@ -1509,7 +1609,7 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
         $serial = Read-SerialText $serialPath
         $debugcon = Read-SerialText $debugconPath
         $qemuDebug = Read-SerialText $qemuDebugPath
-        if ($qacAcceptanceEnabled -and -not $qacState.RequiredMarkerObserved) {
+        if (($qacAcceptanceEnabled -or $qacRetainedOwnerEnabled) -and -not $qacState.RequiredMarkerObserved) {
             $qacFinalMarker = Get-QacAcceptancePassMarker -Phase $qacAcceptancePhase
             if ($serial.Contains($qacFinalMarker)) {
                 Write-P29JHostTrace $hostTracePath 'QAC PASS MARKER FINAL-ONLY' ("boot={0} phase={1} inspected_utc={2} qemu_exit_utc={3} runtime_timeout={4} serial_bytes={5} read_io_errors={6} acceptance=0" -f
@@ -3674,8 +3774,12 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
                 }
             }
         }
-        if ($qacAcceptanceEnabled -and -not $qacState.ManagedSuccess) {
-            $missingMarkers += 'QAC acceptance lifecycle did not verify QEMU exit and reservation release'
+        if (($qacAcceptanceEnabled -or $qacRetainedOwnerEnabled) -and -not $qacState.ManagedSuccess) {
+            if ($qacRetainedOwnerEnabled) {
+                $missingMarkers += 'QAC retained acceptance lifecycle did not verify the debugger marker, QEMU exit, and finishChild acknowledgement'
+            } else {
+                $missingMarkers += 'QAC acceptance lifecycle did not verify QEMU exit and reservation release'
+            }
         }
         if ($missingMarkers.Count -ne 0) {
             if ($Phase29LOwnershipGate) {
@@ -3782,7 +3886,7 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
             }
             if (-not $Phase27U -and -not $Phase28FOnly -and -not $Phase28HOnly -and -not $Phase28IOnly -and -not $Phase28JOnly -and -not $Phase28KOnly -and -not $Phase28LOnly -and -not $Phase28MOnly -and -not $Phase28OOnly -and -not $Phase28POnly -and -not $Phase28QOnly -and $serial) { Write-Host $serial }
             if ($stderr) { Write-Host $stderr }
-            $reportedExitCode = if ($qacAcceptanceEnabled) { $qemuExitCode } elseif ($process.HasExited) { $process.ExitCode } else { 'unverified' }
+            $reportedExitCode = if ($qacManagedRun) { $qemuExitCode } elseif ($process.HasExited) { $process.ExitCode } else { 'unverified' }
             throw "QEMU compiler/IDE proof failed on boot $runNumber (exit $reportedExitCode)"
         }
 
@@ -3833,13 +3937,13 @@ function Invoke-QemuProofBoot([int]$runNumber, [string]$qemu, [object]$finalEspA
         }
     }
     finally {
-        if ($qacAcceptanceEnabled -and !$process.HasExited) {
+        if ($qacManagedRun -and !$process.HasExited) {
             $script:qacRecoveryRequired = $true
-            Write-P29JHostTrace $hostTracePath 'QAC RECOVERY REQUIRED' ("boot={0} qac_cli_pid={1} reason=launcher_still_active_during_cleanup" -f $runNumber, $process.Id)
-        } elseif (!$qacAcceptanceEnabled -and !$process.HasExited) {
+            Write-P29JHostTrace $hostTracePath 'QAC RECOVERY REQUIRED' ("boot={0} managed_child_pid={1} reason=launcher_still_active_during_cleanup" -f $runNumber, $process.Id)
+        } elseif (-not $qacManagedRun -and !$process.HasExited) {
             $process.Kill()
         }
-        if ($qacAcceptanceEnabled -and $cancelHandler) {
+        if ($qacManagedRun -and $cancelHandler) {
             Unregister-QacConsoleCancellation -Handler $cancelHandler
         }
         $process.Dispose()
@@ -3856,6 +3960,29 @@ try {
     if (!(Test-Path $ovmfCodePath)) { throw "Repository OVMF firmware is missing" }
     New-Item -ItemType Directory -Force -Path $tempDirectory, $evidenceDirectory | Out-Null
     $qemu = Get-RequiredTool "qemu-system-x86_64" $qemuPath
+
+    if ($qacRetainedOwnerEnabled) {
+        if ($script:qacPhase28QSessionOwnedHere) {
+            $admissionCancellationState = @{ CancelRequested = $false }
+            $admissionCancelHandler = Register-QacConsoleCancellation -State $admissionCancellationState
+            try {
+                $session = New-QacDeveloperStudioSession -AdmissionTimeoutSeconds $QacAdmissionTimeoutSeconds `
+                    -Retained -CancellationState $admissionCancellationState
+                $script:qacPhase28QRetainedSessionId = [string]$session.id
+            } finally {
+                Unregister-QacConsoleCancellation -Handler $admissionCancelHandler
+            }
+            Write-P29JHostTrace (Join-Path $tempDirectory 'qac-owner-transitions.log') 'QAC OWNER ACQUIRED' ("reservation={0} owner_pid={1} retained=1 state={2}" -f
+                $session.id, $PID, $session.state)
+        } else {
+            $session = Get-QacOwnedReservation -ReservationId $script:qacPhase28QRetainedSessionId -Retained $true
+            if ([string]$session.state -ne 'Granted' -or $null -ne $session.processId) {
+                throw "Retained QAC ownership is stale or not ready for a child launch: state=$($session.state) child_pid=$($session.processId)."
+            }
+            Write-P29JHostTrace (Join-Path $tempDirectory 'qac-owner-transitions.log') 'QAC OWNER VALIDATED' ("reservation={0} owner_pid={1} retained=1 state={2}" -f
+                $session.id, $PID, $session.state)
+        }
+    }
 
     $makeFallback = "C:\mingw64\bin\mingw32-make.exe"
     $make = Get-RequiredTool "mingw32-make" $makeFallback
@@ -6092,6 +6219,10 @@ finally {
         New-Item -ItemType Directory -Force -Path $evidenceDestination | Out-Null
         Get-ChildItem -LiteralPath $tempDirectory -File -Filter 'boot*.log' -ErrorAction SilentlyContinue |
             Copy-Item -Destination $evidenceDestination -Force
+        $ownerTransitionPath = Join-Path $tempDirectory 'qac-owner-transitions.log'
+        if (Test-Path -LiteralPath $ownerTransitionPath -PathType Leaf) {
+            Copy-Item -LiteralPath $ownerTransitionPath -Destination $evidenceDestination -Force
+        }
         $artifactSource = Join-Path $tempDirectory 'artifacts'
         if (Test-Path -LiteralPath $artifactSource -PathType Container) {
             Copy-Item -LiteralPath $artifactSource -Destination (Join-Path $evidenceDestination 'artifacts') -Recurse -Force
@@ -6103,5 +6234,18 @@ finally {
         Write-Host "$proofLabel evidence preserved at: $tempDirectory"
     } elseif (Test-Path $tempDirectory) {
         Remove-Item -LiteralPath $tempDirectory -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if ($qacRetainedOwnerEnabled -and $script:qacPhase28QSessionOwnedHere -and
+        -not [string]::IsNullOrWhiteSpace($script:qacPhase28QRetainedSessionId) -and -not $script:qacRecoveryRequired) {
+        try {
+            $released = Release-QacOwnedReservation -ReservationId $script:qacPhase28QRetainedSessionId -Retained $true -AllowGranted
+            Write-P29JHostTrace (Join-Path $tempDirectory 'qac-owner-transitions.log') 'QAC OWNER TERMINAL' ("reservation={0} state={1} owner_pid={2}" -f
+                $script:qacPhase28QRetainedSessionId, $released.state, $PID)
+            Write-Host ("QAC retained owner terminal state: reservation={0} state={1}" -f $script:qacPhase28QRetainedSessionId, $released.state) -ForegroundColor DarkCyan
+        } catch {
+            $script:qacRecoveryRequired = $true
+            Write-Host ("QAC retained owner release unresolved: reservation={0} error={1}" -f $script:qacPhase28QRetainedSessionId, $_.Exception.Message) -ForegroundColor Red
+            throw
+        }
     }
 }
