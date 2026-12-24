@@ -1,0 +1,193 @@
+{
+  "format": "guidexos.roughtime-source-policy-candidate.v1",
+  "candidate_id": "NAVHTTPS34-RT-POLICY-2",
+  "policy_identity": 11521,
+  "version": 2,
+  "status": "candidate",
+  "authorization": {
+    "state": "disabled-unapproved",
+    "production_trust_enabled": false,
+    "signature_status": "not-signed",
+    "owner_approval": "not-requested",
+    "policy_signing_key_provisioned": false
+  },
+  "source_state_definitions": {
+    "discovered": "A public service is identified, but its authoritative key, endpoint, protocol, or operator attribution is incomplete.",
+    "verified": "First-party key and endpoint provenance is recorded and the exact key passed RFC 10049 v1 signature, nonce, delegation, Merkle, and packet validation.",
+    "technically_eligible": "A verified source participated in the bounded six-response three-operator chained measurement and met the candidate's interval and transport bounds. This state says nothing by itself about independent custody or production approval.",
+    "production_approved": "The owner separately authorized the exact signed policy version after reviewing operator custody and rollback protections. No source in this candidate has this state."
+  },
+  "source_policy": {
+    "protocol": "RFC 10049 Roughtime v1",
+    "signature": "Ed25519",
+    "server_key_identity": "first32(SHA-512(0xff || public_key))",
+    "required_distinct_operator_groups": 3,
+    "minimum_validated_response_count": 6,
+    "quorum_rule": "3-of-3 operator groups; each group responds twice, all six responses validate, and all six delay-inclusive intervals intersect.",
+    "measurement_sequence": "Randomize one permutation of A, B, C and query sequentially A -> B -> C -> A -> B -> C in that same order. The initial nonce is fresh 32-byte secure randomness. Each next nonce is first32(SHA-512(previous complete response packet including the ROUGHTIM wrapper || fresh distinct 32-byte random input)).",
+    "response_requirements": [
+      "Verify RFC 10049 v1 request and response framing, the pinned long-term key identity, delegated-key certificate and signature, response signature, request nonce, Merkle inclusion proof, signed time interval, and response source endpoint.",
+      "Reject any unknown or retired key, duplicate operator group, duplicate key, duplicate endpoint, invalid response, repeated nonce or random input, stale response, or incomplete six-response sequence.",
+      "Require pairwise RFC causal consistency in receive order across all six signed intervals.",
+      "Require a non-empty common intersection across all six delay-inclusive intervals; do not convert a diagnostic 2-of-3 quorum into source approval.",
+      "Require the complete uncertainty interval to fit certificate and applicable CRL validity bounds before any future TLS authorization."
+    ],
+    "agreement": "All six delay-inclusive intervals share one non-empty intersection; all three operator groups participate twice. This candidate does not authorize production time.",
+    "maximum_uncertainty_seconds": 30,
+    "maximum_request_duration_ms": 2000,
+    "maximum_measurement_duration_ms": 20000,
+    "maximum_evidence_lifetime_seconds": 300,
+    "maximum_retries": 0,
+    "transport": "UDP over IPv4, one explicitly reviewed numeric endpoint per source; RFC v1 only, no protocol fallback.",
+    "activation_rules": [
+      "Discovery, first-party publication, endpoint resolution, and successful signatures do not authorize a source.",
+      "The exact policy bytes must pass an owner-authorized signature and protected minimum-version check before a production policy can be loaded.",
+      "A key, endpoint, operator identity, operator group, or limit change requires a new policy version and review.",
+      "Unavailable, unknown, retired, revoked, or unverifiable keys never count toward quorum.",
+      "A diagnostic measurement cannot issue a production time authorization or TLS lease."
+    ]
+  },
+  "candidate_sources": [
+    {
+      "name": "TimeNL-Roughtime",
+      "operator_identity": 262401,
+      "operator_group": "sidn-labs",
+      "operator_attribution": "SIDN Labs public service",
+      "protocol_version": 1,
+      "public_key_type": "ed25519",
+      "public_key_base64": "v2CievhgKsxzlWPwIkYFUXeA51Akhkv5uhJCj1/kbiY=",
+      "public_key_sha256": "e788678817a0511672406516e5db81be9c8d853de4c9609fa0c1aefda8988a15",
+      "roughtime_key_identity": "0d5d3eb09ef67e397239d4be4e82d9cf9cc3fcdd0f02129b30c31bba45edf7b5",
+      "candidate_endpoint": {
+        "hostname": "rough.time.nl",
+        "ipv4": "94.198.159.11",
+        "port": 5319,
+        "transport": "udp"
+      },
+      "source_state": {
+        "discovered": true,
+        "verified": true,
+        "technically_eligible": true,
+        "production_approved": false
+      },
+      "provenance": {
+        "url": "https://nts.time.nl/",
+        "retrieved_utc": "2026-12-24T23:31:42.436516+00:00",
+        "page_sha256": "6507ff23fb8895e8f7ecaf7be1bb1e169e8acc24b1fe2e89c750a9dc8e62c100",
+        "publication": "First-party page publishes the v1 key and endpoint; it identifies the service as experimental."
+      },
+      "host_interoperability": "Two responses in the current six-response chained measurement; both passed the current Navigator General Python verifier and the freestanding C++ v1 verifier.",
+      "custody_assessment": {
+        "administrative_control": "Publicly attributed to SIDN Labs; separate public organization from the individually attributed Tanner Ryan service. No independent administrative-control attestation was obtained.",
+        "signing_key_custody": "Unknown; the root key is published, but no signing-device, access-control, backup, or operator-custody evidence was obtained.",
+        "infrastructure_ownership": "The service hostname and resolved IPv4 are known; Roughtime hosting account, provider, and network administration are unknown.",
+        "upstream_clock_dependency": "TimeNL describes GPS/Galileo and UTC(VSL) references for its NTP pool. The Roughtime daemon's exact clock input and dependency path are not documented.",
+        "software_implementation": "TimeNL identifies Tanner Ryan's Roughtime implementation v1.28.0; this is a shared implementation risk with the Tanner Ryan operator.",
+        "key_publication_authority": "The first-party TimeNL page is the observed publication channel; change control and emergency notice process are unknown.",
+        "key_lifecycle": "No formal rotation, retirement, overlap, or recovery process was found; unknown key changes must disable this source until a new signed policy is reviewed."
+      }
+    },
+    {
+      "name": "time.txryan.com",
+      "operator_identity": 262402,
+      "operator_group": "tanner-ryan",
+      "operator_attribution": "Tanner Ryan public service",
+      "protocol_version": 1,
+      "public_key_type": "ed25519",
+      "public_key_base64": "iBVjxg/1j7y1+kQUTBYdTabxCppesU/07D4PMDJk2WA=",
+      "public_key_sha256": "c89ea429c940fa4ed8fa67707985197687ef645d16ffbaa1843c19358a39aef0",
+      "roughtime_key_identity": "a8f7e4051782a37194a6cb51d94ac8f13d2c3c9e32d0c049ec3de42b40bc6c66",
+      "candidate_endpoint": {
+        "hostname": "time.txryan.com",
+        "ipv4": "149.56.214.17",
+        "port": 5319,
+        "transport": "udp"
+      },
+      "source_state": {
+        "discovered": true,
+        "verified": true,
+        "technically_eligible": true,
+        "production_approved": false
+      },
+      "provenance": {
+        "url": "https://time.txryan.com/",
+        "retrieved_utc": "2026-12-24T23:31:42.814468+00:00",
+        "page_sha256": "c5f83fd940bd5962ba284a064a52d3d7c4d5d3298dca55b40565b82890580cd4",
+        "publication": "First-party page publishes the v1 key and endpoint and discloses OVH hosting and stratum-2 synchronization."
+      },
+      "host_interoperability": "Two responses in the current six-response chained measurement; both passed the current Navigator General Python verifier and the freestanding C++ v1 verifier.",
+      "custody_assessment": {
+        "administrative_control": "Publicly attributed to an individual operator; separate from the SIDN Labs organization. No independent administrative-control attestation was obtained.",
+        "signing_key_custody": "Unknown; no signing-device, access-control, backup, or operator-custody evidence was obtained.",
+        "infrastructure_ownership": "The first-party page discloses AS16276 / OVH and a Canadian location; provider account control and administrative access are unknown.",
+        "upstream_clock_dependency": "The page describes a stratum-2 service; exact upstream servers and shared dependencies are unknown.",
+        "software_implementation": "The service is powered by the Tanner Ryan Roughtime implementation. TimeNL identifies the same implementation, creating correlated software risk.",
+        "key_publication_authority": "The first-party service page is the observed publication channel; change control and emergency notice process are unknown.",
+        "key_lifecycle": "No formal rotation, retirement, overlap, or recovery process was found; unknown key changes must disable this source until a new signed policy is reviewed."
+      }
+    },
+    {
+      "name": "Aiden time services",
+      "operator_identity": 262403,
+      "operator_group": "aiden-time-services",
+      "operator_attribution": "Aiden time-services public domain/service identity; legal and organizational ownership unverified",
+      "protocol_version": 1,
+      "public_key_type": "ed25519",
+      "public_key_base64": "poRkUzXOW9E80le+7C4clWIE3doROUeW9PVNUU1f7aU=",
+      "public_key_sha256": "021d30401f0525526dc7446fafaa97dfc4266bd0d10651070c0d9eb12b99821a",
+      "roughtime_key_identity": "cdd54c46630ed6d9a683cc89ed82d6ce8a890cee76fb65262a42324831df49b2",
+      "candidate_endpoint": {
+        "hostname": "roughtime.aiden.lgbt",
+        "ipv4": "207.6.167.17",
+        "port": 5319,
+        "transport": "udp"
+      },
+      "source_state": {
+        "discovered": true,
+        "verified": true,
+        "technically_eligible": true,
+        "production_approved": false
+      },
+      "provenance": {
+        "url": "https://timeservices.aiden.lgbt/config.json",
+        "retrieved_utc": "2026-12-24T23:31:43.061199+00:00",
+        "page_sha256": "4fb01caad745c4af9d6403c1acdd1f064f4571450192f38eda326b969a18a286",
+        "publication": "First-party JSON config binds roughtime.aiden.lgbt to this v1 key. The human-readable service page still says the public key is not published, so the operator must confirm that the config is the intended authoritative key publication."
+      },
+      "host_interoperability": "Two responses in the current six-response chained measurement; both passed the current Navigator General Python verifier and the freestanding C++ v1 verifier.",
+      "custody_assessment": {
+        "administrative_control": "The public service page identifies a service under the Aiden domain; legal identity, administrative ownership, and separation from the other operators are unverified.",
+        "signing_key_custody": "Unknown; no signing-device, access-control, backup, or operator-custody evidence was obtained.",
+        "infrastructure_ownership": "Hosting provider, network, account ownership, and administrative access are unknown.",
+        "upstream_clock_dependency": "The public page claims GPS synchronization for the service. The Roughtime daemon's exact clock input and dependency path are unverified.",
+        "software_implementation": "Unknown. The page's example names a Roughenough client; that does not establish the server implementation.",
+        "key_publication_authority": "The first-party config endpoint publishes the key while the service page says it is not published; this mismatch needs direct operator confirmation.",
+        "key_lifecycle": "No formal rotation, retirement, overlap, or recovery process was found; unknown key changes must disable this source until a new signed policy is reviewed."
+      }
+    }
+  ],
+  "measurement_evidence": {
+    "path": "docs/evidence/navhttps34-live/host-measurement.json",
+    "sha256": "022ca5a1203033f22b2749f0c02980d15a0f9d5b60c7cdcd52c49a4d02205c1e",
+    "measurement_started_utc": "2026-12-24T23:31:43.186641+00:00",
+    "measurement_finished_utc": "2026-12-24T23:31:43.853929+00:00",
+    "result": "success",
+    "responses": 6,
+    "sequence": "tanner-ryan -> aiden-time-services -> sidn-labs -> tanner-ryan -> aiden-time-services -> sidn-labs",
+    "elapsed_monotonic_ms": 672,
+    "causal_consistency": true,
+    "common_interval_agreement": true,
+    "python_transcript_revalidation": "success",
+    "freestanding_cpp_response_verification": "covered by NAVHTTPS34 focused hosted test",
+    "production_authorized": false,
+    "production_tls_lease_issued": false
+  },
+  "custody_summary": {
+    "distinct_public_operator_attributions": 3,
+    "verified_independent_administrative_control": 0,
+    "shared_software_risk": "SIDN Labs and Tanner Ryan use the same Tanner Ryan Roughtime implementation.",
+    "shared_hosting_risk": "Tanner discloses OVH/AS16276. SIDN and Aiden hosting are unknown; no shared host was established and no hosting independence audit was done.",
+    "upstream_clock_risk": "SIDN pool references include GPS/Galileo and UTC(VSL), Tanner discloses stratum 2 with exact upstreams unknown, and Aiden claims GPS. Exact Roughtime clock paths are unknown.",
+    "key_custody_and_lifecycle": "No operator supplied independent key-custody, root-key rotation, retirement, or recovery attestations."
+  }
+}

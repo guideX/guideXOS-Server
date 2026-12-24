@@ -1612,6 +1612,54 @@ class PortableRoughtimeTests(unittest.TestCase):
         if expected_status is not None:
             self.assertEqual(status, expected_status)
 
+    def test_navhttps34_live_public_responses_pass_freestanding_cpp_verifier(self):
+        report_path = ROOT / "docs/evidence/navhttps34-live/host-measurement.json"
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["result"]["status"], "success")
+        self.assertEqual(len(report["probes"]), 6)
+        self.assertFalse(report["production_authorized"])
+        self.assertFalse(report["production_tls_lease_issued"])
+
+        for entry in report["probes"]:
+            with self.subTest(sequence=entry["sequence_index"], operator=entry["operator_identity"]):
+                request = base64.b64decode(entry["request_packet_base64"], validate=True)
+                response = base64.b64decode(entry["response_packet_base64"], validate=True)
+                nonce = bytes.fromhex(entry["nonce_hex"])
+                key = bytes.fromhex(entry["server_public_key_hex"])
+                request_arg = (ctypes.c_uint8 * len(request)).from_buffer_copy(request)
+                response_arg = (ctypes.c_uint8 * len(response)).from_buffer_copy(response)
+                nonce_arg = (ctypes.c_uint8 * len(nonce)).from_buffer_copy(nonce)
+                key_arg = (ctypes.c_uint8 * len(key)).from_buffer_copy(key)
+                workspace = Workspace()
+                result = Evidence()
+                status = self.verify_function(
+                    response_arg, len(response), request_arg, len(request),
+                    nonce_arg, key_arg,
+                    entry["sent_monotonic_ns"], entry["received_monotonic_ns"],
+                    ctypes.byref(workspace), ctypes.byref(result),
+                )
+                expected = entry["evidence"]
+                self.assertEqual(status, 0)
+                self.assertEqual(result.status, 0)
+                self.assertEqual(result.protocol_version, 1)
+                self.assertEqual(bytes(result.server_key_identity).hex(), expected["server_key_id"])
+                self.assertEqual(bytes(result.request_nonce), nonce)
+                self.assertEqual(result.estimated_midpoint_unix_seconds,
+                                 expected["midpoint_unix_seconds"])
+                self.assertEqual(result.server_earliest_unix_seconds,
+                                 expected["server_earliest_unix_seconds"])
+                self.assertEqual(result.server_latest_unix_seconds,
+                                 expected["server_latest_unix_seconds"])
+                self.assertEqual(result.earliest_unix_seconds, expected["earliest_unix_seconds"])
+                self.assertEqual(result.latest_unix_seconds, expected["latest_unix_seconds"])
+                self.assertEqual(result.estimated_uncertainty_seconds,
+                                 expected["estimated_uncertainty_seconds"])
+                self.assertEqual(result.signature_verified, 1)
+                self.assertEqual(result.nonce_matched, 1)
+                self.assertEqual(result.merkle_proof_verified, 1)
+                self.assertEqual(result.production_policy_accepted, 0)
+                self.assertEqual(bytes(workspace), bytes(ctypes.sizeof(workspace)))
+
     def test_independent_roughenough_capture_matches_python_evidence(self):
         self.assertEqual(len(self.independent_request), 1024)
         self.assertEqual(len(self.independent_response), 416)
