@@ -192,6 +192,26 @@ try {
     Assert-Phase28Q ($launcherText.Contains('Start-QacOwnedQemuChild')) 'The real Phase28Q boot path delegates child creation to the authenticated QAC owner helper.'
     Assert-Phase28Q ($launcherText.Contains('New-QacDeveloperStudioSession') -and $launcherText.Contains('QacRetainedSessionId')) 'Phase28Q acquires or validates retained ownership without requiring the optional legacy switch.'
 
+    $bootstrapPath = Join-Path $repoRoot 'scripts\smoke-compiler-bootstrap.ps1'
+    $fixture = New-Phase28QFakeFixture -RequestMode 'deny'
+    $entrypointDenied = $false
+    try {
+        & $bootstrapPath -Phase28QOnly -BootCount 1 -QacAdmissionTimeoutSeconds 10 `
+            -EvidenceOutputDirectory (Join-Path $fixtureRoot 'actual-entrypoint-denied') *>&1 | Out-Null
+    } catch { $entrypointDenied = $_.Exception.Message -like '*QAC admission denied*' }
+    Assert-Phase28Q ($entrypointDenied -and $fixture.RequestCount -eq 1 -and $fixture.ProcessFactoryCalls -eq 0) 'The actual Phase28Q bootstrap entrypoint rejects denied QAC admission before its managed child path.'
+
+    $fixture = New-Phase28QFakeFixture
+    $staleEntrypointSession = New-QacDeveloperStudioSession -Retained
+    $fixture.Reservation.owner = "foreign-owner (PID $($PID + 9001))"
+    $staleEntrypointRejected = $false
+    try {
+        & $bootstrapPath -Phase28QOnly -BootCount 1 -QacAdmissionTimeoutSeconds 10 `
+            -QacRetainedSessionId $staleEntrypointSession.id `
+            -EvidenceOutputDirectory (Join-Path $fixtureRoot 'actual-entrypoint-stale') *>&1 | Out-Null
+    } catch { $staleEntrypointRejected = $_.Exception.Message -like '*ownership rejected*' }
+    Assert-Phase28Q ($staleEntrypointRejected -and $fixture.ProcessFactoryCalls -eq 0 -and $fixture.PrepareCount -eq 0) 'The actual Phase28Q bootstrap entrypoint rejects stale retained ownership before launch authorization.'
+
     $fixture = New-Phase28QFakeFixture -RequestMode 'deny'
     $denied = $false
     try { New-QacDeveloperStudioSession -Retained | Out-Null } catch { $denied = $_.Exception.Message -like '*denied*' }
