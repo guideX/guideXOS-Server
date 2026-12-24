@@ -72,6 +72,17 @@ def locate(data):
                pixel(x, y) != panel for x, y in
                [(px, py - 1), (px + 162, py), (px, py + 30)]):
         result["projection"] = dict(left=px, top=py, right=px + 162, bottom=py + 30)
+    px, py = wx + 478, wy + 24 + 12
+    if all(pixel(x, y) == panel for x, y in
+           [(px, py), (px + 129, py), (px, py + 29), (px + 129, py + 29)]):
+        result["date"] = dict(left=px, top=py, right=px + 130, bottom=py + 30)
+    dx, dy = wx + 52, wy + 24 + 188
+    if pixel(dx, dy) == bytes((64, 81, 106)):
+        for name, x, w in (("dateGo", 330, 106), ("dateCancel", 442, 126)):
+            px, py = wx + x, wy + 24 + 301
+            if all(pixel(a, b) == panel for a, b in
+                   [(px, py), (px+w-1, py), (px, py+29), (px+w-1, py+29)]):
+                result[name] = dict(left=px, top=py, right=px+w, bottom=py+30)
     return result
 
 

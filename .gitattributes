@@ -1,2 +1,3 @@
 Apps/StellarNavigator/Astronomy.Time/Data/leap_seconds.sn5json -text
 Apps/StellarNavigator/Navigation.Core/Data/sun_gm_de440.sn8json -text
+sdk/samples/stellarnavigator/data/naif0012.tls -text -diff

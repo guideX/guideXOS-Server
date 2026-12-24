@@ -1,5 +1,6 @@
 #include "viewer_state.h"
 #include "reference_frames.h"
+#include "date_entry.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -25,6 +26,11 @@ static const gx_rect kReverseButton = { 159, 127, 106, 27 };
 static const gx_rect kForwardButton = { 270, 127, 106, 27 };
 static const gx_rect kSlowerButton = { 408, 127, 93, 27 };
 static const gx_rect kFasterButton = { 506, 127, 102, 27 };
+static const gx_rect kDateButton = { 478, 12, 130, 30 };
+static const gx_rect kDateDialog = { 52, 188, 536, 161 };
+static const gx_rect kDateField = { 72, 234, 496, 30 };
+static const gx_rect kDateGo = { 330, 301, 106, 30 };
+static const gx_rect kDateCancel = { 442, 301, 126, 30 };
 static const stellar_view::Viewport kViewport = { 24, 181, 310, 163 };
 static const int kLegendTop = 208;
 static const int kLegendRowHeight = 19;
@@ -50,6 +56,11 @@ struct AppData {
     stellar_viewer::Trails trails;
     stellar_trail::Status trailFailure;
     stellar_native::RecordCache records;
+    stellar_calendar::Table calendar;
+    stellar_calendar::DateEntry dateEntry;
+    char utc[stellar_calendar::kTextCapacity];
+    bool utcAvailable;
+    const char* dateFailure;
 };
 
 struct FileSource {
@@ -410,6 +421,31 @@ static const char* playback_status(const AppData& data) {
     return "";
 }
 
+static void refresh_utc(AppData& data) {
+    data.utcAvailable = stellar_calendar::etToUtc(data.calendar, data.explorer.etTdbSeconds,
+        data.utc, sizeof(data.utc)) == stellar_calendar::Status::Ok;
+    if (!data.utcAvailable) data.utc[0]=0;
+}
+
+static bool draw_date_entry(gx_app_context* app, gx_handle window, const AppData& data) {
+    if (!data.dateEntry.open) return true;
+    bool ok=draw_panel(app,window,kDateDialog,0x40516Au);
+    if (!draw_label(app,window,72,211,"Jump to UTC | YYYY-MM-DD HH:MM:SS")) ok=false;
+    if (!draw_panel(app,window,kDateField,data.dateEntry.replace ? 0x385572u : 0x142033u)) ok=false;
+    char text[stellar_calendar::kTextCapacity];
+    copy_text(text,sizeof(text),data.dateEntry.text);
+    uint32_t length=static_cast<uint32_t>(data.dateEntry.length);
+    append_text(text,sizeof(text),&length," UTC");
+    if (!draw_label(app,window,82,254,text)) ok=false;
+    if (!draw_label(app,window,72,288,data.dateFailure ? data.dateFailure :
+        data.dateEntry.status == stellar_calendar::Status::Ok
+            ? "Type to replace | Enter to go | Esc to cancel"
+            : stellar_calendar::statusText(data.dateEntry.status))) ok=false;
+    if (!draw_button(app,window,kDateGo,"Go")) ok=false;
+    if (!draw_button(app,window,kDateCancel,"Cancel")) ok=false;
+    return ok;
+}
+
 static bool draw_content(gx_app_context* app, gx_handle window, const AppData& data) {
     bool ok = true;
     const gx_rect background = {8, 8, 624, 464};
@@ -417,6 +453,7 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
     const gx_rect info = {18, 373, 604, 72};
     if (!draw_panel(app, window, background, 0x142033u)) ok = false;
     if (!draw_label(app, window, 24, 30, "STELLAR NAVIGATOR | Solar System Position Viewer")) ok = false;
+    if (!draw_button(app,window,kDateButton,"Date [D]")) ok=false;
     if (!draw_button(app, window, kPreviousBodyButton, "Prev")) ok = false;
     if (!draw_button(app, window, kNextBodyButton, "Next")) ok = false;
     if (!draw_button(app, window, kProjectionButton,
@@ -507,16 +544,21 @@ static bool draw_content(gx_app_context* app, gx_handle window, const AppData& d
             if (!draw_label(app,window,24+static_cast<int>(i)*200,411,line)) ok=false;
         }
         line[0]=0; used=0;
+        const char* stop=playback_status(data);
         append_text(line,sizeof(line),&used,"DE440s | ");
-        append_text(line,sizeof(line),&used,stellar_trail::statusText(data.trails.current().status));
+        append_text(line,sizeof(line),&used,*stop ? stop : stellar_trail::statusText(data.trails.current().status));
         if (data.focus && mapped && !visible[data.explorer.selectedTargetIndex])
             append_text(line,sizeof(line),&used," | target outside view");
         if (!draw_label(app,window,24,433,line)) ok=false;
     } else {
         if (!draw_label(app,window,24,411,display_status(data.error))) ok=false;
     }
-    const char* stop = playback_status(data);
-    if (*stop && !draw_label(app,window,24,459,stop)) ok=false;
+    line[0]=0; used=0;
+    append_text(line,sizeof(line),&used,"UTC: ");
+    append_text(line,sizeof(line),&used,data.utcAvailable ? data.utc : "unavailable (outside conversion range)");
+    if (data.utcAvailable) append_text(line,sizeof(line),&used," | conversion valid");
+    if (!draw_label(app,window,24,459,line)) ok=false;
+    if (!draw_date_entry(app,window,data)) ok=false;
     return ok;
 }
 
@@ -529,6 +571,7 @@ static bool recalculate(gx_app_context* app, AppData& data, double et) {
     if (data.error != stellar_native::Error::Ok) return false;
     data.explorer.etTdbSeconds = et;
     data.available = true;
+    refresh_utc(data);
     return true;
 }
 
@@ -541,12 +584,16 @@ static void initialize_explorer(gx_app_context* app, AppData* data, FileSource* 
     data->pending = false;
     data->focus = false;
     data->projection = stellar_frame::Projection::Equatorial;
+    data->calendar=stellar_calendar::builtInTable();
+    stellar_calendar::closeEntry(data->dateEntry);
+    data->dateFailure=nullptr;
     data->targetCount = 0u;
     data->datasetReady = false;
     data->available = false;
     data->error = stellar_native::Error::ReadFailure;
     data->explorer.selectedTargetIndex = 0u;
     data->explorer.etTdbSeconds = stellar_explorer::kDefaultEpochEtTdbSeconds;
+    refresh_utc(*data);
 
     uint32_t exists = 0u;
     emit_stage(app, "ephemeris-file-check-start", false, 0u);
@@ -597,7 +644,7 @@ static void stop_playback(AppData& data, stellar_playback::Stop reason = stellar
     discard_pending(data);
 }
 
-enum class Action { None, Previous, Next, Select, Earlier, Later, Reset, View, Trail, Projection,
+enum class Action { None, Previous, Next, Select, Earlier, Later, Reset, View, Trail, Projection, Date,
                     PlayPause, Reverse, Forward, Slower, Faster };
 
 static Action key_action(const gx_event& event) {
@@ -610,6 +657,7 @@ static Action key_action(const gx_event& event) {
     case 'r': case 'R': return Action::Reset;
     case 'm': case 'M': return Action::View;
     case 'p': case 'P': return Action::Projection;
+    case 'd': case 'D': return Action::Date;
     case 't': case 'T': return Action::Trail;
     case ' ': return Action::PlayPause;
     case 'b': case 'B': return Action::Reverse;
@@ -627,6 +675,7 @@ static Action mouse_action(const gx_event& event, const AppData& data, uint32_t&
         {kPreviousDayButton, Action::Earlier}, {kNextDayButton, Action::Later},
         {kResetButton, Action::Reset}, {kModeButton, Action::View}, {kTrailButton, Action::Trail},
         {kProjectionButton, Action::Projection},
+        {kDateButton, Action::Date},
         {kPlayButton, Action::PlayPause}, {kReverseButton, Action::Reverse},
         {kForwardButton, Action::Forward}, {kSlowerButton, Action::Slower}, {kFasterButton, Action::Faster},
     };
@@ -665,10 +714,79 @@ static void stop_for_error(AppData& data) {
         ? stellar_playback::Stop::Coverage : stellar_playback::Stop::Evaluation);
 }
 
+// Evaluate into the unpublished frame before changing any visible viewer state.
+static const char* submit_date(AppData& data) {
+    double et=0;
+    data.dateFailure=nullptr;
+    if (stellar_calendar::entryToEt(data.dateEntry,data.calendar,&et) != stellar_calendar::Status::Ok)
+        return "date-rejected";
+    if (!data.datasetReady) {
+        data.dateFailure="DE440s is unavailable";
+        return "date-rejected";
+    }
+    if (et<data.coverage.first || et>data.coverage.last) {
+        data.dateFailure="Date outside DE440s coverage";
+        return "date-rejected";
+    }
+    const auto error=stellar_viewer::evaluate(&g_ephemeris,data.targetIds,data.targetCount,
+        data.coverage,et,data.records,data.pendingFrame);
+    if (error != stellar_native::Error::Ok) {
+        data.dateFailure=display_status(error);
+        return "date-rejected";
+    }
+    stop_playback(data);
+    stellar_viewer::copyFrame(data.frame,data.pendingFrame,data.targetCount);
+    data.explorer.etTdbSeconds=et;
+    data.error=stellar_native::Error::Ok;
+    data.available=true;
+    refresh_utc(data);
+    stellar_calendar::closeEntry(data.dateEntry);
+    data.dateFailure=nullptr;
+    update_trail(data);
+    return "date-jump";
+}
+
+static const char* handle_date_event(const gx_event& event, AppData& data, bool focused) {
+    if (event.type == GX_EVENT_KEY && focused && event.param2 == GX_KEY_ACTION_DOWN) {
+        if (event.param1 == GX_KEY_ESCAPE) {
+            stellar_calendar::closeEntry(data.dateEntry);
+            data.dateFailure=nullptr;
+            return "date-cancel";
+        }
+        if (event.param1 == 10 || event.param1 == 13) return submit_date(data);
+        if ((event.param3 & GX_KEY_MOD_CTRL) && (event.param1=='a' || event.param1=='A')) {
+            stellar_calendar::selectAll(data.dateEntry);
+            return "date-edit";
+        }
+        if (!(event.param3 & (GX_KEY_MOD_CTRL|GX_KEY_MOD_ALT)) &&
+            stellar_calendar::editEntry(data.dateEntry,event.param1)) {
+            data.dateFailure=nullptr;
+            return "date-edit";
+        }
+    }
+    if (gx_mouse_is_left_down(&event)) {
+        if (gx_rect_contains(kDateGo,event.param1,event.param2)) return submit_date(data);
+        if (gx_rect_contains(kDateCancel,event.param1,event.param2)) {
+            stellar_calendar::closeEntry(data.dateEntry);
+            data.dateFailure=nullptr;
+            return "date-cancel";
+        }
+        if (gx_rect_contains(kDateField,event.param1,event.param2)) {
+            stellar_calendar::selectAll(data.dateEntry);
+            return "date-edit";
+        }
+    }
+    return nullptr;
+}
+
 // Mouse and keyboard dispatch the same actions before any new playback work.
 static const char* apply_action(gx_app_context* app, AppData& data, Action action, uint32_t selected) {
     using namespace stellar_playback;
     switch (action) {
+    case Action::Date:
+        stellar_calendar::openEntry(data.dateEntry,data.utcAvailable ? data.utc : nullptr);
+        data.dateFailure=nullptr;
+        return "date-open";
     case Action::PlayPause:
         if (data.playback.playing) {
             stop_playback(data);
@@ -700,6 +818,8 @@ static const char* apply_action(gx_app_context* app, AppData& data, Action actio
     }
     case Action::Reset: {
         stop_playback(data);
+        stellar_calendar::closeEntry(data.dateEntry);
+        data.dateFailure=nullptr;
         reset(data.playback);
         stellar_explorer::State defaults = {};
         if (stellar_explorer::reset(&defaults, data.targetCount) &&
@@ -803,6 +923,30 @@ static void log_playback(gx_app_context* app, const AppData& data, const char* e
     app->host->log(app, line);
 }
 
+static void log_calendar(gx_app_context* app, const AppData& data, const char* event) {
+    char line[256]={}, value[48];
+    uint32_t used=0;
+    append_text(line,sizeof(line),&used,"STELLAR_NAVIGATOR_CALENDAR event=");
+    append_text(line,sizeof(line),&used,event);
+    append_text(line,sizeof(line),&used," utc=");
+    if (data.utcAvailable) {
+        copy_text(value,sizeof(value),data.utc);
+        value[10]='T'; value[19]=0;
+        append_text(line,sizeof(line),&used,value);
+    } else append_text(line,sizeof(line),&used,"unavailable");
+    if (format_signed_fixed(data.explorer.etTdbSeconds,6,value,sizeof(value))) {
+        append_text(line,sizeof(line),&used," et_tdb_s=");
+        append_text(line,sizeof(line),&used,value);
+    }
+    append_text(line,sizeof(line),&used,data.playback.playing ? " state=playing" : " state=paused");
+    append_text(line,sizeof(line),&used,data.utcAvailable ? " conversion=valid" : " conversion=unavailable");
+    append_text(line,sizeof(line),&used," target_naif=");
+    append_int32(line,sizeof(line),&used,selected_target_id(data));
+    append_text(line,sizeof(line),&used," input_status=");
+    append_uint64(line,sizeof(line),&used,static_cast<uint64_t>(data.dateEntry.status));
+    app->host->log(app,line);
+}
+
 static void log_projection(gx_app_context* app, const AppData& data) {
     if (!data.available) return;
     const int32_t origin = data.focus ? 3 : 10;
@@ -877,6 +1021,7 @@ static const char* service_playback(gx_app_context* app, AppData& data) {
     }
     data.explorer.etTdbSeconds = trail.key.epoch;
     stellar_viewer::copyFrame(data.frame, data.pendingFrame, data.targetCount);
+    refresh_utc(data);
     data.trails.publish();
     discard_pending(data);
     clock.settledMs = clock.elapsedMs;
@@ -920,6 +1065,7 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
         : "STELLAR_NAVIGATOR_UI status=initial-draw-failed");
     if (firstDrawSucceeded) emit_stage(app, "application-ready", false, 0u);
     log_playback(app, data, "launch");
+    log_calendar(app,data,"launch");
     log_projection(app, data);
     bool done = false;
     bool focused = true;
@@ -936,7 +1082,17 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
                 redraw = true;
             } else if (event.type == GX_EVENT_WINDOW_FOCUS || event.type == GX_EVENT_WINDOW_BLUR) {
                 focused = event.type == GX_EVENT_WINDOW_FOCUS;
-            } else if (gx_event_is_close(&event) || (focused && gx_event_is_escape_down(&event))) {
+            } else if (gx_event_is_close(&event)) {
+                done = true;
+            } else if (data.dateEntry.open) {
+                const bool resetKey=event.type==GX_EVENT_KEY && focused &&
+                    event.param2==GX_KEY_ACTION_DOWN && (event.param1=='r' || event.param1=='R');
+                const bool resetClick=gx_mouse_is_left_down(&event) &&
+                    gx_rect_contains(kResetButton,event.param1,event.param2);
+                operation=resetKey || resetClick ? apply_action(app,data,Action::Reset,0)
+                    : handle_date_event(event,data,focused);
+                redraw=operation != nullptr;
+            } else if (focused && gx_event_is_escape_down(&event)) {
                 done = true;
             } else {
                 uint32_t selected = 0;
@@ -968,13 +1124,20 @@ extern "C" gx_result GX_CALL gx_main(gx_app_context* app) {
         if (update) redraw = true;
         if (redraw && !draw_content(app, window, data))
             host->log(app, "STELLAR_NAVIGATOR_UI status=redraw-failed");
-        if (operation || update) {
+        const bool editing=operation && operation[0]=='d' && operation[1]=='a' &&
+            operation[2]=='t' && operation[3]=='e' && operation[4]=='-' && operation[5]=='e';
+        if ((operation && !editing) || update) {
             const bool frame = update && update[0] == 'f';
             if (frame && data.duration != stellar_trail::Duration::Off) log_trail(app, data);
-            make_result_log(data, resultLog, sizeof(resultLog), frame ? 6 : 3);
+            const bool dateJump=operation && operation[0]=='d' && operation[1]=='a' &&
+                operation[2]=='t' && operation[3]=='e' && operation[5]=='j';
+            make_result_log(data, resultLog, sizeof(resultLog), frame || dateJump ? 6 : 3);
             host->log(app, resultLog[0] ? resultLog : "STELLAR_NAVIGATOR_EPHEMERIS status=log-format-error");
             log_playback(app, data, update ? update : operation);
             log_projection(app, data);
+            if (operation && ((operation[0]=='d' && operation[1]=='a') ||
+                              (operation[0]=='r' && operation[1]=='e' && operation[2]=='s')))
+                log_calendar(app,data,operation);
         }
     }
 

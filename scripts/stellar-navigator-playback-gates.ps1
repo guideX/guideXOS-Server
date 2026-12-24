@@ -1,5 +1,5 @@
 # Run inside the coordinated acceptance runner and use only its owned session.
-$PlaybackRecord = 'STELLAR_NAVIGATOR_PLAYBACK event=(?<event>\w+) state=(?<state>\w+) direction=(?<direction>\w+) rate=(?<rate>\d+) et_tdb_s=(?<epoch>[+-]\d+\.\d{6}) origin=(?<origin>\d+) days_each=(?<days>\d+) samples=(?<samples>\d+) ticks_ms=(?<ticks>\d+) reason=(?<reason>\d+)'
+$PlaybackRecord = 'STELLAR_NAVIGATOR_PLAYBACK event=(?<event>[\w-]+) state=(?<state>\w+) direction=(?<direction>\w+) rate=(?<rate>\d+) et_tdb_s=(?<epoch>[+-]\d+\.\d{6}) origin=(?<origin>\d+) days_each=(?<days>\d+) samples=(?<samples>\d+) ticks_ms=(?<ticks>\d+) reason=(?<reason>\d+)'
 $PlaybackFrameTail = ' elapsed_ms=(?<elapsed>\d+) eval_ms=(?<eval>\d+) build_ms=(?<build>\d+) discarded_ms=(?<discarded>\d+)'
 
 function Read-PlaybackRecord($Match) {
