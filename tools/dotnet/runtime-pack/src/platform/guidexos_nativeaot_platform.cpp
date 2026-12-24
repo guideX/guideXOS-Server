@@ -1091,7 +1091,22 @@ struct GuideXosAllocationDiagnostics {
 // The allocation experiment uses a bounded, image-backed region. The mapped
 // image loader provides zero-filled writable BSS for this storage; no Windows
 // virtual-memory call is on the managed allocation path.
+#if defined(GUIDEXOS_NATIVEAOT_TASK_ARENA_BINDING)
+// RECOVERY3-R3B2: the arena is supplied by its task owner before runtime
+// startup. This image links no arena of its own, so there is nothing to fall
+// back to: initializeRuntimeState() fails fast while this is null.
+#if defined(GUIDEXOS_NATIVEAOT_REAL_GC_ALLOCATION) || \
+    !defined(GUIDEXOS_NATIVEAOT_PERSISTENT_COMPOSITE_LIFECYCLE)
+#error Task arena binding is defined only for the persistent bump-allocated arena.
+#endif
+#include "dotnet_task_arena_contract.h"
+static_assert(kManagedHeapBytes == GUIDEXOS_TASK_ARENA_BYTES,
+              "task arena and managed heap configuration differ");
+unsigned char* g_guideXosManagedHeap = nullptr;
+extern "C" const unsigned char __ImageBase[];
+#else
 __declspec(align(16)) unsigned char g_guideXosManagedHeap[kManagedHeapBytes];
+#endif
 extern "C" volatile GuideXosAllocationDiagnostics g_guideXosAllocationDiagnostics = {};
 extern "C" void* __cdecl guideXosStockRhpNewArray(void* eeType, gx_size length);
 #if defined(GUIDEXOS_NATIVEAOT_C188R12R4_FACTORY_ATTRIBUTION)
@@ -33830,6 +33845,11 @@ void initializeRuntimeState(unsigned char* block
     }
 #elif defined(GUIDEXOS_NATIVEAOT_PERSISTENT_COMPOSITE_LIFECYCLE)
     if (!g_persistentManagedHeapInitialized) {
+#if defined(GUIDEXOS_NATIVEAOT_TASK_ARENA_BINDING)
+        if (g_guideXosManagedHeap == nullptr) {
+            guideXosFailFast(0x3B2u);
+        }
+#endif
         ++g_persistentManagedHeapResetCount;
         persistentSerialPutString("[NATIVEAOT-HEAP] action=initialize count=");
         persistentSerialPutHex64(g_persistentManagedHeapResetCount);
@@ -33980,6 +34000,37 @@ void initializeRuntimeState(unsigned char* block
 // entry. RhpReversePInvoke uses this same initializeRuntimeState path, but
 // deferring it until ManagedMain's generated prologue nests module startup
 // inside the application's first reverse transition.
+#if defined(GUIDEXOS_NATIVEAOT_TASK_ARENA_BINDING)
+// Accepts one binding for the life of the image. There is no unbind: the
+// runtime has no shutdown that would make one truthful.
+extern "C" __declspec(noinline) int __cdecl
+guidexos_nativeaot_bind_task_arena(const guidexos_nativeaot_task_arena_binding* binding) {
+    if (g_guideXosManagedHeap != nullptr || g_persistentManagedHeapInitialized) {
+        return GUIDEXOS_TASK_ARENA_BIND_ALREADY_BOUND;
+    }
+    // SizeOfImage from the PE headers the loader maps at the image base.
+    const unsigned char* image = __ImageBase;
+    const uint32_t ntOffset = *reinterpret_cast<const uint32_t*>(image + 0x3Cu);
+    const uint32_t imageBytes = *reinterpret_cast<const uint32_t*>(image + ntOffset + 0x50u);
+    const int result = guidexos_nativeaot_task_arena_check(
+        binding, reinterpret_cast<uintptr_t>(image), imageBytes);
+    if (result != GUIDEXOS_TASK_ARENA_BIND_OK) {
+        return result;
+    }
+    g_guideXosManagedHeap = reinterpret_cast<unsigned char*>(
+        static_cast<uintptr_t>(binding->base));
+    persistentSerialPutString("[NATIVEAOT-HEAP] action=bind-task-arena task=");
+    persistentSerialPutHex64(binding->task_id);
+    persistentSerialPutString(" lease=");
+    persistentSerialPutHex64(binding->lease);
+    persistentSerialPutString(" base=");
+    persistentSerialPutHex64(binding->base);
+    persistentSerialPutString(" bytes=");
+    persistentSerialPutHex64(binding->bytes);
+    persistentSerialPutString(" image-arena=none\n");
+    return GUIDEXOS_TASK_ARENA_BIND_OK;
+}
+#endif
 extern "C" __declspec(dllexport) int __cdecl
 guidexos_nativeaot_prepare_managed_entry(void) {
 #if defined(GUIDEXOS_NATIVEAOT_MANAGED_ALLOCATION)

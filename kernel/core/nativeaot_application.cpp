@@ -3,6 +3,12 @@
 #include "include/kernel/address_space.h"
 #include "include/kernel/arch.h"
 #include "include/kernel/desktop.h"
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+#if !defined(GXOS_ENABLE_TASK_ADDRESS_SPACE_PORT)
+#error "The R3B2 task-arena fixture needs TASK_ADDRESS_SPACE_PORT=1"
+#endif
+#include "include/kernel/dotnet_task_memory.h"
+#endif
 #include "include/kernel/app_launch_target_resolver.h"
 #include "include/kernel/hugepages.h"
 #include "include/kernel/framebuffer.h"
@@ -5206,6 +5212,99 @@ LaunchStatus launchResident(const char* path, uint32_t logicalAppId,
     return report->status;
 }
 
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+// RECOVERY3-R3B2: runs the one fixture image on an arena owned by a task of
+// the task-memory adapter. The image has no arena of its own, so any other
+// caller of it fails closed in its startup wrapper.
+constexpr const char* kTaskArenaFixtureImage = "/system/wall/C102.ELF";
+
+struct TaskArenaStartupContext {
+    NativeAotStartupContext base;
+    uint64_t taskArenaMagic;
+    const guidexos_nativeaot_task_arena_binding* taskArena;
+};
+static_assert(offsetof(TaskArenaStartupContext, taskArenaMagic) == 48u,
+              "R3B2 startup context layout changed");
+
+// Static: these outlive the launch; A stays bound for the rest of the boot.
+memory::dotnet_task_memory::TaskArenaSession g_taskArenaSession = {};
+guidexos_nativeaot_task_arena_binding g_taskArenaBinding = {};
+
+bool isTaskArenaFixture(const char* path, uint32_t logicalAppId) {
+    if (logicalAppId != 0u) return false;
+    uint32_t index = 0u;
+    for (; kTaskArenaFixtureImage[index] != '\0'; ++index) {
+        if (path[index] != kTaskArenaFixtureImage[index]) return false;
+    }
+    return path[index] == '\0';
+}
+
+uint64_t taskArenaTlsWord(uint32_t offset) {
+    return *reinterpret_cast<const volatile uint64_t*>(g_tlsBlock + offset);
+}
+
+// Interrupts are off from managed entry until this returns, so nothing the
+// runtime created has run since and the census is of a stable image.
+int32_t finishTaskArenaFixture(int32_t managedReturn, uint64_t frameBefore,
+                               const LaunchReport& launch) {
+    namespace arena = memory::dotnet_task_memory;
+    constexpr uint32_t kCell = GUIDEXOS_TASK_ARENA_TLS_THREAD_OFFSET;
+    static arena::TaskArenaSessionReport result;
+    result = arena::TaskArenaSessionReport{};
+    arena::TaskArenaExecution execution{};
+    execution.managedReturn = managedReturn;
+    execution.managedReturned = true;
+    execution.transitionFramesBalanced =
+        frameBefore == GUIDEXOS_TASK_ARENA_TRANSITION_IDLE &&
+        taskArenaTlsWord(kCell + GUIDEXOS_TASK_ARENA_TRANSITION_FRAME_OFFSET) ==
+            GUIDEXOS_TASK_ARENA_TRANSITION_IDLE;
+    execution.allocationCursor = taskArenaTlsWord(kCell);
+    execution.allocationLimit = taskArenaTlsWord(kCell + 8u);
+    execution.imageBase = launch.artifactBase;
+    execution.imageBytes = launch.artifactSpan;
+
+    uint32_t references = 0u;
+    uint32_t writablePages = 0u;
+    const arena::TaskMemoryHandle owner = g_taskArenaSession.taskA;
+    memory::address_space::AddressSpace* space =
+        memory::address_space::current();
+    for (uint32_t index = 0u; index < g_pageCount; ++index) {
+        memory::address_space::MappingInfo mapping{};
+        if (!memory::address_space::queryPage(space, g_pages[index].address, &mapping) ||
+            !mapping.present ||
+            (mapping.flags & memory::hugepages::x86_64::PTE_W) == 0u) continue;
+        ++writablePages;
+        (void)arena::count_arena_references(owner,
+            reinterpret_cast<const uint64_t*>(g_pages[index].address),
+            kPageSize / sizeof(uint64_t), &references);
+    }
+    const uint32_t imageReferences = references;
+    (void)arena::count_arena_references(owner,
+        reinterpret_cast<const uint64_t*>(g_tlsBlock),
+        sizeof(g_tlsBlock) / sizeof(uint64_t), &references);
+    const uint32_t tlsReferences = references - imageReferences;
+    (void)arena::count_arena_references(owner,
+        reinterpret_cast<const uint64_t*>(g_flsContexts),
+        sizeof(g_flsContexts) / (sizeof(uint64_t)), &references);
+    serial::puts("[TASK-ARENA-R3B2] census writable-image-pages=0x");
+    serial::put_hex32(writablePages);
+    serial::puts(" image=0x");
+    serial::put_hex32(imageReferences);
+    serial::puts(" tls=0x");
+    serial::put_hex32(tlsReferences);
+    serial::puts(" fls=0x");
+    serial::put_hex32(references - imageReferences - tlsReferences);
+    serial::puts("\n");
+    execution.outstandingReferences = references;
+
+    const arena::TaskMemoryStatus status = arena::finish_task_arena_session(
+        &g_taskArenaSession, execution, &result);
+    arena::report_task_arena_finish(g_taskArenaSession, execution, result);
+    if (managedReturn != GUIDEXOS_TASK_ARENA_FIXTURE_RETURN) return managedReturn;
+    // The launcher's success value is zero; the fixture's own value is above.
+    return status == arena::TaskMemoryStatus::Ok ? 0 : -1;
+}
+#endif
 LaunchStatus launchInternal(const char* path, uint32_t logicalAppId,
                             LaunchReport* report, const char* launchContext,
                             uint32_t launchContextLength,
@@ -5428,7 +5527,31 @@ LaunchStatus launchInternal(const char* path, uint32_t logicalAppId,
             report->loadSegmentCount);
     }
 #endif
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+    int32_t managedReturn = -1;
+    if (isTaskArenaFixture(requestedPath, logicalAppId)) {
+        namespace arena = memory::dotnet_task_memory;
+        const arena::TaskMemoryStatus begun =
+            arena::begin_task_arena_session(&g_taskArenaSession);
+        arena::report_task_arena_begin(begun, g_taskArenaSession);
+        if (begun == arena::TaskMemoryStatus::Ok) {
+            arena::make_task_arena_binding(g_taskArenaSession, &g_taskArenaBinding);
+            app.userData = g_taskArenaSession.record;
+            TaskArenaStartupContext extended{
+                startup, GUIDEXOS_TASK_ARENA_STARTUP_MAGIC, &g_taskArenaBinding };
+            const uint64_t frameBefore = taskArenaTlsWord(
+                GUIDEXOS_TASK_ARENA_TLS_THREAD_OFFSET +
+                GUIDEXOS_TASK_ARENA_TRANSITION_FRAME_OFFSET);
+            managedReturn = finishTaskArenaFixture(
+                reinterpret_cast<Entry>(report->entryPoint)(&extended),
+                frameBefore, *report);
+        }
+    } else {
+        managedReturn = reinterpret_cast<Entry>(report->entryPoint)(&startup);
+    }
+#else
     const int32_t managedReturn = reinterpret_cast<Entry>(report->entryPoint)(&startup);
+#endif
 #if defined(GXOS_NATIVEAOT_C188R11_STATE_PROVENANCE)
     if (c188r11DiagnosticInvocation != 0u) {
         const uint64_t packedUserData = static_cast<uint64_t>(

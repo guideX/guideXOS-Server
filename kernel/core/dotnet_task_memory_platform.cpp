@@ -278,6 +278,108 @@ bool initialize_task_memory_port(const void* bootInfoPointer)
     return true;
 }
 
+// RECOVERY3-R3B2. 'context=kernel-trusted' is a statement of fact: managed
+// code runs in ring 0 on the kernel root through the supervisor alias of
+// task-owned frames. Ownership is enforced in software, not by hardware.
+void report_task_arena_begin(TaskMemoryStatus status, const TaskArenaSession& session)
+{
+    serial::puts("[TASK-ARENA-R3B2] begin=");
+    serial::puts(status == TaskMemoryStatus::Ok ? "pass" : "fail");
+    serial::puts(" status=");
+    serial::puts(task_memory_status_name(status));
+    serial::puts(" task-a=0x");
+    serial::put_hex32(session.taskAId);
+    serial::puts(" slot=0x");
+    serial::put_hex32(session.taskA.slot);
+    serial::puts(" generation=0x");
+    serial::put_hex32(session.taskA.generation);
+    serial::puts(" sentinel=0x");
+    serial::put_hex32(session.sentinelTask);
+    serial::puts(" owned-frames=0x");
+    serial::put_hex32(session.ownedFrames);
+    serial::puts(" budget-frames=0x");
+    serial::put_hex32(session.budgetFrames);
+    serial::puts("\n[TASK-ARENA-R3B2] arena-base=0x");
+    serial::put_hex64(session.arena.kernelVirtualBase);
+    serial::puts(" task-virtual=0x");
+    serial::put_hex64(session.arena.taskVirtualBase);
+    serial::puts(" physical=0x");
+    serial::put_hex64(session.arena.physicalBase);
+    serial::puts(" bytes=0x");
+    serial::put_hex64(session.arena.bytes);
+    serial::puts(" frames=0x");
+    serial::put_hex32(session.arena.pageCount);
+    serial::puts(" alignment=0x");
+    serial::put_hex32(session.arena.alignment);
+    serial::puts(" lease=0x");
+    serial::put_hex32(session.arena.lease);
+    serial::puts(status == TaskMemoryStatus::Ok
+        ? " ownership=verified zeroed=verified state=bound\n"
+        : " ownership=unverified zeroed=unverified state=none\n");
+}
+
+void report_task_arena_finish(const TaskArenaSession& session,
+                              const TaskArenaExecution& execution,
+                              const TaskArenaSessionReport& report)
+{
+    serial::puts("[TASK-ARENA-R3B2] managed-return=0x");
+    serial::put_hex32(static_cast<uint32_t>(execution.managedReturn));
+    serial::puts(" returned=");
+    serial::puts(execution.managedReturned ? "yes" : "no");
+    serial::puts(" transition-frames=");
+    serial::puts(execution.transitionFramesBalanced ? "balanced" : "live");
+    serial::puts(" cursor=0x");
+    serial::put_hex64(execution.allocationCursor);
+    serial::puts(" limit=0x");
+    serial::put_hex64(execution.allocationLimit);
+    serial::puts(" managed=");
+    serial::puts(report.managedVerified ? "verified" : "unverified");
+    serial::puts(" objects=0x");
+    serial::put_hex32(report.objectsVerified);
+    serial::puts(" consumed=0x");
+    serial::put_hex32(report.consumedBytes);
+    serial::puts(" checksum=0x");
+    serial::put_hex32(report.checksum);
+    serial::puts(" context=kernel-trusted\n[TASK-ARENA-R3B2] teardown references=0x");
+    serial::put_hex32(execution.outstandingReferences);
+    serial::puts(" runtime-shutdown=unsupported unbind=");
+    serial::puts(task_memory_status_name(report.unbindDecision));
+    serial::puts(" destroy=");
+    serial::puts(task_memory_status_name(report.destroyDecision));
+    serial::puts(" managed-arena=");
+    serial::puts(report.arenaReclaimed ? "reclaimed"
+        : report.arenaRetained ? "retained" : "unverified");
+    serial::puts(" retained-frames=0x");
+    serial::put_hex32(report.retainedFrames);
+    serial::puts("\n[TASK-ARENA-R3B2] native-task=0x");
+    serial::put_hex32(report.nativeTask);
+    serial::puts(" native-arena=");
+    serial::puts(report.nativeArenaReclaimed ? "reclaimed-free-and-zero" : "unverified");
+    serial::puts(" task-b=0x");
+    serial::put_hex32(report.taskB);
+    serial::puts(" b-arena=");
+    serial::puts(report.taskBFresh ? "fresh-and-zero" : "unverified");
+    serial::puts(" reused-by-b=0x");
+    serial::put_hex32(report.framesReusedByB);
+    serial::puts(" b-managed-execution=none stale-refusals=0x");
+    serial::put_hex32(report.staleRefusals);
+    serial::puts(" budget=");
+    serial::puts(report.budgetEnforced ? "enforced" : "unverified");
+    serial::puts(" sentinel=");
+    serial::puts(report.sentinelIntact ? "intact" : "damaged");
+    serial::puts(" kernel-root=");
+    serial::puts(report.kernelRootUnchanged ? "unchanged" : "changed");
+    serial::puts("\n[TASK-ARENA-R3B2] session=");
+    serial::puts(report.status == TaskMemoryStatus::Ok ? "pass" : "fail");
+    serial::puts(" status=");
+    serial::puts(task_memory_status_name(report.status));
+    serial::puts(" failed-check=0x");
+    serial::put_hex32(report.failedCheck);
+    serial::puts(" task-a=0x");
+    serial::put_hex32(session.taskAId);
+    serial::puts(" isolation=software-ownership cr3-loaded=no cpl3=disabled\n");
+}
+
 } // namespace dotnet_task_memory
 
 // Main's task_address_space.h declares this; .NET supplies its own bound

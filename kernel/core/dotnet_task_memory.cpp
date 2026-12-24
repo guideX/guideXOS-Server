@@ -24,6 +24,7 @@ struct Slot {
     uint32_t taskId;
     uint32_t ownedFrames; // root + private tables + leaves (R3B1 budget)
     TaskAddressSpace space;
+    TaskArenaDescriptor arena; // RECOVERY3-R3B2; state None when absent
 };
 
 struct DomainState {
@@ -31,6 +32,7 @@ struct DomainState {
     bool identityExhausted;
     uint32_t nextIdentity;
     uint32_t taskFrameBudget;
+    uint32_t nextLease; // RECOVERY3-R3B2; monotonic, 0 = exhausted
     TaskMemoryEnvironment environment;
     Slot slots[kMaxTaskMemorySlots];
     FrameStatus lastFrameStatus;
@@ -399,6 +401,7 @@ TaskMemoryStatus initialize_task_memory(const TaskMemoryEnvironment& environment
         return TaskMemoryStatus::AccountingMismatch;
     }
     s_domain.nextIdentity = kFirstTaskIdentity;
+    s_domain.nextLease = 1u;
     // An equal share of the arena per slot, but never less than one minimal
     // task layout, so a small arena still builds a single task.
     s_domain.taskFrameBudget = layout.frames / kMaxTaskMemorySlots;
@@ -460,6 +463,7 @@ TaskMemoryStatus create_task_memory(TaskMemoryHandle* outHandle)
                                                : TaskMemoryStatus::AccountingMismatch;
     }
     slot.space = space;
+    slot.arena = TaskArenaDescriptor{};
     slot.taskId = taskId;
     slot.ownedFrames = before.freeFrames - free_frames(); // the root
     ++slot.generation;
@@ -564,12 +568,15 @@ TaskMemoryStatus destroy_task_memory(TaskMemoryHandle handle)
     if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
     Slot* slot = nullptr;
     if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    // RECOVERY3-R3B2: a runtime may still hold pointers into a bound arena.
+    if (slot->arena.state == TaskArenaState::Bound) return TaskMemoryStatus::ArenaInUse;
     const AddressSpaceStatus status = destroy_task_address_space(&slot->space, platform());
     s_domain.lastAddressStatus = status;
     if (status != AddressSpaceStatus::Ok) return TaskMemoryStatus::TeardownFailure;
     slot->live = false;
     slot->taskId = 0u;
     slot->space = TaskAddressSpace{};
+    slot->arena = TaskArenaDescriptor{};
     slot->ownedFrames = 0u;
     return TaskMemoryStatus::Ok;
 }
@@ -1065,6 +1072,603 @@ TaskMemoryStatus run_task_lifecycle_fixture(uint32_t cycles, TaskLifecycleReport
     return status;
 }
 
+// ---------------------------------------------------------------------------
+// RECOVERY3-R3B2 task-owned arena
+// ---------------------------------------------------------------------------
+namespace {
+
+static uint64_t arena_page_physical(const TaskArenaDescriptor& arena, uint32_t page)
+{
+    return arena.physicalBase + static_cast<uint64_t>(page) * kArenaPageBytes;
+}
+
+static bool same_handle(TaskMemoryHandle a, TaskMemoryHandle b)
+{
+    return a.slot == b.slot && a.generation == b.generation;
+}
+
+static TaskMemoryStatus verify_slot_arena(const Slot& slot, TaskMemoryHandle handle)
+{
+    const TaskArenaDescriptor& arena = slot.arena;
+    if (arena.state != TaskArenaState::Allocated && arena.state != TaskArenaState::Bound) {
+        return TaskMemoryStatus::ArenaInvalid;
+    }
+    if (arena.taskId != slot.taskId || !same_handle(arena.owner, handle)) {
+        return TaskMemoryStatus::ArenaOwnerMismatch;
+    }
+    for (uint32_t page = 0; page < arena.pageCount; ++page) {
+        const uint64_t physical = arena_page_physical(arena, page);
+        const uint64_t offset = static_cast<uint64_t>(page) * kArenaPageBytes;
+        if (!frame_owned(physical, FrameKind::TaskPrivateData, slot.taskId, true)) {
+            return TaskMemoryStatus::ArenaOwnerMismatch;
+        }
+        if (reinterpret_cast<uintptr_t>(task_frame_pointer(physical, FrameKind::TaskPrivateData,
+                                                           slot.taskId)) !=
+            arena.kernelVirtualBase + offset) {
+            return TaskMemoryStatus::ArenaNotContiguous;
+        }
+        MappingPermissions permissions{};
+        if (query_task_mapping(&slot.space, arena.taskVirtualBase + offset, &permissions,
+                               platform()) != AddressSpaceStatus::Ok ||
+            !permissions.present || permissions.physicalAddress != physical ||
+            !permissions.writable || permissions.executable) {
+            return TaskMemoryStatus::ArenaInvalid;
+        }
+    }
+    return TaskMemoryStatus::Ok;
+}
+
+} // namespace
+
+TaskMemoryStatus allocate_task_arena(TaskMemoryHandle handle, uint64_t taskVirtualBase,
+                                     uint64_t bytes, uint32_t alignment,
+                                     TaskArenaDescriptor* outDescriptor)
+{
+    if (outDescriptor) *outDescriptor = TaskArenaDescriptor{};
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    if (!outDescriptor || bytes == 0u || !page_aligned(bytes) || !page_aligned(taskVirtualBase) ||
+        alignment == 0u || (alignment & (alignment - 1u)) != 0u || alignment > kArenaPageBytes) {
+        return TaskMemoryStatus::InvalidArgument;
+    }
+    if (slot->arena.state != TaskArenaState::None) return TaskMemoryStatus::ArenaInUse;
+    static const uint64_t kPageTableSpan = kEntries * kArenaPageBytes;
+    const uint64_t spanOffset = taskVirtualBase & (kPageTableSpan - 1u);
+    if (((taskVirtualBase >> 39) & 0x1FFu) != kTaskUserPml4Index ||
+        bytes > kPageTableSpan || spanOffset > kPageTableSpan - bytes) {
+        return TaskMemoryStatus::InvalidArgument;
+    }
+    const uint32_t pageCount = static_cast<uint32_t>(bytes / kArenaPageBytes);
+    // frames_needed() is one leaf plus the missing tables; one page table
+    // serves the whole run, so the remaining pages cost one frame each.
+    const uint32_t needed = frames_needed(*slot, taskVirtualBase) + (pageCount - 1u);
+    if (slot->ownedFrames > s_domain.taskFrameBudget ||
+        needed > s_domain.taskFrameBudget - slot->ownedFrames) {
+        return TaskMemoryStatus::BudgetExceeded; // nothing allocated
+    }
+
+    // Take the whole run of leaves first and map it afterwards, so page-table
+    // frames cannot land between two arena pages. A run that is short or not
+    // contiguous is released again and nothing was mapped.
+    const uint32_t freeBefore = free_frames();
+    uint64_t runBase = 0u;
+    uint32_t allocated = 0u;
+    TaskMemoryStatus failure = TaskMemoryStatus::Ok;
+    uint64_t stray = 0u; // the frame that broke the run, if any
+    for (; allocated < pageCount; ++allocated) {
+        uint64_t physical = 0u;
+        const FrameStatus frameStatus =
+            allocate_task_frame(FrameKind::TaskPrivateData, slot->taskId, &physical);
+        s_domain.lastFrameStatus = frameStatus;
+        if (frameStatus != FrameStatus::Ok) {
+            failure = TaskMemoryStatus::FrameAllocationFailure;
+            break;
+        }
+        if (allocated == 0u) {
+            runBase = physical;
+        } else if (physical != runBase + static_cast<uint64_t>(allocated) * kArenaPageBytes) {
+            stray = physical;
+            failure = TaskMemoryStatus::ArenaNotContiguous;
+            break;
+        }
+    }
+
+    TaskArenaDescriptor arena{};
+    arena.owner = handle;
+    arena.taskId = slot->taskId;
+    arena.state = TaskArenaState::Incomplete;
+    arena.alignment = alignment;
+    arena.pageBytes = static_cast<uint32_t>(kArenaPageBytes);
+    arena.pageCount = pageCount;
+    arena.bytes = bytes;
+    arena.taskVirtualBase = taskVirtualBase;
+    uint32_t mapped = 0u;
+    if (failure == TaskMemoryStatus::Ok) {
+        // From here a failure leaves an Incomplete arena: mapped pages stay
+        // owned by the task and go back with it; it can never be bound.
+        slot->arena = arena;
+        for (; mapped < pageCount; ++mapped) {
+            const AddressSpaceStatus status = map_task_frame(
+                &slot->space, taskVirtualBase + static_cast<uint64_t>(mapped) * kArenaPageBytes,
+                runBase + static_cast<uint64_t>(mapped) * kArenaPageBytes, platform());
+            s_domain.lastAddressStatus = status;
+            if (status != AddressSpaceStatus::Ok) {
+                failure = TaskMemoryStatus::MappingFailure;
+                break;
+            }
+        }
+    }
+    if (failure != TaskMemoryStatus::Ok) {
+        for (uint32_t i = mapped; i < allocated + (stray != 0u ? 1u : 0u); ++i) {
+            const uint64_t physical =
+                i < allocated ? runBase + static_cast<uint64_t>(i) * kArenaPageBytes : stray;
+            const FrameStatus release =
+                release_task_frame(physical, FrameKind::TaskPrivateData, slot->taskId);
+            if (release != FrameStatus::Ok) {
+                s_domain.lastFrameStatus = release;
+                failure = TaskMemoryStatus::TeardownFailure;
+            }
+        }
+    }
+    slot->ownedFrames += freeBefore - free_frames();
+    if (failure != TaskMemoryStatus::Ok) return failure;
+    arena.physicalBase = runBase;
+    arena.kernelVirtualBase = reinterpret_cast<uintptr_t>(
+        task_frame_pointer(runBase, FrameKind::TaskPrivateData, slot->taskId));
+    if (arena.kernelVirtualBase == 0u ||
+        (arena.kernelVirtualBase & (alignment - 1u)) != 0u) {
+        return TaskMemoryStatus::ArenaInvalid;
+    }
+    arena.state = TaskArenaState::Allocated;
+    slot->arena = arena;
+    TaskMemoryStatus status = verify_slot_arena(*slot, handle);
+    if (status == TaskMemoryStatus::Ok) status = verify_task_arena_zero(handle);
+    if (status != TaskMemoryStatus::Ok) {
+        slot->arena.state = TaskArenaState::Incomplete;
+        return status;
+    }
+    *outDescriptor = arena;
+    return TaskMemoryStatus::Ok;
+}
+
+TaskMemoryStatus query_task_arena(TaskMemoryHandle handle, TaskArenaDescriptor* outDescriptor)
+{
+    if (outDescriptor) *outDescriptor = TaskArenaDescriptor{};
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    if (!outDescriptor) return TaskMemoryStatus::InvalidArgument;
+    if (slot->arena.state == TaskArenaState::None) return TaskMemoryStatus::ArenaInvalid;
+    *outDescriptor = slot->arena;
+    return TaskMemoryStatus::Ok;
+}
+
+TaskMemoryStatus verify_task_arena(TaskMemoryHandle handle)
+{
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    return verify_slot_arena(*slot, handle);
+}
+
+TaskMemoryStatus verify_task_arena_zero(TaskMemoryHandle handle)
+{
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    const TaskArenaDescriptor& arena = slot->arena;
+    if (arena.state != TaskArenaState::Allocated && arena.state != TaskArenaState::Bound) {
+        return TaskMemoryStatus::ArenaInvalid;
+    }
+    for (uint32_t page = 0; page < arena.pageCount; ++page) {
+        if (!frame_all_zero(arena_page_physical(arena, page))) return TaskMemoryStatus::ArenaNotZero;
+    }
+    return TaskMemoryStatus::Ok;
+}
+
+TaskMemoryStatus bind_task_arena(TaskMemoryHandle handle, uint32_t taskId,
+                                 uint64_t kernelVirtualBase, uint64_t bytes,
+                                 uint32_t alignment, uint32_t* outLease)
+{
+    if (outLease) *outLease = 0u;
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    if (!outLease) return TaskMemoryStatus::InvalidArgument;
+    TaskArenaDescriptor& arena = slot->arena;
+    if (arena.state == TaskArenaState::Bound) return TaskMemoryStatus::ArenaInUse;
+    if (arena.state != TaskArenaState::Allocated) return TaskMemoryStatus::ArenaInvalid;
+    if (taskId == 0u || taskId != slot->taskId) return TaskMemoryStatus::ArenaOwnerMismatch;
+    if (kernelVirtualBase != arena.kernelVirtualBase || bytes != arena.bytes ||
+        alignment != arena.alignment) {
+        return TaskMemoryStatus::ArenaInvalid;
+    }
+    TaskMemoryStatus status = verify_slot_arena(*slot, handle);
+    if (status != TaskMemoryStatus::Ok) return status;
+    status = verify_task_arena_zero(handle);
+    if (status != TaskMemoryStatus::Ok) return status;
+    if (s_domain.nextLease == 0u) return TaskMemoryStatus::GenerationExhausted;
+    arena.lease = s_domain.nextLease;
+    s_domain.nextLease = s_domain.nextLease == UINT32_MAX ? 0u : s_domain.nextLease + 1u;
+    arena.state = TaskArenaState::Bound;
+    *outLease = arena.lease;
+    return TaskMemoryStatus::Ok;
+}
+
+TaskMemoryStatus unbind_task_arena(TaskMemoryHandle handle, uint32_t lease,
+                                   const ArenaQuiescence& evidence)
+{
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    TaskArenaDescriptor& arena = slot->arena;
+    if (arena.state != TaskArenaState::Bound) return TaskMemoryStatus::ArenaInvalid;
+    if (lease == 0u || lease != arena.lease) return TaskMemoryStatus::ArenaLeaseMismatch;
+    if (!evidence.managedReturned || !evidence.transitionFramesBalanced ||
+        !evidence.runtimeShutdownCompleted || !evidence.referenceCensusComplete ||
+        evidence.outstandingReferences != 0u) {
+        return TaskMemoryStatus::ArenaReferenced;
+    }
+    arena.state = TaskArenaState::Allocated;
+    arena.lease = 0u;
+    return TaskMemoryStatus::Ok;
+}
+
+TaskMemoryStatus count_arena_references(TaskMemoryHandle handle, const uint64_t* words,
+                                        uint64_t count, uint32_t* inOutReferences)
+{
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    Slot* slot = nullptr;
+    if (!resolve(handle, &slot)) return TaskMemoryStatus::StaleHandle;
+    if (!words || !inOutReferences ||
+        (reinterpret_cast<uintptr_t>(words) & (sizeof(uint64_t) - 1u)) != 0u) {
+        return TaskMemoryStatus::InvalidArgument;
+    }
+    const TaskArenaDescriptor& arena = slot->arena;
+    if (arena.state != TaskArenaState::Allocated && arena.state != TaskArenaState::Bound) {
+        return TaskMemoryStatus::ArenaInvalid;
+    }
+    const volatile uint64_t* source = words;
+    for (uint64_t i = 0; i < count; ++i) {
+        const uint64_t value = source[i];
+        if (value >= arena.kernelVirtualBase && value - arena.kernelVirtualBase <= arena.bytes &&
+            *inOutReferences != UINT32_MAX) {
+            ++*inOutReferences;
+        }
+    }
+    return TaskMemoryStatus::Ok;
+}
+
+namespace {
+
+static bool span_in_arena(const TaskArenaDescriptor& arena, uint64_t address, uint64_t bytes)
+{
+    return address >= arena.kernelVirtualBase && bytes <= arena.bytes &&
+           address - arena.kernelVirtualBase <= arena.bytes - bytes;
+}
+
+// FNV-1a, 64-bit, over the arena; proves A is untouched by later tasks.
+static uint64_t arena_digest(const TaskArenaDescriptor& arena)
+{
+    const volatile uint64_t* words = reinterpret_cast<const volatile uint64_t*>(
+        static_cast<uintptr_t>(arena.kernelVirtualBase));
+    uint64_t digest = 0xCBF29CE484222325ull;
+    for (uint64_t i = 0; i < arena.bytes / sizeof(uint64_t); ++i) {
+        digest = (digest ^ words[i]) * 0x100000001B3ull;
+    }
+    return digest;
+}
+
+#define R3B2_CHECK(condition) \
+    do {                      \
+        ++*check;             \
+        if (!(condition)) return false; \
+    } while (0)
+
+// Reads the managed result only through task A's own frames and recomputes
+// everything managed code claimed.
+static bool verify_managed_result(const TaskArenaSession& s, const TaskArenaExecution& e,
+                                  uint32_t* check, TaskArenaSessionReport* r)
+{
+    const TaskArenaDescriptor& arena = s.arena;
+    R3B2_CHECK(e.managedReturned && e.managedReturn == GUIDEXOS_TASK_ARENA_FIXTURE_RETURN);
+    R3B2_CHECK(verify_task_arena(s.taskA) == TaskMemoryStatus::Ok);
+    R3B2_CHECK(frame_owned(s.recordPhysical, FrameKind::TaskPrivateData, s.taskAId, true) &&
+               task_frame_pointer(s.recordPhysical, FrameKind::TaskPrivateData, s.taskAId) == s.record);
+    const guidexos_nativeaot_task_arena_record record =
+        *static_cast<const guidexos_nativeaot_task_arena_record*>(s.record);
+    R3B2_CHECK(record.magic == GUIDEXOS_TASK_ARENA_RECORD_MAGIC &&
+               record.version == GUIDEXOS_TASK_ARENA_CONTRACT_VERSION &&
+               record.task_id == s.taskAId && record.arena_base == arena.kernelVirtualBase &&
+               record.arena_bytes == arena.bytes);
+    R3B2_CHECK(record.entry_marker == GUIDEXOS_TASK_ARENA_ENTRY_MARKER &&
+               record.completion_marker == GUIDEXOS_TASK_ARENA_COMPLETION_MARKER);
+    // The runtime's allocation context is the arena, and it moved.
+    R3B2_CHECK(e.allocationLimit == arena.kernelVirtualBase + arena.bytes);
+    R3B2_CHECK(e.allocationCursor > arena.kernelVirtualBase && e.allocationCursor <= e.allocationLimit);
+    r->consumedBytes = static_cast<uint32_t>(e.allocationCursor - arena.kernelVirtualBase);
+    // byte[] : type descriptor, 32-bit length, data at +16.
+    const uint64_t arrayBytes = 16u + GUIDEXOS_TASK_ARENA_FIXTURE_ELEMENTS;
+    R3B2_CHECK((record.array_object & 7u) == 0u && span_in_arena(arena, record.array_object, arrayBytes) &&
+               record.array_object + arrayBytes <= e.allocationCursor);
+    R3B2_CHECK(record.array_data == record.array_object + 16u &&
+               record.array_length == GUIDEXOS_TASK_ARENA_FIXTURE_ELEMENTS);
+    const uint64_t* arrayHeader = reinterpret_cast<const uint64_t*>(static_cast<uintptr_t>(record.array_object));
+    R3B2_CHECK(arrayHeader[0] >= e.imageBase && arrayHeader[0] - e.imageBase < e.imageBytes &&
+               static_cast<uint32_t>(arrayHeader[1]) == GUIDEXOS_TASK_ARENA_FIXTURE_ELEMENTS);
+    ++r->objectsVerified;
+    const uint8_t* data = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(record.array_data));
+    uint32_t checksum = GUIDEXOS_TASK_ARENA_CHECKSUM_SEED;
+    bool pattern = true;
+    for (uint32_t i = 0; i < GUIDEXOS_TASK_ARENA_FIXTURE_ELEMENTS; ++i) {
+        const uint8_t expected = static_cast<uint8_t>(i * 7u + (s.taskAId & 0xFFu));
+        if (data[i] != expected) pattern = false;
+        checksum = (checksum ^ expected) * GUIDEXOS_TASK_ARENA_CHECKSUM_PRIME;
+    }
+    R3B2_CHECK(pattern);
+    R3B2_CHECK(record.checksum == checksum);
+    r->checksum = checksum;
+    // Fixture node: type descriptor, uint value at +8.
+    R3B2_CHECK((record.node_object & 7u) == 0u && record.node_object != record.array_object &&
+               span_in_arena(arena, record.node_object, 16u) &&
+               record.node_object + 16u <= e.allocationCursor);
+    const uint64_t* node = reinterpret_cast<const uint64_t*>(static_cast<uintptr_t>(record.node_object));
+    R3B2_CHECK(node[0] >= e.imageBase && node[0] - e.imageBase < e.imageBytes && node[0] != arrayHeader[0]);
+    R3B2_CHECK(static_cast<uint32_t>(node[1]) == (checksum ^ s.taskAId) &&
+               record.node_value == (checksum ^ s.taskAId));
+    ++r->objectsVerified;
+    r->managedVerified = true;
+    return true;
+}
+
+struct ArenaScratch {
+    TaskMemoryHandle handle;
+    bool live;
+};
+
+static bool finish_session_checks(TaskArenaSession& s, const TaskArenaExecution& e, uint32_t* check,
+                                  ArenaScratch* native, ArenaScratch* taskB, TaskArenaSessionReport* r)
+{
+    R3B2_CHECK(sentinel_intact(s.sentinel, s.sentinelTask, s.sentinelData));
+    if (!verify_managed_result(s, e, check, r)) return false;
+    const uint64_t digest = arena_digest(s.arena);
+
+    // M10. The accepted NativeAOT runtime has no in-process shutdown, so two
+    // fields are structurally false and the refusal does not depend on the
+    // census. A must stay owned, bound and unreclaimed.
+    ArenaQuiescence evidence{};
+    evidence.managedReturned = e.managedReturned;
+    evidence.transitionFramesBalanced = e.transitionFramesBalanced;
+    evidence.runtimeShutdownCompleted = false;
+    evidence.referenceCensusComplete = false;
+    evidence.outstandingReferences = e.outstandingReferences;
+    r->unbindDecision = unbind_task_arena(s.taskA, s.arena.lease, evidence);
+    R3B2_CHECK(r->unbindDecision == TaskMemoryStatus::ArenaReferenced);
+    r->destroyDecision = destroy_task_memory(s.taskA);
+    R3B2_CHECK(r->destroyDecision == TaskMemoryStatus::ArenaInUse);
+    R3B2_CHECK(verify_task_arena(s.taskA) == TaskMemoryStatus::Ok);
+
+    // A native-only task N: same size arena, never handed to a runtime, so
+    // the ordinary owner teardown may reclaim it.
+    R3B2_CHECK(create_task_memory(&native->handle) == TaskMemoryStatus::Ok);
+    native->live = true;
+    R3B2_CHECK(task_identity(native->handle, &r->nativeTask, nullptr) == TaskMemoryStatus::Ok);
+    TaskArenaDescriptor nativeArena{};
+    R3B2_CHECK(allocate_task_arena(native->handle, kTaskArenaVirtualBase, kManagedArenaBytes,
+                                   GUIDEXOS_TASK_ARENA_ALIGNMENT, &nativeArena) == TaskMemoryStatus::Ok);
+    for (uint32_t page = 0; page < nativeArena.pageCount; ++page) {
+        R3B2_CHECK(write_pattern(arena_page_physical(nativeArena, page), FrameKind::TaskPrivateData,
+                                 r->nativeTask, page));
+        R3B2_CHECK(verify_pattern(arena_page_physical(nativeArena, page), FrameKind::TaskPrivateData,
+                                  r->nativeTask, page));
+    }
+    R3B2_CHECK(destroy_task_memory(native->handle) == TaskMemoryStatus::Ok);
+    native->live = false;
+    for (uint32_t page = 0; page < nativeArena.pageCount; ++page) {
+        R3B2_CHECK(frame_free_and_zero(arena_page_physical(nativeArena, page)));
+    }
+    r->nativeArenaReclaimed = true;
+
+    // M12: task B.
+    R3B2_CHECK(create_task_memory(&taskB->handle) == TaskMemoryStatus::Ok);
+    taskB->live = true;
+    const TaskMemoryHandle b = taskB->handle;
+    R3B2_CHECK(task_identity(b, &r->taskB, nullptr) == TaskMemoryStatus::Ok &&
+               r->taskB > r->nativeTask && r->taskB > s.taskAId);
+    // An arena one page beyond what is left of B's budget allocates nothing.
+    uint32_t owned = 0u;
+    uint32_t budget = 0u;
+    R3B2_CHECK(task_memory_usage(b, &owned, &budget) == TaskMemoryStatus::Ok);
+    const uint32_t freeBefore = free_frames();
+    TaskArenaDescriptor arenaB{};
+    // Root is owned; three tables are missing, so budget - owned pages is
+    // three frames too many.
+    R3B2_CHECK(allocate_task_arena(b, kTaskArenaVirtualBase,
+                                   static_cast<uint64_t>(budget - owned) * kArenaPageBytes,
+                                   GUIDEXOS_TASK_ARENA_ALIGNMENT, &arenaB) == TaskMemoryStatus::BudgetExceeded);
+    uint32_t ownedAfter = 0u;
+    R3B2_CHECK(task_memory_usage(b, &ownedAfter, nullptr) == TaskMemoryStatus::Ok &&
+               ownedAfter == owned && free_frames() == freeBefore);
+    r->budgetEnforced = true;
+    R3B2_CHECK(allocate_task_arena(b, kTaskArenaVirtualBase, kManagedArenaBytes,
+                                   GUIDEXOS_TASK_ARENA_ALIGNMENT, &arenaB) == TaskMemoryStatus::Ok);
+    R3B2_CHECK(verify_task_arena(b) == TaskMemoryStatus::Ok &&
+               verify_task_arena_zero(b) == TaskMemoryStatus::Ok);
+    R3B2_CHECK(!ranges_overlap(arenaB.physicalBase, arenaB.bytes, s.arena.physicalBase, s.arena.bytes));
+    for (uint32_t i = 0; i < arenaB.pageCount; ++i) {
+        for (uint32_t j = 0; j < nativeArena.pageCount; ++j) {
+            if (arena_page_physical(arenaB, i) == arena_page_physical(nativeArena, j)) ++r->framesReusedByB;
+        }
+    }
+    r->taskBFresh = true;
+
+    // M13: stale, forged and wrong-owner identities.
+    const TaskMemoryHandle stale = native->handle;
+    TaskMemoryHandle forged = s.taskA;
+    forged.generation += 1u;
+    uint32_t lease = 0u;
+    R3B2_CHECK(destroy_task_memory(stale) == TaskMemoryStatus::StaleHandle);
+    R3B2_CHECK(verify_task_arena(stale) == TaskMemoryStatus::StaleHandle);
+    R3B2_CHECK(bind_task_arena(stale, r->nativeTask, nativeArena.kernelVirtualBase, nativeArena.bytes,
+                               nativeArena.alignment, &lease) == TaskMemoryStatus::StaleHandle && lease == 0u);
+    R3B2_CHECK(task_frame_pointer(nativeArena.physicalBase, FrameKind::TaskPrivateData,
+                                  r->nativeTask) == nullptr);
+    R3B2_CHECK(destroy_task_memory(forged) == TaskMemoryStatus::StaleHandle);
+    R3B2_CHECK(unbind_task_arena(b, s.arena.lease, evidence) == TaskMemoryStatus::ArenaInvalid);
+    R3B2_CHECK(bind_task_arena(b, s.taskAId, arenaB.kernelVirtualBase, arenaB.bytes,
+                               arenaB.alignment, &lease) == TaskMemoryStatus::ArenaOwnerMismatch && lease == 0u);
+    R3B2_CHECK(release_task_frame(s.arena.physicalBase, FrameKind::TaskPrivateData, r->taskB) !=
+               FrameStatus::Ok);
+    r->staleRefusals = 8u;
+
+    R3B2_CHECK(destroy_task_memory(b) == TaskMemoryStatus::Ok);
+    taskB->live = false;
+    R3B2_CHECK(sentinel_intact(s.sentinel, s.sentinelTask, s.sentinelData));
+    r->sentinelIntact = true;
+
+    TaskArenaDescriptor retained{};
+    R3B2_CHECK(query_task_arena(s.taskA, &retained) == TaskMemoryStatus::Ok &&
+               retained.state == TaskArenaState::Bound && retained.lease == s.arena.lease &&
+               retained.physicalBase == s.arena.physicalBase);
+    R3B2_CHECK(verify_task_arena(s.taskA) == TaskMemoryStatus::Ok && arena_digest(s.arena) == digest);
+    R3B2_CHECK(task_memory_usage(s.taskA, &r->retainedFrames, nullptr) == TaskMemoryStatus::Ok &&
+               r->retainedFrames == s.ownedFrames);
+    r->arenaRetained = true;
+    R3B2_CHECK(active_root_is_kernel());
+    return true;
+}
+
+#undef R3B2_CHECK
+
+} // namespace
+
+TaskMemoryStatus begin_task_arena_session(TaskArenaSession* outSession)
+{
+    if (!outSession) return TaskMemoryStatus::InvalidArgument;
+    *outSession = TaskArenaSession{};
+    if (!s_domain.initialized) return TaskMemoryStatus::NotInitialized;
+    TaskArenaSession s{};
+    bool haveSentinel = false;
+    bool haveA = false;
+    TaskMemoryStatus status = create_task_memory(&s.sentinel);
+    if (status == TaskMemoryStatus::Ok) {
+        haveSentinel = true;
+        (void)task_identity(s.sentinel, &s.sentinelTask, nullptr);
+        status = map_task_page(s.sentinel, kTaskUserDataAddress, FrameKind::TaskPrivateData, &s.sentinelData);
+    }
+    if (status == TaskMemoryStatus::Ok &&
+        !write_pattern(s.sentinelData, FrameKind::TaskPrivateData, s.sentinelTask, kSentinelPage)) {
+        status = TaskMemoryStatus::LifecycleMismatch;
+    }
+    if (status == TaskMemoryStatus::Ok) status = create_task_memory(&s.taskA);
+    if (status == TaskMemoryStatus::Ok) {
+        haveA = true;
+        (void)task_identity(s.taskA, &s.taskAId, nullptr);
+        status = map_task_page(s.taskA, kTaskUserDataAddress, FrameKind::TaskPrivateData, &s.recordPhysical);
+    }
+    if (status == TaskMemoryStatus::Ok) {
+        status = allocate_task_arena(s.taskA, kTaskArenaVirtualBase, kManagedArenaBytes,
+                                     GUIDEXOS_TASK_ARENA_ALIGNMENT, &s.arena);
+    }
+    if (status == TaskMemoryStatus::Ok) {
+        s.record = task_frame_pointer(s.recordPhysical, FrameKind::TaskPrivateData, s.taskAId);
+        if (!s.record) status = TaskMemoryStatus::LifecycleMismatch;
+    }
+    if (status == TaskMemoryStatus::Ok) {
+        guidexos_nativeaot_task_arena_record* record =
+            static_cast<guidexos_nativeaot_task_arena_record*>(s.record);
+        record->magic = GUIDEXOS_TASK_ARENA_RECORD_MAGIC;
+        record->version = GUIDEXOS_TASK_ARENA_CONTRACT_VERSION;
+        record->task_id = s.taskAId;
+        record->arena_base = s.arena.kernelVirtualBase;
+        record->arena_bytes = s.arena.bytes;
+        status = task_memory_usage(s.taskA, &s.ownedFrames, &s.budgetFrames);
+    }
+    if (status == TaskMemoryStatus::Ok) {
+        // Last step: until here nothing outside this file can hold a pointer.
+        uint32_t lease = 0u;
+        status = bind_task_arena(s.taskA, s.taskAId, s.arena.kernelVirtualBase, s.arena.bytes,
+                                 s.arena.alignment, &lease);
+        if (status == TaskMemoryStatus::Ok) status = query_task_arena(s.taskA, &s.arena);
+    }
+    if (status != TaskMemoryStatus::Ok) {
+        if (haveA) (void)destroy_task_memory(s.taskA);
+        if (haveSentinel) (void)destroy_task_memory(s.sentinel);
+        return status;
+    }
+    s.active = true;
+    *outSession = s;
+    return TaskMemoryStatus::Ok;
+}
+
+void make_task_arena_binding(const TaskArenaSession& session,
+                             guidexos_nativeaot_task_arena_binding* outBinding)
+{
+    if (!outBinding) return;
+    *outBinding = guidexos_nativeaot_task_arena_binding{};
+    if (!session.active) return;
+    outBinding->magic = GUIDEXOS_TASK_ARENA_BINDING_MAGIC;
+    outBinding->version = GUIDEXOS_TASK_ARENA_CONTRACT_VERSION;
+    outBinding->structure_size = sizeof(*outBinding);
+    outBinding->task_id = session.taskAId;
+    outBinding->owner_slot = session.taskA.slot;
+    outBinding->owner_generation = session.taskA.generation;
+    outBinding->lease = session.arena.lease;
+    outBinding->base = session.arena.kernelVirtualBase;
+    outBinding->bytes = session.arena.bytes;
+    outBinding->alignment = session.arena.alignment;
+}
+
+TaskMemoryStatus finish_task_arena_session(TaskArenaSession* session, const TaskArenaExecution& execution,
+                                           TaskArenaSessionReport* outReport)
+{
+    if (!session || !outReport) return TaskMemoryStatus::InvalidArgument;
+    *outReport = TaskArenaSessionReport{};
+    outReport->status = TaskMemoryStatus::InvalidArgument;
+    if (!s_domain.initialized || !session->active) return outReport->status;
+    session->active = false;
+    const uint64_t* kernelRoot = kernel_root_pointer();
+    if (!kernelRoot) {
+        outReport->status = TaskMemoryStatus::KernelHalfMismatch;
+        return outReport->status;
+    }
+    snapshot_root(kernelRoot);
+    uint32_t check = 0u;
+    ArenaScratch native{};
+    ArenaScratch taskB{};
+    const bool ok = finish_session_checks(*session, execution, &check, &native, &taskB, outReport);
+    if (native.live) (void)destroy_task_memory(native.handle);
+    if (taskB.live) (void)destroy_task_memory(taskB.handle);
+    // S never touched the runtime. A is retained whatever the outcome.
+    const TaskMemoryStatus sentinel = destroy_task_memory(session->sentinel);
+    outReport->kernelRootUnchanged = root_matches_snapshot(kernelRoot);
+    outReport->status = !ok ? TaskMemoryStatus::LifecycleMismatch
+                      : sentinel != TaskMemoryStatus::Ok ? sentinel
+                      : !outReport->kernelRootUnchanged ? TaskMemoryStatus::KernelRootChanged
+                                                        : TaskMemoryStatus::Ok;
+    outReport->failedCheck = ok ? 0u : check;
+    return outReport->status;
+}
+
+TaskMemoryStatus abandon_task_arena_session(TaskArenaSession* session, bool managedEntered)
+{
+    if (!session || !session->active) return TaskMemoryStatus::InvalidArgument;
+    if (managedEntered) return TaskMemoryStatus::ArenaInUse;
+    // The runtime was never entered, so each field is true of a runtime that
+    // does not exist: no frames, nothing to shut down, no pointers.
+    ArenaQuiescence neverUsed{};
+    neverUsed.managedReturned = true;
+    neverUsed.transitionFramesBalanced = true;
+    neverUsed.runtimeShutdownCompleted = true;
+    neverUsed.referenceCensusComplete = true;
+    TaskMemoryStatus status = unbind_task_arena(session->taskA, session->arena.lease, neverUsed);
+    if (status == TaskMemoryStatus::Ok) status = destroy_task_memory(session->taskA);
+    const TaskMemoryStatus sentinel = destroy_task_memory(session->sentinel);
+    session->active = false;
+    return status != TaskMemoryStatus::Ok ? status : sentinel;
+}
+
 #if defined(GXOS_DOTNET_TASK_MEMORY_HOSTED_TEST)
 void test_set_slot_generation(uint32_t slot, uint32_t generation)
 {
@@ -1080,6 +1684,7 @@ void test_abandon_slot(uint32_t slot)
         s_domain.slots[slot].live = false;
         s_domain.slots[slot].taskId = 0u;
         s_domain.slots[slot].space = TaskAddressSpace{};
+        s_domain.slots[slot].arena = TaskArenaDescriptor{};
         s_domain.slots[slot].ownedFrames = 0u;
     }
 }
@@ -1139,6 +1744,13 @@ const char* task_memory_status_name(TaskMemoryStatus status)
     case TaskMemoryStatus::KernelRootChanged: return "kernel-root-changed";
     case TaskMemoryStatus::BudgetExceeded: return "budget-exceeded";
     case TaskMemoryStatus::LifecycleMismatch: return "lifecycle-mismatch";
+    case TaskMemoryStatus::ArenaInvalid: return "arena-invalid";
+    case TaskMemoryStatus::ArenaOwnerMismatch: return "arena-owner-mismatch";
+    case TaskMemoryStatus::ArenaNotContiguous: return "arena-not-contiguous";
+    case TaskMemoryStatus::ArenaNotZero: return "arena-not-zero";
+    case TaskMemoryStatus::ArenaInUse: return "arena-in-use";
+    case TaskMemoryStatus::ArenaLeaseMismatch: return "arena-lease-mismatch";
+    case TaskMemoryStatus::ArenaReferenced: return "arena-referenced";
     default: return "unknown";
     }
 }

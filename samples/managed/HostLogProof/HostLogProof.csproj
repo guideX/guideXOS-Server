@@ -898,7 +898,21 @@
     <ProjectReference Include="..\C185CounterApp\GuideXos.C185.CounterApp.csproj" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(HostLogProofC188R12R4R5R2R3ManagedEntryProbe)' != 'true'">
+  <!-- RECOVERY3-R3B2: one source file, no applications, no default items. -->
+  <PropertyGroup Condition="'$(HostLogProofTaskArenaFixture)' == 'true'">
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);HOSTLOGPROOF_TASK_ARENA_FIXTURE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(HostLogProofTaskArenaFixture)' == 'true'">
+    <Compile Include="ManagedTaskArenaFixture.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(HostLogProofTaskArenaFixture)' != 'true'">
+    <Compile Remove="ManagedTaskArenaFixture.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(HostLogProofC188R12R4R5R2R3ManagedEntryProbe)' != 'true' and '$(HostLogProofTaskArenaFixture)' != 'true'">
     <Compile Remove="ManagedEntryProbe.cs" />
     <Compile Include="..\ManagedStarterC182\ManagedStarterC182.cs" Link="Applications\ManagedStarterC182.cs" />
     <Compile Include="..\ManagedStarterC182\ManagedStarterC182HostTests.cs" Link="GuideXos\ManagedStarterC182HostTests.cs" />

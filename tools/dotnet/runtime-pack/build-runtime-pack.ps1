@@ -32,6 +32,8 @@ param(
     [switch]$NativeAotFpRepair,
     # RECOVERY3-R3A4: allocation-free arena telemetry and MSVC toolset pinning.
     [switch]$HeapTelemetry,
+    # RECOVERY3-R3B2: arena supplied by a native task owner; off everywhere else.
+    [switch]$TaskArenaBinding,
     [string]$MsvcToolsetLockPath = "",
     [ValidateSet("Primary64KiB", "Primary128KiB", "Primary256KiB", "Primary4MiB", "Primary8MiB", "Small4KiB")]
     [string]$HeapConfiguration = "Primary64KiB",
@@ -429,6 +431,11 @@ if (-not [string]::IsNullOrWhiteSpace($MsvcToolsetLockPath)) {
 }
 if ($HeapTelemetry -and (-not $ManagedAllocation -or -not $PersistentCompositeLifecycle -or $C188R12R4R5GcOwnershipProof -or $ThreadStaticLifecycleDiagnostics)) {
     throw 'Heap telemetry is defined only for the persistent, allocating, image-backed arena.'
+}
+if ($TaskArenaBinding -and (-not $ManagedAllocation -or -not $PersistentCompositeLifecycle -or -not $ProductionApplication -or
+        $C188R12R4R5GcOwnershipProof -or $ThreadStaticLifecycleDiagnostics -or $ManagedRepeatedAllocation -or
+        $C188R12R4FactoryAttribution -or $HeapConfiguration -ne 'Primary64KiB')) {
+    throw 'Task arena binding is defined only for the persistent, allocating, 64 KiB production profile.'
 }
 $objcopy = Find-Objcopy
 $fpPatch = Join-Path $RuntimePackRoot "patches\nativeaot-amd64-fp-handoff.patch"
@@ -1519,6 +1526,9 @@ if ($C188R12R4R5R2R3ManagedEntryProbe) {
 if ($C188R12R4R5R2R3ManagedSettingsObjectProbe) {
     $platformProfileDefines += ' /DGUIDEXOS_NATIVEAOT_C188R12R4R5R2R3_MANAGED_SETTINGS_OBJECT_PROBE'
 }
+if ($TaskArenaBinding) {
+    $platformProfileDefines += " /DGUIDEXOS_NATIVEAOT_TASK_ARENA_BINDING /I`"$(Join-Path $RepoRoot 'kernel\core\include\kernel')`""
+}
 $lines = @(
     "@echo off",
     "setlocal",
@@ -1835,11 +1845,12 @@ $manifest = [ordered]@{
     initializationTraceRecordCapacity = if ($C188R12R4R5R1InitDiagnostics) { 64 } else { 0 }
     initializationTraceSerialLineLimit = if ($C188R12R4R5R1InitDiagnostics) { 96 } else { 0 }
     allocationMode = if ($ManagedRepeatedAllocation) { "Repeated" } elseif ($ManagedAllocation) { "Allocating" } else { "NonAllocating" }
-    allocationStrategy = if ($C188R12R4R5GcOwnershipProof) { "experimental-nativeaot-workstation-gc-object-and-array-allocation-no-c188-arena" } elseif ($C188R12R4FactoryAttribution) { "bounded-static-image-backed-arrays-with-stock-object-fallback-observed" } elseif ($ManagedRepeatedAllocation) { "bounded-static-image-backed-no-collection-with-proof-specific-preflight-oom" } elseif ($ManagedAllocation) { "bounded-static-image-backed-no-collection" } else { "none" }
+    allocationStrategy = if ($TaskArenaBinding) { "bounded-task-owned-external-arena-persistent-thread-bump-allocation" } elseif ($C188R12R4R5GcOwnershipProof) { "experimental-nativeaot-workstation-gc-object-and-array-allocation-no-c188-arena" } elseif ($C188R12R4FactoryAttribution) { "bounded-static-image-backed-arrays-with-stock-object-fallback-observed" } elseif ($ManagedRepeatedAllocation) { "bounded-static-image-backed-no-collection-with-proof-specific-preflight-oom" } elseif ($ManagedAllocation) { "bounded-static-image-backed-no-collection" } else { "none" }
     objectAllocationFallback = if ($C188R12R4FactoryAttribution) { "stock-RhpNewFast-preserved-and-instrumented" } else { "stock-RhpNewFast" }
     managedHeapConfiguration = if ($ManagedAllocation -and -not $C188R12R4R5GcOwnershipProof) { $HeapConfiguration } else { "None" }
     managedHeapBytes = if ($ManagedAllocation -and -not $C188R12R4R5GcOwnershipProof) { $managedHeapBytes } else { 0 }
-    imageBackedArenaPresent = -not [bool]$C188R12R4R5GcOwnershipProof
+    imageBackedArenaPresent = -not [bool]$C188R12R4R5GcOwnershipProof -and -not [bool]$TaskArenaBinding
+    taskArenaBinding = [bool]$TaskArenaBinding
     heapTelemetry = [bool]$HeapTelemetry
     msvcToolset = if ($msvcPin) { $msvcPin.Provenance } else { $null }
     managedArrayLength = if ($C188R12R4R5GcOwnershipProof) { 0 } elseif ($ManagedRepeatedAllocation) { 256 } elseif ($ManagedAllocation) { 24 } else { 0 }

@@ -70,6 +70,8 @@ param(
     # RECOVERY3-R3A4: production instrumentation and toolchain pinning. All
     # default off/empty so every other profile builds exactly as before.
     [switch]$HeapTelemetry,
+    # RECOVERY3-R3B2: single-file fixture on a task-owned arena.
+    [switch]$TaskArenaFixture,
     [switch]$R3A4NotesInputEvidence,
     [string]$MsvcToolsetLockPath = "",
     [switch]$C173ManagedFileExplorerResize,
@@ -292,6 +294,7 @@ if ($UseGuideXosRuntimePack) {
     if ($ThreadStaticLifecycleDiagnostics) { $runtimePackBuildArguments += "-ThreadStaticLifecycleDiagnostics" }
     if ($HeapConfiguration -ne "Primary64KiB") { $runtimePackBuildArguments += @("-HeapConfiguration", $HeapConfiguration) }
     if ($HeapTelemetry) { $runtimePackBuildArguments += "-HeapTelemetry" }
+    if ($TaskArenaFixture) { $runtimePackBuildArguments += "-TaskArenaBinding" }
     if (-not [string]::IsNullOrWhiteSpace($MsvcToolsetLockPath)) { $runtimePackBuildArguments += @("-MsvcToolsetLockPath", [System.IO.Path]::GetFullPath($MsvcToolsetLockPath)) }
     $runtimePackBuildOutput = (& powershell -ExecutionPolicy Bypass -File $runtimePackBuild @runtimePackBuildArguments *>&1 | Out-String)
     if ($LASTEXITCODE -ne 0) {
@@ -953,6 +956,14 @@ try {
         }
         $publishProperties += "-p:HostLogProofR3A4NotesInputEvidence=true"
     }
+    if ($TaskArenaFixture) {
+        if ($managedProjectMode -ne 'Production' -or -not $ProductionApplication -or -not $UseGuideXosRuntimePack -or
+            -not $PersistentCompositeLifecycle -or $AllocationMode -ne 'Allocating' -or
+            $HeapConfiguration -ne 'Primary64KiB') {
+            throw 'The R3B2 task-arena fixture requires the persistent 64 KiB allocating Production profile.'
+        }
+        $publishProperties += '-p:HostLogProofTaskArenaFixture=true'
+    }
     if ($msvcPin) {
         # Fresh MSBuild/compiler server processes only: a reused server could
         # carry another build's environment.
@@ -1137,7 +1148,7 @@ try {
         "if errorlevel 1 exit /b %errorlevel%"
         $(if ($ProductionApplication) { "cl.exe /nologo /std:c++17 /TP /c /MT /GS- /GR- /EHs-c- /Zl /Oi /O2 /Zc:inline /Brepro /DWIN32 /D_WIN32 /D_WIN64 /DHOST_WINDOWS /DTARGET_WINDOWS /DHOST_AMD64 /DTARGET_AMD64 /DTARGET_64BIT /DHOST_64BIT /DNATIVEAOT /DFEATURE_NATIVEAOT /DFEATURE_HIJACK /DFEATURE_SUSPEND_REDIRECTION /DFEATURE_PERFTRACING /DFEATURE_BASICFREEZE /DFEATURE_CONSERVATIVE_GC /DFEATURE_CUSTOM_IMPORTS /DFEATURE_DYNAMIC_CODE /DFEATURE_CACHED_INTERFACE_DISPATCH /DVERIFY_HEAP /D_LIB /DGUIDEXOS_NATIVEAOT_RUNTIME_STARTUP $(if ($C188R12R4R5R1InitDiagnostics) { '/DGUIDEXOS_NATIVEAOT_C188R12R4R5R1_INIT_DIAGNOSTICS' }) $(if ($C188R12R4R5R4ThreadStoreReadiness) { '/DGUIDEXOS_NATIVEAOT_C188R12R4R5R4_THREADSTORE_READINESS' }) $(if ($C188R30ThreadAttachmentTrace) { '/DGUIDEXOS_NATIVEAOT_C188R30_THREAD_ATTACHMENT_TRACE' }) $(if ($C188R12R4R5R2R3InitializeModulesAttribution) { '/DGUIDEXOS_NATIVEAOT_C188R12R4R5R2R3_INITIALIZEMODULES_ATTRIBUTION' }) /I`"$(Join-Path $RuntimePackRoot 'src\platform')`" /Fo:`"$palMinWinObj`" `"$palMinWinSource`""; "if errorlevel 1 exit /b %errorlevel%"; "cl.exe /nologo /std:c++17 /TP /c /MT /GS- /GR- /EHs-c- /Zl /Oi /O2 /Zc:inline /Brepro $(if ($C188R12R4R5R4R5R2R2NativeAllocationAttribution) { '/DGUIDEXOS_NATIVEAOT_C188R12R4R5R4R5R2R2_NATIVE_ALLOC' }) /I`"$(Join-Path $RuntimePackRoot 'src\platform')`" /Fo:`"$palContractObj`" `"$palContractSource`""; "if errorlevel 1 exit /b %errorlevel%"; "cl.exe /nologo /std:c++17 /TP /c /MT /GS- /GR- /EHs-c- /Zl /Oi /O2 /Zc:inline /Brepro /I`"$(Join-Path $RuntimePackRoot 'src\platform')`" /Fo:`"$gcStartupContractObj`" `"$gcStartupContractSource`""; "if errorlevel 1 exit /b %errorlevel%" } else { $null })
         $(if ($ThreadStaticLifecycleDiagnostics) { "cl.exe /nologo /std:c++17 /TP /c /MT /GS- /GR- /EHs-c- /Zl /Oi /O2 /Zc:inline /Brepro /Fo:`"$managedHostShimsObj`" `"$managedHostShimsSource`""; "if errorlevel 1 exit /b %errorlevel%" } else { $null })
-        $(if ($ProductionApplication) { "cl.exe /nologo /TC /c /GS- /Zl $(if ($C188R11ManagedStateProvenance) { '/DHOSTLOGPROOF_C188R11_MANAGED_STATE_PROVENANCE' }) /Fo:`"$c102StartupObj`" `"$c102StartupSource`""; "if errorlevel 1 exit /b %errorlevel%" } else { $null })
+        $(if ($ProductionApplication) { "cl.exe /nologo /TC /c /GS- /Zl $(if ($C188R11ManagedStateProvenance) { '/DHOSTLOGPROOF_C188R11_MANAGED_STATE_PROVENANCE' }) $(if ($TaskArenaFixture) { '/DHOSTLOGPROOF_TASK_ARENA_BINDING /I`"' + (Join-Path $RepoRoot 'kernel\core\include\kernel') + '`"' }) /Fo:`"$c102StartupObj`" `"$c102StartupSource`""; "if errorlevel 1 exit /b %errorlevel%" } else { $null })
         $(if ($C188R12R4R5GcOwnershipProof) { $gcAllocationProbeCompileBlock } else { $null })
         "`"$dotnetExePath`" publish `"$projectFile`" -c Release -r win-x64 --self-contained true $(if ($ProjectArtifactIsolation -or $C187GuestCandidate -or $C188ExternalAppIdentity) { '--artifacts-path `"' + (Join-Path $OutputRoot 'project-artifacts') + '`"' }) -p:PublishAot=true -p:InvariantGlobalization=true -p:IlcGenerateStackTraceData=false -p:IlcUseEnvironmentalTools=true $($publishProperties -join ' ')"
         "exit /b %errorlevel%"

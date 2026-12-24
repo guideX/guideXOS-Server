@@ -25,6 +25,7 @@
 
 #include <stdint.h>
 
+#include "dotnet_task_arena_contract.h"
 #include "physical_frame_owner.h"
 #include "task_address_space.h"
 
@@ -131,7 +132,15 @@ enum class TaskMemoryStatus : uint8_t {
     KernelRootChanged,
     // RECOVERY3-R3B1: appended so earlier values keep their numbers.
     BudgetExceeded,
-    LifecycleMismatch
+    LifecycleMismatch,
+    // RECOVERY3-R3B2: task-owned managed arena.
+    ArenaInvalid,
+    ArenaOwnerMismatch,
+    ArenaNotContiguous,
+    ArenaNotZero,
+    ArenaInUse,
+    ArenaLeaseMismatch,
+    ArenaReferenced
 };
 
 struct TaskMemoryHandle {
@@ -246,6 +255,135 @@ struct TaskLifecycleReport {
 TaskMemoryStatus run_task_lifecycle_fixture(uint32_t cycles, TaskLifecycleReport* outReport);
 const char* task_memory_status_name(TaskMemoryStatus status);
 
+// RECOVERY3-R3B2 task-owned arena. An arena is a run of the owning task's own
+// private data frames: allocated by map_task_page(), charged to the task's
+// budget, mapped read/write no-execute in the task's private window, and
+// returned (zeroed) by destroy_task_memory() like every other leaf. There is
+// no second allocator. A runtime that executes under the kernel root uses the
+// frames through the supervisor mapping, so they must also be contiguous
+// there; a fragmented run is refused, never patched up.
+//
+// Ownership and use are separate. 'Bound' means a runtime holds raw pointers
+// into the arena under a lease. While bound, the owner cannot be destroyed:
+// losing the native owner does not prove the runtime stopped using the memory.
+// unbind_task_arena() needs positive evidence on every ArenaQuiescence field.
+static const uint64_t kTaskArenaVirtualBase = kTaskUserWindowBase + 0x100000u;
+static const uint64_t kManagedArenaBytes = 64u * 1024u;
+
+enum class TaskArenaState : uint8_t {
+    None = 0,
+    Incomplete, // allocation stopped part way; reclaimable, never bindable
+    Allocated,
+    Bound
+};
+
+struct TaskArenaDescriptor {
+    TaskMemoryHandle owner;
+    uint32_t taskId;
+    TaskArenaState state;
+    uint32_t lease;             // nonzero only while Bound; never reused
+    uint32_t alignment;
+    uint32_t pageBytes;
+    uint32_t pageCount;         // bytes / kArenaPageBytes
+    uint64_t bytes;
+    uint64_t taskVirtualBase;   // in the owner's private window
+    uint64_t kernelVirtualBase; // supervisor alias of the same frames
+    uint64_t physicalBase;
+};
+
+struct ArenaQuiescence {
+    bool managedReturned;            // no managed frame is on any stack
+    bool transitionFramesBalanced;   // reverse-P/Invoke frames are unwound
+    bool runtimeShutdownCompleted;   // the runtime was shut down or detached
+    bool referenceCensusComplete;    // every place a pointer may live was read
+    uint32_t outstandingReferences;  // pointers into the arena still found
+};
+
+// 'bytes' is a whole number of pages, 'taskVirtualBase' is page aligned and
+// the run lies in one private page table. 'alignment' is a power of two of at
+// most a page. The full frame cost is checked against the budget first.
+TaskMemoryStatus allocate_task_arena(TaskMemoryHandle handle, uint64_t taskVirtualBase,
+                                     uint64_t bytes, uint32_t alignment,
+                                     TaskArenaDescriptor* outDescriptor);
+TaskMemoryStatus query_task_arena(TaskMemoryHandle handle, TaskArenaDescriptor* outDescriptor);
+// Every page: frame owned by the task as mapped private data, translated by
+// the task root to the expected frame, read/write and not executable.
+TaskMemoryStatus verify_task_arena(TaskMemoryHandle handle);
+TaskMemoryStatus verify_task_arena_zero(TaskMemoryHandle handle);
+TaskMemoryStatus bind_task_arena(TaskMemoryHandle handle, uint32_t taskId,
+                                 uint64_t kernelVirtualBase, uint64_t bytes,
+                                 uint32_t alignment, uint32_t* outLease);
+TaskMemoryStatus unbind_task_arena(TaskMemoryHandle handle, uint32_t lease,
+                                   const ArenaQuiescence& evidence);
+// Counts aligned 64-bit words in [words, words+count) whose value lies in the
+// arena or equals its end (an allocation limit is a reference to the arena).
+TaskMemoryStatus count_arena_references(TaskMemoryHandle handle, const uint64_t* words,
+                                        uint64_t count, uint32_t* inOutReferences);
+
+// RECOVERY3-R3B2 managed-arena session: the native half of one managed
+// fixture run. begin() builds sentinel S and task A, A's record page and
+// arena, and binds the arena. finish() checks what managed code left behind
+// through A's own frames, evaluates teardown, and, with A retained, proves
+// native arena reuse on a separate never-bound arena and a fresh task B.
+struct TaskArenaSession {
+    bool active;
+    TaskMemoryHandle sentinel;
+    uint32_t sentinelTask;
+    uint64_t sentinelData;
+    TaskMemoryHandle taskA;
+    uint32_t taskAId;
+    uint64_t recordPhysical;
+    void* record;               // supervisor alias of A's record page
+    TaskArenaDescriptor arena;  // A's arena, bound
+    uint32_t ownedFrames;
+    uint32_t budgetFrames;
+};
+
+struct TaskArenaExecution {
+    int32_t managedReturn;
+    bool managedReturned;
+    bool transitionFramesBalanced;
+    uint64_t allocationCursor;  // runtime allocation context after return
+    uint64_t allocationLimit;
+    uint64_t imageBase;         // managed image span (type descriptors)
+    uint64_t imageBytes;
+    uint32_t outstandingReferences;
+};
+
+struct TaskArenaSessionReport {
+    TaskMemoryStatus status;
+    uint32_t failedCheck;       // 1-based, 0 on success
+    bool managedVerified;       // M6-M9
+    uint32_t objectsVerified;
+    uint32_t consumedBytes;
+    uint32_t checksum;
+    TaskMemoryStatus unbindDecision;   // M10: expected ArenaReferenced
+    TaskMemoryStatus destroyDecision;  // M10: expected ArenaInUse
+    bool arenaReclaimed;        // M11: only ever true after an accepted unbind
+    uint32_t nativeTask;
+    bool nativeArenaReclaimed;  // free and zero, never runtime-bound
+    uint32_t taskB;
+    uint32_t framesReusedByB;
+    bool taskBFresh;            // M12
+    uint32_t staleRefusals;     // M13
+    bool budgetEnforced;
+    bool sentinelIntact;
+    bool arenaRetained;         // A still live, bound, contents unchanged
+    uint32_t retainedFrames;
+    bool kernelRootUnchanged;
+};
+
+TaskMemoryStatus begin_task_arena_session(TaskArenaSession* outSession);
+// The runtime-side binding for a begun session (dotnet_task_arena_contract.h).
+void make_task_arena_binding(const TaskArenaSession& session,
+                             guidexos_nativeaot_task_arena_binding* outBinding);
+TaskMemoryStatus finish_task_arena_session(TaskArenaSession* session,
+                                           const TaskArenaExecution& execution,
+                                           TaskArenaSessionReport* outReport);
+// Failure before managed code was entered: nothing holds a pointer, so A and
+// S are destroyed. Refused (ArenaInUse) once 'managedEntered' is true.
+TaskMemoryStatus abandon_task_arena_session(TaskArenaSession* session, bool managedEntered);
+
 #if defined(GXOS_DOTNET_TASK_MEMORY_HOSTED_TEST)
 // Hosted regression only: reach the exhaustion paths without 2^32 cycles.
 void test_set_slot_generation(uint32_t slot, uint32_t generation);
@@ -260,6 +398,11 @@ void test_abandon_slot(uint32_t slot);
 // tables and the general frame ledger, binds the shared frame owner, runs the
 // fixture and reports. A failure disables the port; nothing halts.
 bool initialize_task_memory_port(const void* bootInfo);
+// RECOVERY3-R3B2 serial evidence for one session.
+void report_task_arena_begin(TaskMemoryStatus status, const TaskArenaSession& session);
+void report_task_arena_finish(const TaskArenaSession& session,
+                              const TaskArenaExecution& execution,
+                              const TaskArenaSessionReport& report);
 #endif
 
 } // namespace dotnet_task_memory

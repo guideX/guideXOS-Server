@@ -31,6 +31,18 @@ extern int guidexos_nativeaot_prepare_managed_entry(void);
 // upper return-register bits into an apparent success.
 extern unsigned char RhInitialize(int isDll);
 extern int ManagedMain(void* context);
+#if defined(HOSTLOGPROOF_TASK_ARENA_BINDING)
+// RECOVERY3-R3B2: appended to the startup context for images whose arena is
+// supplied by a native task owner. Binding happens before any runtime state.
+#include "dotnet_task_arena_contract.h"
+typedef struct R3B2NativeAotStartupContext {
+    C102NativeAotStartupContext base;
+    uint64_t taskArenaMagic;
+    const guidexos_nativeaot_task_arena_binding* taskArena;
+} R3B2NativeAotStartupContext;
+extern int guidexos_nativeaot_bind_task_arena(
+    const guidexos_nativeaot_task_arena_binding* binding);
+#endif
 
 enum {
     kStartupUninitialized = 0,
@@ -56,6 +68,16 @@ GuideXosNativeAotApplicationEntry(void* rawContext)
         return -101;
     }
 
+#if defined(HOSTLOGPROOF_TASK_ARENA_BINDING)
+    if (((R3B2NativeAotStartupContext*)rawContext)->taskArenaMagic !=
+        GUIDEXOS_TASK_ARENA_STARTUP_MAGIC) {
+        return -106;
+    }
+    // The runtime cannot be re-pointed at, or restarted on, another arena.
+    if (g_startupState != kStartupUninitialized) {
+        return -108;
+    }
+#endif
     if (g_startupState == kStartupReady) {
 #if defined(HOSTLOGPROOF_C188R11_MANAGED_STATE_PROVENANCE)
         if (context->startupMarker != NULL)
@@ -70,6 +92,13 @@ GuideXosNativeAotApplicationEntry(void* rawContext)
         return -104;
     }
     g_startupState = kStartupInitializing;
+#if defined(HOSTLOGPROOF_TASK_ARENA_BINDING)
+    if (guidexos_nativeaot_bind_task_arena(
+            ((R3B2NativeAotStartupContext*)rawContext)->taskArena) != 0) {
+        g_startupState = kStartupFailed;
+        return -107;
+    }
+#endif
 #if defined(HOSTLOGPROOF_C188R11_MANAGED_STATE_PROVENANCE)
     if (context->startupMarker != NULL)
         context->startupMarker(C188R11_STARTUP_INITIALIZE_BEGIN);
