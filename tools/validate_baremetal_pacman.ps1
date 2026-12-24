@@ -283,6 +283,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "PacMan CMake configure failed" }
         & "C:\mingw64\bin\cmake.exe" --build (Join-Path $PacmanRoot "guidexos\build-baremetal") --target pacman-native -j2
         if ($LASTEXITCODE -ne 0) { throw "PacMan Native ELF build failed" }
+        # CPU7D5: the kernel runs only packages recorded in its admission table.
+        & (Join-Path $ServerRoot "scripts\new-native-elf-admission-table.ps1") -PackageRoot $ProductionPackage
         Write-Validation "build.server=kernel amd64"
         & "C:\mingw64\bin\mingw32-make.exe" -C (Join-Path $ServerRoot "kernel") ARCH=amd64 -j2
         if ($LASTEXITCODE -ne 0) { throw "guideXOS kernel build failed" }
