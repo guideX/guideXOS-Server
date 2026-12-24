@@ -13,9 +13,13 @@ All source changes are in the isolated Server v0.5 candidate.
 | `D:\dev\guideXOSServer_DBG_PROD1_V05` | `codex/dbg-prod1-v05-integration` | `118961b461aa745d87dfa52c1305ce34ade9d2b5` | `61bcdb11f7ae735c4f33a3a2613ed2217b667dbd` | Launcher and fake-test commit; this report is committed separately. |
 | `D:\dev\DeveloperStudio_DEBUG` | `DEVELOPER_STUDIO_DEBUGGING` | `c1acdb975984f4c0d0c7c3bbcb87d710debfc966` | same | Read-only. Three pre-existing recovery reports remain untouched. |
 | Requested `D:\dev\guideXOS_QAC` | — | — | — | Path absent. Read-only source reference was `D:\dev\QAC`, `main` at `e645cc557b0fbb556b6e18ec1ab6499395063094`; its pre-existing untracked `.vs/` was preserved. |
-| Active Server, Tools, Compilation, and .NET Support checkouts | — | — | — | Read-only and untouched. |
+| `D:\dev\guideXOSServer` | `codex/s22r43r2` | final audit: `76609b19cb5e89dc07e6ad0dc6c23196e787051e` | same | Clean; not edited. |
+| `D:\dev\DeveloperStudio_TOOLS` | `DEVELOPER_STUDIO_TOOLS` | final audit: `025b4f0fbd60953363891ab3440cb489941ffde8` | same | Not edited by PROD3. Two local modifications were present at final audit: `scripts/DeveloperStudio.QacAcceptance.psm1` and `scripts/run-tools13r1h-guest-acceptance.ps1`; both preserved. |
+| `D:\dev\DeveloperStudio_MAIN` | `main` | final audit: `058c83fe1ae270a103eadc7caca961328e8abe2a` | same | Clean; not edited. |
+| `D:\dev\guideXOSServer_DOTNET_SUPPORT` | `dotnet-recovery2` | final audit: `90b9fc0a3de030dd72c68fe302167f479ba37213` | same | Clean; not edited. |
+| Task Manager worktrees | — | — | — | Not edited. |
 
-No reset, stash, rebase, clean, force checkout, or push was performed. The launcher/test implementation commit is `61bcdb11f7ae735c4f33a3a2613ed2217b667dbd`. The final documentation commit is the branch tip after this report is committed and is recorded in the task closeout.
+No reset, stash, rebase, clean, force checkout, or push was performed. The launcher/test implementation commit is `61bcdb11f7ae735c4f33a3a2613ed2217b667dbd`. The final documentation update is the candidate branch tip reported in the task closeout.
 
 ## 2. QAC protocol and installed compatibility
 
