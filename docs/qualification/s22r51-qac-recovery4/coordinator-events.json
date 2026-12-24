@@ -1,0 +1,256 @@
+{
+  "reservationIds": [
+    "c701b80c425f4e5684484710a5c76cc8",
+    "a2ad7309401e4447a1a428eedf3fc8de",
+    "ef0d17dcfd9e4ff68a7e693ca4a12834",
+    "ee447bbce766467198603b2b06888bad"
+  ],
+  "journalEvents": [
+    {
+      "id": "0f3d039e75814881839f3f4a377e4c03",
+      "kind": "ReservationRequested",
+      "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+      "message": "guideXOSServer requested acceptance reservation.",
+      "atUtc": "2026-12-24T00:30:13.7880599+00:00"
+    },
+    {
+      "id": "84dceef852dc44b7bf32fbb55d70de83",
+      "kind": "ExclusiveGranted",
+      "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+      "message": "The acceptance lane is available.",
+      "atUtc": "2026-12-24T00:30:13.7881553+00:00"
+    },
+    {
+      "id": "19cfa456c42f474187fbbf9a9fde0fc8",
+      "kind": "LaunchStarting",
+      "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+      "message": "Launch intent recorded; process identity is pending.",
+      "atUtc": "2026-12-24T00:30:13.8203186+00:00"
+    },
+    {
+      "id": "7cba1f6dbda2484abe7ef235b2477dfe",
+      "kind": "SessionStarted",
+      "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+      "message": "guideXOSServer child process is running (PID 23200).",
+      "atUtc": "2026-12-24T00:30:13.8442401+00:00"
+    },
+    {
+      "id": "67292c4d4034448bb60698bffb305c86",
+      "kind": "SessionCompleted",
+      "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+      "message": "Managed child exited.",
+      "atUtc": "2026-12-24T00:32:43.5640582+00:00"
+    },
+    {
+      "id": "b1b58e065da442a6987e1a80ab234738",
+      "kind": "ReservationRequested",
+      "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+      "message": "guideXOSServer requested acceptance reservation.",
+      "atUtc": "2026-12-24T00:32:46.2010885+00:00"
+    },
+    {
+      "id": "5c4fc7479ffb446ba16ffab146c66afc",
+      "kind": "ExclusiveGranted",
+      "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+      "message": "The acceptance lane is available.",
+      "atUtc": "2026-12-24T00:32:46.201102+00:00"
+    },
+    {
+      "id": "678561b39a474bad8aa0c3cf9ba765d4",
+      "kind": "LaunchStarting",
+      "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+      "message": "Launch intent recorded; process identity is pending.",
+      "atUtc": "2026-12-24T00:32:46.2337192+00:00"
+    },
+    {
+      "id": "6654a9059e6c4fc4b7d56d1d188a7f2e",
+      "kind": "SessionStarted",
+      "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+      "message": "guideXOSServer child process is running (PID 28324).",
+      "atUtc": "2026-12-24T00:32:46.2975994+00:00"
+    },
+    {
+      "id": "3eee28be5e20468e884e05ddfc29ce3c",
+      "kind": "SessionCompleted",
+      "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+      "message": "Managed child exited.",
+      "atUtc": "2026-12-24T00:33:41.2457777+00:00"
+    },
+    {
+      "id": "1e869c24f6834f87b61e2708eeccf22c",
+      "kind": "ReservationRequested",
+      "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "message": "guideXOSServer requested acceptance reservation.",
+      "atUtc": "2026-12-24T00:33:43.6780099+00:00"
+    },
+    {
+      "id": "86604411704d456eb5c42d376794699f",
+      "kind": "ExclusiveGranted",
+      "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "message": "The acceptance lane is available.",
+      "atUtc": "2026-12-24T00:33:43.678026+00:00"
+    },
+    {
+      "id": "b9794cc5b49546268710f518e6a8a34a",
+      "kind": "LaunchStarting",
+      "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "message": "Launch intent recorded; process identity is pending.",
+      "atUtc": "2026-12-24T00:33:43.707992+00:00"
+    },
+    {
+      "id": "0dcabed1f5034a1991ebf95c032dbd9d",
+      "kind": "SessionStarted",
+      "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "message": "guideXOSServer child process is running (PID 27752).",
+      "atUtc": "2026-12-24T00:33:43.7343086+00:00"
+    },
+    {
+      "id": "9537f759f306432a95c1428d854a9a34",
+      "kind": "SessionCompleted",
+      "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "message": "Managed child exited.",
+      "atUtc": "2026-12-24T00:36:12.3363089+00:00"
+    },
+    {
+      "id": "71e350f8057945df9477435845afa8d5",
+      "kind": "ReservationRequested",
+      "reservationId": "ee447bbce766467198603b2b06888bad",
+      "message": "guideXOSServer requested acceptance reservation.",
+      "atUtc": "2026-12-24T00:36:14.9054332+00:00"
+    },
+    {
+      "id": "f3fe9b620c4044c489e8de745f519868",
+      "kind": "ExclusiveGranted",
+      "reservationId": "ee447bbce766467198603b2b06888bad",
+      "message": "The acceptance lane is available.",
+      "atUtc": "2026-12-24T00:36:14.9054504+00:00"
+    },
+    {
+      "id": "c2493d8ed9e44771bde754c68ca6aedf",
+      "kind": "LaunchStarting",
+      "reservationId": "ee447bbce766467198603b2b06888bad",
+      "message": "Launch intent recorded; process identity is pending.",
+      "atUtc": "2026-12-24T00:36:14.9445623+00:00"
+    },
+    {
+      "id": "758abb1c58e94fc181b6c559bac6da76",
+      "kind": "SessionStarted",
+      "reservationId": "ee447bbce766467198603b2b06888bad",
+      "message": "guideXOSServer child process is running (PID 18008).",
+      "atUtc": "2026-12-24T00:36:14.9670277+00:00"
+    },
+    {
+      "id": "810b4da869f346f6982f88eef571e9a1",
+      "kind": "SessionCompleted",
+      "reservationId": "ee447bbce766467198603b2b06888bad",
+      "message": "Managed child exited.",
+      "atUtc": "2026-12-24T00:37:09.9582526+00:00"
+    }
+  ],
+  "logEvents": [
+    {
+      "timestampUtc": "2026-12-24T00:30:13.7899875+00:00",
+      "level": "Information",
+      "eventName": "ReservationRequested",
+      "message": "A local client requested a QEMU execution reservation.",
+      "data": {
+        "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+        "project": "guideXOSServer",
+        "mode": "acceptance",
+        "clientPid": 11944,
+        "retainReservationOnChildExit": false,
+        "state": "Granted"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:30:13.9043733+00:00",
+      "level": "Information",
+      "eventName": "ChildRegistered",
+      "message": "A verified direct child process is protected by a reservation.",
+      "data": {
+        "reservationId": "c701b80c425f4e5684484710a5c76cc8",
+        "clientPid": 11944,
+        "childPid": 23200,
+        "childStartUtc": "2026-12-24T00:30:13.8241644+00:00"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:32:46.2032852+00:00",
+      "level": "Information",
+      "eventName": "ReservationRequested",
+      "message": "A local client requested a QEMU execution reservation.",
+      "data": {
+        "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+        "project": "guideXOSServer",
+        "mode": "acceptance",
+        "clientPid": 21160,
+        "retainReservationOnChildExit": false,
+        "state": "Granted"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:32:46.2994885+00:00",
+      "level": "Information",
+      "eventName": "ChildRegistered",
+      "message": "A verified direct child process is protected by a reservation.",
+      "data": {
+        "reservationId": "a2ad7309401e4447a1a428eedf3fc8de",
+        "clientPid": 21160,
+        "childPid": 28324,
+        "childStartUtc": "2026-12-24T00:32:46.2375803+00:00"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:33:43.6801183+00:00",
+      "level": "Information",
+      "eventName": "ReservationRequested",
+      "message": "A local client requested a QEMU execution reservation.",
+      "data": {
+        "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+        "project": "guideXOSServer",
+        "mode": "acceptance",
+        "clientPid": 11020,
+        "retainReservationOnChildExit": false,
+        "state": "Granted"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:33:43.7367351+00:00",
+      "level": "Information",
+      "eventName": "ChildRegistered",
+      "message": "A verified direct child process is protected by a reservation.",
+      "data": {
+        "reservationId": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+        "clientPid": 11020,
+        "childPid": 27752,
+        "childStartUtc": "2026-12-24T00:33:43.711929+00:00"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:36:14.9073152+00:00",
+      "level": "Information",
+      "eventName": "ReservationRequested",
+      "message": "A local client requested a QEMU execution reservation.",
+      "data": {
+        "reservationId": "ee447bbce766467198603b2b06888bad",
+        "project": "guideXOSServer",
+        "mode": "acceptance",
+        "clientPid": 26184,
+        "retainReservationOnChildExit": false,
+        "state": "Granted"
+      }
+    },
+    {
+      "timestampUtc": "2026-12-24T00:36:14.968831+00:00",
+      "level": "Information",
+      "eventName": "ChildRegistered",
+      "message": "A verified direct child process is protected by a reservation.",
+      "data": {
+        "reservationId": "ee447bbce766467198603b2b06888bad",
+        "clientPid": 26184,
+        "childPid": 18008,
+        "childStartUtc": "2026-12-24T00:36:14.9485625+00:00"
+      }
+    }
+  ]
+}

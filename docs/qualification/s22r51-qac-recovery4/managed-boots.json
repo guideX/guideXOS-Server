@@ -1,0 +1,710 @@
+[
+  {
+    "boot": "fxsave-A",
+    "outcome": "SCENARIOS_COMPLETED",
+    "cpuAttestation": "[S22R34-CPU] status=READY max-basic-leaf=0x0000000D CR0=0x0000000080010033 CR0.EM=0 CR0.TS=0 CR4=0x0000000000000668 CR4.OSFXSR=1 CR4.OSXMMEXCPT=1 CR4.OSXSAVE=0 CPUID.FXSR=1 CPUID.SSE=1 CPUID.SSE2=1 CPUID.XSAVE=0 CPUID.OSXSAVE=0 OSXSAVE=0 XGETBV=blocked XCR0=0x0000000000000000 XCR0-components=0x0000000000000000 format=FXSAVE enabled-mask=0x0000000000000003 size=0x00000200 alignment=0x00000010 AVX=unavailable MXCSR_MASK-reported=0x0000FFFF MXCSR_MASK-effective=0x0000FFFF MXCSR-task-A=0x00001F80 MXCSR-task-B=0x00003F80 XSAVEOPT=absent XSAVEC=absent compiler-simd=disabled kernel-state=preserved",
+    "isoSha256": "a81e84fa9696cf5911b2fc57cb553483de5453687001b7e2f70dccf7c71f07a5",
+    "reservation": {
+      "id": "c701b80c425f4e5684484710a5c76cc8",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 11944)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-24T00:30:13.7880402+00:00",
+      "grantedAtUtc": "2026-12-24T00:30:13.7881541+00:00",
+      "queuePosition": 0,
+      "processId": 23200,
+      "processStartTimeUtc": "2026-12-24T00:30:13.8241644+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 0,
+      "reason": null,
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:30:13.6486261+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "liveChildIdentity": {
+      "start": "2026-12-24T00:30:13.8241644Z",
+      "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+    },
+    "ownershipSampleCount": 43,
+    "firstOwnershipSample": {
+      "utc": "2026-12-24T00:30:15.504094Z",
+      "inspect": {
+        "id": "c701b80c425f4e5684484710a5c76cc8",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 11944)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:30:13.7880402+00:00",
+        "grantedAtUtc": "2026-12-24T00:30:13.7881541+00:00",
+        "queuePosition": 0,
+        "processId": 23200,
+        "processStartTimeUtc": "2026-12-24T00:30:13.8241644+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 1,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:30:13.6486261+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 164s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 23200 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:30:13.8241644+00:00 | managed\n  Note: Reservation c701b80c425f4e5684484710a5c76cc8 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  c701b80c425f4e5684484710a5c76cc8 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 11944) | owner Verified | child PID 23200\nManaged sessions: 1\nManaged session: c701b80c425f4e5684484710a5c76cc8 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 11944)\n"
+    },
+    "lastOwnershipSample": {
+      "utc": "2026-12-24T00:32:42.500311Z",
+      "inspect": {
+        "id": "c701b80c425f4e5684484710a5c76cc8",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 11944)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:30:13.7880402+00:00",
+        "grantedAtUtc": "2026-12-24T00:30:13.7881541+00:00",
+        "queuePosition": 0,
+        "processId": 23200,
+        "processStartTimeUtc": "2026-12-24T00:30:13.8241644+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 148,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:30:13.6486261+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 311s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 23200 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:30:13.8241644+00:00 | managed\n  Note: Reservation c701b80c425f4e5684484710a5c76cc8 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  c701b80c425f4e5684484710a5c76cc8 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 11944) | owner Verified | child PID 23200\nManaged sessions: 1\nManaged session: c701b80c425f4e5684484710a5c76cc8 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 11944)\n"
+    },
+    "ownershipErrors": [],
+    "terminalInspection": {
+      "id": "c701b80c425f4e5684484710a5c76cc8",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 11944)",
+      "mode": "acceptance",
+      "state": "Released",
+      "requestedAtUtc": "2026-12-24T00:30:13.7880402+00:00",
+      "grantedAtUtc": "2026-12-24T00:30:13.7881541+00:00",
+      "queuePosition": 0,
+      "processId": 23200,
+      "processStartTimeUtc": "2026-12-24T00:30:13.8241644+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 149,
+      "reason": "Managed child exited.",
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:30:13.6486261+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "qacExitCode": 0,
+    "gates": {
+      "desktopLaunch": true,
+      "scrollRedraw": true,
+      "multilineKeyboard": true,
+      "keyboardSelection": true,
+      "mouseSelection": true,
+      "authorizedSave": true,
+      "authorizedOpen": true,
+      "independentInstances": true,
+      "cancellationCleanup": true,
+      "faultCleanup": true,
+      "closeRelaunchAndBaseline": true,
+      "legacyExplorer": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "shutdownEvents": [
+      {
+        "timestamp": {
+          "seconds": 1798072362,
+          "microseconds": 780922
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      },
+      {
+        "timestamp": {
+          "seconds": 1798072363,
+          "microseconds": 394541
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": false,
+          "reason": "host-qmp-quit"
+        }
+      }
+    ],
+    "offline": {
+      "image": "D:\\CodexArtifacts\\QAC_RECOVERY4\\qualified-fxsave.img",
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 7,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 1389,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 9,
+          "size": 10,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 10,
+      "documentHex": "616c7068610a62657461",
+      "documentSha256": "bbfb79e82216bd2db1ad2c507d44ddf80aeb12f64f9562056afe93aad43154d9"
+    },
+    "serialSha256": "9ee198f9e4b19c518882e04620eabe5184e30f746e9a9396b4f4fabed83d6b78",
+    "qmpLogSha256": "19c15e6e9e50b78954e44b8e6524ecf96082d086c2878ae7bf971725cb539f53",
+    "fullSummarySha256": "7b16060d63c927e975e12b82b68a32d046a70453827d15581bf35cf6b54d67a1",
+    "imageAfterSha256": "52f4bfcaeef3c2b0e22ee5773afdd667056c5a4bdff373c9d456557d9ff11956"
+  },
+  {
+    "boot": "fxsave-B",
+    "outcome": "SCENARIOS_COMPLETED",
+    "cpuAttestation": "[S22R34-CPU] status=READY max-basic-leaf=0x0000000D CR0=0x0000000080010033 CR0.EM=0 CR0.TS=0 CR4=0x0000000000000668 CR4.OSFXSR=1 CR4.OSXMMEXCPT=1 CR4.OSXSAVE=0 CPUID.FXSR=1 CPUID.SSE=1 CPUID.SSE2=1 CPUID.XSAVE=0 CPUID.OSXSAVE=0 OSXSAVE=0 XGETBV=blocked XCR0=0x0000000000000000 XCR0-components=0x0000000000000000 format=FXSAVE enabled-mask=0x0000000000000003 size=0x00000200 alignment=0x00000010 AVX=unavailable MXCSR_MASK-reported=0x0000FFFF MXCSR_MASK-effective=0x0000FFFF MXCSR-task-A=0x00001F80 MXCSR-task-B=0x00003F80 XSAVEOPT=absent XSAVEC=absent compiler-simd=disabled kernel-state=preserved",
+    "isoSha256": "a81e84fa9696cf5911b2fc57cb553483de5453687001b7e2f70dccf7c71f07a5",
+    "reservation": {
+      "id": "a2ad7309401e4447a1a428eedf3fc8de",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 21160)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-24T00:32:46.2010656+00:00",
+      "grantedAtUtc": "2026-12-24T00:32:46.2011016+00:00",
+      "queuePosition": 0,
+      "processId": 28324,
+      "processStartTimeUtc": "2026-12-24T00:32:46.2375803+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 0,
+      "reason": null,
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:32:46.0622523+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "liveChildIdentity": {
+      "start": "2026-12-24T00:32:46.2375803Z",
+      "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+    },
+    "ownershipSampleCount": 16,
+    "firstOwnershipSample": {
+      "utc": "2026-12-24T00:32:47.845503Z",
+      "inspect": {
+        "id": "a2ad7309401e4447a1a428eedf3fc8de",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 21160)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:32:46.2010656+00:00",
+        "grantedAtUtc": "2026-12-24T00:32:46.2011016+00:00",
+        "queuePosition": 0,
+        "processId": 28324,
+        "processStartTimeUtc": "2026-12-24T00:32:46.2375803+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 1,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:32:46.0622523+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 317s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 28324 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:32:46.2375803+00:00 | managed\n  Note: Reservation a2ad7309401e4447a1a428eedf3fc8de \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  a2ad7309401e4447a1a428eedf3fc8de | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 21160) | owner Verified | child PID 28324\nManaged sessions: 1\nManaged session: a2ad7309401e4447a1a428eedf3fc8de | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 21160)\n"
+    },
+    "lastOwnershipSample": {
+      "utc": "2026-12-24T00:33:39.939976Z",
+      "inspect": {
+        "id": "a2ad7309401e4447a1a428eedf3fc8de",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 21160)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:32:46.2010656+00:00",
+        "grantedAtUtc": "2026-12-24T00:32:46.2011016+00:00",
+        "queuePosition": 0,
+        "processId": 28324,
+        "processStartTimeUtc": "2026-12-24T00:32:46.2375803+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 53,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:32:46.0622523+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 369s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 28324 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:32:46.2375803+00:00 | managed\n  Note: Reservation a2ad7309401e4447a1a428eedf3fc8de \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  a2ad7309401e4447a1a428eedf3fc8de | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 21160) | owner Verified | child PID 28324\nManaged sessions: 1\nManaged session: a2ad7309401e4447a1a428eedf3fc8de | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 21160)\n"
+    },
+    "ownershipErrors": [],
+    "terminalInspection": {
+      "id": "a2ad7309401e4447a1a428eedf3fc8de",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 21160)",
+      "mode": "acceptance",
+      "state": "Released",
+      "requestedAtUtc": "2026-12-24T00:32:46.2010656+00:00",
+      "grantedAtUtc": "2026-12-24T00:32:46.2011016+00:00",
+      "queuePosition": 0,
+      "processId": 28324,
+      "processStartTimeUtc": "2026-12-24T00:32:46.2375803+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 55,
+      "reason": "Managed child exited.",
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:32:46.0622523+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "qacExitCode": 0,
+    "gates": {
+      "desktopLaunch": true,
+      "persistentReopen": true,
+      "resave": true,
+      "baselineRestored": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "shutdownEvents": [
+      {
+        "timestamp": {
+          "seconds": 1798072420,
+          "microseconds": 509000
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      },
+      {
+        "timestamp": {
+          "seconds": 1798072421,
+          "microseconds": 120283
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": false,
+          "reason": "host-qmp-quit"
+        }
+      }
+    ],
+    "offline": {
+      "image": "D:\\CodexArtifacts\\QAC_RECOVERY4\\qualified-fxsave.img",
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 7,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 1389,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 8,
+          "size": 16,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 16,
+      "documentHex": "616c7068610a626574610a67616d6d61",
+      "documentSha256": "f3220283d05d1ff2ae350cfe9e0e367cb5aef46e10efb203c8a53c678e2218c8"
+    },
+    "serialSha256": "e355fc35fbb255b95c3089ae0377782709c6bf8914868fb0a179afb7fdd62469",
+    "qmpLogSha256": "aea589533cd7008cc2ed6b9581a5b7f83fba1d67fad8299a8efe5faec6f675f7",
+    "fullSummarySha256": "62926563ab7de0972a5aed5675e5b1a907cfac9902528df48c857c5045e3323a",
+    "imageAfterSha256": "e294665da968fe490cf82466855c4bb298b905cdd4ea26eeef5453b3c879d9f6"
+  },
+  {
+    "boot": "xsave-A",
+    "outcome": "SCENARIOS_COMPLETED",
+    "cpuAttestation": "[S22R34-CPU] status=READY max-basic-leaf=0x0000000D CR0=0x0000000080010033 CR0.EM=0 CR0.TS=0 CR4=0x0000000000040668 CR4.OSFXSR=1 CR4.OSXMMEXCPT=1 CR4.OSXSAVE=1 CPUID.FXSR=1 CPUID.SSE=1 CPUID.SSE2=1 CPUID.XSAVE=1 CPUID.OSXSAVE=1 OSXSAVE=1 XGETBV=legal XCR0=0x0000000000000007 XCR0-components=0x000000000000021F format=XSAVE enabled-mask=0x0000000000000007 size=0x00000340 alignment=0x00000040 AVX=enabled MXCSR_MASK-reported=0x0000FFFF MXCSR_MASK-effective=0x0000FFFF MXCSR-task-A=0x00001F80 MXCSR-task-B=0x00003F80 XSAVEOPT=supported-unused XSAVEC=absent compiler-simd=disabled kernel-state=preserved",
+    "isoSha256": "a81e84fa9696cf5911b2fc57cb553483de5453687001b7e2f70dccf7c71f07a5",
+    "reservation": {
+      "id": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 11020)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-24T00:33:43.6779903+00:00",
+      "grantedAtUtc": "2026-12-24T00:33:43.6780256+00:00",
+      "queuePosition": 0,
+      "processId": 27752,
+      "processStartTimeUtc": "2026-12-24T00:33:43.711929+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 0,
+      "reason": null,
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:33:43.5498015+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "liveChildIdentity": {
+      "start": "2026-12-24T00:33:43.7119290Z",
+      "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+    },
+    "ownershipSampleCount": 43,
+    "firstOwnershipSample": {
+      "utc": "2026-12-24T00:33:45.168647Z",
+      "inspect": {
+        "id": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 11020)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:33:43.6779903+00:00",
+        "grantedAtUtc": "2026-12-24T00:33:43.6780256+00:00",
+        "queuePosition": 0,
+        "processId": 27752,
+        "processStartTimeUtc": "2026-12-24T00:33:43.711929+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 1,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:33:43.5498015+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 374s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 27752 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:33:43.7119290+00:00 | managed\n  Note: Reservation ef0d17dcfd9e4ff68a7e693ca4a12834 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  ef0d17dcfd9e4ff68a7e693ca4a12834 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 11020) | owner Verified | child PID 27752\nManaged sessions: 1\nManaged session: ef0d17dcfd9e4ff68a7e693ca4a12834 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 11020)\n"
+    },
+    "lastOwnershipSample": {
+      "utc": "2026-12-24T00:36:11.369182Z",
+      "inspect": {
+        "id": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 11020)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:33:43.6779903+00:00",
+        "grantedAtUtc": "2026-12-24T00:33:43.6780256+00:00",
+        "queuePosition": 0,
+        "processId": 27752,
+        "processStartTimeUtc": "2026-12-24T00:33:43.711929+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 147,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:33:43.5498015+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 520s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 27752 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:33:43.7119290+00:00 | managed\n  Note: Reservation ef0d17dcfd9e4ff68a7e693ca4a12834 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  ef0d17dcfd9e4ff68a7e693ca4a12834 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 11020) | owner Verified | child PID 27752\nManaged sessions: 1\nManaged session: ef0d17dcfd9e4ff68a7e693ca4a12834 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 11020)\n"
+    },
+    "ownershipErrors": [],
+    "terminalInspection": {
+      "id": "ef0d17dcfd9e4ff68a7e693ca4a12834",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 11020)",
+      "mode": "acceptance",
+      "state": "Released",
+      "requestedAtUtc": "2026-12-24T00:33:43.6779903+00:00",
+      "grantedAtUtc": "2026-12-24T00:33:43.6780256+00:00",
+      "queuePosition": 0,
+      "processId": 27752,
+      "processStartTimeUtc": "2026-12-24T00:33:43.711929+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 148,
+      "reason": "Managed child exited.",
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:33:43.5498015+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "qacExitCode": 0,
+    "gates": {
+      "desktopLaunch": true,
+      "scrollRedraw": true,
+      "multilineKeyboard": true,
+      "keyboardSelection": true,
+      "mouseSelection": true,
+      "authorizedSave": true,
+      "authorizedOpen": true,
+      "independentInstances": true,
+      "cancellationCleanup": true,
+      "faultCleanup": true,
+      "closeRelaunchAndBaseline": true,
+      "legacyExplorer": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "shutdownEvents": [
+      {
+        "timestamp": {
+          "seconds": 1798072571,
+          "microseconds": 582076
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      },
+      {
+        "timestamp": {
+          "seconds": 1798072572,
+          "microseconds": 195339
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": false,
+          "reason": "host-qmp-quit"
+        }
+      }
+    ],
+    "offline": {
+      "image": "D:\\CodexArtifacts\\QAC_RECOVERY4\\qualified-xsave.img",
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 25,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 10241,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 26,
+          "size": 10,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 10,
+      "documentHex": "616c7068610a62657461",
+      "documentSha256": "bbfb79e82216bd2db1ad2c507d44ddf80aeb12f64f9562056afe93aad43154d9"
+    },
+    "serialSha256": "5b20a74dcb37bf4f3b98a5ce667cc775f29d68ac001b9c08c42e1c2104048efc",
+    "qmpLogSha256": "44b7aabd230054cb1e9ea3b0d6a7b693d1135304afd55fdff6e6e632bc6bcf83",
+    "fullSummarySha256": "b48e5a7bfe89466809fa149b22e202f62502918fe23921ed7c02e285ad7fd78a",
+    "imageAfterSha256": "0a0d61cc42de2283bc43a90c73ef89b3846c4923dd4e5530550e6294ad873255"
+  },
+  {
+    "boot": "xsave-B",
+    "outcome": "SCENARIOS_COMPLETED",
+    "cpuAttestation": "[S22R34-CPU] status=READY max-basic-leaf=0x0000000D CR0=0x0000000080010033 CR0.EM=0 CR0.TS=0 CR4=0x0000000000040668 CR4.OSFXSR=1 CR4.OSXMMEXCPT=1 CR4.OSXSAVE=1 CPUID.FXSR=1 CPUID.SSE=1 CPUID.SSE2=1 CPUID.XSAVE=1 CPUID.OSXSAVE=1 OSXSAVE=1 XGETBV=legal XCR0=0x0000000000000007 XCR0-components=0x000000000000021F format=XSAVE enabled-mask=0x0000000000000007 size=0x00000340 alignment=0x00000040 AVX=enabled MXCSR_MASK-reported=0x0000FFFF MXCSR_MASK-effective=0x0000FFFF MXCSR-task-A=0x00001F80 MXCSR-task-B=0x00003F80 XSAVEOPT=supported-unused XSAVEC=absent compiler-simd=disabled kernel-state=preserved",
+    "isoSha256": "a81e84fa9696cf5911b2fc57cb553483de5453687001b7e2f70dccf7c71f07a5",
+    "reservation": {
+      "id": "ee447bbce766467198603b2b06888bad",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 26184)",
+      "mode": "acceptance",
+      "state": "Running",
+      "requestedAtUtc": "2026-12-24T00:36:14.9054184+00:00",
+      "grantedAtUtc": "2026-12-24T00:36:14.9054484+00:00",
+      "queuePosition": 0,
+      "processId": 18008,
+      "processStartTimeUtc": "2026-12-24T00:36:14.9485625+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 0,
+      "reason": null,
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:36:14.7804749+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "liveChildIdentity": {
+      "start": "2026-12-24T00:36:14.9485625Z",
+      "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+    },
+    "ownershipSampleCount": 16,
+    "firstOwnershipSample": {
+      "utc": "2026-12-24T00:36:16.511082Z",
+      "inspect": {
+        "id": "ee447bbce766467198603b2b06888bad",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 26184)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:36:14.9054184+00:00",
+        "grantedAtUtc": "2026-12-24T00:36:14.9054484+00:00",
+        "queuePosition": 0,
+        "processId": 18008,
+        "processStartTimeUtc": "2026-12-24T00:36:14.9485625+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 1,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:36:14.7804749+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 525s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 18008 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:36:14.9485625+00:00 | managed\n  Note: Reservation ee447bbce766467198603b2b06888bad \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  ee447bbce766467198603b2b06888bad | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 26184) | owner Verified | child PID 18008\nManaged sessions: 1\nManaged session: ee447bbce766467198603b2b06888bad | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 26184)\n"
+    },
+    "lastOwnershipSample": {
+      "utc": "2026-12-24T00:37:08.839283Z",
+      "inspect": {
+        "id": "ee447bbce766467198603b2b06888bad",
+        "project": "guideXOSServer",
+        "owner": "LEON2_RDT\\guideX (PID 26184)",
+        "mode": "acceptance",
+        "state": "Running",
+        "requestedAtUtc": "2026-12-24T00:36:14.9054184+00:00",
+        "grantedAtUtc": "2026-12-24T00:36:14.9054484+00:00",
+        "queuePosition": 0,
+        "processId": 18008,
+        "processStartTimeUtc": "2026-12-24T00:36:14.9485625+00:00",
+        "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+        "durationSeconds": 53,
+        "reason": null,
+        "degraded": false,
+        "ownerProcessStartedAtUtc": "2026-12-24T00:36:14.7804749+00:00",
+        "ownerLiveness": "Verified",
+        "retainReservationOnChildExit": false
+      },
+      "status": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 27236\nStarted (UTC): 2026-12-24T00:27:30.4920937+00:00\nUptime: 578s\nQEMU processes: 1 (0 foreign)\nManaged development limit: 2\nManaged sessions: 1; queued: 0; blocked: 0\n",
+      "list": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 18008 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T00:36:14.9485625+00:00 | managed\n  Note: Reservation ee447bbce766467198603b2b06888bad \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  ee447bbce766467198603b2b06888bad | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 26184) | owner Verified | child PID 18008\nManaged sessions: 1\nManaged session: ee447bbce766467198603b2b06888bad | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 26184)\n"
+    },
+    "ownershipErrors": [],
+    "terminalInspection": {
+      "id": "ee447bbce766467198603b2b06888bad",
+      "project": "guideXOSServer",
+      "owner": "LEON2_RDT\\guideX (PID 26184)",
+      "mode": "acceptance",
+      "state": "Released",
+      "requestedAtUtc": "2026-12-24T00:36:14.9054184+00:00",
+      "grantedAtUtc": "2026-12-24T00:36:14.9054484+00:00",
+      "queuePosition": 0,
+      "processId": 18008,
+      "processStartTimeUtc": "2026-12-24T00:36:14.9485625+00:00",
+      "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+      "durationSeconds": 55,
+      "reason": "Managed child exited.",
+      "degraded": false,
+      "ownerProcessStartedAtUtc": "2026-12-24T00:36:14.7804749+00:00",
+      "ownerLiveness": "Verified",
+      "retainReservationOnChildExit": false
+    },
+    "qacExitCode": 0,
+    "gates": {
+      "desktopLaunch": true,
+      "persistentReopen": true,
+      "resave": true,
+      "baselineRestored": true,
+      "authorizationDenials": true,
+      "legacyDesktopAndPIT": true,
+      "guestShutdown": true
+    },
+    "shutdownEvents": [
+      {
+        "timestamp": {
+          "seconds": 1798072629,
+          "microseconds": 233680
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      },
+      {
+        "timestamp": {
+          "seconds": 1798072629,
+          "microseconds": 844176
+        },
+        "event": "SHUTDOWN",
+        "data": {
+          "guest": false,
+          "reason": "host-qmp-quit"
+        }
+      }
+    ],
+    "offline": {
+      "image": "D:\\CodexArtifacts\\QAC_RECOVERY4\\qualified-xsave.img",
+      "readOnly": true,
+      "fatCopiesEqual": true,
+      "clusterChainsValid": true,
+      "allocatedClusters": 25,
+      "entries": [
+        {
+          "path": "/APPDATA",
+          "cluster": 3,
+          "size": 0,
+          "directory": true
+        },
+        {
+          "path": "/GXOSDAT.ID",
+          "cluster": 4,
+          "size": 22,
+          "directory": false
+        },
+        {
+          "path": "/NVVARS",
+          "cluster": 5,
+          "size": 10241,
+          "directory": false
+        },
+        {
+          "path": "/NOTE.TXT",
+          "cluster": 27,
+          "size": 16,
+          "directory": false
+        }
+      ],
+      "documentPath": "/NOTE.TXT",
+      "documentBytes": 16,
+      "documentHex": "616c7068610a626574610a67616d6d61",
+      "documentSha256": "f3220283d05d1ff2ae350cfe9e0e367cb5aef46e10efb203c8a53c678e2218c8"
+    },
+    "serialSha256": "f5842f0aa6c832be480287355508431a56bf3292abc2c3ccaae33da9fda327ca",
+    "qmpLogSha256": "8a95541df0c62ed0e685dc3f99b3884947baa466dd10aafac7eb857b58588989",
+    "fullSummarySha256": "e4db03948697b7f669a4f0dd47a78d21a2fb5c46c1ae7e9a6cf417206cfc9139",
+    "imageAfterSha256": "86fae8a53245959e066803bcbb3583ca11de9f8cbb66a85cc08fe04b1840c785"
+  }
+]
