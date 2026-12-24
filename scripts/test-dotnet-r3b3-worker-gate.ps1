@@ -100,7 +100,7 @@ $killed = 0
 foreach ($r in $results) {
     if ($r.n -eq 'original') {
         Write-Output $r.log.Trim()
-        Check ($r.state -eq 'passed' -and $r.log -match 'DOTNET_WORKER_GATE cases=14 failed=0') 'worker gate 14/14 cases'
+        Check ($r.state -eq 'passed' -and $r.log -match 'DOTNET_WORKER_GATE cases=15 failed=0') 'worker gate 15/15 cases'
         continue
     }
     if ($r.state -eq 'failed') { $killed++ } elseif ($r.log) { Write-Output $r.log }

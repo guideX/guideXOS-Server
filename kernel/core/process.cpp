@@ -161,6 +161,18 @@ namespace {
         return thread;
     }
 
+    // For a thread that will not run again, inside the critical section.
+    // There is no idle thread, so with nothing ready this stack idles until an
+    // interrupt makes a thread runnable, as wait_park() does.
+    KernelThread* wait_for_ready() {
+        while (ready_head == nullptr) {
+            arch::enable_interrupts();
+            arch::halt();
+            arch::disable_interrupts();
+        }
+        return pop_ready();
+    }
+
     // These checks are compiled only for invariant-focused kernel runs.  The
     // normal image does not pay for production logging or assertion work.
     void check_thread_invariants() {
@@ -565,15 +577,7 @@ namespace {
         }
 
         reap_detached_locked();
-        KernelThread* next = pop_ready();
-        if (next == nullptr) {
-            wait_leave_critical(nullptr, token);
-            for (;;) {
-                arch::enable_interrupts();
-                arch::halt();
-                arch::disable_interrupts();
-            }
-        }
+        KernelThread* next = wait_for_ready();
         next->state = ThreadState::Running;
         current = next;
         check_thread_invariants();
@@ -1044,15 +1048,7 @@ uint32_t terminate_process_threads(pid_t owner)
         return terminated;
     }
 
-    KernelThread* next = pop_ready();
-    if (next == nullptr) {
-        wait_leave_critical(nullptr, token);
-        for (;;) {
-            arch::enable_interrupts();
-            arch::halt();
-            arch::disable_interrupts();
-        }
-    }
+    KernelThread* next = wait_for_ready();
     next->state = ThreadState::Running;
     current = next;
     check_thread_invariants();
