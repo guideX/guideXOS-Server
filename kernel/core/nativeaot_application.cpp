@@ -8,6 +8,7 @@
 #error "The R3B2 task-arena fixture needs TASK_ADDRESS_SPACE_PORT=1"
 #endif
 #include "include/kernel/dotnet_task_memory.h"
+#include "include/kernel/dotnet_worker_gate.h"
 #endif
 #include "include/kernel/app_launch_target_resolver.h"
 #include "include/kernel/hugepages.h"
@@ -2398,9 +2399,19 @@ int32_t GUIDEXOS_NATIVEAOT_PAL_CALL flsSet(uint32_t index, void* value) {
     return 0;
 }
 
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+// RECOVERY3-R3B3: engaged for the task-arena fixture only.
+dotnet_worker_gate::WorkerGate g_workerGate;
+guidexos_nativeaot_pal_worker_handle g_gatedWorker = {};
+
+#endif
 uintptr_t workerEntry(void* raw) {
     WorkerSlot* worker = static_cast<WorkerSlot*>(raw);
     if (worker == nullptr || !worker->active || worker->entry == nullptr) return 0;
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+    // Before the thread-store attach and before any image code.
+    if (g_workerGate.owns(worker)) return g_workerGate.hold();
+#endif
     const auto attached = guidexos::nativeaot::threadstore::attachCurrentThread();
     if (attached != guidexos::nativeaot::threadstore::Result::Success) return 0;
     const uintptr_t result = guidexos_nativeaot_pal_bridge_invoke_worker(
@@ -2428,18 +2439,31 @@ int32_t GUIDEXOS_NATIVEAOT_PAL_CALL createWorker(
         worker.joined = false;
         worker.entry = entry;
         worker.context = context;
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+        // One gated worker per image; a second one is refused.
+        if (g_workerGate.engaged() && !g_workerGate.claim(&worker)) {
+            worker.active = false;
+            return -4;
+        }
+#endif
         gxos::runtime::ThreadCreateOptions options;
         options.stackSize = static_cast<size_t>(stackSize);
         options.debugName = "nativeaot-production-worker";
         const gxos::runtime::ThreadResult created = gxos::runtime::createThread(
             workerEntry, &worker, options, &worker.nativeHandle);
         if (created != gxos::runtime::ThreadResult::Ok) {
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+            if (g_workerGate.owns(&worker)) g_workerGate.unclaim();
+#endif
             worker = WorkerSlot{};
             return -2;
         }
         *handle = guidexos_nativeaot_pal_worker_handle{
             index, worker.generation,
             static_cast<uint32_t>(g_installationGeneration), 0};
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+        if (g_workerGate.owns(&worker)) g_gatedWorker = *handle;
+#endif
         return 0;
     }
     return -3;
@@ -2485,6 +2509,19 @@ int32_t GUIDEXOS_NATIVEAOT_PAL_CALL destroyWorker(
     return 0;
 }
 
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+// The join blocks the caller and leaves interrupts enabled, so this must be
+// called with them enabled. On any failure the worker keeps its slot.
+dotnet_worker_gate::StopStatus stopGatedWorker(uint32_t timeoutMilliseconds) {
+    return dotnet_worker_gate::stop_worker(
+        g_workerGate, timeoutMilliseconds,
+        [](uint32_t timeout, uintptr_t* result) {
+            return joinWorker(g_gatedWorker, timeout, result);
+        },
+        []() { return destroyWorker(g_gatedWorker); });
+}
+
+#endif
 uint64_t GUIDEXOS_NATIVEAOT_PAL_CALL counter() { return pit::ticks(); }
 uint64_t GUIDEXOS_NATIVEAOT_PAL_CALL frequency() { return 100u; }
 uint64_t GUIDEXOS_NATIVEAOT_PAL_CALL milliseconds() { return pit::ticks() * 10u + 1u; }
@@ -5304,6 +5341,47 @@ int32_t finishTaskArenaFixture(int32_t managedReturn, uint64_t frameBefore,
     // The launcher's success value is zero; the fixture's own value is above.
     return status == arena::TaskMemoryStatus::Ok ? 0 : -1;
 }
+
+// RECOVERY3-R3B3: stops the finalizer worker once the census is done. The join
+// runs other threads, so the runtime's thread state must be the same after it.
+bool stopTaskArenaWorker() {
+    constexpr uint32_t kStopTimeoutMilliseconds = 2000u;
+    constexpr uint32_t kGsBaseMsr = 0xC0000101u;
+    constexpr uint32_t kWords[] = {
+        GUIDEXOS_TASK_ARENA_TLS_THREAD_OFFSET,
+        GUIDEXOS_TASK_ARENA_TLS_THREAD_OFFSET + 8u,
+        GUIDEXOS_TASK_ARENA_TLS_THREAD_OFFSET +
+            GUIDEXOS_TASK_ARENA_TRANSITION_FRAME_OFFSET };
+    uint64_t before[3] = {};
+    for (uint32_t i = 0u; i < 3u; ++i) before[i] = taskArenaTlsWord(kWords[i]);
+    const uint64_t gsBefore = arch::amd64::read_msr(kGsBaseMsr);
+
+    const dotnet_worker_gate::StopStatus status =
+        stopGatedWorker(kStopTimeoutMilliseconds);
+
+    bool unchanged = arch::amd64::read_msr(kGsBaseMsr) == gsBefore;
+    for (uint32_t i = 0u; i < 3u; ++i) {
+        unchanged = unchanged && taskArenaTlsWord(kWords[i]) == before[i];
+    }
+    uint32_t workers = 0u;
+    uint32_t events = 0u;
+    for (const WorkerSlot& slot : g_workers) workers += slot.active ? 1u : 0u;
+    for (const EventSlot& slot : g_eventSlots) events += slot.active ? 1u : 0u;
+    const bool passed = status == dotnet_worker_gate::StopStatus::Ok &&
+        unchanged && workers == 0u;
+    serial::puts("[TASK-ARENA-R3B3] worker-stop=");
+    serial::puts(passed ? "pass" : "fail");
+    serial::puts(" status=");
+    serial::puts(dotnet_worker_gate::stop_status_name(status));
+    serial::puts(" thread-state=");
+    serial::puts(unchanged ? "unchanged" : "changed");
+    serial::puts(" workers=0x");
+    serial::put_hex32(workers);
+    serial::puts(" events=0x");
+    serial::put_hex32(events);
+    serial::puts(" finalizers=never-run\n");
+    return passed;
+}
 #endif
 LaunchStatus launchInternal(const char* path, uint32_t logicalAppId,
                             LaunchReport* report, const char* launchContext,
@@ -5534,7 +5612,7 @@ LaunchStatus launchInternal(const char* path, uint32_t logicalAppId,
         const arena::TaskMemoryStatus begun =
             arena::begin_task_arena_session(&g_taskArenaSession);
         arena::report_task_arena_begin(begun, g_taskArenaSession);
-        if (begun == arena::TaskMemoryStatus::Ok) {
+        if (begun == arena::TaskMemoryStatus::Ok && g_workerGate.engage()) {
             arena::make_task_arena_binding(g_taskArenaSession, &g_taskArenaBinding);
             app.userData = g_taskArenaSession.record;
             TaskArenaStartupContext extended{
@@ -5565,6 +5643,11 @@ LaunchStatus launchInternal(const char* path, uint32_t logicalAppId,
 #endif
     arch::amd64::enable_interrupts();
     g_activeManagedContext = nullptr;
+#if defined(GXOS_NATIVEAOT_TASK_ARENA_FIXTURE)
+    // After the census, and with interrupts enabled because the stop waits.
+    if (isTaskArenaFixture(requestedPath, logicalAppId) &&
+        g_workerGate.engaged() && !stopTaskArenaWorker()) managedReturn = -1;
+#endif
     report->managedReturn = managedReturn;
     report->managedEntryReached = g_c102ManagedEntryObserved ||
         g_c104ManagedEntryObserved || g_c107ManagedEntryObserved;
