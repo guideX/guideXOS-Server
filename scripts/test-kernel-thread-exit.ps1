@@ -2,7 +2,7 @@
 # Hosted regression of thread exit with an empty ready queue (process.cpp).
 # Each variant must behave as named: the current source passes; the revision
 # before the fix and every mutant fail.
-# Hosted execution is not evidence of the real context switch or of interrupts.
+# Hosted execution is not evidence of interrupts or of a guest.
 param(
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [string]$BeforeFixRevision = '03501ef7'
@@ -15,7 +15,7 @@ $gxx = (Get-Command g++ -ErrorAction Stop).Source
 $flags = @('-std=c++14', '-O2', '-DGXOS_BARE_METAL', '-DGXOS_THREAD_DEBUG_ASSERTS',
     '-iquote', (Join-Path $repo 'kernel\core'), '-iquote', $repo,
     '-idirafter', (Join-Path $repo 'kernel\core\include'), '-idirafter', (Join-Path $repo 'kernel\arch\amd64\include'))
-$units = @('runtime\synchronization\guidexos_scheduler_wait.cpp', 'runtime\synchronization\guidexos_event_baremetal.cpp',
+$units = @('kernel\arch\amd64\context_switch.cpp', 'runtime\synchronization\guidexos_scheduler_wait.cpp', 'runtime\synchronization\guidexos_event_baremetal.cpp',
     'runtime\synchronization\guidexos_mutex_baremetal.cpp', 'runtime\thread\guidexos_native_thread_baremetal.cpp',
     'runtime\thread\guidexos_native_stack_bounds.cpp', 'runtime\local_storage\guidexos_local_storage.cpp', 'tests\kernel_thread_exit_test.cpp')
 $objects = @($units | ForEach-Object -ThrottleLimit 6 -Parallel {

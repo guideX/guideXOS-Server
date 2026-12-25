@@ -1,7 +1,8 @@
-// Hosted rig for the kernel's own scheduler (process.cpp) and bare-metal runtime
-// sources. Replaced: the register switch (Windows fibers) and the timer (each
-// halt with interrupts enabled is one 10 ms tick). It is not evidence of the
-// real context switch or of real interrupts.
+// Hosted rig for the kernel's own scheduler (process.cpp), context switch
+// (context_switch.cpp) and bare-metal runtime sources. Threads run on the
+// kernel's own thread stacks. Replaced: the timer (each halt with interrupts
+// enabled is one 10 ms tick), the interrupt flag and CR3. It is not evidence of
+// real interrupts.
 #pragma once
 
 #include "kernel/core/include/kernel/arch.h"
@@ -15,13 +16,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
-
-extern "C" {
-__declspec(dllimport) void* __stdcall ConvertThreadToFiber(void*);
-__declspec(dllimport) void* __stdcall CreateFiber(size_t, void(__stdcall*)(void*), void*);
-__declspec(dllimport) void __stdcall SwitchToFiber(void*);
-void kernel_thread_exit();
-}
 
 // Defined together: the scheduler checks that the top is above the bottom.
 __asm__(".data\n.balign 16\n.globl boot_stack_bottom\nboot_stack_bottom: .space 4096\n"
@@ -45,25 +39,9 @@ void halt() {
     if (s_onHalt != nullptr) s_onHalt();
 }
 uint64_t read_msr(uint32_t) { return s_gs; }
-namespace context {
-struct Start { void (*entry)(void*); void* argument; };
-static void __stdcall fiberMain(void* raw) {   // thread_entry_wrapper
-    const Start start = *static_cast<Start*>(raw);
-    enable_interrupts();
-    start.entry(start.argument);
-    kernel_thread_exit();
-}
-void arch_thread_create(ArchThreadData* data, uint64_t, void (*entry)(void*), void* argument) {
-    *data = ArchThreadData{};
-    data->fpu_state = CreateFiber(0, fiberMain, new Start{entry, argument});
-}
-void arch_thread_destroy(ArchThreadData* data) { *data = ArchThreadData{}; }
-void arch_switch_to(ArchThreadData*, ArchThreadData* next) {
-    static void* boot = nullptr;
-    if (boot == nullptr) boot = ConvertThreadToFiber(nullptr);
-    SwitchToFiber(next->fpu_state != nullptr ? next->fpu_state : boot);
-}
-} } }
+uint64_t read_cr3() { return 0u; }
+void write_cr3(uint64_t) {}
+} }
 namespace pit {
 uint64_t ticks() { return s_ticks; }
 uint64_t ticks_for_nanoseconds(uint64_t ns, bool* valid) { if (valid) *valid = true; return (ns + 9999999u) / 10000000u; }

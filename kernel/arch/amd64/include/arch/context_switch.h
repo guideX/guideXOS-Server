@@ -100,7 +100,24 @@ struct SwitchContext {
     uint64_t r15;    // Callee-saved
     uint64_t rsp;    // Stack pointer
     uint64_t rip;    // Return address (where to resume)
+#if defined(_WIN64)
+    // The kernel is built with the Windows x64 convention, in which these are
+    // callee-saved too. The kernel does not use SSE, but managed code does.
+    uint64_t rsi;
+    uint64_t rdi;
+    uint64_t xmm[10][2];    // xmm6-xmm15
+#endif
 };
+
+// switch_context addresses the fields by these offsets.
+#if defined(_WIN64)
+static_assert(sizeof(SwitchContext) == 240, "switch_context frame size");
+static_assert(__builtin_offsetof(SwitchContext, rsi) == 64, "switch_context rsi offset");
+static_assert(__builtin_offsetof(SwitchContext, xmm) == 80, "switch_context xmm offset");
+#else
+static_assert(sizeof(SwitchContext) == 64, "switch_context frame size");
+#endif
+static_assert(__builtin_offsetof(SwitchContext, rip) == 56, "switch_context rip offset");
 
 // ================================================================
 // Thread Control Block (TCB) extension for AMD64

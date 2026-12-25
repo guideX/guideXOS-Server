@@ -92,6 +92,14 @@ SwitchContext* init_context(uint64_t stack_top, void (*entry_point)(void*), void
     ctx->r13 = reinterpret_cast<uint64_t>(arg);
     ctx->r14 = 0;
     ctx->r15 = 0;
+#if defined(_WIN64)
+    ctx->rsi = 0;
+    ctx->rdi = 0;
+    for (uint32_t i = 0; i < 10; ++i) {
+        ctx->xmm[i][0] = 0;
+        ctx->xmm[i][1] = 0;
+    }
+#endif
     
     // Set up for first context switch
     // The "return address" is the thread entry wrapper
@@ -145,8 +153,11 @@ extern "C" void restore_full_context(FullContext* ctx)
 // AMD64 Context Switch Assembly
 //
 // switch_context(SwitchContext** old_ctx, SwitchContext* new_ctx)
-//   RDI = old_ctx (pointer to pointer) - System V ABI
-//   RSI = new_ctx (pointer to new context)
+//   System V ABI: RDI = old_ctx, RSI = new_ctx
+//   Windows x64 (the MinGW kernel build): RCX = old_ctx, RDX = new_ctx
+//
+// Windows x64 also makes RSI, RDI and XMM6-XMM15 callee-saved, so its frame is
+// larger.
 //
 // This function saves the current context, stores its address in
 // *old_ctx, then restores new_ctx and returns there.
@@ -160,8 +171,12 @@ asm(
     "switch_context:\n"
     
     // ---- Save current context ----
-    // Allocate space on stack for SwitchContext (64 bytes)
+    // Allocate space on stack for SwitchContext
+#if defined(_WIN64)
+    "    sub     $240, %rsp\n"
+#else
     "    sub     $64, %rsp\n"
+#endif
     
     // Save callee-saved registers
     "    mov     %rbx, 0(%rsp)\n"     // rbx
@@ -170,16 +185,38 @@ asm(
     "    mov     %r13, 24(%rsp)\n"    // r13
     "    mov     %r14, 32(%rsp)\n"    // r14
     "    mov     %r15, 40(%rsp)\n"    // r15
+#if defined(_WIN64)
+    "    mov     %rsi, 64(%rsp)\n"
+    "    mov     %rdi, 72(%rsp)\n"
+    "    movups  %xmm6, 80(%rsp)\n"
+    "    movups  %xmm7, 96(%rsp)\n"
+    "    movups  %xmm8, 112(%rsp)\n"
+    "    movups  %xmm9, 128(%rsp)\n"
+    "    movups  %xmm10, 144(%rsp)\n"
+    "    movups  %xmm11, 160(%rsp)\n"
+    "    movups  %xmm12, 176(%rsp)\n"
+    "    movups  %xmm13, 192(%rsp)\n"
+    "    movups  %xmm14, 208(%rsp)\n"
+    "    movups  %xmm15, 224(%rsp)\n"
+#endif
     
     // Save the post-call stack pointer.  The saved return address remains at
     // the original stack pointer; a resumed context must skip it because the
     // restore path jumps to the saved RIP instead of executing RET.
+#if defined(_WIN64)
+    "    lea     248(%rsp), %rax\n"
+#else
     "    lea     72(%rsp), %rax\n"
+#endif
     "    mov     %rax, 48(%rsp)\n"    // rsp after the switch_context call
     
     // Save return address (from caller's stack frame)
     // The return address is at the original RSP position
+#if defined(_WIN64)
+    "    mov     240(%rsp), %rax\n"   // Get return address
+#else
     "    mov     64(%rsp), %rax\n"    // Get return address
+#endif
     "    mov     %rax, 56(%rsp)\n"    // Store as rip
     
     // Store context pointer to *old_ctx. MinGW/Windows x64 passes the two
@@ -200,6 +237,18 @@ asm(
     "    mov     24(%rdx), %r13\n"
     "    mov     32(%rdx), %r14\n"
     "    mov     40(%rdx), %r15\n"
+    "    mov     64(%rdx), %rsi\n"
+    "    mov     72(%rdx), %rdi\n"
+    "    movups  80(%rdx), %xmm6\n"
+    "    movups  96(%rdx), %xmm7\n"
+    "    movups  112(%rdx), %xmm8\n"
+    "    movups  128(%rdx), %xmm9\n"
+    "    movups  144(%rdx), %xmm10\n"
+    "    movups  160(%rdx), %xmm11\n"
+    "    movups  176(%rdx), %xmm12\n"
+    "    movups  192(%rdx), %xmm13\n"
+    "    movups  208(%rdx), %xmm14\n"
+    "    movups  224(%rdx), %xmm15\n"
     "    mov     56(%rdx), %rax\n"
     "    mov     48(%rdx), %rsp\n"    // rsp = new_ctx->rsp
 #else

@@ -2,12 +2,12 @@
 # RECOVERY3-R3B3 hosted qualification of the stoppable finalizer worker.
 #
 #  1. The gate, the kernel's worker functions (extracted verbatim) and the real
-#     scheduler sources, on Windows fibers.
+#     scheduler and context switch sources.
 #  2. Placement of the gate and of the stop in the kernel source.
 #  3. The built kernels: production byte-identical and free of the gate; the
 #     fixture kernel carries it; the fixture image is the accepted one.
 #  4. Mutants, each of which must compile and then fail 1.
-# Hosted execution is not evidence of the real context switch or of interrupts.
+# Hosted execution is not evidence of interrupts or of a guest.
 param(
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [Parameter(Mandatory = $true)][string]$FixtureImage,
@@ -42,7 +42,7 @@ $stop = Cut $source 'bool stopTaskArenaWorker() {' "#endif`nLaunchStatus launchI
 $flags = @('-std=c++14', '-O2', '-DGXOS_BARE_METAL', '-DGXOS_THREAD_DEBUG_ASSERTS', '-DGXOS_NATIVEAOT_TASK_ARENA_FIXTURE',
     '-iquote', $repo, '-idirafter', (Join-Path $repo 'kernel\core\include'), '-idirafter', (Join-Path $repo 'kernel\arch\amd64\include'))
 # The scheduler and runtime objects are the same for every variant.
-$units = @('kernel\core\process.cpp', 'runtime\synchronization\guidexos_scheduler_wait.cpp',
+$units = @('kernel\core\process.cpp', 'kernel\arch\amd64\context_switch.cpp', 'runtime\synchronization\guidexos_scheduler_wait.cpp',
     'runtime\synchronization\guidexos_event_baremetal.cpp', 'runtime\synchronization\guidexos_mutex_baremetal.cpp',
     'runtime\thread\guidexos_native_thread_baremetal.cpp', 'runtime\thread\guidexos_native_stack_bounds.cpp',
     'runtime\local_storage\guidexos_local_storage.cpp')
