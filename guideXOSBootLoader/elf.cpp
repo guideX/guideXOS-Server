@@ -5,30 +5,21 @@
 
 EFI_STATUS LoadElf(
     EFI_SYSTEM_TABLE* SystemTable,
-    EFI_FILE_PROTOCOL* KernelFile,
+    CONST UINT8* Image,
+    UINT64 ImageBytes,
     UINT64* kernelBase,
     UINT64* kernelEntryOffset,
     UINT64* outKernelTotalSizeBytes,
     UINT64* outMinLoadVaddr
 )
 {
-    EFI_STATUS status;
-
-    // --- 1. Read ELF header ---
+    // --- 1. ELF header ---
     Elf64_Ehdr ehdr;
-    UINTN readSize = sizeof(ehdr);
-
-    status = KernelFile->SetPosition(KernelFile, 0);
-    if (EFI_ERROR(status)) {
-        Print((CONST CHAR16*)L"ELF: Failed to seek to start: %r\n", status);
-        return status;
-    }
-
-    status = KernelFile->Read(KernelFile, &readSize, &ehdr);
-    if (EFI_ERROR(status) || readSize != sizeof(ehdr)) {
-        Print((CONST CHAR16*)L"ELF: Failed to read ELF header\n");
+    if (!Image || ImageBytes < sizeof(ehdr)) {
+        Print((CONST CHAR16*)L"ELF: Image is too small\n");
         return EFI_LOAD_ERROR;
     }
+    CopyMem(&ehdr, Image, sizeof(ehdr));
 
     // Basic ELF sanity checks (64-bit, etc.)
     if (ehdr.e_ident[0] != 0x7F ||
@@ -44,33 +35,29 @@ EFI_STATUS LoadElf(
         return EFI_LOAD_ERROR;
     }
 
+    if (ehdr.e_machine != ELF_MACHINE_X86_64) {
+        Print((CONST CHAR16*)L"ELF: Not an x86-64 kernel\n");
+        return EFI_LOAD_ERROR;
+    }
+
     if (ehdr.e_phoff == 0 || ehdr.e_phnum == 0 || ehdr.e_phentsize != sizeof(Elf64_Phdr)) {
         Print((CONST CHAR16*)L"ELF: Invalid program header table\n");
         return EFI_LOAD_ERROR;
     }
 
-    // --- 2. Read program headers ---
+    // --- 2. Copy the program headers (e_phoff may be unaligned) ---
     UINTN phTableSize = (UINTN)ehdr.e_phnum * ehdr.e_phentsize;
+    if (ehdr.e_phoff > ImageBytes || phTableSize > ImageBytes - ehdr.e_phoff) {
+        Print((CONST CHAR16*)L"ELF: Program header table is outside the image\n");
+        return EFI_LOAD_ERROR;
+    }
     Elf64_Phdr* phdrs = (Elf64_Phdr*)LocalAllocatePool(SystemTable, phTableSize);
     if (!phdrs) {
         Print((CONST CHAR16*)L"ELF: Failed to allocate program header table\n");
         return EFI_OUT_OF_RESOURCES;
     }
 
-    status = KernelFile->SetPosition(KernelFile, ehdr.e_phoff);
-    if (EFI_ERROR(status)) {
-        Print((CONST CHAR16*)L"ELF: Failed to seek to program headers: %r\n", status);
-        LocalFreePool(SystemTable, phdrs, phTableSize);
-        return status;
-    }
-
-    readSize = phTableSize;
-    status = KernelFile->Read(KernelFile, &readSize, phdrs);
-    if (EFI_ERROR(status) || readSize != phTableSize) {
-        Print((CONST CHAR16*)L"ELF: Failed to read program header\n");
-        LocalFreePool(SystemTable, phdrs, phTableSize);
-        return EFI_LOAD_ERROR;
-    }
+    CopyMem(phdrs, Image + ehdr.e_phoff, phTableSize);
 
     // --- 3. Find min/max vaddr to determine total image span ---
     UINT64 minLoadVaddr = (UINT64)-1;
@@ -86,7 +73,9 @@ EFI_STATUS LoadElf(
 
         if (ph->p_vaddr >= kIdentityLimit ||
             ph->p_memsz > kIdentityLimit - ph->p_vaddr ||
-            ph->p_filesz > ph->p_memsz) {
+            ph->p_filesz > ph->p_memsz ||
+            ph->p_offset > ImageBytes ||
+            ph->p_filesz > ImageBytes - ph->p_offset) {
             Print((CONST CHAR16*)L"ELF: Invalid PT_LOAD range\n");
             LocalFreePool(SystemTable, phdrs, phTableSize);
             return EFI_LOAD_ERROR;
@@ -108,6 +97,21 @@ EFI_STATUS LoadElf(
         return EFI_LOAD_ERROR;
     }
 
+    bool entryValid = false;
+    for (UINT16 i = 0; i < ehdr.e_phnum; ++i) {
+        const Elf64_Phdr* ph = &phdrs[i];
+        if (ph->p_type == PT_LOAD && ehdr.e_entry >= ph->p_vaddr &&
+            ehdr.e_entry - ph->p_vaddr < ph->p_memsz) {
+            entryValid = true;
+            break;
+        }
+    }
+    if (!entryValid) {
+        Print((CONST CHAR16*)L"ELF: Entry point 0x%lx is not in any PT_LOAD segment\n", ehdr.e_entry);
+        LocalFreePool(SystemTable, phdrs, phTableSize);
+        return EFI_LOAD_ERROR;
+    }
+
     UINT64 totalSize = maxLoadVaddr - minLoadVaddr;
 
     Print((CONST CHAR16*)L"ELF: vaddr range 0x%lx - 0x%lx (size 0x%lx)\n", 
@@ -117,7 +121,7 @@ EFI_STATUS LoadElf(
     UINTN numPages = (UINTN)((totalSize + EFI_PAGE_SIZE - 1) / EFI_PAGE_SIZE);
     EFI_PHYSICAL_ADDRESS physBase = kIdentityLimit - 1;
 
-    status = SystemTable->BootServices->AllocatePages(
+    EFI_STATUS status = SystemTable->BootServices->AllocatePages(
         AllocateMaxAddress,
         EfiLoaderData,
         numPages,
@@ -157,47 +161,12 @@ EFI_STATUS LoadElf(
               (UINT32)i, ph->p_vaddr, (UINT64)(UINTN)segDest, ph->p_filesz);
 
         if (ph->p_filesz > 0) {
-            status = KernelFile->SetPosition(KernelFile, ph->p_offset);
-            if (EFI_ERROR(status)) {
-                Print((CONST CHAR16*)L"ELF: Failed to seek to segment %u: %r\n", i, status);
-                LocalFreePool(SystemTable, phdrs, phTableSize);
-                return status;
-            }
-
-            UINTN segRead = (UINTN)ph->p_filesz;
-            status = KernelFile->Read(KernelFile, &segRead, segDest);
-            if (EFI_ERROR(status) || segRead != ph->p_filesz) {
-                Print((CONST CHAR16*)L"ELF: Failed to read segment %u\n", i);
-                LocalFreePool(SystemTable, phdrs, phTableSize);
-                return EFI_LOAD_ERROR;
-            }
+            CopyMem(segDest, Image + ph->p_offset, (UINTN)ph->p_filesz);
         }
     }
 
     // --- 6. Compute entry offset ---
     UINT64 entryOffset = ehdr.e_entry - minLoadVaddr;
-
-    // Validate entry point
-    bool entryValid = false;
-    for (UINT16 i = 0; i < ehdr.e_phnum; ++i) {
-        Elf64_Phdr* ph = (Elf64_Phdr*)((UINT8*)phdrs + i * ehdr.e_phentsize);
-        if (ph->p_type != PT_LOAD || ph->p_memsz == 0) continue;
-        if (ehdr.e_entry >= ph->p_vaddr && ehdr.e_entry < ph->p_vaddr + ph->p_memsz) {
-            entryValid = true;
-            Print((CONST CHAR16*)L"ELF: Entry point in segment %u (vaddr 0x%lx)\n", (UINT32)i, ph->p_vaddr);
-            break;
-        }
-    }
-    if (!entryValid) {
-        Print((CONST CHAR16*)L"ELF: WARNING - Entry point 0x%lx not in any PT_LOAD segment!\n", ehdr.e_entry);
-    }
-
-    if (entryOffset >= totalSize) {
-        Print((CONST CHAR16*)L"ELF: ERROR - Entry offset 0x%lx exceeds total size 0x%lx\n",
-              entryOffset, totalSize);
-        LocalFreePool(SystemTable, phdrs, phTableSize);
-        return EFI_LOAD_ERROR;
-    }
 
     Print((CONST CHAR16*)L"ELF: Entry vaddr=0x%lx, offset=0x%lx, physEntry=0x%lx\n",
           ehdr.e_entry, entryOffset, physBase + entryOffset);

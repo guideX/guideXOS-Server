@@ -33,6 +33,7 @@ Forbidden:
 #include <Guid/FileInfo.h>
 #include "bootinfo.h"          // legacy, gradually being phased out
 #include "elf.h"
+#include "boot_image.h"         // CPU7D6: kernel and ramdisk verification
 #include "guidexOSBootInfo.h"   // canonical BootInfo v3
 #include "bootinfo_acpi.h"
 #include "uefi_shim.h"         // UEFI shims for freestanding environment
@@ -42,7 +43,8 @@ Forbidden:
 
 // MSVC intrinsics
 extern "C" void __halt(void);
-#pragma intrinsic(__halt)
+extern "C" void _disable(void);
+#pragma intrinsic(__halt, _disable)
 
 // Assembly trampoline (NASM, win64 ABI)
 extern "C" void BootHandoffTrampoline(void* kernelEntry, void* bootInfo, void* stackTop, void* pml4Phys);
@@ -54,7 +56,6 @@ extern "C" UINTN GetTrampolineCodeSize(void);
 #define Acpi10TableGuid gEfiAcpi10TableGuid
 
 EFI_GRAPHICS_OUTPUT_PROTOCOL* GOP;
-EFI_FILE_PROTOCOL* KernelFile;
 BootInfo bootInfo;      // legacy struct instance (still used elsewhere)
 // v1BootInfo is now allocated dynamically in EfiLoaderData pages to survive ExitBootServices
 
@@ -420,22 +421,36 @@ static UINT32 PopulateGopFramebufferDiagnostics(
 
 } // namespace
 
-EFI_STATUS LoadFile(EFI_FILE_PROTOCOL** file, CHAR16* path, EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
-    EFI_LOADED_IMAGE_PROTOCOL* LoadedImage;
-    EFI_SIMPLE_FILE_SYSTEM_PROTOCOL* FileSystem;
-    EFI_FILE_PROTOCOL* Root;
-    EFI_STATUS s;
-
-    SystemTable->BootServices->HandleProtocol(ImageHandle, &gEfiLoadedImageProtocolGuid, (void**)&LoadedImage);
-    SystemTable->BootServices->HandleProtocol(LoadedImage->DeviceHandle, &gEfiSimpleFileSystemProtocolGuid, (void**)&FileSystem);
-    FileSystem->OpenVolume(FileSystem, &Root);
-    s = Root->Open(Root, file, path, EFI_FILE_MODE_READ, EFI_FILE_READ_ONLY);
-    if (s != EFI_SUCCESS) {
-        Print((CONST CHAR16*)L"Could not open file: %s\n", path);
-    }
-    return s;
+// CPU7D6: stop before anything from the boot media runs. There is no override.
+// The result is not returned to the firmware, which could try another entry.
+static __declspec(noreturn) void RefuseBoot(
+    const char* fileForLog, const wchar_t* file, guideXOS::boot_image::Reason reason)
+{
+    Print(L"\nguideXOS did not start: %s failed its boot check.\n", file);
+    Print(L"The boot files do not belong together, or were changed. Rebuild or replace this boot media.\n");
+    guideXOS::debug::SerialInit();
+    guideXOS::debug::SerialPrint("\n[CPU7D6] boot-image decision=REFUSE file=");
+    guideXOS::debug::SerialPrint(fileForLog);
+    guideXOS::debug::SerialPrint(" reason=");
+    guideXOS::debug::SerialPrint(guideXOS::boot_image::ReasonName(reason));
+    guideXOS::debug::SerialPrint(" policy=halt\n");
+    _disable();
+    for (;;) __halt();
 }
 
+static void LogVerified(const char* file, const guideXOS::boot_image::FileRecord& record) {
+    guideXOS::debug::SerialPrint("[CPU7D6] boot-image decision=VERIFIED file=");
+    guideXOS::debug::SerialPrint(file);
+    guideXOS::debug::SerialPrint(" bytes=");
+    guideXOS::debug::SerialPrintHex64(record.bytes);
+    guideXOS::debug::SerialPrint(" sha256=");
+    for (UINTN i = 0; i < 32; ++i) {
+        const char* hex = "0123456789abcdef";
+        guideXOS::debug::SerialPutChar(hex[record.sha256[i] >> 4]);
+        guideXOS::debug::SerialPutChar(hex[record.sha256[i] & 15]);
+    }
+    guideXOS::debug::SerialPrint("\n");
+}
 
 // New helper: exits boot services with retry and returns a stable memory map
 // (Kept for compatibility; handoff path uses ExitBootServicesWithMemoryMapInBuffer)
@@ -754,22 +769,25 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
         return status;
     }
 
-    // --- Load Kernel (your existing loader) ---
-    status = LoadFile(&KernelFile, (CHAR16*)L"kernel.elf", ImageHandle, SystemTable);
-    if (EFI_ERROR(status)) {
-        Print(L"Failed to load kernel\n");
-        return status;
-    }
+    // --- Load the kernel from a verified copy of kernel.elf ---
+    namespace boot_image = guideXOS::boot_image;
+    const boot_image::Record& bootRecord = boot_image::g_bootImageRecord;
+    boot_image::Reason bootReason = boot_image::CheckRecord(bootRecord);
+    if (bootReason != boot_image::Reason::None) RefuseBoot("boot-record", L"the boot record", bootReason);
+
+    EFI_PHYSICAL_ADDRESS kernelImage = 0;
+    bootReason = boot_image::ReadVerified(
+        ImageHandle, SystemTable, (const CHAR16*)L"kernel.elf", bootRecord.kernel, &kernelImage);
+    if (bootReason != boot_image::Reason::None) RefuseBoot("kernel.elf", L"kernel.elf", bootReason);
 
     UINT64 kernelBase;
     UINT64 kernelEntryOffset;
     UINT64 kernelTotalSize = 0;
     UINT64 kernelMinVaddr = 0;
-    status = LoadElf(SystemTable, KernelFile, &kernelBase, &kernelEntryOffset, &kernelTotalSize, &kernelMinVaddr);
-    if (EFI_ERROR(status)) {
-        Print(L"Failed to load ELF kernel\n");
-        return status;
-    }
+    status = LoadElf(SystemTable, (const UINT8*)(UINTN)kernelImage, bootRecord.kernel.bytes,
+                     &kernelBase, &kernelEntryOffset, &kernelTotalSize, &kernelMinVaddr);
+    if (EFI_ERROR(status)) RefuseBoot("kernel.elf", L"kernel.elf", boot_image::Reason::ElfInvalid);
+    boot_image::FreeVerified(SystemTable, kernelImage, bootRecord.kernel.bytes);
 
     UINT64 entryPhys = kernelBase + kernelEntryOffset;
     UINT64 entryVirt = kernelMinVaddr + kernelEntryOffset;
@@ -779,68 +797,17 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     v1BootInfo->KernelPhysicalBase = kernelBase;
     v1BootInfo->KernelPhysicalSize = kernelTotalSize;
 
-    // --- Load Ramdisk ---
+    // --- Load the ramdisk; the kernel gets the verified copy ---
     EFI_PHYSICAL_ADDRESS ramdiskPhys = 0;
-    UINT64 ramdiskSize = 0;
-    EFI_FILE_PROTOCOL* RamdiskFile = NULL;
-    status = LoadFile(&RamdiskFile, (CHAR16*)L"ramdisk.img", ImageHandle, SystemTable);
-    if (EFI_ERROR(status)) {
-        Print(L"Warning: Failed to load ramdisk\n");
-        // Continue anyway - will boot but no files
-    } else {
-        // Get ramdisk size
-        EFI_FILE_INFO* fileInfoBuffer = NULL;
-        UINTN fileInfoSize = 0;
-        EFI_GUID fileInfoGuid = EFI_FILE_INFO_ID;
-        
-        // Get size needed for file info
-        RamdiskFile->GetInfo(RamdiskFile, &fileInfoGuid, &fileInfoSize, NULL);
-        
-        // Allocate buffer for file info
-        status = SystemTable->BootServices->AllocatePool(
-            EfiLoaderData, fileInfoSize, (void**)&fileInfoBuffer);
-        
-        // Get actual file info
-        RamdiskFile->GetInfo(RamdiskFile, &fileInfoGuid, &fileInfoSize, fileInfoBuffer);
-        ramdiskSize = fileInfoBuffer->FileSize;
-        SystemTable->BootServices->FreePool(fileInfoBuffer);
-        
-        // Use %Lu for 64-bit decimal in UEFI Print
-        Print((CONST CHAR16*)L"Ramdisk size: %Lu bytes\n", (UINT64)ramdiskSize);
-        
-        // Allocate memory for ramdisk
-        UINTN ramdiskPages = (ramdiskSize + EFI_PAGE_SIZE - 1) / EFI_PAGE_SIZE;
-        status = SystemTable->BootServices->AllocatePages(
-            AllocateAnyPages,
-            EfiLoaderData,
-            ramdiskPages,
-            &ramdiskPhys
-        );
-        
-        if (EFI_ERROR(status)) {
-            Print(L"Failed to allocate ramdisk memory\n");
-            ramdiskPhys = 0;
-            ramdiskSize = 0;
-        } else {
-            // Read ramdisk into memory
-            RamdiskFile->SetPosition(RamdiskFile, 0);
-            UINTN readSize = (UINTN)ramdiskSize;
-            status = RamdiskFile->Read(RamdiskFile, &readSize, (void*)(UINTN)ramdiskPhys);
-            
-            if (EFI_ERROR(status) || readSize != ramdiskSize) {
-                Print(L"Failed to read ramdisk\n");
-                ramdiskPhys = 0;
-                ramdiskSize = 0;
-            } else {
-                Print((CONST CHAR16*)L"Ramdisk loaded at %p\n", (VOID*)(UINTN)ramdiskPhys);
-                
-                // Pass to kernel via BootInfo
-                v1BootInfo->RamdiskBase = ramdiskPhys;
-                v1BootInfo->RamdiskSize = ramdiskSize;
-                v1BootInfo->Flags |= (1u << 2); // ramdisk valid flag
-            }
-        }
-    }
+    const UINT64 ramdiskSize = bootRecord.ramdisk.bytes;
+    bootReason = boot_image::ReadVerified(
+        ImageHandle, SystemTable, (const CHAR16*)L"ramdisk.img", bootRecord.ramdisk, &ramdiskPhys);
+    if (bootReason != boot_image::Reason::None) RefuseBoot("ramdisk.img", L"ramdisk.img", bootReason);
+    Print((CONST CHAR16*)L"Ramdisk size: %Lu bytes\n", (UINT64)ramdiskSize);
+    Print((CONST CHAR16*)L"Ramdisk loaded at %p\n", (VOID*)(UINTN)ramdiskPhys);
+    v1BootInfo->RamdiskBase = ramdiskPhys;
+    v1BootInfo->RamdiskSize = ramdiskSize;
+    v1BootInfo->Flags |= (1u << 2); // ramdisk valid flag
 
     // --- Populate BootInfo v3 BEFORE ExitBootServices ---
     v1BootInfo->Magic   = guideXOS::GUIDEXOS_BOOTINFO_MAGIC;
@@ -1185,6 +1152,8 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE* SystemTable) {
     }
 
     guideXOS::debug::SerialPrint("\n\n=== GuideXOS Boot (Post-ExitBootServices) ===\n");
+    LogVerified("kernel.elf", bootRecord.kernel);
+    LogVerified("ramdisk.img", bootRecord.ramdisk);
 
     guideXOS::debug::ShowProgress(v1BootInfo, 0);
     guideXOS::debug::VerifyCpuState();

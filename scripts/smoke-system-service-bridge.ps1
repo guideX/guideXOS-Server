@@ -88,6 +88,8 @@ try {
 }
 Copy-Item -LiteralPath (Join-Path $Root 'kernel\build\amd64\bin\kernel.elf') `
     -Destination (Join-Path $Root 'ESP\kernel.elf') -Force
+# CPU7D6: the bootloader starts only the kernel and ramdisk it was built for.
+& (Join-Path $Root 'scripts\seal-boot-image.ps1') -EspDirectory (Join-Path $Root 'ESP')
 
 $Compiler = Get-Command 'g++.exe' -ErrorAction SilentlyContinue
 if (-not $Compiler -and (Test-Path -LiteralPath 'C:\mingw64\bin\g++.exe')) {

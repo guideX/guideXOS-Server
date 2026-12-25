@@ -63,53 +63,9 @@ if ($Clean) {
     Write-Host ""
 }
 
-# Step 2: Build UEFI Bootloader
-Write-Host "[2/6] Building UEFI Bootloader..." -ForegroundColor Yellow
-
-# Check if bootloader exists
-if (!(Test-Path $BootloaderDir)) {
-    Write-Host "      ERROR: Bootloader directory not found at: $BootloaderDir" -ForegroundColor Red
-    exit 1
-}
-
-# Try to build bootloader with MSBuild
-$BootloaderProject = Join-Path $BootloaderDir "guideXOSBootLoader.vcxproj"
-if (Test-Path $BootloaderProject) {
-    Write-Host "      Building with Visual Studio..." -ForegroundColor Cyan
-    
-    # Find MSBuild
-    $MSBuild = $null
-    $VSWhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    
-    if (Test-Path $VSWhere) {
-        $VSPath = & $VSWhere -latest -property installationPath
-        $MSBuild = Join-Path $VSPath "MSBuild\Current\Bin\MSBuild.exe"
-    }
-    
-    if (!$MSBuild -or !(Test-Path $MSBuild)) {
-        Write-Host "      ERROR: MSBuild not found. Please install Visual Studio 2019 or later." -ForegroundColor Red
-        exit 1
-    }
-    
-    # Build bootloader
-    & $MSBuild $BootloaderProject /p:Configuration=Release /p:Platform=x64 /t:Rebuild /m /nologo /verbosity:minimal
-    
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "      ERROR: Bootloader build failed" -ForegroundColor Red
-        exit 1
-    }
-    
-    Write-Host "      Bootloader built successfully" -ForegroundColor Green
-} else {
-    Write-Host "      ERROR: Bootloader project not found at: $BootloaderProject" -ForegroundColor Red
-    exit 1
-}
-
-Write-Host ""
-
-# Step 3: Build Kernel
+# Step 2: Build Kernel
 if (!$SkipKernel) {
-    Write-Host "[3/6] Building Kernel ($Arch)..." -ForegroundColor Yellow
+    Write-Host "[2/6] Building Kernel ($Arch)..." -ForegroundColor Yellow
 
     # Keep the working directory consistent with build.ps1.  The kernel
     # Makefile's source rules are rooted at kernel/; its dependency profile
@@ -180,11 +136,11 @@ if (!$SkipKernel) {
         Write-Host "        wsl --install" -ForegroundColor White
         Write-Host "        wsl -e bash -c 'cd kernel && make ARCH=$Arch'" -ForegroundColor White
         Write-Host ""
-        Write-Host "      Continuing without kernel (bootloader is ready)..." -ForegroundColor Gray
+        Write-Host "      Continuing without a new kernel..." -ForegroundColor Gray
         Write-Host ""
         Pop-Location
         
-        # Don't fail - bootloader is working
+        # The boot image seal below fails if the ESP has no kernel at all
     } else {
         Write-Host "      Using: $Make" -ForegroundColor Cyan
 
@@ -227,28 +183,17 @@ if (!$SkipKernel) {
     }
 } else {
     $KernelBuildSkipped = $true
-    Write-Host "[3/6] Kernel build skipped (-SkipKernel)" -ForegroundColor Gray
+    Write-Host "[2/6] Kernel build skipped (-SkipKernel)" -ForegroundColor Gray
     Write-Host ""
 }
 
-# Step 4: Set up ESP directory
-Write-Host "[4/6] Setting up ESP directory..." -ForegroundColor Yellow
+# Step 3: Set up ESP directory
+Write-Host "[3/6] Setting up ESP directory..." -ForegroundColor Yellow
 
 # Create ESP structure
 $ESPEfiBootDir = Join-Path $ESPDir "EFI\BOOT"
 if (!(Test-Path $ESPEfiBootDir)) {
     New-Item -ItemType Directory -Path $ESPEfiBootDir -Force | Out-Null
-}
-
-# Copy bootloader
-$BootloaderBin = Join-Path $BootloaderDir "x64\Release\guideXOSBootLoader.exe"
-if (Test-Path $BootloaderBin) {
-    $TargetBootloader = Join-Path $ESPEfiBootDir "BOOTX64.EFI"
-    Copy-Item $BootloaderBin $TargetBootloader -Force
-    Write-Host "      Copied: BOOTX64.EFI ($(((Get-Item $TargetBootloader).Length / 1KB).ToString('0.0')) KB)" -ForegroundColor Cyan
-} else {
-    Write-Host "      ERROR: Bootloader binary not found at: $BootloaderBin" -ForegroundColor Red
-    exit 1
 }
 
 # Copy kernel if it exists
@@ -275,8 +220,6 @@ elseif (Test-Path $KernelBin) {
         "probe=GXOS-LFPASTE-20260726-02"
         "imageKind=ESP-directory-used-as-QEMU-FAT-media"
         "imageRoot=$ESPDir"
-        "bootloaderSource=$BootloaderBin"
-        "bootloaderSha256=$((Get-FileHash -LiteralPath $TargetBootloader -Algorithm SHA256).Hash)"
         "kernelSource=$KernelBin"
         "kernelSha256=$((Get-FileHash -LiteralPath $KernelBin -Algorithm SHA256).Hash)"
         "espKernelSha256=$((Get-FileHash -LiteralPath $TargetKernel -Algorithm SHA256).Hash)"
@@ -296,6 +239,14 @@ if (!(Test-Path $Ramdisk)) {
     [System.IO.File]::WriteAllBytes($Ramdisk, $null)
     Write-Host "      Created: ramdisk.img (1.0 MB, empty)" -ForegroundColor Cyan
 }
+
+# Step 4: Build the bootloader last. CPU7D6: it starts only this kernel.elf and
+# ramdisk.img (docs/CPU_IMPROVEMENTS_CPU7D6.md).
+Write-Host "[4/6] Building UEFI Bootloader for this kernel and ramdisk..." -ForegroundColor Yellow
+Import-Module -Name (Join-Path $RootDir 'scripts\boot-image-seal.psm1') -Force
+$BootSeal = Invoke-BootImageSeal -EspDirectory $ESPDir -RepositoryRoot $RootDir `
+    -RecordDirectory (Join-Path $RootDir ('out\boot-image\' + [Guid]::NewGuid().ToString('D')))
+Write-Host "      Staged: BOOTX64.EFI, boot record sha256=$($BootSeal.RecordSha256)" -ForegroundColor Cyan
 
 Write-Host "      ESP directory ready" -ForegroundColor Green
 Write-Host ""

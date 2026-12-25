@@ -294,6 +294,8 @@ try {
     Assert-Path (Join-Path $ServerRoot "ESP\EFI\BOOT\BOOTX64.EFI") "UEFI bootloader"
     Copy-Item -LiteralPath $KernelElf -Destination (Join-Path $QemuEspDir "kernel.elf") -Force
     Stage-ProductionPackage
+    # CPU7D6: the bootloader starts only the kernel and ramdisk it was built for.
+    & (Join-Path $ServerRoot "scripts\seal-boot-image.ps1") -EspDirectory $QemuEspDir
 
     $qmpProbe = New-Object System.Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
     $qmpProbe.Start()

@@ -51,9 +51,14 @@ typedef struct {
 #define PT_NULL  0
 #define PT_LOAD  1
 
+#define ELF_MACHINE_X86_64 62
+
+// Lays out the ELF64 image held in Image[0..ImageBytes) in new pages. It reads
+// only that buffer (the bytes boot_image::ReadVerified hashed), never the file.
 EFI_STATUS LoadElf(
     EFI_SYSTEM_TABLE* SystemTable,
-    EFI_FILE_PROTOCOL* KernelFile,
+    CONST UINT8* Image,
+    UINT64 ImageBytes,
     UINT64* kernelBase,
     UINT64* kernelEntryOffset,
     UINT64* outKernelTotalSizeBytes = nullptr,

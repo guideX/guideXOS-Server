@@ -457,6 +457,8 @@ function Invoke-NavigatorKernelSmokeRamdiskStage {
     if ($LASTEXITCODE -ne 0) {
         throw "generate-wallpaper-pack.ps1 failed for the current smoke scenario."
     }
+    # CPU7D6: the bootloader starts only the kernel and ramdisk it was built for.
+    & (Join-Path $Root "scripts\seal-boot-image.ps1") -EspDirectory (Join-Path $Root "ESP")
 
     $productionManifestPath = Join-Path $Root "out\wallpaper-pack\certs\ca-bundle.manifest"
     $userManifestPath = Join-Path $Root "out\wallpaper-pack\config\certs\ca-bundle.manifest"
@@ -1949,6 +1951,9 @@ try {
     Restore-NavigatorKernelSmokeEnvironment
     Restore-NormalKernelBuild
     Restore-NavigatorSmokeFileState -State $ramdiskState
+    if ((Test-Path -LiteralPath (Join-Path $Root "ESP\kernel.elf")) -and (Test-Path -LiteralPath (Join-Path $Root "ESP\ramdisk.img"))) {
+        & (Join-Path $Root "scripts\seal-boot-image.ps1") -EspDirectory (Join-Path $Root "ESP")
+    }
     Restore-NavigatorSmokeDirectoryState -State $downloadsState
     Restore-NavigatorSmokeDirectoryState -State $persistentFixtureEspState
     Restore-NavigatorSmokeDirectoryState -State $wallpaperPackState

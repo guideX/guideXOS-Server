@@ -57,6 +57,8 @@ if (-not $SkipRun) {
         Copy-Item -Destination $IsoEsp -Recurse -Force
     Copy-Item -LiteralPath (Join-Path $Root "kernel\build\amd64\bin\kernel.elf") `
         -Destination (Join-Path $IsoEsp "kernel.elf") -Force
+    # CPU7D6: the bootloader starts only the kernel and ramdisk it was built for.
+    & (Join-Path $Root "scripts\seal-boot-image.ps1") -EspDirectory $IsoEsp
 
     function Stage-Tree([string]$AppDir, [string]$StageName) {
         $src = Join-Path $Root ("Apps\" + $AppDir)
