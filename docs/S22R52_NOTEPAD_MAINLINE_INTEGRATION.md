@@ -43,4 +43,10 @@ Native ELF readiness remains limited to explicitly authenticated and qualified a
 
 ## GitHub and recovery
 
-Before integration, SSH inspection of live GitHub `main` failed with `Permission denied (publickey)`. The cached `origin/main` was `798ba6aa64aa510e293937c2088c6495864942e4`, an ancestor of local main, but that cached ref is not a live remote observation. No credential was changed and no force push was used. A final ordinary push and its result are recorded with the delivered local status and recovery bundle.
+After integration, the public-preview release wrapper completed on the local main code tip `417b20c6fa4c590c8d594187968393ac688e89f3`. Build ID `82e997b3-db9d-4041-9c90-a97146a1cfe2` records `buildStatus=success` and only `-DGXOS_PUBLIC_PREVIEW_SECURITY_PROFILE`. The final kernel is 2,852,064 bytes, SHA-256 `0e2890ac31afcdb4e066c2dd5b5517130f718b499affe7e3dcd59bd660968683`; the final bootloader is 58,368 bytes, SHA-256 `54493a981fa5e92eb21f933fbb417bd5eff519e4eea4b5fee782ca9020897675`. The final symbol audit passed.
+
+The focused S22R34–S22R51 suite passed all 16 scripts on integrated main. The four S22R51 Notepad unit contracts also compiled and ran successfully on main. Final main-worktree receipts and logs are retained under `D:\CodexArtifacts\S22R52\hosted\main-final` and the release build output under `D:\CodexArtifacts\S22R44\main\out\release-profile\82e997b3-db9d-4041-9c90-a97146a1cfe2`.
+
+Live SSH inspection of GitHub `main` failed with `Permission denied (publickey)`. The ordinary `git push origin main` attempt failed with the same error. The live remote head therefore remains unknown. Cached `origin/main` is `798ba6aa64aa510e293937c2088c6495864942e4`; it was an ancestor of the local main tip before integration, but it is not a live remote observation. No credentials were changed and no force push was used.
+
+Local main was preserved. A complete-history recovery bundle is delivered at `D:\CodexArtifacts\S22R52\S22R52-main-recovery.bundle`. `git bundle verify`, a bare clone from the bundle, and `git fsck --full` completed successfully. The bundle digest and final workspace status are in `D:\CodexArtifacts\S22R52\S22R52_SHA256SUMS.txt` and `D:\CodexArtifacts\S22R52\S22R52_git_status.json`.
