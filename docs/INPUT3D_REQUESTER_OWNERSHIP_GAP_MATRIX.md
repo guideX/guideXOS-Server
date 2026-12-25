@@ -79,3 +79,25 @@ settlement, remapping-unit ownership and qualified root/context tables,
 invalidation, draining and isolation verification before any separately
 authorized hardware phase. Software domains and MMIO observations confer
 no DMA authorization. Physical boot hold remains active.
+
+## R17R11 qualification status — 2026-12-25
+
+**R17R11_HOST_QUALIFIED_GUEST_PENDING.** The restricted NIC requester policy,
+20 hosted regressions, 22 policy/source-order assertions, AMD64 kernel and
+UEFI build, authenticated build identity, and static ISO verification passed.
+The candidate source commit is `ca97d31b4fda03af845f53bb8d51b6933590d704`;
+ISO SHA-256 is
+`6874070fdbb180abbe5851ea13ae1a83072ec86d219b83e7a30eee90641b374c`.
+The policy denies NIC reset, bus-master enable, descriptor programming, RX/TX
+activation, interrupt activation and network transmission. Its embedded
+policy SHA-256 is
+`3fc22aa57df521e65376f4339f9a141267030601bc35cddb848c173028cba455`.
+
+QAC was online but had one active managed acceptance reservation, so the
+candidate was not launched and the existing reservation was left untouched.
+There is no guest evidence and no independent proof that inherited hardware
+performed no activity. BME, engine state, firmware handoff, quiescence, drain,
+effective requester aliases and isolation remain unknown. Gate E stays blocked;
+this containment result does not authorize xHCI DMA or advance the phase marker.
+See [the R17R11 qualification report](INPUT3D_R17R11_NIC_DMA_ADMISSION.md) for
+the full build, policy and hosted evidence.
