@@ -8,7 +8,7 @@
     "owner": "LEON2_RDT\\guideX (PID 19640)",
     "ownerLiveness": "Verified",
     "childPid": 9656,
-    "childStartUtc": "2026-12-24T15:36:16.4911178-08:00",
+    "childStartUtc": "2026-12-24T23:36:16.4911178+00:00",
     "childPath": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
     "degraded": false,
     "outcome": "SCENARIOS_COMPLETED",
@@ -42,7 +42,11 @@
       "clusterChainsValid": true,
       "documentPath": "/NOTE.TXT",
       "documentBytes": 10
-    }
+    },
+    "sourceCommit": "6aa66f1dcf8154b587cc3303a8b7650628ddd8f6",
+    "isoPath": "D:\\CodexArtifacts\\S22R52\\package-v2\\S22R51R3-NOTEPAD-NOT-PUBLIC.iso",
+    "isoBytes": 134285312,
+    "dataImagePath": "D:\\CodexArtifacts\\S22R52\\qualified-fxsave.img"
   },
   {
     "run": "fxsave-B",
@@ -53,7 +57,7 @@
     "owner": "LEON2_RDT\\guideX (PID 2540)",
     "ownerLiveness": "Verified",
     "childPid": 33356,
-    "childStartUtc": "2026-12-24T15:39:21.576097-08:00",
+    "childStartUtc": "2026-12-24T23:39:21.576097+00:00",
     "childPath": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
     "degraded": false,
     "outcome": "SCENARIOS_COMPLETED",
@@ -79,7 +83,11 @@
       "clusterChainsValid": true,
       "documentPath": "/NOTE.TXT",
       "documentBytes": 16
-    }
+    },
+    "sourceCommit": "6aa66f1dcf8154b587cc3303a8b7650628ddd8f6",
+    "isoPath": "D:\\CodexArtifacts\\S22R52\\package-v2\\S22R51R3-NOTEPAD-NOT-PUBLIC.iso",
+    "isoBytes": 134285312,
+    "dataImagePath": "D:\\CodexArtifacts\\S22R52\\qualified-fxsave.img"
   },
   {
     "run": "xsave-A",
@@ -90,7 +98,7 @@
     "owner": "LEON2_RDT\\guideX (PID 19156)",
     "ownerLiveness": "Verified",
     "childPid": 20076,
-    "childStartUtc": "2026-12-24T15:40:50.491129-08:00",
+    "childStartUtc": "2026-12-24T23:40:50.491129+00:00",
     "childPath": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
     "degraded": false,
     "outcome": "SCENARIOS_COMPLETED",
@@ -124,7 +132,11 @@
       "clusterChainsValid": true,
       "documentPath": "/NOTE.TXT",
       "documentBytes": 10
-    }
+    },
+    "sourceCommit": "6aa66f1dcf8154b587cc3303a8b7650628ddd8f6",
+    "isoPath": "D:\\CodexArtifacts\\S22R52\\package-v2\\S22R51R3-NOTEPAD-NOT-PUBLIC.iso",
+    "isoBytes": 134285312,
+    "dataImagePath": "D:\\CodexArtifacts\\S22R52\\qualified-xsave.img"
   },
   {
     "run": "xsave-B",
@@ -135,7 +147,7 @@
     "owner": "LEON2_RDT\\guideX (PID 14024)",
     "ownerLiveness": "Verified",
     "childPid": 12644,
-    "childStartUtc": "2026-12-24T15:43:49.1755899-08:00",
+    "childStartUtc": "2026-12-24T23:43:49.1755899+00:00",
     "childPath": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
     "degraded": false,
     "outcome": "SCENARIOS_COMPLETED",
@@ -161,6 +173,10 @@
       "clusterChainsValid": true,
       "documentPath": "/NOTE.TXT",
       "documentBytes": 16
-    }
+    },
+    "sourceCommit": "6aa66f1dcf8154b587cc3303a8b7650628ddd8f6",
+    "isoPath": "D:\\CodexArtifacts\\S22R52\\package-v2\\S22R51R3-NOTEPAD-NOT-PUBLIC.iso",
+    "isoBytes": 134285312,
+    "dataImagePath": "D:\\CodexArtifacts\\S22R52\\qualified-xsave.img"
   }
 ]
