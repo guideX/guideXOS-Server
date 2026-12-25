@@ -160,6 +160,7 @@ function Test-Wiring([string]$Main) {
     if ($Main -match 'OpenVolume|->Open\(|->Read\(|SetPosition|EFI_FILE_PROTOCOL') { $problems += 'main.cpp reads files itself' }
     $refuse = [regex]::Match($Main, '(?s)__declspec\(noreturn\) void RefuseBoot\(.*?\n\}\n').Value
     if ($refuse -notmatch '_disable\(\);\n    for \(;;\) __halt\(\);\n\}') { $problems += 'RefuseBoot does not end in a halt' }
+    if (!$refuse.Contains('failed its boot check (%s).\n", file, wideName);') -or !$refuse.Contains('SerialPrint(name);')) { $problems += 'RefuseBoot does not show the reason on screen and serial' }
     if ($refuse -match '\breturn\b') { $problems += 'RefuseBoot can return' }
     return $problems
 }
@@ -216,6 +217,7 @@ if (!$NoMutations) {
         @('main', 'elf-error-not-refused', 'if (EFI_ERROR(status)) RefuseBoot("kernel.elf"', 'if (EFI_ERROR(status)) Print(L"kernel.elf"); if (false) RefuseBoot("kernel"'),
         @('main', 'ramdisk-not-refused', 'if (bootReason != boot_image::Reason::None) RefuseBoot("ramdisk.img", L"ramdisk.img", bootReason);', ''),
         @('main', 'kernel-checked-as-ramdisk', 'L"kernel.elf", bootRecord.kernel, &kernelImage', 'L"kernel.elf", bootRecord.ramdisk, &kernelImage'),
+        @('main', 'reason-not-on-screen', 'boot check (%s).\n", file, wideName);', 'boot check.\n", file);'),
         @('main', 'refusal-returns', "    _disable();`n    for (;;) __halt();`n", "    _disable();`n")
     )
     $jobs = @(foreach ($m in $mutations) {

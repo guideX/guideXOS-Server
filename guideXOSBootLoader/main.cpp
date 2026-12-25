@@ -426,13 +426,19 @@ static UINT32 PopulateGopFramebufferDiagnostics(
 static __declspec(noreturn) void RefuseBoot(
     const char* fileForLog, const wchar_t* file, guideXOS::boot_image::Reason reason)
 {
-    Print(L"\nguideXOS did not start: %s failed its boot check.\n", file);
+    // Print has no conversion for narrow strings.
+    const char* name = guideXOS::boot_image::ReasonName(reason);
+    wchar_t wideName[32];
+    UINTN length = 0;
+    for (; name[length] && length < 31; ++length) wideName[length] = (wchar_t)name[length];
+    wideName[length] = 0;
+    Print(L"\nguideXOS did not start: %s failed its boot check (%s).\n", file, wideName);
     Print(L"The boot files do not belong together, or were changed. Rebuild or replace this boot media.\n");
     guideXOS::debug::SerialInit();
     guideXOS::debug::SerialPrint("\n[CPU7D6] boot-image decision=REFUSE file=");
     guideXOS::debug::SerialPrint(fileForLog);
     guideXOS::debug::SerialPrint(" reason=");
-    guideXOS::debug::SerialPrint(guideXOS::boot_image::ReasonName(reason));
+    guideXOS::debug::SerialPrint(name);
     guideXOS::debug::SerialPrint(" policy=halt\n");
     _disable();
     for (;;) __halt();
