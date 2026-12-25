@@ -34,6 +34,25 @@ def verify_release(iso: Path, manifest: Path) -> dict:
             expected_flags.append("GXOS_INPUT3D_SKIP_PCI_AUDIO=1")
         if flags != expected_flags:
             raise ValueError("inconsistent diagnostic flags")
+    elif mode == "INPUT3D R17R11 restricted NIC requester admission":
+        expected_flags = ["GXOS_INPUT3D_DIAGNOSTICS=1",
+                          "GXOS_INPUT3D_SKIP_PCI_AUDIO=1",
+                          "GXOS_INPUT3D_R17R11_NIC_RESTRICTED=1"]
+        expected_operations = ["controller-reset", "bus-master-enable",
+                               "descriptor-programming", "rx-tx-activation",
+                               "interrupt-activation", "network-transmit"]
+        if flags != expected_flags or not data["pciAudioStartupBypass"]:
+            raise ValueError("inconsistent R17R11 diagnostic flags")
+        if (data.get("requesterPolicyId") != "INPUT3D-R17R11-RESTRICTED-DENY-ALL-NIC" or
+                data.get("requesterPolicyVersion") != 1 or
+                data.get("restrictedRequesterOperations") != expected_operations or
+                not re.fullmatch(r"[0-9a-fA-F]{64}", data.get("requesterPolicySha256", ""))):
+            raise ValueError("incomplete or unauthenticated R17R11 requester policy")
+        policy_records = [item for item in data["inputFiles"]
+                          if item.get("path", "").replace("\\", "/") == "ESP/requester-policy.txt"]
+        if (len(policy_records) != 1 or
+                policy_records[0]["sha256"].lower() != data["requesterPolicySha256"].lower()):
+            raise ValueError("R17R11 requester policy file hash mismatch")
     else:
         raise ValueError("unknown diagnostic configuration")
     if any("VTD_VIRTUAL_TEST=1" in flag for flag in flags):
@@ -103,6 +122,12 @@ def verify_release(iso: Path, manifest: Path) -> dict:
                         raise ValueError("embedded identity mismatch: " + key)
                 if mode != "standard" and identity.get("input3dCompileFlags") != data["diagnosticCompileFlags"]:
                     raise ValueError("embedded diagnostic flags mismatch")
+                if mode == "INPUT3D R17R11 restricted NIC requester admission":
+                    if (identity.get("requesterPolicyId") != data["requesterPolicyId"] or
+                            identity.get("requesterPolicyVersion") != str(data["requesterPolicyVersion"]) or
+                            identity.get("requesterPolicySha256", "").lower() !=
+                            data["requesterPolicySha256"].lower()):
+                        raise ValueError("embedded requester policy identity mismatch")
                 if data.get("r17r2RamQualification") and identity.get("qualificationCompileFlag") != "GXOS_INPUT3D_R17R2_RAM_QUALIFICATION=1":
                     raise ValueError("embedded RAM qualification flag mismatch")
             finally:
