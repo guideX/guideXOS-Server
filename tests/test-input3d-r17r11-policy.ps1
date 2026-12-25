@@ -67,6 +67,8 @@ Assert-Policy (-not (Test-Input3dR17R11CandidateManifest $bad $isoHash)) 'missin
 $nicSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\nic.cpp'))
 $dhcpSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\dhcp.cpp'))
 $mainSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\main.cpp'))
+$buildSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\build.ps1'))
+$kernelMakefile = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\makefile'))
 Assert-Before $nicSource 'static bool init_e1000' 'mmio_write32(mmioBase, E1000_CTRL, ctrl | E1000_CTRL_RST)' 'controller reset is after admission function entry'
 $resetBody = $nicSource.Substring($nicSource.IndexOf('static bool init_e1000'))
 Assert-Before $resetBody 'admit(nic_admission::Operation::ControllerReset)' 'E1000_CTRL_RST' 'admission precedes global reset'
@@ -82,5 +84,7 @@ Assert-Policy (-not $nicSource.Contains('pci_write32')) 'NIC driver has no PCI b
 Assert-Before $dhcpSource.Substring($dhcpSource.IndexOf('Status dhcp_send')) 'admission_allows_transmit' 'udp::send' 'DHCP send is suppressed before UDP transmission'
 Assert-Before $dhcpSource.Substring($dhcpSource.IndexOf('Status discover()')) 'admission_allows_transmit' 'udp::bind' 'DHCP discovery is suppressed before socket state changes'
 Assert-Before $mainSource 'NIC_PROBE_ADMISSION_DENIED' 'kernel::nic::init();' 'denied BootInfo path cannot retry through PCI scan'
+Assert-Policy ($buildSource.Contains('SetEnvironmentVariable(') -and $buildSource.Contains('EXTRA_CFLAGS", ($KernelExtraCFlags -join " ")')) 'all build policy flags are passed through the make process environment'
+Assert-Policy ($kernelMakefile.Contains('CFLAGS += $(EXTRA_CFLAGS)')) 'kernel makefile consumes the inherited build policy flags'
 
 Write-Output "INPUT3D R17R11 candidate policy and source contract: $checks checks passed"

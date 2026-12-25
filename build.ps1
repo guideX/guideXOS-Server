@@ -426,10 +426,22 @@ if (!$SkipKernel) {
         if ($Arch -eq "amd64") {
             $kernelOutputs += (Join-Path $KernelBinDir "kernel.pe")
         }
-        $makeResult = Invoke-GxosNativeBuildCommand `
-            -FilePath $Make `
-            -ArgumentList @("ARCH=$Arch", "EXTRA_CFLAGS=$($KernelExtraCFlags -join ' ')") `
-            -ExpectedOutputPaths $kernelOutputs
+        # Pass the combined flags through the process environment. In Windows
+        # PowerShell 5.1, a native make variable assignment containing spaces
+        # can be split while building the child command line, silently dropping
+        # later defines such as the restricted NIC requester policy.
+        $previousExtraCFlags = [Environment]::GetEnvironmentVariable("EXTRA_CFLAGS", "Process")
+        try {
+            [Environment]::SetEnvironmentVariable(
+                "EXTRA_CFLAGS", ($KernelExtraCFlags -join " "), "Process")
+            $makeResult = Invoke-GxosNativeBuildCommand `
+                -FilePath $Make `
+                -ArgumentList @("ARCH=$Arch") `
+                -ExpectedOutputPaths $kernelOutputs
+        } finally {
+            [Environment]::SetEnvironmentVariable(
+                "EXTRA_CFLAGS", $previousExtraCFlags, "Process")
+        }
 
         if (-not $makeResult.Succeeded) {
             if ($makeResult.ExitCode -ne 0) {
