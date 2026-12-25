@@ -17,7 +17,7 @@ static const uint16_t kIntelVendor = dma_policy::requester_admission::kIntelVend
 static const uint16_t kE1000DeviceMask = dma_policy::requester_admission::kE1000DeviceMask;
 static const uint8_t kAllOperations = dma_policy::requester_admission::kAllOperations;
 
-inline Policy build_policy() { return dma_policy::requester_admission::build_policy(); }
+constexpr inline Policy build_policy() { return dma_policy::requester_admission::build_policy(); }
 inline Decision evaluate(const Policy& policy, const Requester& requester, Operation operation)
 { return dma_policy::requester_admission::admit(policy, requester, operation); }
 inline const char* operation_name(Operation operation)

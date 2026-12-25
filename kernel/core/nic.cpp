@@ -48,7 +48,7 @@ static NICDevice   s_device;
 static bool        s_initialised = false;
 static ProbeState  s_probeState = NIC_PROBE_UNINITIALIZED;
 static uint64_t    s_kernelPhysicalBase = 0x100000;
-static const nic_admission::Policy s_admissionPolicy = nic_admission::build_policy();
+static constexpr nic_admission::Policy s_admissionPolicy = nic_admission::build_policy();
 static nic_admission::Requester s_admissionRequester = {false, 0, 0, 0, 0, 0};
 static nic_admission::InheritedState s_inheritedState = nic_admission::InheritedState::Unknown;
 

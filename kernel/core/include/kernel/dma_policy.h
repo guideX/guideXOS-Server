@@ -110,7 +110,7 @@ struct Requester {
     uint16_t deviceId;
 };
 
-inline Policy build_policy()
+constexpr inline Policy build_policy()
 {
 #if defined(GXOS_INPUT3D_R17R11_NIC_RESTRICTED) && defined(GXOS_NIC_POLICY_LEGACY_NETWORKING)
 #error Select exactly one NIC requester policy.
