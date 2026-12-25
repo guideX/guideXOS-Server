@@ -1,5 +1,7 @@
 # IA-64 Support: IA64-1 Architecture Audit and Build Foundation
 
+**IA64-RECOVERY8 — Outcome C, `IA64_RECOVERY8_WSL_REGRESSION`.** Ubuntu-24.04 root `/bin/true` timed out at the 15-second host limit after the RECOVERY7 journal command had succeeded once. The health sequence stopped immediately; no toolchain checks, candidate build, or fresh static suite ran. See [Recovery 8 toolchain and cooperative static qualification](IA64_RECOVERY8_TOOLCHAIN_AND_COOPERATIVE_STATIC_QUALIFICATION.md).
+
 **IA64-RECOVERY7 — Outcome B, `IA64_RECOVERY7_FAILURE_BOUNDARY_NARROWED`.** One approved root journal request completed. The current boot shows successful root session initialization, while the RECOVERY6 hang remains unproven. See [Recovery 7 diagnostics](IA64_RECOVERY7_SYSTEMD_JOURNAL_DIAGNOSTICS.md).
 
 **IA64-RECOVERY6 — Outcome B, `IA64_RECOVERY6_FAILURE_BOUNDARY_LOCALIZED`.** One approved WSL trace captured guest boot and an initialization message sent to Ubuntu. The root probe timed out after 15 seconds. The exact cause remains unverified. WPR stopped cleanly. See [Recovery 6 diagnostics](IA64_RECOVERY6_WSL_ETW_PROCESS_LAUNCH_DIAGNOSTICS.md).
