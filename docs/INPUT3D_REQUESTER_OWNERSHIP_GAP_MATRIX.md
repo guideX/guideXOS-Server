@@ -83,21 +83,22 @@ no DMA authorization. Physical boot hold remains active.
 ## R17R11 qualification status — 2026-12-25
 
 **R17R11_HOST_QUALIFIED_GUEST_PENDING.** The restricted NIC requester policy,
-20 hosted regressions, 22 policy/source-order assertions, AMD64 kernel and
+20 hosted regressions, 26 policy/source-order assertions, AMD64 kernel and
 UEFI build, authenticated build identity, and static ISO verification passed.
-The candidate source commit is `ca97d31b4fda03af845f53bb8d51b6933590d704`;
+The final candidate source commit is `d1a2f67eaed41e7504fcc65b584f0dfcab2649ff`;
 ISO SHA-256 is
-`6874070fdbb180abbe5851ea13ae1a83072ec86d219b83e7a30eee90641b374c`.
+`f8da85eb4fc4cd96cc52c51ee99e4577d511cd033625bc6dbfc4662a667d67c8`.
 The policy denies NIC reset, bus-master enable, descriptor programming, RX/TX
 activation, interrupt activation and network transmission. Its embedded
 policy SHA-256 is
-`3fc22aa57df521e65376f4339f9a141267030601bc35cddb848c173028cba455`.
+`aa0d44bb6145d57f82a1d54b1aa555c4cf5127d65919e53c7c19a6894cee9a0d`.
 
-QAC was online but had one active managed acceptance reservation, so the
-candidate was not launched and the existing reservation was left untouched.
-There is no guest evidence and no independent proof that inherited hardware
-performed no activity. BME, engine state, firmware handoff, quiescence, drain,
-effective requester aliases and isolation remain unknown. Gate E stays blocked;
-this containment result does not authorize xHCI DMA or advance the phase marker.
+The final candidate's QAC Boot1 log records `RESTRICTED_POLICY` before the NIC
+reset and no forbidden software markers. QAC degraded the reservation because
+its process census was incomplete; no accepted exclusive boot is claimed and
+Boot2 was not launched. Inherited hardware activity remains unproven. BME,
+engine state, firmware handoff, quiescence, drain, effective requester aliases
+and isolation remain unknown. Gate E stays blocked; this containment result
+does not authorize xHCI DMA or advance the phase marker.
 See [the R17R11 qualification report](INPUT3D_R17R11_NIC_DMA_ADMISSION.md) for
 the full build, policy and hosted evidence.

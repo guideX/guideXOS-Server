@@ -4,9 +4,11 @@
 
 The restricted requester policy, hosted qualification, AMD64 kernel/UEFI build,
 authenticated policy metadata, and a structurally verified ISO are complete.
-No guest was launched: QAC had an active managed acceptance reservation, which
-was left untouched. Guest evidence is pending. Gate E, the physical boot hold,
-and the INPUT2 / INPUT3 phase marker remain unchanged.
+One corrected-candidate QAC boot reached the kernel and recorded denial before
+the E1000 reset, with no forbidden software markers. QAC then marked the run
+degraded because its process census was incomplete. No accepted exclusive
+guest boot is claimed. Gate E, the physical boot hold, and the INPUT2 / INPUT3
+phase marker remain unchanged.
 
 ## Provenance and candidate
 
@@ -18,21 +20,21 @@ connectivity errors. Dangling objects and all existing qualification outputs
 were preserved. R17R9 remains refused by its existing host runner and was not
 used as this candidate.
 
-The candidate build source commit is
-`ca97d31b4fda03af845f53bb8d51b6933590d704`. The ISO and its manifest are in
+The final candidate build source commit is
+`d1a2f67eaed41e7504fcc65b584f0dfcab2649ff`. The ISO and its manifest are in
 `out/input3d-r17r11-candidate-worktree-final/dist/`:
 
 | Item | Value |
 | --- | --- |
-| ISO | `guideXOS-INPUT3D-R17R11-NIC-Restricted-QAC.iso` |
+| ISO | `guideXOS-INPUT3D-R17R11-NIC-Restricted-QAC-CONSTINIT.iso` |
 | Size | 91,293,696 bytes |
-| SHA-256 | `6874070fdbb180abbe5851ea13ae1a83072ec86d219b83e7a30eee90641b374c` |
-| Embedded kernel SHA-256 | `23825dc931eda03900bbc03fa0dc22d48c1a6fb0f9c1b89bf753496f79fa8193` |
-| UEFI loader SHA-256 | `a2fd19d775c8d0a0e6f233d8a61c93834e9d6aa06fc236ec73ad9ec18d5854e8` |
+| SHA-256 | `f8da85eb4fc4cd96cc52c51ee99e4577d511cd033625bc6dbfc4662a667d67c8` |
+| Embedded kernel SHA-256 | `2e63c7010d565a9e67b1c2564864012617571aada4167e3a95a2637147cc83af` |
+| UEFI loader SHA-256 | `213562c2f23d2ccfa2d6bf2b3b5b3d0242d56bce978062e5e240696d712c7387` |
 | Ramdisk SHA-256 | `264209868906e907793123c786aea1f5ac8852a2e8ce90ca42817d4de5dc22f9` |
-| Embedded build-identity SHA-256 | `1be5e454e0ca289c791dab21c3f0854d6fe79e926804944423bf8b501f154ae7` |
+| Embedded build-identity SHA-256 | `c75461117e827d8bd85255116e992ebceb285033b18c18bea48df0126a657f45` |
 | Requester policy | `INPUT3D-R17R11-RESTRICTED-DENY-ALL-NIC`, version 1 |
-| Requester-policy SHA-256 | `3fc22aa57df521e65376f4339f9a141267030601bc35cddb848c173028cba455` |
+| Requester-policy SHA-256 | `aa0d44bb6145d57f82a1d54b1aa555c4cf5127d65919e53c7c19a6894cee9a0d` |
 
 The build flags are `GXOS_INPUT3D_DIAGNOSTICS=1`,
 `GXOS_INPUT3D_SKIP_PCI_AUDIO=1`, and
@@ -45,6 +47,14 @@ release script's validated prebuilt ESP input path. Static release verification
 passed against the final ISO and companion manifest: 13 embedded ESP files,
 FAT32 boot image, and UEFI El Torito entry `0xEF`. The ISO SHA-256 was checked
 again independently.
+
+The first two guest candidates are preserved beside the final ISO. Their
+QAC serial logs reported `decision=MISSING_POLICY`, so those artifacts were
+superseded. The final kernel makes `build_policy()` and the stored NIC policy
+constant-initialized; the freestanding kernel does not run a global C++
+constructor table. The build script also passes the combined CFLAGS through
+the make process environment to avoid Windows PowerShell 5.1 splitting a
+space-containing native make argument.
 
 The release manifest records `worktreeCleanAtPackagingStart=false` because
 the isolated build generated tracked `ESP/build-identity.txt` and
@@ -109,7 +119,7 @@ admission that publishes no DMA resource. Existing PCI/IOMMU/AHCI hosted suites
 cover mapping retirement and failure behavior. No NIC-specific retirement of
 inherited resources is implemented or claimed.
 
-`tests/test-input3d-r17r11-policy.ps1` passed 22 policy and source-order
+`tests/test-input3d-r17r11-policy.ps1` passed 26 policy and source-order
 checks, including denial before reset, descriptor programming, engine
 activation and send, DHCP suppression, fallback suppression, and rejection of
 incompatible candidate policy. The actual release manifest passed the R17R11
@@ -118,18 +128,32 @@ final ISO and manifest and did not launch a guest.
 
 ## QAC and guest evidence
 
-The read-only QAC census on 2026-12-25 reported coordinator 2.0.0 online,
-one active managed acceptance reservation, one QEMU child, and no queued or
-blocked reservations. The active `guideXOSServer · acceptance` reservation
-was `71a542098cf24d97b50f979339658d93` (QEMU PID 32056, owner PID 24216).
-It was left untouched. No R17R11 QAC runner was invoked and no candidate
-reservation or guest was created.
+The first read-only census found an active managed acceptance reservation and
+left it untouched. A later census reported QAC 2.0.0 online with zero QEMU
+processes, reservations, queued requests, or blocked sessions, so the
+candidate was tried through the QAC runner.
 
-There is no guest evidence for this candidate. Independent exclusive boots,
-software serial checks, QMP evidence, and any device instrumentation remain
-pending. `hardwareAbsenceProven` is false and inherited device quiescence is
-unknown. Outcome A is not claimed. The current outcome is
-**R17R11_HOST_QUALIFIED_GUEST_PENDING**.
+Two superseded Boot1 artifacts booted with clean QAC release evidence but the
+kernel logged `decision=MISSING_POLICY`. They produced no forbidden software
+markers, but their running policy did not match the authenticated build
+identity, so neither run qualifies.
+
+The final `CONSTINIT` candidate's Boot1 booted and reached the kernel. Serial
+evidence records `operation=controller-reset decision=RESTRICTED_POLICY` for
+requester `00:02.00`, ID `8086:10d3`, followed by the kernel message that PCI
+fallback and DHCP were suppressed. The runner found no E1000 initialization,
+descriptor-tail, TX-completion, or DHCP-discover markers. QMP identity was
+verified and quit; the QAC child exited zero and released its reservation.
+However, QAC warned that its QEMU process census was incomplete and degraded
+reservation `fcdd789857364cd4bb83718578927a6d` (child PID 10832). The result
+records `qacExclusiveClean=false`, `hardwareAbsenceProven=false`, and inherited
+quiescence `UNKNOWN`. No Boot2 was launched after the degraded ownership
+result. Postflight showed QAC online and idle.
+
+The corrected guest therefore supplies software-path evidence for the denial,
+but it is not an accepted exclusive boot. No independent hardware instrumentation
+proved that inherited hardware was inactive. Outcome A is not claimed. The
+current outcome remains **R17R11_HOST_QUALIFIED_GUEST_PENDING**.
 
 ## Remaining ownership gaps
 

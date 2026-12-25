@@ -67,6 +67,7 @@ Assert-Policy (-not (Test-Input3dR17R11CandidateManifest $bad $isoHash)) 'missin
 $nicSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\nic.cpp'))
 $dhcpSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\dhcp.cpp'))
 $mainSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\main.cpp'))
+$dmaPolicySource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\core\include\kernel\dma_policy.h'))
 $buildSource = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\build.ps1'))
 $kernelMakefile = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\kernel\makefile'))
 Assert-Before $nicSource 'static bool init_e1000' 'mmio_write32(mmioBase, E1000_CTRL, ctrl | E1000_CTRL_RST)' 'controller reset is after admission function entry'
@@ -86,5 +87,7 @@ Assert-Before $dhcpSource.Substring($dhcpSource.IndexOf('Status discover()')) 'a
 Assert-Before $mainSource 'NIC_PROBE_ADMISSION_DENIED' 'kernel::nic::init();' 'denied BootInfo path cannot retry through PCI scan'
 Assert-Policy ($buildSource.Contains('SetEnvironmentVariable(') -and $buildSource.Contains('EXTRA_CFLAGS", ($KernelExtraCFlags -join " ")')) 'all build policy flags are passed through the make process environment'
 Assert-Policy ($kernelMakefile.Contains('CFLAGS += $(EXTRA_CFLAGS)')) 'kernel makefile consumes the inherited build policy flags'
+Assert-Policy ($dmaPolicySource.Contains('constexpr inline Policy build_policy()')) 'requester policy can be constant-initialized in the freestanding kernel'
+Assert-Policy ($nicSource.Contains('static constexpr nic_admission::Policy s_admissionPolicy')) 'NIC admission policy has no unrun global constructor dependency'
 
 Write-Output "INPUT3D R17R11 candidate policy and source contract: $checks checks passed"
