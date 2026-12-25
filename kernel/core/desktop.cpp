@@ -27,6 +27,9 @@
 #include "include/kernel/mouse_input_trace.h"
 #include "include/kernel/pit.h"
 #include "include/kernel/ps2keyboard.h"
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+#include "include/kernel/protected_appmanager_launch_policy.h"
+#endif
 #if defined(GXOS_S22R51_NOTEPAD)
 #include "include/kernel/protected_window_service.h"
 #endif
@@ -1907,6 +1910,9 @@ struct StartMenuApp {
 static StartMenuApp s_startMenuApps[24] = {
     {"Calculator",  true,  false, 0xFF4690C8},  // pinned
     {"Notepad",     true,  false, 0xFF78B450},  // pinned
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    {protected_appmanager_launch_policy::kProtectedNotepadEntry, false, true, 0xFF4E9A72},
+#endif
     {"Console",     true,  false, 0xFF78B450},  // pinned
     {"Trash",       true,  false, 0xFF9098A4},  // pinned
     {"TaskManager", true,  false, 0xFFB44646},  // pinned
@@ -1922,7 +1928,7 @@ static StartMenuApp s_startMenuApps[24] = {
     {"File Explorer", false, true, 0xFFC8B43C}, // recent
     {"ImgViewer",   false, false, 0xFFC87830},  // not shown by default
 };
-static const int kStaticStartMenuAppCount = 16;
+static const int kStaticStartMenuAppCount = sizeof(s_startMenuApps) / sizeof(s_startMenuApps[0]);
 static const int kMaxDiscoveredStartMenuApps = 8;
 static int s_startMenuAppCount = kStaticStartMenuAppCount;
 static const int kMaxStartMenuRecent = 10;  // Max recent apps in start menu
@@ -1942,6 +1948,9 @@ static const char* const kStaticAllProgramsList[] = {
     "Nexgen PacMan",
     "Notepad",
     "Paint",
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    protected_appmanager_launch_policy::kProtectedNotepadEntry,
+#endif
     "TaskManager",
     "Trash",
 };
@@ -9849,6 +9858,13 @@ void open_terminal()
 bool launch_app(const char* appName)
 {
     if (!appName) return false;
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    if (desktop_str_eq(appName, protected_appmanager_launch_policy::kProtectedNotepadEntry)) {
+        return app::AppManager::launchQualifiedProtectedNotepad(
+            protected_appmanager_launch_policy::kProtectedNotepadEntry,
+            protected_appmanager_launch_policy::kProtectedNotepadIdentity);
+    }
+#endif
     // Bare-metal File Explorer is the kernel-side "Files" app; hosted/compositor
     // code keeps using the "FileExplorer" launch name through DesktopService.
     if (desktop_str_eq(appName, "File Explorer") || desktop_str_eq(appName, "FileExplorer")) appName = "Files";

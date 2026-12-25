@@ -9,6 +9,10 @@
 #include "include/kernel/desktop.h"
 #include "include/kernel/kernel_ipc.h"
 #include "include/kernel/serial_debug.h"
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+#include "include/kernel/native_elf_baremetal.h"
+#include "include/kernel/protected_appmanager_launch_policy.h"
+#endif
 
 extern "C" void desktop_request_redraw();
 
@@ -482,6 +486,25 @@ bool AppManager::launchAppWithParam(const char* name, const char* param) {
     kernel::desktop::record_recent_program(name);
     return true;
 }
+
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+bool AppManager::launchQualifiedProtectedNotepad(const char* entryName,
+                                                  const char* applicationId) {
+    using namespace protected_appmanager_launch_policy;
+    if (!s_initialized ||
+        !authorize_notepad_entry(entryName, applicationId)) {
+        AppLogger::logLaunch(kProtectedNotepadEntry, LaunchResult::NotAvailable);
+        return false;
+    }
+
+    update();
+    const bool launched = native_elf::launch(kProtectedNotepadIdentity);
+    AppLogger::logLaunch(kProtectedNotepadEntry,
+                         launched ? LaunchResult::Success : LaunchResult::FailedToInit);
+    if (launched) kernel::desktop::record_recent_program(kProtectedNotepadEntry);
+    return launched;
+}
+#endif
 
 void AppManager::closeApp(KernelApp* app) {
     if (!s_initialized || !app) return;

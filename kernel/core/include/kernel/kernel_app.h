@@ -297,6 +297,14 @@ public:
     
     // Launch an app with a parameter (e.g., filename)
     static bool launchAppWithParam(const char* name, const char* param);
+
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    // Explicit qualification-only AppManager route. The implementation accepts
+    // only the pinned Notepad entry and identity and delegates authentication,
+    // grants, task ownership, and cleanup to the protected Native ELF runtime.
+    static bool launchQualifiedProtectedNotepad(const char* entryName,
+                                                const char* applicationId);
+#endif
     
     // Close an app
     static void closeApp(KernelApp* app);
