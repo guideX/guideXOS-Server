@@ -73,6 +73,14 @@
     "inherited": "NAVHTTPS33 guest clock-boundary and QMP-reset evidence for the unchanged guest code and same recorded QEMU configuration; it cannot prove host clocks cannot change.",
     "qac_guest_run": "not-run; no guest behavior changed"
   },
+  "qac_read_only": {
+    "commands": ["GuideXOS.QAC.Cli.exe status", "GuideXOS.QAC.Cli.exe list"],
+    "exit_codes": [0, 0],
+    "observation": "One running managed guideXOSServer acceptance reservation with one QEMU child; no queued or blocked reservation.",
+    "reservation_id": "cb9d05c0c41943d3838b17976b35d8b2",
+    "qemu_pid": 8456,
+    "action": "left untouched; no admission request"
+  },
   "preservation": {
     "modified_libsodium_files": 23,
     "libsodium_files_in_scope_commit": false,

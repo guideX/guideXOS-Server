@@ -430,7 +430,10 @@ log hashes, and binary hashes are in
 
 No new QAC guest was run because no guest behavior changed. The NAVHTTPS33
 guest evidence remains inherited evidence for the unchanged code and tested
-configuration. No public HTTPS request was made.
+configuration. Read-only QAC `status` and `list` both exited 0. They observed
+one running managed `guideXOSServer` acceptance reservation and its QEMU child;
+it was left untouched, and no admission request was made. No public HTTPS
+request was made.
 
 At start, the worktree contained 23 modified libsodium files and the
 pre-existing untracked output, recovery, evidence, cache, and temporary roots.
