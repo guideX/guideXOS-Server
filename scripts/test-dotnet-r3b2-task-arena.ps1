@@ -140,7 +140,7 @@ foreach ($entry in @(
 }
 
 # 4
-Check ((Sha $ProductionKernel) -eq '1252F46BD2DE7D4B4CF8C4A45B1CD69984E4DF3B6E461E49261D6BD3A0DC96A7') 'production kernel is byte-identical to the accepted kernel'
+Check ((Sha $ProductionKernel) -eq 'A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9') 'production kernel is byte-identical to the accepted kernel'
 $production = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($ProductionKernel))
 $port = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($FixtureKernel))
 Check (-not $production.Contains('TASK-ARENA-R3B2') -and -not $production.Contains('TASK-MEMORY')) 'production kernel has no task-memory or R3B2 text'

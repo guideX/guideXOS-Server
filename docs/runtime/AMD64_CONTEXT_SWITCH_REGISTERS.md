@@ -1,6 +1,6 @@
 # AMD64 context switch: lost callee-saved registers
 
-**Fixed in `d68e39c4`. Verified hosted, and in one guest boot of the task-arena fixture kernel.** Notes also passed one guest boot on the production kernel with this fix. The pinned production hash has not been changed.
+**Fixed in `d68e39c4`. Verified hosted, and in one guest boot of the task-arena fixture kernel.** Notes also passed one guest boot on the production kernel with this fix. **That kernel, `A31962E9...EAC9`, is the accepted production kernel since 2026-12-25.**
 
 ## Defect
 
@@ -29,7 +29,7 @@ The hosted scheduler rig used Windows fibers, which preserve every register and 
 | R3A5 Notes, C188R11 | 67/67, 7/7 |
 | Mutex and stack-bounds smoke | PASS; stack-bounds with `-SkipFullKernelBuild` |
 
-The seven failing checks are known pins: the worker gate and R3B2 each pin the old production hash, and five pin superseded sources. None was changed.
+The seven failing checks were known pins: the worker gate and R3B2 each pinned the old production hash, and five pin superseded sources. The two hash pins were updated on acceptance; the other five remain.
 
 **Still simulated in hosted tests:** the timer, the interrupt flag and CR3.
 
@@ -40,16 +40,16 @@ Both built from clean `d68e39c4`.
 | Kernel | SHA-256 | Guest |
 | --- | --- | --- |
 | Task-arena fixture | `EFDDB4B5EE0777551D61659BA76EF9BE4D97851965E370F425E97BA975C99F7A` | Booted once, PASS |
-| Production candidate | `A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9` | Notes boot, PASS 13/13. **Pin not updated** |
+| Production | `A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9` | Notes boot, PASS 13/13. **Accepted** |
 
-This candidate replaces `BA26A965...3373`, which has the defect. Against the accepted `1252F46B...96A7`, which also has it, only `core/process.o` and `arch/context_switch.o` differ, apart from one build timestamp. 
+It replaces the earlier candidate `BA26A965...3373`, which has the defect. Against the previously accepted `1252F46B...96A7`, which also has it, only `core/process.o` and `arch/context_switch.o` differ, apart from one build timestamp. 
 In production code, only the NativeAOT worker path creates kernel threads. Whether Notes ever resumes a blocked thread has not been checked.
 
-## Notes on the production candidate
+## Notes on the new production kernel
 
 One QAC-managed boot on 2026-12-25, no retry. Run directory: `recovery3-r3b3-notes-guest-20261225T140834Z`. It repeats the accepted R3A5 run with the same bootloader, ramdisk, input, runner and evaluator. Only the kernel differs.
 
-| Item | Accepted kernel `1252F46B...96A7` | Candidate `A31962E9...EAC9` |
+| Item | Previous kernel `1252F46B...96A7` | New kernel `A31962E9...EAC9` |
 | --- | --- | --- |
 | R3A5 milestones M1-M13 | PASS | **PASS** |
 | Typed text | 16 changes, `len=111 caret=31` | Same |
@@ -62,4 +62,15 @@ Ignoring numbers and timer messages, the serial logs have the same lines. The on
 
 **What this does not show.** The log does not record thread switches, so this is evidence that Notes did not regress, not that Notes exercised the repaired switch or the thread-exit fix. The fixture boot is the guest evidence for the switch.
 
-Accepting the candidate means updating the pinned hash in `scripts/test-dotnet-r3b2-task-arena.ps1` and `scripts/test-dotnet-r3b3-worker-gate.ps1`. That is a separate decision.
+## Acceptance
+
+Accepted by the repository owner on 2026-12-25. The pinned hash was updated in `scripts/test-dotnet-r3b2-task-arena.ps1` and `scripts/test-dotnet-r3b3-worker-gate.ps1`.
+
+| Check after the update | Result |
+| --- | --- |
+| R3B2 suite | **PASS 53/53**, 18/18 mutants |
+| Worker-gate suite | **PASS 24/24**, 15/15 mutants |
+| Worker-gate suite given the previous kernel | Fails the hash check, as it should |
+| Second production build | Byte-identical, `A31962E9...EAC9` |
+
+Earlier reports name `1252F46B...96A7` as the accepted kernel. They describe their own time and were not changed.

@@ -118,7 +118,7 @@ Check (-not ($worker + $stop + $header).Contains('terminate_process_threads')) '
 
 # 3
 Check ((Sha $FixtureImage) -eq '837E8894108D6F35A73DBB453ABBD5B1F92978DFB46DC6F93FFDF029D593B945') 'fixture image is the accepted R3B2 image'
-Check ((Sha $ProductionKernel) -eq '1252F46BD2DE7D4B4CF8C4A45B1CD69984E4DF3B6E461E49261D6BD3A0DC96A7') 'production kernel is byte-identical to the accepted kernel'
+Check ((Sha $ProductionKernel) -eq 'A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9') 'production kernel is byte-identical to the accepted kernel'
 Check (-not [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($ProductionKernel)).Contains('TASK-ARENA-R3B3')) 'production kernel has no gate text'
 Check ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($FixtureKernel)).Contains('[TASK-ARENA-R3B3] worker-stop=')) 'fixture kernel carries the stop'
 
