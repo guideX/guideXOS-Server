@@ -79,6 +79,7 @@
     "git_fsck_exit_code": 0,
     "dangling_git_objects": "reported and left untouched",
     "concurrent_navhttps35_review": "db873f899e5f94a702430ba9882c15fc60f7f39c; left untouched and outside scope",
+    "test_cache": "The unittest runs wrote bytecode into the pre-existing untracked tests/__pycache__/ directory; it was left intact and outside scope.",
     "legacy_fixed_output_after_review": {
       "path": "out/navhttps30-guest-qualification/evidence/binary-check.json",
       "current_sha256": "19436507b5ca6216bd1662d293f5a61da15c7c36ed1141e709848d4e68091d9c",

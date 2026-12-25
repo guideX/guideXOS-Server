@@ -448,7 +448,11 @@ production authority review`. That concurrent commit adds only
 of the recorded starting HEAD and was preserved. This NAVHTTPS34 closeout is
 based on that updated branch tip.
 
-One preservation exception is recorded: invoking
+Two qualification side effects are recorded. The Python test runs wrote
+bytecode files into the pre-existing untracked `tests/__pycache__/` directory.
+That directory was left intact and its bytecode remains outside the commit.
+
+The second side effect occurred when
 `python tools/navhttps30_binary_check.py --help` ran the legacy audit instead
 of showing help and rewrote its fixed untracked output
 `out/navhttps30-guest-qualification/evidence/binary-check.json` (current
