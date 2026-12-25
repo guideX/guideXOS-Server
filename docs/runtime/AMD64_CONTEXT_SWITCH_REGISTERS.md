@@ -1,6 +1,6 @@
 # AMD64 context switch: lost callee-saved registers
 
-**Fixed in `d68e39c4`. Verified hosted, and in one guest boot of the task-arena fixture kernel.** The production kernel with this fix has not been booted.
+**Fixed in `d68e39c4`. Verified hosted, and in one guest boot of the task-arena fixture kernel.** Notes also passed one guest boot on the production kernel with this fix. The pinned production hash has not been changed.
 
 ## Defect
 
@@ -40,8 +40,26 @@ Both built from clean `d68e39c4`.
 | Kernel | SHA-256 | Guest |
 | --- | --- | --- |
 | Task-arena fixture | `EFDDB4B5EE0777551D61659BA76EF9BE4D97851965E370F425E97BA975C99F7A` | Booted once, PASS |
-| Production candidate | `A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9` | **Not booted, not accepted** |
+| Production candidate | `A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9` | Notes boot, PASS 13/13. **Pin not updated** |
 
-This candidate replaces `BA26A965...3373`, which has the defect. Against the accepted `1252F46B...96A7`, which also has it, only `core/process.o` and `arch/context_switch.o` differ, apart from one build timestamp. Notes must be qualified on the candidate before the pinned hash changes.
-
+This candidate replaces `BA26A965...3373`, which has the defect. Against the accepted `1252F46B...96A7`, which also has it, only `core/process.o` and `arch/context_switch.o` differ, apart from one build timestamp. 
 In production code, only the NativeAOT worker path creates kernel threads. Whether Notes ever resumes a blocked thread has not been checked.
+
+## Notes on the production candidate
+
+One QAC-managed boot on 2026-12-25, no retry. Run directory: `recovery3-r3b3-notes-guest-20261225T140834Z`. It repeats the accepted R3A5 run with the same bootloader, ramdisk, input, runner and evaluator. Only the kernel differs.
+
+| Item | Accepted kernel `1252F46B...96A7` | Candidate `A31962E9...EAC9` |
+| --- | --- | --- |
+| R3A5 milestones M1-M13 | PASS | **PASS** |
+| Typed text | 16 changes, `len=111 caret=31` | Same |
+| Arena used at launch and at the end | 58,880 bytes | Same |
+| Managed callbacks | 56 | Same |
+| Peak boot stack | `0x32F0` | Same |
+| 45 s stability window | Passed | Passed |
+
+Ignoring numbers and timer messages, the serial logs have the same lines. The one exception is a line that a timer message split in the accepted log. The reservation was released and no QEMU was left running.
+
+**What this does not show.** The log does not record thread switches, so this is evidence that Notes did not regress, not that Notes exercised the repaired switch or the thread-exit fix. The fixture boot is the guest evidence for the switch.
+
+Accepting the candidate means updating the pinned hash in `scripts/test-dotnet-r3b2-task-arena.ps1` and `scripts/test-dotnet-r3b3-worker-gate.ps1`. That is a separate decision.

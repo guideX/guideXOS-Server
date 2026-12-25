@@ -133,7 +133,7 @@ The normal stop is not affected: the worker's exit makes the joining thread read
 
 ## Next
 
-1. Qualify Notes on the new production candidate, if authorized.
+1. Decide whether to accept the new production candidate. Notes passed one guest boot on it; see `docs/runtime/AMD64_CONTEXT_SWITCH_REGISTERS.md`.
 2. The rest of the discard order: fiber-local storage and thread store, TLS and GS base, events, VM regions, image pages, kernel copies, arena.
 
 ## Files
