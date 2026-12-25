@@ -1,0 +1,4 @@
+PASS: bounded runnable queue, task identity/generation, workload-loop RIP windows, stable context layout, and saved-frame validation
+LIMIT: hosted contract test only; it does not establish hardware task switching or guest isolation
+TEST_EXE=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-multitask-scheduler-contract\amd64_multitask_scheduler_contract_test.exe
+TEST_EXE_SHA256=402626aebcf082d19d74a4f45cf3ce421fe4ac0b8e41cbceb65bdd768fa9f5c1

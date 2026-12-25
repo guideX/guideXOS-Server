@@ -1,0 +1,6 @@
+PASS: cancellation identity/generation, lifecycle, eligibility, off-stack reap, and continuation contracts
+PASS: assembly handoff restores kernel CR3/segments/FS/GS and enters the saved lifecycle continuation without IRETQ
+PASS: S22R31 boot gate waits for post-mount/package readiness and normal task baselines before non-cooperative entry
+LIMIT: hosted contract and source audit only; guest execution remains separate evidence
+TEST_EXE=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-task-termination-contract\amd64_task_termination_contract_test.exe
+TEST_EXE_SHA256=885d23fbda121fbdf76894d18d6c78732215dfdd168eb8dd4c80de8f2e2c20c3

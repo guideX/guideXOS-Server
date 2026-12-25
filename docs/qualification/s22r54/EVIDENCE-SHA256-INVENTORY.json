@@ -1,0 +1,272 @@
+{
+  "format": "guideXOS-S22R54-evidence-sha256",
+  "sourceCommit": "b8d6e0472902fb973bff9374a188d76af6b65667",
+  "qualifiedIsoSha256": "991b7a7384000d7b5036354d72748607863d02ee751c3f151ba0bca46e00598f",
+  "entries": [
+    {
+      "path": "build-provenance.json",
+      "size": 1513,
+      "sha256": "51dc6269c5e3f3a3cfd1f1075fc7e7a72d280e446102aa621f4b1159e79ba0df"
+    },
+    {
+      "path": "guest/fxsave-A/qac-final-census.txt",
+      "size": 344,
+      "sha256": "19d2e66361b5dab783952a1de14b702ec05a93a94f9f654a2424dcc6c3362d22"
+    },
+    {
+      "path": "guest/fxsave-A/qac-inspect-active.json",
+      "size": 591,
+      "sha256": "26010779a3ffff99246706dacba92008f4256bf64be1b0fbd0614d4cec6c88c2"
+    },
+    {
+      "path": "guest/fxsave-A/qac-inspect-final.json",
+      "size": 613,
+      "sha256": "56005855f10eb798f76e2b00b8205f5c86e24a0815c2c80aa0be4c3a9cc58ba5"
+    },
+    {
+      "path": "guest/fxsave-A/qmp.log.gz",
+      "size": 14207,
+      "sha256": "8f07a1c17b0a5f89dd004f917378e7d03664e4cc05210c3badfc1893abbc5442"
+    },
+    {
+      "path": "guest/fxsave-A/serial.log.gz",
+      "size": 21313,
+      "sha256": "6bbcc457528605ee9006c843a187440c6d6428b88949220d6b173186368104e1"
+    },
+    {
+      "path": "guest/fxsave-A/summary.json",
+      "size": 1867,
+      "sha256": "4fd2c30660ee9c49b17f167c1fe67d94bb926948659a3fa3fdf7fe5756ec19bc"
+    },
+    {
+      "path": "guest/fxsave-B/qac-final-census.txt",
+      "size": 344,
+      "sha256": "f436810ae956cee07bfa966694d8c023fecea1043e694073ab9c35bb2e055911"
+    },
+    {
+      "path": "guest/fxsave-B/qac-inspect-active.json",
+      "size": 592,
+      "sha256": "0e8d01ecda0b373827a316462c00533a77704a0cde1f3bf08a7b172a711ead3c"
+    },
+    {
+      "path": "guest/fxsave-B/qac-inspect-final.json",
+      "size": 613,
+      "sha256": "66b4118599d72b7cbc3c5d5dab0dcc786431c317af4fa5c0ab1019c40db4778b"
+    },
+    {
+      "path": "guest/fxsave-B/qmp.log.gz",
+      "size": 4960,
+      "sha256": "7d5803b29e20f6e4174032b3c74f4c349087ec46bae9d4658cc8bdf20d41d9ff"
+    },
+    {
+      "path": "guest/fxsave-B/serial.log.gz",
+      "size": 19216,
+      "sha256": "1cf88a860c861626b8340a37264e1bdef34a10f32521ad73cd8fc890f0424c4d"
+    },
+    {
+      "path": "guest/fxsave-B/summary.json",
+      "size": 1866,
+      "sha256": "cfc0c2b56663dbebb80d1a0ecde2e8fc1bf91d91e2d6beb3614cfcd78862cf8f"
+    },
+    {
+      "path": "guest/screenshots/fxsave-A-protected-and-production-menu.png",
+      "size": 610369,
+      "sha256": "6d71b963eefa25edb49de13e8440a9fb6f473b331cd68010dae0a5dc6eee0ad9"
+    },
+    {
+      "path": "guest/screenshots/fxsave-B-saved-after-relaunch.png",
+      "size": 663949,
+      "sha256": "8cc5d0d4c6a82ae4dca52fa78e20e3a67fc9250ea348da9d3d743c404ad54e81"
+    },
+    {
+      "path": "guest/screenshots/xsave-A-saved.png",
+      "size": 663966,
+      "sha256": "d55adb0d4bebe8b5453243067a01ba9585d794883d8e5b2b0f7c4a77db3d9028"
+    },
+    {
+      "path": "guest/screenshots/xsave-B-saved-after-relaunch.png",
+      "size": 663871,
+      "sha256": "1dfd11342c46324d53c9b41de7a9b89c7ddb94486118df8ffdec4911dfb0833c"
+    },
+    {
+      "path": "guest/xsave-A/qac-final-census.txt",
+      "size": 344,
+      "sha256": "e35f2cacacd489040730189219beda82120256b7ef78ec9d492c74bb32b40590"
+    },
+    {
+      "path": "guest/xsave-A/qac-inspect-active.json",
+      "size": 590,
+      "sha256": "7c5e6e47f4ba1e460e86ea6b54e48966274124e98e475c0097c2570788c0cbfa"
+    },
+    {
+      "path": "guest/xsave-A/qac-inspect-final.json",
+      "size": 612,
+      "sha256": "1fdfc068189cb40ad1f5ece6510d2c401e63de3b5f4638ef6cb90eddde559866"
+    },
+    {
+      "path": "guest/xsave-A/qmp.log.gz",
+      "size": 14236,
+      "sha256": "9abed740a3dcf66a7616ad93db2fca5d04c5460e83e8ff68cba330b94d6b6b28"
+    },
+    {
+      "path": "guest/xsave-A/serial.log.gz",
+      "size": 21087,
+      "sha256": "df656aa3bc60cbfd226b446c9e042da44b8d73cdedfded2aac2706edaad6db7b"
+    },
+    {
+      "path": "guest/xsave-A/summary.json",
+      "size": 1863,
+      "sha256": "60699236dca6718e2ca4b9dcee8c2e9b8aa83f3d33269c5cf061ba68b28df9e3"
+    },
+    {
+      "path": "guest/xsave-B/qac-final-census.txt",
+      "size": 344,
+      "sha256": "1b352a2d5fc0d0a01409dc354d542093cf1b9cc0ae35994a36a796105d76b24e"
+    },
+    {
+      "path": "guest/xsave-B/qac-inspect-active.json",
+      "size": 591,
+      "sha256": "79163f6eb5a7d3054f8d1964bf5fc6b4af4295d3231b6511fa94439cb0121fe7"
+    },
+    {
+      "path": "guest/xsave-B/qac-inspect-final.json",
+      "size": 612,
+      "sha256": "5d83e9cb941eed1572af385ecdac24f2411fd77433ff4e41ffa998019c4869c0"
+    },
+    {
+      "path": "guest/xsave-B/qmp.log.gz",
+      "size": 4950,
+      "sha256": "c05872142e1ab3a9ff6fd7caacd7ccc6e41ac52ed8859e3573758711afe270fd"
+    },
+    {
+      "path": "guest/xsave-B/serial.log.gz",
+      "size": 19216,
+      "sha256": "311957cb204e64b9ea7fcb66039c4e9822f8119cb8f4fb19e66fa7c07263a4ad"
+    },
+    {
+      "path": "guest/xsave-B/summary.json",
+      "size": 1863,
+      "sha256": "bf9c7bc6dcec3c65242ea86ed6b376da502495bd8a6211292644bcbdcc078fde"
+    },
+    {
+      "path": "hosted-results.json",
+      "size": 3380,
+      "sha256": "f1d2ea37703d40de16a828e015ce388a3af5f85eb5820fc1ae699515a05063f3"
+    },
+    {
+      "path": "hosted/protected_document_service_test.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hosted/protected_notepad_dispatch_test.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hosted/protected_notepad_model_test.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hosted/protected_reap_contract_test.log",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hosted/test-amd64-context-switch.log",
+      "size": 820,
+      "sha256": "d336c98f5c963aeb19add40154fee1028a3912eb028e0e3bc346b35c0812b7d1"
+    },
+    {
+      "path": "hosted/test-amd64-exception-recovery-contract.log",
+      "size": 375,
+      "sha256": "c0f3c3773161ae7585cb8de33bc938e77908447d9c8ef1bbbd4ec1000fd589de"
+    },
+    {
+      "path": "hosted/test-amd64-extended-state-contract.log",
+      "size": 448,
+      "sha256": "9b637ce73a6cc7aa5c096100023cbb9f173f02ea9f3e9a781c8d9f2b13c6f1a0"
+    },
+    {
+      "path": "hosted/test-amd64-multitask-scheduler-contract.log",
+      "size": 459,
+      "sha256": "b2a4be38efe0d690cc6684c4bfdbe77c645571829c0a579a936cfb38e42e5338"
+    },
+    {
+      "path": "hosted/test-amd64-protected-resource-syscall-contract.log",
+      "size": 452,
+      "sha256": "f7df9983f50efa2a3d4e877f7e11701bfb16f9065192d3ed61b5891e95d2b9ef"
+    },
+    {
+      "path": "hosted/test-amd64-protected-task-contract.log",
+      "size": 215,
+      "sha256": "0ab0b4f2548f4a63ee5beac4fa4223a48268206424e9306bda809eb5510e1963"
+    },
+    {
+      "path": "hosted/test-amd64-task-termination-contract.log",
+      "size": 651,
+      "sha256": "c877c59885b4d9188096e50f5a6907fb763cd50878d34196cb16d017bf3f4172"
+    },
+    {
+      "path": "hosted/test-amd64-timer-preemption-contract.log",
+      "size": 418,
+      "sha256": "1a2bac424f203e5358d718b7333a03098ca4bc5751b19e6f2573abe709849334"
+    },
+    {
+      "path": "hosted/test-cpl3-fault-recovery-diagnostic-gate.log",
+      "size": 227,
+      "sha256": "88340619b8f60c20b947444bb3e2a5f1996b425636cf1bb6288ffd52388aaf54"
+    },
+    {
+      "path": "hosted/test-native-elf-security-policy.log",
+      "size": 1981,
+      "sha256": "ffa28899fa40b0c51d1eab3f3137a6c0c814da8b6cea836f5bdd96e4a534b4b1"
+    },
+    {
+      "path": "hosted/test-s22r37-protected-elf.log",
+      "size": 6275,
+      "sha256": "0192831acfe3557e4f03d3cec87f79ad9fcefef3572942d81316ea383d61a918"
+    },
+    {
+      "path": "hosted/test-s22r38-protected-execution.log",
+      "size": 50,
+      "sha256": "e868434f8c25a474f406f7871d27a48d212d60370168abecda35e4d0ca6817e3"
+    },
+    {
+      "path": "hosted/test-s22r39-protected-services.log",
+      "size": 138,
+      "sha256": "7fbba05cbfdd6da3ed1559a2793f170e4b8915767e768da185d237d406912995"
+    },
+    {
+      "path": "hosted/test-s22r40-pilot.log",
+      "size": 139,
+      "sha256": "7dfd84d45ac9d973abc9a77938acc2470b8187809e0fcceb6e1e6e40e88f723c"
+    },
+    {
+      "path": "hosted/test-s22r41-launch-policy.log",
+      "size": 43,
+      "sha256": "1336f1ee70617052f3f5526d9ef4daef330913fefc22d040546a7fce2640df99"
+    },
+    {
+      "path": "hosted/test-s22r42-window-contract.log",
+      "size": 42,
+      "sha256": "5c11b31f733d7529d3bc434f1fe56b83f1e00a02855a33800d1c55804411f35f"
+    },
+    {
+      "path": "hosted/test-s22r54-appmanager-launch-policy.log",
+      "size": 60,
+      "sha256": "cc9fa60e55b28a4f7803a13c2cf636afe2b15e8434dadc2aed753c047853f51c"
+    },
+    {
+      "path": "QAC-CLEANUP-CENSUS.json",
+      "size": 12207,
+      "sha256": "046d4799379cc6af378da2430759649c9bab03405b6206eb03f993a98cabc1ce"
+    },
+    {
+      "path": "SHA256-INVENTORY.json",
+      "size": 2981,
+      "sha256": "715f71d7df454f30d4cfc9d925dbbf24b4ed90b28b6c89b394e403d8273c7bc6"
+    }
+  ]
+}

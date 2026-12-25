@@ -1,58 +1,117 @@
 {
-  "sourceCommit": "4ecca19fb699df9cb69826d3ba5dccee9ed088ef",
-  "outcome": "PASS",
-  "s22r37_to_s22r53_regressions": {
-    "count": 16,
-    "passed": 16,
-    "failed": 0,
-    "results": [
-      "test-s22r37-protected-elf",
-      "test-s22r38-protected-execution",
-      "test-s22r39-protected-services",
-      "test-s22r40-pilot",
-      "test-s22r41-launch-policy",
-      "test-s22r42-window-contract",
-      "test-amd64-context-switch",
-      "test-amd64-exception-recovery-contract",
-      "test-amd64-extended-state-contract",
-      "test-amd64-multitask-scheduler-contract",
-      "test-amd64-protected-resource-syscall-contract",
-      "test-amd64-protected-task-contract",
-      "test-amd64-task-termination-contract",
-      "test-amd64-timer-preemption-contract",
-      "test-cpl3-fault-recovery-diagnostic-gate",
-      "test-native-elf-security-policy"
-    ],
-    "artifactDirectory": "D:\\CodexArtifacts\\S22R54\\hosted\\regression-runs-v2"
-  },
-  "appmanager_identity_contract": {
+  "sourceCommit": "b8d6e0472902fb973bff9374a188d76af6b65667",
+  "appManagerLaunchPolicy": {
+    "test": "s22r54_appmanager_launch_policy_test",
     "compileExit": 0,
     "runExit": 0,
-    "artifactDirectory": "D:\\CodexArtifacts\\S22R54\\hosted\\notepad-rerun\\appmanager-policy"
+    "log": "hosted/test-s22r54-appmanager-launch-policy.log"
   },
-  "protected_notepad_hosted_contracts": {
-    "count": 4,
-    "passed": 4,
-    "failed": 0,
-    "artifactDirectory": "D:\\CodexArtifacts\\S22R54\\hosted\\notepad-rerun"
-  },
-  "production_default_handler": {
-    "assertionsPassed": 54,
-    "assertionsTotal": 54,
-    "persistenceCyclesPassed": 100,
-    "ordinaryOpenDispatchesPassed": 100,
-    "oneTimeOpenWithDispatchesPassed": 100,
-    "defaultHandler": "gxos.builtin.notepad",
-    "artifactDirectory": "D:\\CodexArtifacts\\S22R54\\hosted\\notepad-rerun"
-  },
-  "legacy_notepad_isolation": {
-    "assertionsPassed": 43,
-    "assertionsTotal": 43,
-    "overlapCyclesPassed": 100,
-    "maximumSimultaneousDocuments": 8,
-    "finalNotepadProcesses": 0,
-    "finalNotepadWindows": 0,
-    "runtimeLog": "D:\\dev\\guideXOSServer\\tmp\\phase22-notepad-isolation-phase22-notepad-isolation-34eb555f92ac4bbf9dd037304f6050cc.runtime.log",
-    "summaryLog": "D:\\dev\\guideXOSServer\\tmp\\phase22-notepad-isolation-phase22-notepad-isolation-34eb555f92ac4bbf9dd037304f6050cc.log"
-  }
+  "s22r34ToS22r53Regressions": [
+    {
+      "test": "test-s22r37-protected-elf",
+      "exitCode": 0,
+      "log": "hosted/test-s22r37-protected-elf.log"
+    },
+    {
+      "test": "test-s22r38-protected-execution",
+      "exitCode": 0,
+      "log": "hosted/test-s22r38-protected-execution.log"
+    },
+    {
+      "test": "test-s22r39-protected-services",
+      "exitCode": 0,
+      "log": "hosted/test-s22r39-protected-services.log"
+    },
+    {
+      "test": "test-s22r40-pilot",
+      "exitCode": 0,
+      "log": "hosted/test-s22r40-pilot.log"
+    },
+    {
+      "test": "test-s22r41-launch-policy",
+      "exitCode": 0,
+      "log": "hosted/test-s22r41-launch-policy.log"
+    },
+    {
+      "test": "test-s22r42-window-contract",
+      "exitCode": 0,
+      "log": "hosted/test-s22r42-window-contract.log"
+    },
+    {
+      "test": "test-amd64-context-switch",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-context-switch.log"
+    },
+    {
+      "test": "test-amd64-exception-recovery-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-exception-recovery-contract.log"
+    },
+    {
+      "test": "test-amd64-extended-state-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-extended-state-contract.log"
+    },
+    {
+      "test": "test-amd64-multitask-scheduler-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-multitask-scheduler-contract.log"
+    },
+    {
+      "test": "test-amd64-protected-resource-syscall-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-protected-resource-syscall-contract.log"
+    },
+    {
+      "test": "test-amd64-protected-task-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-protected-task-contract.log"
+    },
+    {
+      "test": "test-amd64-task-termination-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-task-termination-contract.log"
+    },
+    {
+      "test": "test-amd64-timer-preemption-contract",
+      "exitCode": 0,
+      "log": "hosted/test-amd64-timer-preemption-contract.log"
+    },
+    {
+      "test": "test-cpl3-fault-recovery-diagnostic-gate",
+      "exitCode": 0,
+      "log": "hosted/test-cpl3-fault-recovery-diagnostic-gate.log"
+    },
+    {
+      "test": "test-native-elf-security-policy",
+      "exitCode": 0,
+      "log": "hosted/test-native-elf-security-policy.log"
+    }
+  ],
+  "protectedNotepadContracts": [
+    {
+      "test": "protected_notepad_model_test",
+      "compileExit": 0,
+      "runExit": 0,
+      "log": "hosted/protected_notepad_model_test.log"
+    },
+    {
+      "test": "protected_notepad_dispatch_test",
+      "compileExit": 0,
+      "runExit": 0,
+      "log": "hosted/protected_notepad_dispatch_test.log"
+    },
+    {
+      "test": "protected_document_service_test",
+      "compileExit": 0,
+      "runExit": 0,
+      "log": "hosted/protected_document_service_test.log"
+    },
+    {
+      "test": "protected_reap_contract_test",
+      "compileExit": 0,
+      "runExit": 0,
+      "log": "hosted/protected_reap_contract_test.log"
+    }
+  ]
 }

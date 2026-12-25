@@ -1,0 +1,3 @@
+PASS: normalized exception frames, error-code classes, CPL origin, task identity, CR3, continuation, fault preservation, and unsafe-recovery rejection
+TEST_EXE=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-exception-recovery-contract\amd64_exception_recovery_contract_test.exe
+TEST_EXE_SHA256=435429dbf7d7e26863002274c12c794aa722c8060eeef9d252c57510ac728ba0

@@ -1,0 +1,8 @@
+PASS: Microsoft x64 voluntary context entry, stack alignment, shadow space, repeated switches, and 8 nonvolatile GPRs
+LIMIT: hosted ABI/context test only; no timer preemption, CPL3, FPU state, or guest scheduling claim
+TEST_EXE=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-context-switch\amd64_context_switch_test.exe
+TEST_EXE_SHA256=7a7bbf9110e4d22d7b88da9dabc2163f07aa48fee6792d7a7411c18146ccf24b
+CONTEXT_OBJECT=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-context-switch\context_switch_asm.obj
+CONTEXT_OBJECT_SHA256=8773e2884eaabf0f781f76f3f05106d81963af8a96982e8d179d1db01aba63a9
+PROBE_OBJECT=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-context-switch\context_switch_probe.obj
+PROBE_OBJECT_SHA256=292a822f5f5d50baf9aea93f4e839dd7cfb923f8f2c31477142e1ca20193fac2

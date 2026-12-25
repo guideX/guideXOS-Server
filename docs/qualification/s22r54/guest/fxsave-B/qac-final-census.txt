@@ -1,0 +1,13 @@
+Coordinator: Online
+Name: guideXOS QAC
+Version: 2.0.0
+PID: 24504
+Started (UTC): 2026-12-24T18:54:54.7943984+00:00
+Uptime: 72148s
+QEMU processes: 0 (0 foreign)
+Managed development limit: 2
+Managed sessions: 0; queued: 0; blocked: 0
+Coordinator: Online (guideXOS QAC 2.0.0)
+Reservations: 0
+Managed sessions: 0
+Queued reservations: 0

@@ -1,0 +1,4 @@
+PASS: CPUID/OSXSAVE/XCR0 gating, XSAVE sizing, FXSAVE fallback, state ownership, per-task TSS RSP0 and FS/GS contracts
+LIMIT: hosted contract checks only; hardware feature and guest entry evidence require the QAC qualification run
+TEST_EXE=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-extended-state-contract\amd64_extended_state_contract_test.exe
+TEST_EXE_SHA256=5ae9dd9317746058e1710e1d0dd22b5a5afec4fda1a3ca8bd91b950bc51a4777

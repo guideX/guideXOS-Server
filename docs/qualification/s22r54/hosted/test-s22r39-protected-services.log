@@ -1,0 +1,2 @@
+APP.ELF SHA256=b76dbe0b0cc7033f2988053619c3fb4cb49d2f9ac132d150e11bc3fca1e9d977
+PASS: S22R39 fixed ELF layout and instruction contracts

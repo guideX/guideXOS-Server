@@ -1,0 +1,4 @@
+PASS: versioned int 0x80 arguments, preserved legacy EXIT number, user bounds/permissions, CPL3 origin, and owner/generation checks
+LIMIT: hosted contract checks do not prove page-table walks or guest execution
+TEST_EXE=D:\CodexArtifacts\S22R54\hosted\regression-final\test-amd64-protected-resource-syscall-contract\amd64_protected_resource_syscall_contract_test.exe
+TEST_EXE_SHA256=80d6f19684864d60b065cd4f0282325bc8728f764dcfbde356bdd764627980aa
