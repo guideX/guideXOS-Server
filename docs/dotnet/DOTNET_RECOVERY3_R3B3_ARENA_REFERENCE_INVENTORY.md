@@ -104,7 +104,7 @@ No single piece can be freed alone. A discard has to cover:
 | Kernel copies in section C | – | Not cleared while bound |
 | Task arena and record page | 17 frames, plus 4 for tables | Yes, once unbound |
 
-**The event table looks full.** It has 8 slots (`kMaxEventSlots`) and startup created 8 events in the hosted run. The probe did not record closes, so some may already be free. If none are, a second image would fail until the first one's events are released.
+**The event table is full** (confirmed later by the R3B3 guest boot: 8 of 8 in use). It has 8 slots (`kMaxEventSlots`) and startup created 8 events in the hosted run. A second image would fail until the first one's events are released.
 
 ## F. Recommendation
 

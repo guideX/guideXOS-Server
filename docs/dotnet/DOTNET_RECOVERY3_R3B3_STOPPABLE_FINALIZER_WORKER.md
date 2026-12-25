@@ -2,9 +2,9 @@
 
 ## Outcome
 
-**Verified hosted. Not run in a guest.**
+**Verified hosted. The one guest boot FAILED at the worker stop** (`join-failed`). The cause is an older defect in the kernel's context switch, not yet fixed. See "Guest boot" below.
 
-In the task-arena fixture profile, the NativeAOT finalizer worker can now be stopped, joined and its slot released. It never enters runtime code. This is the first step of the discard order in `DOTNET_RECOVERY3_R3B3_ARENA_REFERENCE_INVENTORY.md`.
+In hosted tests of the task-arena fixture profile, the NativeAOT finalizer worker can be stopped, joined and its slot released. In the guest the join is refused and the slot is not released. The worker never enters runtime code. This is the first step of the discard order in `DOTNET_RECOVERY3_R3B3_ARENA_REFERENCE_INVENTORY.md`.
 
 Nothing else is released yet. Task A's arena is still bound and still retained, and the runtime still has no shutdown.
 
@@ -29,7 +29,7 @@ The kernel therefore holds the worker before the thread-store attach and before 
 | Check | GS base, allocation cursor, limit and transition frame must be the same before and after |
 | Failure | The launch reports `-1` |
 
-The kernel prints one line: `[TASK-ARENA-R3B3] worker-stop=… status=… thread-state=… workers=… events=… finalizers=never-run`. The `events` field counts the event slots still in use, which will settle the inventory's open question about the 8-slot table on the next guest boot.
+The kernel prints one line: `[TASK-ARENA-R3B3] worker-stop=… status=… thread-state=… workers=… events=… finalizers=never-run`. The `events` field counts the event slots still in use, which settled the inventory's open question about the 8-slot table: all 8 are in use.
 
 ## Hosted verification
 
@@ -62,7 +62,48 @@ The gate suite runs the real scheduler, wait queue, event and thread sources, pl
 
 - **Finalizers never run in this profile**, and `GC.WaitForPendingFinalizers()` would hang. This is not acceptable for Notes without another design: per-thread TLS and a real exit path in the runtime.
 - The small `BackgroundWork` block allocated by the runtime is not freed. It belongs to the image discard.
-- The R3B2 evaluator does not check the new line. It needs a rule for it before the next guest boot.
+- The R3B2 evaluator does not check the new line. `scripts/dotnet/r3b3-guest-evaluate.py` adds M16 and M17 for it.
+- The hosted suites replace the register switch with Windows fibers, which preserve every register. They could not catch the defect below.
+
+## Guest boot
+
+One QAC-managed boot on 2026-12-25, no retry. Run directory: `recovery3-r3b3-guest-20261225T130604Z`.
+
+| Item | Value |
+| --- | --- |
+| Kernel | `2634129CFADD566515C23908B4442AE80E044570C19ABB39C30FD0781F413C68`, clean `90b9fc0a` |
+| Ramdisk | `0A07DE0F8AB95CB6498124599D3BCE644E3DEBFDB1608881042DFD0A21BC7538`, same as R3B2 |
+| Evaluator | `0baf6670`, committed before the boot. Rehearsal 17/17; real R3B2 evidence fails exactly M16 and M17 |
+| Result | **FAIL**. The QAC reservation was released and no QEMU was left running |
+
+```
+[TASK-ARENA-R3B3] worker-stop=fail status=join-failed thread-state=unchanged workers=0x00000001 events=0x00000008 finalizers=never-run
+```
+
+- **M16 and M17 fail** because of the stop itself.
+- **M1, M9 and M15 fail as a consequence.** All three need the successful launch result, the main loop or a passing run. The runner ended the guest at the failure line.
+- **The other twelve pass**, including the whole R3B2 arena session.
+- The failure was reported rather than hidden: the launch returned `-1` and the slot was kept.
+- **All 8 event slots are in use.** A second image cannot start until the first one's events are released.
+
+### Cause: `switch_context` loses two registers
+
+The kernel is built with MinGW, so it follows the Windows x64 calling convention. A called function must preserve `rsi`, `rdi` and `xmm6`-`xmm15`. `switch_context` in `kernel/arch/amd64/context_switch.cpp` saves only `rbx`, `rbp` and `r12`-`r15`.
+
+In this kernel binary:
+
+1. The joining thread blocks in `wait_park`, which keeps the pointer to its own thread record in `rsi`.
+2. The worker exits through `terminate_thread`, which has the pointer to the worker's record in `rsi`, and switches back.
+3. `wait_park` then runs `blocked->state = Running` (`0x1d4971`) through the stale `rsi`. The **worker's** state changes from Terminated to Running.
+4. `native_join_hook` requires the worker to be Terminated (`0x1d4753`). It is not, so the join is refused.
+
+| Evidence | Kind |
+| --- | --- |
+| `join-failed`, slot still active | Guest |
+| Steps 1 to 4 | Read from the disassembly of the booted kernel. The register values were not captured in the guest |
+| The real `switch_context` text loses `rsi`, `rdi` and `xmm6`, and preserves the other six | Run on the host; source and output in the run directory's `diagnosis` folder |
+
+The defect is older than R3B3. It is in every AMD64 kernel built this way, the accepted production kernel included, and matters whenever a blocked thread is resumed by a switch. What it damages depends on what the compiler kept in those registers.
 
 ## Scheduler defect found
 
@@ -76,7 +117,7 @@ The normal stop is not affected: the worker's exit makes the joining thread read
 
 ## Next
 
-1. A guest boot of this step, if authorized.
+1. Fix `switch_context`, with a hosted test of the real switch code. Then a new guest boot, if authorized.
 2. Then the rest of the discard order: fiber-local storage and thread store, TLS and GS base, events, VM regions, image pages, kernel copies, arena.
 
 ## Files
