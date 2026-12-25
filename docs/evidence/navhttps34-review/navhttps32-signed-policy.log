@@ -1,0 +1,17 @@
+test_endpoint_and_key_binding (test_navhttps32_signed_policy.SignedChainTests.test_endpoint_and_key_binding) ... ok
+test_signed_chain_never_authorizes_production (test_navhttps32_signed_policy.SignedChainTests.test_signed_chain_never_authorizes_production) ... ok
+test_stale_chain_and_tighter_limits (test_navhttps32_signed_policy.SignedChainTests.test_stale_chain_and_tighter_limits) ... ok
+test_bounds_and_noncanonical (test_navhttps32_signed_policy.SignedPolicyTests.test_bounds_and_noncanonical) ... ok
+test_duplicate_identity_key_endpoint (test_navhttps32_signed_policy.SignedPolicyTests.test_duplicate_identity_key_endpoint) ... ok
+test_key_substitution_requires_owner_signature (test_navhttps32_signed_policy.SignedPolicyTests.test_key_substitution_requires_owner_signature) ... ok
+test_profile_separation (test_navhttps32_signed_policy.SignedPolicyTests.test_profile_separation) ... ok
+test_revocation (test_navhttps32_signed_policy.SignedPolicyTests.test_revocation) ... ok
+test_rollback_expiry_and_future (test_navhttps32_signed_policy.SignedPolicyTests.test_rollback_expiry_and_future) ... ok
+test_tampering_and_unsigned (test_navhttps32_signed_policy.SignedPolicyTests.test_tampering_and_unsigned) ... ok
+test_unauthorized_and_revoked_owner (test_navhttps32_signed_policy.SignedPolicyTests.test_unauthorized_and_revoked_owner) ... ok
+test_valid_fixture (test_navhttps32_signed_policy.SignedPolicyTests.test_valid_fixture) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.188s
+
+OK

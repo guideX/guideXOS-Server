@@ -1,0 +1,66 @@
+{
+  "ordinary": {
+    "pe": {
+      "machine": 34404,
+      "magic": 523,
+      "entry": 0,
+      "subsystem": 3,
+      "imports": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "elf": {
+      "machine": 62,
+      "entry": 1048576
+    },
+    "pe_sha256": "3181ba64d2c4e8fa3a8beef0cba5ee27f4e8fa11d502f0207d3b0be08c4071ab",
+    "elf_sha256": "5d645fec09dbcd038c2b405bf1772bff28ff5f806e19d64fd9ba8773572a95c9"
+  },
+  "qualification": {
+    "pe": {
+      "machine": 34404,
+      "magic": 523,
+      "entry": 0,
+      "subsystem": 3,
+      "imports": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "elf": {
+      "machine": 62,
+      "entry": 1048576
+    },
+    "pe_sha256": "2babc09684dfcb76b5393be787342e2330dacbaac7ea0f11e5749606f2ca3b51",
+    "elf_sha256": "e830c4d2567ccbc1b8293600f6c574e2b368e8d4af46aae311da4630bed906c9"
+  }
+}

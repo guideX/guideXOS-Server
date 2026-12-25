@@ -1,0 +1,10 @@
+test_candidate_has_separate_discovery_verification_eligibility_and_approval_states (test_navhttps34_source_policy.NavHttps34SourcePolicyTests.test_candidate_has_separate_discovery_verification_eligibility_and_approval_states) ... ok
+test_live_transcript_hash_keys_endpoints_and_packets_match_candidate (test_navhttps34_source_policy.NavHttps34SourcePolicyTests.test_live_transcript_hash_keys_endpoints_and_packets_match_candidate) ... ok
+test_policy_bounds_match_the_six_response_candidate (test_navhttps34_source_policy.NavHttps34SourcePolicyTests.test_policy_bounds_match_the_six_response_candidate) ... ok
+test_public_key_fingerprints_and_key_identities_match_published_keys (test_navhttps34_source_policy.NavHttps34SourcePolicyTests.test_public_key_fingerprints_and_key_identities_match_published_keys) ... ok
+test_three_operator_groups_keys_and_numeric_endpoints_are_distinct (test_navhttps34_source_policy.NavHttps34SourcePolicyTests.test_three_operator_groups_keys_and_numeric_endpoints_are_distinct) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.007s
+
+OK

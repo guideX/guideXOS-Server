@@ -1,0 +1,22 @@
+test_bad_signature_and_malformed_response_are_rejected (test_roughtime_measurement.ChainedMeasurementTests.test_bad_signature_and_malformed_response_are_rejected) ... ok
+test_excessive_uncertainty_is_rejected (test_roughtime_measurement.ChainedMeasurementTests.test_excessive_uncertainty_is_rejected) ... ok
+test_initial_and_chain_entropy_fail_closed (test_roughtime_measurement.ChainedMeasurementTests.test_initial_and_chain_entropy_fail_closed) ... ok
+test_invalid_expected_key_is_rejected (test_roughtime_measurement.ChainedMeasurementTests.test_invalid_expected_key_is_rejected) ... ok
+test_invalid_radius_policy_is_rejected (test_roughtime_measurement.ChainedMeasurementTests.test_invalid_radius_policy_is_rejected) ... ok
+test_invalid_uncertainty_policy_is_rejected_before_probing (test_roughtime_measurement.ChainedMeasurementTests.test_invalid_uncertainty_policy_is_rejected_before_probing) ... ok
+test_late_substantially_earlier_server_is_causally_inconsistent (test_roughtime_measurement.ChainedMeasurementTests.test_late_substantially_earlier_server_is_causally_inconsistent) ... ok
+test_later_server_disagreement_is_separate_from_causal_status (test_roughtime_measurement.ChainedMeasurementTests.test_later_server_disagreement_is_separate_from_causal_status) ... ok
+test_mixed_boot_monotonic_reset_is_rejected (test_roughtime_measurement.ChainedMeasurementTests.test_mixed_boot_monotonic_reset_is_rejected) ... ok
+test_offline_validation_enforces_uncertainty_policy (test_roughtime_measurement.ChainedMeasurementTests.test_offline_validation_enforces_uncertainty_policy) ... ok
+test_repeated_operator_key_or_endpoint_is_rejected (test_roughtime_measurement.ChainedMeasurementTests.test_repeated_operator_key_or_endpoint_is_rejected) ... ok
+test_replayed_response_fails_nonce_binding (test_roughtime_measurement.ChainedMeasurementTests.test_replayed_response_fails_nonce_binding) ... ok
+test_second_pass_only_causal_conflict_preserves_report_evidence (test_roughtime_measurement.ChainedMeasurementTests.test_second_pass_only_causal_conflict_preserves_report_evidence) ... ok
+test_single_unavailable_operator_fails_full_measurement (test_roughtime_measurement.ChainedMeasurementTests.test_single_unavailable_operator_fails_full_measurement) ... ok
+test_total_duration_bound_is_enforced (test_roughtime_measurement.ChainedMeasurementTests.test_total_duration_bound_is_enforced) ... ok
+test_transcript_tampering_and_reordering_are_detected_offline (test_roughtime_measurement.ChainedMeasurementTests.test_transcript_tampering_and_reordering_are_detected_offline) ... ok
+test_valid_three_operator_two_pass_sequence_and_transcript (test_roughtime_measurement.ChainedMeasurementTests.test_valid_three_operator_two_pass_sequence_and_transcript) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.328s
+
+OK

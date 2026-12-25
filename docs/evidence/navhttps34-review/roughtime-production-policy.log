@@ -1,0 +1,8 @@
+test_candidate_is_incomplete_and_cannot_approve_public_time (test_roughtime_production_policy.ProductionPolicyCandidateTests.test_candidate_is_incomplete_and_cannot_approve_public_time) ... ok
+test_navhttps29_candidate_requires_six_chained_responses_but_is_unapproved (test_roughtime_production_policy.ProductionPolicyCandidateTests.test_navhttps29_candidate_requires_six_chained_responses_but_is_unapproved) ... ok
+test_rfc_server_entries_are_v1_ed25519_and_distinct_by_key_and_operator (test_roughtime_production_policy.ProductionPolicyCandidateTests.test_rfc_server_entries_are_v1_ed25519_and_distinct_by_key_and_operator) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK

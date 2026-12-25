@@ -1,0 +1,11 @@
+backend=libsodium-1.0.22 commit=77e1ce5d6dee871c49ef211222ba18ef0c486bda
+freestanding_objects=9 compiler=gcc
+hosted_cases=238 freestanding_cases=238 failures=0
+independent_valid=6 direct_api_cases=22 (21 negative, 1 null-empty success)
+cryptography_reference_checks=7
+wycheproof=valid:117,invalid:64,acceptable:29 (valid accepted; invalid and acceptable rejected)
+unique_cases=238 failures=0
+backend_object_bytes=106136 static_stack_frames=68 largest_frame=4240:D:\dev\guideXOSServer_NAVIGATOR_GENERAL\third_party\libsodium\src\crypto_core\ed25519\ref10\ed25519_ref10.c:822:1:ge25519_scalarmult
+static_stack_frame_sum_upper_bound=24864 dynamic_frame_reports=0
+reachable_call_chain_stack_upper_bound=3824 path=gxos_ed25519_verify_strict -> crypto_sign_ed25519_verify_detached -> _crypto_sign_ed25519_verify_detached -> ge25519_double_scalarmult_vartime -> D:\dev\guideXOSServer_NAVIGATOR_GENERAL\third_party\libsodium\src\crypto_core\ed25519\ref10\ed25519_ref10.c:ge25519_madd -> D:\dev\guideXOSServer_NAVIGATOR_GENERAL\third_party\libsodium\src\crypto_core\ed25519\ref10\ed25519_ref10.c:fe25519_mul
+reachable_unmeasured_callees=none

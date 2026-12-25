@@ -1,0 +1,28 @@
+test_controlled_udp_server_round_trip (test_roughtime_v1.RoughtimeV1Tests.test_controlled_udp_server_round_trip) ... ok
+test_corrupted_response_signature_rejects (test_roughtime_v1.RoughtimeV1Tests.test_corrupted_response_signature_rejects) ... ok
+test_excessive_radius_rejects (test_roughtime_v1.RoughtimeV1Tests.test_excessive_radius_rejects) ... ok
+test_expired_measurement_is_not_fresh (test_roughtime_v1.RoughtimeV1Tests.test_expired_measurement_is_not_fresh) ... ok
+test_inconsistent_server_intervals_reject_sequence (test_roughtime_v1.RoughtimeV1Tests.test_inconsistent_server_intervals_reject_sequence) ... ok
+test_invalid_delegated_certificate_signature_rejects (test_roughtime_v1.RoughtimeV1Tests.test_invalid_delegated_certificate_signature_rejects) ... ok
+test_invalid_merkle_path_rejects (test_roughtime_v1.RoughtimeV1Tests.test_invalid_merkle_path_rejects) ... ok
+test_invalid_timestamp_bounds_reject (test_roughtime_v1.RoughtimeV1Tests.test_invalid_timestamp_bounds_reject) ... ok
+test_inverted_delegated_key_validity_rejects (test_roughtime_v1.RoughtimeV1Tests.test_inverted_delegated_key_validity_rejects) ... ok
+test_malformed_packet_rejects (test_roughtime_v1.RoughtimeV1Tests.test_malformed_packet_rejects) ... ok
+test_merkle_index_with_missing_levels_rejects (test_roughtime_v1.RoughtimeV1Tests.test_merkle_index_with_missing_levels_rejects) ... ok
+test_missing_secure_randomness_rejects (test_roughtime_v1.RoughtimeV1Tests.test_missing_secure_randomness_rejects) ... ok
+test_network_timeout_rejects_and_closes_socket (test_roughtime_v1.RoughtimeV1Tests.test_network_timeout_rejects_and_closes_socket) ... ok
+test_replay_of_previous_response_rejects_for_fresh_request (test_roughtime_v1.RoughtimeV1Tests.test_replay_of_previous_response_rejects_for_fresh_request) ... ok
+test_request_is_fresh_nonce_bound_and_udp_bounded (test_roughtime_v1.RoughtimeV1Tests.test_request_is_fresh_nonce_bound_and_udp_bounded) ... ok
+test_short_random_output_rejects (test_roughtime_v1.RoughtimeV1Tests.test_short_random_output_rejects) ... ok
+test_timestamp_arithmetic_overflow_rejects (test_roughtime_v1.RoughtimeV1Tests.test_timestamp_arithmetic_overflow_rejects) ... ok
+test_truncated_datagram_rejects (test_roughtime_v1.RoughtimeV1Tests.test_truncated_datagram_rejects) ... ok
+test_unexpected_response_source_rejects_and_closes_socket (test_roughtime_v1.RoughtimeV1Tests.test_unexpected_response_source_rejects_and_closes_socket) ... ok
+test_unsupported_protocol_version_rejects (test_roughtime_v1.RoughtimeV1Tests.test_unsupported_protocol_version_rejects) ... ok
+test_valid_signed_response_produces_interval_and_fresh_provenance (test_roughtime_v1.RoughtimeV1Tests.test_valid_signed_response_produces_interval_and_fresh_provenance) ... ok
+test_wrong_long_term_server_key_rejects (test_roughtime_v1.RoughtimeV1Tests.test_wrong_long_term_server_key_rejects) ... ok
+test_wrong_nonce_rejects (test_roughtime_v1.RoughtimeV1Tests.test_wrong_nonce_rejects) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.023s
+
+OK

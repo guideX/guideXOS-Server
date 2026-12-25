@@ -373,3 +373,93 @@ Task-owned changes are limited to this report, the disabled NAVHTTPS34 policy
 candidate, the live host transcript, and the focused hosted tests. All
 pre-existing libsodium changes and unrelated artifacts remain outside the
 commit. No push or merge was performed.
+
+## NAVHTTPS34 closeout revalidation — 2026-12-25
+
+**Outcome B — NAVHTTPS34_TRUST_STATE_PARTIAL.** NAVHTTPS34 was already present
+in repository history and its disabled candidate, live transcript, tests, and
+custody/rollback assessment were preserved. The actual starting HEAD was
+`30531af1bc8d416eb8c02a91a8ab909a187cbbde` on
+`NAVIGATOR_GENERAL_IMPROVEMENTS`. NAVHTTPS34 commit
+`89cbafd7aa4e1ac1a9f3f9bec7057c7ff0d70f35` is its direct parent; that commit
+is a child of `b004a893670474495a6b6add2950a4f18ca5452c`. The requested
+NAVHTTPS33 checkpoint is the current child of the NAVHTTPS34 work, not a
+replacement for it.
+
+No production policy signer, signature, or trust approval was provisioned.
+The policy candidate remains version 2 and `disabled-unapproved`. The
+NAVHTTPS32 policy verifier is host-only; it uses a version floor and
+revocation context supplied by a caller, and its production entry point
+always rejects because no owner trust or protected state is provisioned.
+The platform has no authenticated cross-boot policy/revocation floor, boot
+epoch, Secure/Measured Boot path, or VM snapshot detector. An ordinary file
+update, even if atomic and versioned, would not prevent restoration of an
+older volume or snapshot. No production persistence path was added without a
+protected root capable of enforcing that floor.
+
+The current implementation continues to fail closed at its available gates:
+
+- Roughtime response verification and agreement tokens do not accept a
+  production policy. The diagnostic candidate transcript sets neither
+  production authorization nor TLS lease issuance.
+- The kernel time store accepts only the pinned NAVHTTPS15 fixture
+  configuration. Accepted evidence is `FixtureOnly`; the lease classifier
+  requires that scope, fixture policy identity, freshness, a valid interval,
+  and usable monotonic state. No production lease branch is reachable.
+- Expiry, same-boot policy changes, generation changes, and monotonic rollback
+  invalidate or reject fixture leases. Ordinary boot starts with no retained
+  lease. A snapshot that restores RAM can restore volatile lease state; this
+  remains unsupported and unprotected.
+- The public CRL time-authority function remains closed, and production
+  revocation final checks reject absent coverage, revoked certificates, and
+  invalid CRL evidence. Public HTTPS remains disabled.
+- NAVHTTPS33's host/guest clock evidence is inherited only for its same QEMU
+  configuration and measured intervals. It does not establish that host
+  clocks cannot change.
+
+Fresh offline suites passed: Roughtime 126/126 across the portable, v1,
+measurement, and production-policy suites; NAVHTTPS34 candidate/transcript
+5/5; NAVHTTPS32 signed-policy reference 12/12; NAVHTTPS31 authorization 7/7;
+NAVHTTPS32 runner 3/3; NAVHTTPS33 capture and runner 10/10; NAVHTTPS25
+revocation 20/20; strict Ed25519 238 hosted and 238 freestanding cases.
+Both fresh AMD64 profiles built successfully. The ordinary and qualification
+ELF hashes match the accepted NAVHTTPS33 builds. All four PE import,
+bound-import, IAT, and delay-import directories are zero. Commands, exits,
+log hashes, and binary hashes are in
+[`qualification.json`](evidence/navhttps34-review/qualification.json).
+
+No new QAC guest was run because no guest behavior changed. The NAVHTTPS33
+guest evidence remains inherited evidence for the unchanged code and tested
+configuration. No public HTTPS request was made.
+
+At start, the worktree contained 23 modified libsodium files and the
+pre-existing untracked output, recovery, evidence, cache, and temporary roots.
+Those 23 files remained outside this task's commit. Git integrity checking
+(`git fsck --full --no-reflogs`) exited 0; it reported dangling objects but no
+corrupt or missing objects. A separate untracked
+`docs/NAVIGATOR_HTTPS_PRODUCTION_AUTHORITY_REVIEW_NAVHTTPS35.md` appeared
+during this review and was left untouched and outside the commit. Fresh build
+outputs are under `out/navhttps34-review-20261225-01/`.
+
+While this closeout was being prepared, HEAD advanced from the recorded start
+to `db873f899e5f94a702430ba9882c15fc60f7f39c`, subject `Document NAVHTTPS35
+production authority review`. That concurrent commit adds only
+`docs/NAVIGATOR_HTTPS_PRODUCTION_AUTHORITY_REVIEW_NAVHTTPS35.md`; it is a child
+of the recorded starting HEAD and was preserved. This NAVHTTPS34 closeout is
+based on that updated branch tip.
+
+One preservation exception is recorded: invoking
+`python tools/navhttps30_binary_check.py --help` ran the legacy audit instead
+of showing help and rewrote its fixed untracked output
+`out/navhttps30-guest-qualification/evidence/binary-check.json` (current
+SHA-256 `19436507b5ca6216bd1662d293f5a61da15c7c36ed1141e709848d4e68091d9c`).
+That audit read the unchanged NAVHTTPS30 build images and exited successfully.
+The pre-run hash was not recorded, so byte-for-byte identity with the prior
+untracked file cannot be proven. The file was left in place; no other legacy
+fixed-path audit was run.
+
+Operator custody review remains outstanding. Owner approval remains
+outstanding, the owner approval field is still `not-requested`, and no policy
+signing key is provisioned. Production time, TLS leases, CRL time authority,
+and public HTTPS remain closed. Remote synchronization was not queried and no
+push was performed.

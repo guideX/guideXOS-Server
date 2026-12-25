@@ -1,0 +1,14 @@
+test_host_wall_step_is_detected_and_attributed_separately (test_navhttps33_runner.HostClockBoundaryTests.test_host_wall_step_is_detected_and_attributed_separately) ... ok
+test_invalid_windows_event_timestamp_fails_closed (test_navhttps33_runner.HostClockBoundaryTests.test_invalid_windows_event_timestamp_fails_closed) ... ok
+test_normal_wall_progression_matches_monotonic_elapsed_time (test_navhttps33_runner.HostClockBoundaryTests.test_normal_wall_progression_matches_monotonic_elapsed_time) ... ok
+test_qemu_attributed_adjustment_fails_boundary (test_navhttps33_runner.HostClockBoundaryTests.test_qemu_attributed_adjustment_fails_boundary) ... ok
+test_unattributed_step_and_invalid_measurements_fail_closed (test_navhttps33_runner.HostClockBoundaryTests.test_unattributed_step_and_invalid_measurements_fail_closed) ... ok
+test_unattributed_windows_event_fails_boundary (test_navhttps33_runner.HostClockBoundaryTests.test_unattributed_windows_event_fails_boundary) ... ok
+test_failure_and_reset (test_navhttps33_runner.QualificationTests.test_failure_and_reset) ... ok
+test_raw_guest_clock_sample_rejects_adjustment_outside_tolerance (test_navhttps33_runner.QualificationTests.test_raw_guest_clock_sample_rejects_adjustment_outside_tolerance) ... ok
+test_required_observations (test_navhttps33_runner.QualificationTests.test_required_observations) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+OK

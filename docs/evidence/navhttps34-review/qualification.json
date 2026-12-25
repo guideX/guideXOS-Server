@@ -1,0 +1,88 @@
+{
+  "milestone": "NAVHTTPS34",
+  "outcome": "NAVHTTPS34_TRUST_STATE_PARTIAL",
+  "repository": {
+    "branch": "NAVIGATOR_GENERAL_IMPROVEMENTS",
+    "starting_head": "30531af1bc8d416eb8c02a91a8ab909a187cbbde",
+    "concurrent_head_observed": "db873f899e5f94a702430ba9882c15fc60f7f39c",
+    "concurrent_head_subject": "Document NAVHTTPS35 production authority review",
+    "navhttps34_commit": "89cbafd7aa4e1ac1a9f3f9bec7057c7ff0d70f35",
+    "navhttps34_commit_is_direct_parent": true,
+    "navhttps34_parent": "b004a893670474495a6b6add2950a4f18ca5452c",
+    "remote_queried": false,
+    "pushed": false
+  },
+  "tests": [
+    {"name":"roughtime_portable","command":"python -m unittest discover -s tests -p test_roughtime_portable.py -v","exit_code":0,"tests":83,"log":"roughtime-portable.log","log_sha256":"d0911b3ccc2e27f3659058d2d8ae1101bc6e4aa0af412f6aba7da04727bec309"},
+    {"name":"roughtime_v1","command":"python -m unittest discover -s tests -p test_roughtime_v1.py -v","exit_code":0,"tests":23,"log":"roughtime-v1.log","log_sha256":"57a8654bb58de69d2baa9a98383ea97c0e592d03343b12526f0b3182a1bbe9d4"},
+    {"name":"roughtime_measurement","command":"python -m unittest discover -s tests -p test_roughtime_measurement.py -v","exit_code":0,"tests":17,"log":"roughtime-measurement.log","log_sha256":"1e40fa664d8c6634270318e6f2d85a34c289d2d9f205b3b127ac7d578824aa89"},
+    {"name":"roughtime_production_policy","command":"python -m unittest discover -s tests -p test_roughtime_production_policy.py -v","exit_code":0,"tests":3,"log":"roughtime-production-policy.log","log_sha256":"2b4d393b48be2993d24132442350d9af82bf7a8fd73db7df73f0fd124bc9cb81"},
+    {"name":"navhttps34_source_policy","command":"python -m unittest discover -s tests -p test_navhttps34_source_policy.py -v","exit_code":0,"tests":5,"log":"navhttps34-source-policy.log","log_sha256":"b64ed2fd41c06384df6d06a5d4d02b3b51830434338c13fd5bb80792b032c159"},
+    {"name":"navhttps32_signed_policy","command":"python -m unittest discover -s tests -p test_navhttps32_signed_policy.py -v","exit_code":0,"tests":12,"log":"navhttps32-signed-policy.log","log_sha256":"7676e0412a81cd75cbe0b746c7e016ddf7eac755a96017c45ac82ca5a6f23d78"},
+    {"name":"navhttps31_authorization","command":"python -m unittest discover -s tests -p test_navhttps31_authorization.py -v","exit_code":0,"tests":7,"log":"navhttps31-authorization.log","log_sha256":"db8280513ff90d38d709212e35f329dabf8fc454ed071bfe10b827a659ef1a66"},
+    {"name":"navhttps32_runner","command":"python -m unittest discover -s tests -p test_navhttps32_runner.py -v","exit_code":0,"tests":3,"log":"navhttps32-runner.log","log_sha256":"01cad9b76ca7f09997bfce2d2f8dd386a5ceb1481b88d99dddf60c727ec562fa"},
+    {"name":"navhttps33_capture","command":"python -m unittest discover -s tests -p test_navhttps33_capture.py -v","exit_code":0,"tests":1,"log":"navhttps33-capture.log","log_sha256":"92629d00ecec6db61739dde67ce5cec532d9df85af176102a812bc3110c1431b"},
+    {"name":"navhttps33_runner","command":"python -m unittest discover -s tests -p test_navhttps33_runner.py -v","exit_code":0,"tests":9,"log":"navhttps33-runner.log","log_sha256":"eb08e7cd2ddb72adbb083a8927dedeaf019f2c1220b0e07175d3557d8d8554d2"},
+    {"name":"navhttps25_revocation","command":"python -m unittest discover -s tests -p test_navhttps25_revocation.py -v","exit_code":0,"tests":20,"log":"navhttps25-revocation.log","log_sha256":"41f83d12b832cf5c3dc139c79fdbce0dda1dbd4a5c708352e2f10efc538403b8"},
+    {"name":"ed25519_strict","command":"python tests/test_ed25519_strict.py","exit_code":0,"hosted_cases":238,"freestanding_cases":238,"log":"ed25519-strict.log","log_sha256":"16b52cf70ba0d93517322f718d025f92fb8a2a992d063fb84276bb0e15e82acd"}
+  ],
+  "harness_invocation_correction": {
+    "command": "python -m unittest discover -s tests -p test_ed25519_strict.py -v",
+    "exit_code": 5,
+    "tests_run": 0,
+    "reason": "The Ed25519 strict suite is a standalone harness, not a unittest module; it was rerun directly and passed 238 hosted and 238 freestanding cases.",
+    "captured_output_sha256": "b0281afc5a8f851fedc2bba09c88d720f4dcc47a2a487e40928c779cb967ff8c"
+  },
+  "builds": {
+    "working_directory": "kernel",
+    "ordinary": {
+      "command": "mingw32-make -j 8 SHELL=cmd.exe ARCH=amd64 BUILD_DIR=../out/navhttps34-review-20261225-01/build/ordinary OBJ_DIR=../out/navhttps34-review-20261225-01/build/ordinary/obj BIN_DIR=../out/navhttps34-review-20261225-01/build/ordinary/bin KERNEL_PE=../out/navhttps34-review-20261225-01/build/ordinary/bin/kernel.pe KERNEL=../out/navhttps34-review-20261225-01/build/ordinary/bin/kernel.elf EXTRA_CFLAGS=",
+      "exit_code": 0,
+      "log": "amd64-ordinary-build.log",
+      "log_sha256": "c24da3f51bf2054d7f0dc893a2603d76fda31ab6398196eff87a403ddf5a62e9",
+      "pe_sha256": "3181ba64d2c4e8fa3a8beef0cba5ee27f4e8fa11d502f0207d3b0be08c4071ab",
+      "elf_sha256": "5d645fec09dbcd038c2b405bf1772bff28ff5f806e19d64fd9ba8773572a95c9",
+      "pe_import_directories": [[0,0],[0,0],[0,0],[0,0]]
+    },
+    "qualification": {
+      "command": "mingw32-make -j 8 SHELL=cmd.exe ARCH=amd64 BUILD_DIR=../out/navhttps34-review-20261225-01/build/qualification OBJ_DIR=../out/navhttps34-review-20261225-01/build/qualification/obj BIN_DIR=../out/navhttps34-review-20261225-01/build/qualification/bin KERNEL_PE=../out/navhttps34-review-20261225-01/build/qualification/bin/kernel.pe KERNEL=../out/navhttps34-review-20261225-01/build/qualification/bin/kernel.elf EXTRA_CFLAGS=-DGXOS_NAVIGATOR_HTTP_SMOKE_ACTIVE -DGXOS_NAVIGATOR_TLS_CAPABILITY_CONTRACT_NEGATIVE_TEST_ACTIVE -DGXOS_KERNEL_TEXT_WRITE_GUARD -DGXOS_NAVHTTPS13_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS15_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS16_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS17_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS29_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS30_GUEST_QUALIFICATION_ACTIVE -DGXOS_NAVHTTPS32_GUEST_QUALIFICATION_ACTIVE",
+      "exit_code": 0,
+      "log": "amd64-qualification-build.log",
+      "log_sha256": "17fd44c5eb460a7d6a6314143cd81db1864d2acdfff039334c1bac230095fd03",
+      "pe_sha256": "2babc09684dfcb76b5393be787342e2330dacbaac7ea0f11e5749606f2ca3b51",
+      "elf_sha256": "e830c4d2567ccbc1b8293600f6c574e2b368e8d4af46aae311da4630bed906c9",
+      "pe_import_directories": [[0,0],[0,0],[0,0],[0,0]]
+    }
+  },
+  "binary_check": {
+    "path": "binary-check.json",
+    "sha256": "78d834e91e0349e7d6aec4a551830075e36904521ec53111d6244fa635708ef6"
+  },
+  "production_gates": {
+    "production_time": "closed",
+    "tls_leases": "denied",
+    "crl_time_authority": "closed",
+    "public_https": "disabled",
+    "operator_custody": "outstanding",
+    "owner_approval": "outstanding",
+    "policy_signing_key": "not-provisioned",
+    "protected_cross_boot_rollback_and_revocation_state": "not-implemented"
+  },
+  "fresh_vs_inherited": {
+    "fresh": "Offline suites listed above and both AMD64 builds.",
+    "inherited": "NAVHTTPS33 guest clock-boundary and QMP-reset evidence for the unchanged guest code and same recorded QEMU configuration; it cannot prove host clocks cannot change.",
+    "qac_guest_run": "not-run; no guest behavior changed"
+  },
+  "preservation": {
+    "modified_libsodium_files": 23,
+    "libsodium_files_in_scope_commit": false,
+    "git_fsck_exit_code": 0,
+    "dangling_git_objects": "reported and left untouched",
+    "concurrent_navhttps35_review": "db873f899e5f94a702430ba9882c15fc60f7f39c; left untouched and outside scope",
+    "legacy_fixed_output_after_review": {
+      "path": "out/navhttps30-guest-qualification/evidence/binary-check.json",
+      "current_sha256": "19436507b5ca6216bd1662d293f5a61da15c7c36ed1141e709848d4e68091d9c",
+      "pre_run_hash_recorded": false
+    }
+  }
+}

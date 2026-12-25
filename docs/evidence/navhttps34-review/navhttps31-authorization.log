@@ -1,0 +1,12 @@
+test_clock_disagreement_rejected (test_navhttps31_authorization.AuthorizationReferenceTests.test_clock_disagreement_rejected) ... ok
+test_duplicate_operator_key_and_endpoint_rejected (test_navhttps31_authorization.AuthorizationReferenceTests.test_duplicate_operator_key_and_endpoint_rejected) ... ok
+test_incomplete_and_reordered_evidence_rejected (test_navhttps31_authorization.AuthorizationReferenceTests.test_incomplete_and_reordered_evidence_rejected) ... ok
+test_replay_and_signature_tampering_rejected (test_navhttps31_authorization.AuthorizationReferenceTests.test_replay_and_signature_tampering_rejected) ... ok
+test_signed_fixture_qualifies_candidate_only (test_navhttps31_authorization.AuthorizationReferenceTests.test_signed_fixture_qualifies_candidate_only) ... ok
+test_stale_and_future_evidence_rejected (test_navhttps31_authorization.AuthorizationReferenceTests.test_stale_and_future_evidence_rejected) ... ok
+test_unknown_key_rejected (test_navhttps31_authorization.AuthorizationReferenceTests.test_unknown_key_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.147s
+
+OK

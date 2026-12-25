@@ -1,0 +1,8 @@
+test_completed_reset (test_navhttps32_runner.QualificationResultTests.test_completed_reset) ... ok
+test_failed_assertion (test_navhttps32_runner.QualificationResultTests.test_failed_assertion) ... ok
+test_missing_reset_or_summary (test_navhttps32_runner.QualificationResultTests.test_missing_reset_or_summary) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
