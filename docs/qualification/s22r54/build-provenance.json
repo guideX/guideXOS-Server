@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "4ecca19fb699df9cb69826d3ba5dccee9ed088ef",
+  "defaultBuildId": "2ea24922-b7ed-42b6-b969-38b3cb838c76",
+  "diagnosticBuildId": "0fb7951f-dc93-4c59-8617-c647c829de6e",
+  "protectedNotepad": {
+    "entry": "Protected Notepad (QA)",
+    "identity": "com.guidexos.notepad",
+    "bytes": 8789,
+    "sha256": "a49a328b406812e5e2fb7f75bb66eaca6bd6cb5e0aac231e769c52069edc6afd",
+    "source": "D:\\CodexArtifacts\\S22R54\\notepad-elf\\APP.ELF",
+    "stagedCopy": "D:\\dev\\guideXOSServer\\out\\build-staging\\0fb7951f-dc93-4c59-8617-c647c829de6e\\wallpaper-pack\\Diagnostics\\APP.ELF",
+    "buildRecipe": "python tests/fixtures/s22r51/build.py <output-directory>",
+    "buildManifest": "tests/fixtures/s22r51/manifest.json",
+    "manifestSha256": "5d5441e88bf43adf7f94eb7b5b661ed21b89c8b61adfd549bc98e412187d4be8"
+  },
+  "iso": {
+    "path": "S22R54-PROTECTED-NOTEPAD-APPMANAGER-QUALIFICATION.iso",
+    "size": 134285312,
+    "sha256": "221d53b624e5c81435f89eb6ba1674bf7cf131db746bd82757a60bb579863832"
+  },
+  "bootloader": {
+    "path": "EFI/BOOT/BOOTX64.EFI",
+    "size": 58368,
+    "sha256": "b540d05f5f158e9e6bf07a0a2c6bbb0963ab4b5e71908a8aa7ab8c05349df8e1"
+  },
+  "kernel": {
+    "path": "kernel.elf",
+    "size": 3080824,
+    "sha256": "c1fe1531f066364aff62c4243205f508429391f2d077b053a9a51369ffaefa49"
+  },
+  "ramdisk": {
+    "path": "ramdisk.img",
+    "size": 67108864,
+    "sha256": "40db209463fe8868528f2b679db1ff8afb2925dcfdc2c094abc2e6a0c6acdcc1"
+  }
+}

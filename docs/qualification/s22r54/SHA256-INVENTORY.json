@@ -1,0 +1,94 @@
+{
+  "entries": [
+    {
+      "path": "APP.ELF",
+      "size": 8789,
+      "sha256": "a49a328b406812e5e2fb7f75bb66eaca6bd6cb5e0aac231e769c52069edc6afd"
+    },
+    {
+      "path": "default-BOOTX64.EFI",
+      "size": 58368,
+      "sha256": "09e4f5cfc7022a83dd376fe7461067cc2d307360fd429376c077113c339b78e2"
+    },
+    {
+      "path": "default-build-id.txt",
+      "size": 38,
+      "sha256": "101ab650989a76bb05c5622e5c6bf79e3265549eff421088a9f67a490101b864"
+    },
+    {
+      "path": "default-build-identity.txt",
+      "size": 5554,
+      "sha256": "600cf550b105c04110b567ac7bc3ba95e06c03ea90fd4624bb159afe28e72e4b"
+    },
+    {
+      "path": "default-kernel.elf",
+      "size": 2857896,
+      "sha256": "4c2f667a281aa44ed8467e281696254309ca72005b4e47b1c803c0dc50e61c63"
+    },
+    {
+      "path": "diagnostic-BOOTX64.EFI",
+      "size": 58368,
+      "sha256": "b540d05f5f158e9e6bf07a0a2c6bbb0963ab4b5e71908a8aa7ab8c05349df8e1"
+    },
+    {
+      "path": "diagnostic-build-id.txt",
+      "size": 38,
+      "sha256": "36eee6c23517cbe84e05eac514bc2494e6d7c86ee62852790dd9e02a331fc0bf"
+    },
+    {
+      "path": "diagnostic-build-identity.txt",
+      "size": 5743,
+      "sha256": "7ef5731c49fd2e6eb11859c44948e287a5ea3073c106caed36b2c893c921f047"
+    },
+    {
+      "path": "diagnostic-esp-expected.json",
+      "size": 2752,
+      "sha256": "cefa869f749805e109ebe36021b7458f87799d3dc59d879e93495b9ecf06fe9e"
+    },
+    {
+      "path": "diagnostic-fat-report.json",
+      "size": 2838,
+      "sha256": "f8e2909796e63b7c4db5d30c4c9debabbbb084e5eb76c1ca48c93ebf5cdd6025"
+    },
+    {
+      "path": "diagnostic-iso-expected.json",
+      "size": 355,
+      "sha256": "7106e62ac29510b9c820612b6d77057b4734b515a577ce55905194ec01053440"
+    },
+    {
+      "path": "diagnostic-iso-report.json",
+      "size": 677,
+      "sha256": "c0c36e0db6b0b0601ab6e9e5de213afc21c3f91f21fe4fbb219057b2b9cfa70e"
+    },
+    {
+      "path": "diagnostic-iso-verify.json",
+      "size": 677,
+      "sha256": "c0c36e0db6b0b0601ab6e9e5de213afc21c3f91f21fe4fbb219057b2b9cfa70e"
+    },
+    {
+      "path": "diagnostic-kernel.elf",
+      "size": 3080824,
+      "sha256": "c1fe1531f066364aff62c4243205f508429391f2d077b053a9a51369ffaefa49"
+    },
+    {
+      "path": "diagnostic-UEFI.img",
+      "size": 134217728,
+      "sha256": "f3e1b7d042c6ab5ddd59d6d258114ba1abc645e8f2e5066c8e7d98a6b91104b3"
+    },
+    {
+      "path": "qualification-readme.txt",
+      "size": 208,
+      "sha256": "9a03391c4b5f9eec2e32d14465e14163c87252b6dcfa1ee7173ba45d7f5b918a"
+    },
+    {
+      "path": "S22R54-build-provenance.json",
+      "size": 1513,
+      "sha256": "31fef31d99d4f3c8c777081e7b0d02bada2767b7534c0afaa89337b6e2fb7996"
+    },
+    {
+      "path": "S22R54-PROTECTED-NOTEPAD-APPMANAGER-QUALIFICATION.iso",
+      "size": 134285312,
+      "sha256": "221d53b624e5c81435f89eb6ba1674bf7cf131db746bd82757a60bb579863832"
+    }
+  ]
+}

@@ -9162,6 +9162,21 @@ static bool try_launch_kernel_app(const char* appName)
 {
     if (!appName) return false;
 
+#if defined(GXOS_BARE_METAL) && defined(GXOS_S22R51_NOTEPAD_QUALIFICATION)
+    // The Start Menu dispatches through this shared helper rather than the
+    // desktop::launch_app convenience entry point. Route only the explicit QA
+    // label through AppManager so the visible protected entry exercises the
+    // same exact identity and capability policy as direct callers.
+    if (protected_appmanager_launch_policy::authorize_notepad_entry(
+            appName,
+            protected_appmanager_launch_policy::kProtectedNotepadIdentity)) {
+        s_shellActive = false;
+        return app::AppManager::launchQualifiedProtectedNotepad(
+            protected_appmanager_launch_policy::kProtectedNotepadEntry,
+            protected_appmanager_launch_policy::kProtectedNotepadIdentity);
+    }
+#endif
+
     const gxos::apps::LaunchTarget target = appmodel::resolveLaunchTarget(appName);
     const char* selectedDispatch = select_bare_metal_launch_dispatch(appName, "BareMetalKernelApp");
 
