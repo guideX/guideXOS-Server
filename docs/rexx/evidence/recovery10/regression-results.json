@@ -1,0 +1,65 @@
+{
+  "schema": "guidexos.rexx.recovery10.regression-results.v1",
+  "source_commit": "6e261a791cefc3f25515dded7052ae275c9a1e16",
+  "recovery9r3_regression_script": {
+    "status": "PASS",
+    "output_directory": "build/rexx/recovery10-regressions-pwsh",
+    "tests": [
+      "amd64-context-switch",
+      "amd64-memory-foundation",
+      "amd64-exception-recovery-contract",
+      "amd64-protected-task-contract",
+      "amd64-timer-preemption-contract",
+      "rexx-recovery7-stack-probes",
+      "rexx-recovery8-entry-gate",
+      "rexx-recovery8r2-ownership",
+      "rexx-recovery3-bridge",
+      "native-elf-security-policy",
+      "rexx-recovery9r2-handoff"
+    ],
+    "result_manifest": "build/rexx/recovery10-regressions-pwsh/results.json"
+  },
+  "mainline_affected_regressions": {
+    "status": "PASS",
+    "output_directory": "build/rexx/recovery10-mainline-regressions",
+    "tests": [
+      "extended-state",
+      "multitask-scheduler",
+      "protected-resource-syscall",
+      "task-termination",
+      "amd64_s22r33_continuation_assembly_test.py",
+      "test-s22r36-int80-stack.py"
+    ],
+    "result_manifest": "build/rexx/recovery10-mainline-regressions/results.json"
+  },
+  "rx37_hosted_and_cli": {
+    "status": "PASS",
+    "cli_cases": "28/28",
+    "local_fixture_groups": "PASS",
+    "execution": "isolated hosted test clone with RECOVERY10 REXX source overlay and test-only hosted invocation-gate shim",
+    "log": "build/rexx/recovery10-rx37-hosted-run-4.log",
+    "regina_differential": "196 NOT_RUN; Regina unavailable"
+  },
+  "sanitizers": {
+    "address": {
+      "status": "PASS",
+      "log": "build/rexx/recovery10-rx37-asan-r2.log",
+      "regina_differential_cases": "196 NOT_RUN; Regina unavailable"
+    },
+    "undefined": {
+      "status": "PASS",
+      "log": "build/rexx/recovery10-rx37-ubsan.log",
+      "regina_differential_cases": "196 NOT_RUN; Regina unavailable"
+    }
+  },
+  "native": {
+    "recovery9_artifact_static_verifier": "PASS",
+    "recovery10_guest_qac": "NOT_RUN; no fresh exclusive admission available",
+    "recovery9_declared_scope": "Preserved as historical RECOVERY9R3 scope; not re-qualified on RECOVERY10."
+  },
+  "profiles": {
+    "default_off_pe_elf": "PASS; zero defined REXX symbols in both artifacts",
+    "optin_pe_elf": "PASS; 393 defined REXX symbols in each artifact",
+    "native_diagnostic_pe_elf": "PASS build; static RECOVERY9 artifact verifier PASS"
+  }
+}

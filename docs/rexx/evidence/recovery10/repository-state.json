@@ -1,0 +1,89 @@
+{
+  "recovery9r3": {
+    "path": "D:/gx-r9r3",
+    "head": "1392c7b5c2837d76f04f0bd708811e5d37729a42",
+    "tree": "c206c0fc1ec0fb1e42f8db3f4ad4cc78fca2adef",
+    "status_porcelain_v2": [
+      "# branch.oid 1392c7b5c2837d76f04f0bd708811e5d37729a42",
+      "# branch.head integration/rexx-recovery9r3"
+    ],
+    "untracked_count": 0,
+    "untracked_list_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "mainline_checkout": {
+    "path": "D:/dev/guideXOSServer",
+    "head": "76609b19cb5e89dc07e6ad0dc6c23196e787051e",
+    "tree": "f74f7cbea15bea0eaa7ba6f07ea2643fc96be848",
+    "status_porcelain_v2": [
+      "# branch.oid 76609b19cb5e89dc07e6ad0dc6c23196e787051e",
+      "# branch.head codex/s22r43r2",
+      "# branch.upstream origin/codex/s22r43r2",
+      "# branch.ab +0 -0"
+    ],
+    "untracked_count": 0,
+    "untracked_list_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "original_rexx": {
+    "path": "D:/dev/guideXOSServer_REXX",
+    "head": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+    "tree": "dff7dc32a48c6526d37d9d5c22ebea5118cad4ac",
+    "status_porcelain_v2": [
+      "# branch.oid f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+      "# branch.head REXX_SUPPORT",
+      "# branch.upstream origin/REXX_SUPPORT",
+      "# branch.ab +0 -0",
+      "? build/rexx/",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-1ae975f804534e9ca78b48c735ef490b.status.json",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-1ae975f804534e9ca78b48c735ef490b.stderr.log",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-1ae975f804534e9ca78b48c735ef490b.stdout.log",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-5f972ecbe1ba4358839ebb43bff3f6d2.status.json",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-5f972ecbe1ba4358839ebb43bff3f6d2.stderr.log",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-5f972ecbe1ba4358839ebb43bff3f6d2.stdout.log",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-79fb56c7653c42c58037c9b14a283fe9.stderr.log",
+      "? docs/rexx/evidence/recovery2/native-amd64/native-build-79fb56c7653c42c58037c9b14a283fe9.stdout.log",
+      "? docs/rexx/evidence/recovery2/native-amd64/output-audit-1ae975f804534e9ca78b48c735ef490b.json",
+      "? docs/rexx/evidence/recovery2/native-amd64/output-audit-5f972ecbe1ba4358839ebb43bff3f6d2.json",
+      "? docs/rexx/evidence/recovery2/native-amd64/output-audit-79fb56c7653c42c58037c9b14a283fe9.json",
+      "? docs/rexx/evidence/recovery2/native-amd64/preservation-79fb56c7653c42c58037c9b14a283fe9/",
+      "? docs/rexx/evidence/rx37/preservation/hosted-4090833e481447d3a30ea4d2973f6ca2/",
+      "? docs/rexx/evidence/rx37/preservation/hosted-587dbced84084bec922d549f336189c8/",
+      "? docs/rexx/evidence/rx37/preservation/hosted-a463b1b83d234b109045b72c1f65d397/",
+      "? docs/rexx/evidence/rx37/sanitizer-address-0d0007b3f1db4884bdc6e5539bac7267/",
+      "? docs/rexx/evidence/rx37/sanitizer-address-8daad30cbc90402497fa54dd170d7ccc/",
+      "? docs/rexx/evidence/rx37/sanitizer-undefined-7cf1c45f63364aee8db20e6b3998e389/",
+      "? docs/rexx/evidence/rx37/sanitizer-undefined-dd6c8e590105402393ff6fe4bae385be/",
+      "? ss'"
+    ],
+    "untracked_count": 8244,
+    "untracked_list_sha256": "dd405d340e533de3ecc7069a7f02d2064b3dc3c01424cf6f67c0988c8633f9bc"
+  },
+  "recovery10_source_checkpoint": {
+    "path": "D:/gx-r10",
+    "head": "6e261a791cefc3f25515dded7052ae275c9a1e16",
+    "tree": "5d0b7d36328dbdb0adf198e3c5b23864bacfe902",
+    "status_porcelain_v2": [
+      "# branch.oid 6e261a791cefc3f25515dded7052ae275c9a1e16",
+      "# branch.head integration/rexx-recovery10",
+      "? docs/rexx/REXX_RECOVERY10_ACCEPTANCE.md",
+      "? docs/rexx/REXX_RECOVERY10_MAINLINE_COMPATIBILITY.md",
+      "? docs/rexx/REXX_RECOVERY10_SCORECARD.json",
+      "? docs/rexx/evidence/recovery10/"
+    ],
+    "untracked_count": 10,
+    "untracked_list_sha256": "e69840011b63510d7227a141283068507847918c12692822d164ca9d0f51d41b"
+  },
+  "schema": "guidexos.rexx.recovery10.repository-state.v1",
+  "fsck": {
+    "recovery9r3": "PASS at start of work",
+    "mainline_checkout": "PASS at start of work",
+    "original_rexx": "PASS at start of work",
+    "candidate": "PASS (git fsck --full --no-reflogs exit 0)",
+    "dangling_objects": "Present in the shared object database; preserved and not pruned."
+  },
+  "preservation": {
+    "mainline_worktree_modified_by_task": false,
+    "original_rexx_worktree_modified_by_task": false,
+    "recovery9r3_commits_or_evidence_rewritten": false,
+    "original_rexx_preexisting_untracked_paths": 8244
+  }
+}

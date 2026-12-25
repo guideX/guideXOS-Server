@@ -1,0 +1,135 @@
+{
+  "schema": "guidexos.rexx.recovery10.scorecard.v1",
+  "outcome": "B",
+  "mainline_compatible_candidate": true,
+  "complete_normal_execution_stack_bound_proved": false,
+  "normal_execution_bound_bytes": null,
+  "normal_execution_remaining_1mib_margin_bytes": null,
+  "production_gate": {
+    "shell_rc": 127,
+    "rexx_integration_default": 0,
+    "vm_execution": "DISABLED",
+    "release_iso_built": false,
+    "merged_to_mainline": false
+  },
+  "repositories": {
+    "recovery9r3": {
+      "commit": "1392c7b5c2837d76f04f0bd708811e5d37729a42",
+      "tree": "c206c0fc1ec0fb1e42f8db3f4ad4cc78fca2adef",
+      "clean": true,
+      "untracked_paths": 0
+    },
+    "mainline_checkout": {
+      "commit": "76609b19cb5e89dc07e6ad0dc6c23196e787051e",
+      "tree": "f74f7cbea15bea0eaa7ba6f07ea2643fc96be848",
+      "clean": true,
+      "modified": false
+    },
+    "original_rexx": {
+      "commit": "f2877f322dc391eb5677e5ec80c8653b1b3542cd",
+      "tree": "dff7dc32a48c6526d37d9d5c22ebea5118cad4ac",
+      "modified": false,
+      "preexisting_untracked_paths": 8244
+    },
+    "candidate_merge_commit": {
+      "commit": "6e261a791cefc3f25515dded7052ae275c9a1e16",
+      "tree": "5d0b7d36328dbdb0adf198e3c5b23864bacfe902",
+      "branch": "integration/rexx-recovery10",
+      "parents": [
+        "1392c7b5c2837d76f04f0bd708811e5d37729a42",
+        "798ba6aa64aa510e293937c2088c6495864942e4"
+      ]
+    }
+  },
+  "mainline_divergence": {
+    "live_mainline": "798ba6aa64aa510e293937c2088c6495864942e4",
+    "merge_base": "7df44761eeaf7bbc93662b21a82fb651e63bcf12",
+    "recovery9r3_only_commits": 32,
+    "mainline_only_commits": 42,
+    "mainline_changed_files": 58,
+    "mainline_insertions": 11943,
+    "mainline_deletions": 64
+  },
+  "compile_only_stack_subset": {
+    "status": "PASS_SYNCHRONOUS_COMPILE_ONLY",
+    "capacity_bytes": 1048576,
+    "bound_bytes": 68304,
+    "subset_remaining_bytes": 980272,
+    "reachable_static_frames": 60,
+    "stack_switch_charge_bytes": 40,
+    "not_a_normal_execution_bound": true
+  },
+  "stack_report_coverage": {
+    "optin_objects": 187,
+    "compiler_su_reports": 181,
+    "compiler_ci_reports": 181,
+    "assembly_objects_without_compiler_reports": [
+      "arch/boot.o",
+      "arch/context_switch_asm.o",
+      "arch/native_elf_call.o",
+      "arch/protected_task.o",
+      "arch/rexx_ist_entry.o",
+      "arch/rexx_private_stack.o"
+    ],
+    "unresolved_paths": [
+      "VM bytecode execution and call graph cycles",
+      "INTERPRET compile/execute recursion and cleanup",
+      "routine and condition call/cleanup paths",
+      "allocator call graph and rejection cleanup paths",
+      "VFS callback targets and close/error cleanup",
+      "output callback targets and failure cleanup",
+      "input and clock callback targets",
+      "ADDRESS dispatcher callback targets",
+      "linked assembly switch and interrupt frame contributions",
+      "compiler-generated and indirect helper targets",
+      "whole-path Win64 alignment, shadow-space and outgoing-argument charges"
+    ]
+  },
+  "tests": {
+    "recovery9r3_hosted_regressions": "PASS",
+    "mainline_affected_regressions": "PASS",
+    "rx37_cli_cases": "28/28 PASS",
+    "rx37_asan": "PASS",
+    "rx37_ubsan": "PASS",
+    "regina_differential_cases_each_sanitizer": "196 NOT_RUN (Regina unavailable)",
+    "default_off_pe_elf": "PASS; zero defined REXX symbols",
+    "optin_pe_elf": "PASS; 393 defined REXX symbols each",
+    "recovery9_native_artifact_static_verifier": "PASS",
+    "recovery10_native_guest_qualification": "NOT_RUN"
+  },
+  "recovery9r3_native_scope": {
+    "historical_pass_scope_preserved": [
+      "hardware #DF IST5",
+      "CPL0 #UD IST3",
+      "nested same IST3 terminal",
+      "NMI IST6",
+      "separate CPL3 lifecycle compatibility profile"
+    ],
+    "recovery10_requalified": false,
+    "unqualified": [
+      "#MC",
+      "different-IST nesting",
+      "entry/release windows",
+      "faulting IRET",
+      "NMI blocking",
+      "SMP",
+      "complete normal REXX stack"
+    ],
+    "qac_requested": false,
+    "reason": "No fresh exclusive QAC admission was available."
+  },
+  "publication": {
+    "target_branch": "integration/rexx-recovery10",
+    "mainline_ref_updated": false,
+    "remote_sha": null,
+    "remote_verification": "See the local post-push verification sidecar; this scorecard records the candidate checkpoint."
+  },
+  "evidence_archive": {
+    "file": "evidence/recovery10/REXX_RECOVERY10_EVIDENCE.zip",
+    "sha256": "3620f54d3616e0433f1756e3e8a7b112967e786e7b8a28fa393c810e3b6d4a7c",
+    "build_manifest": "evidence/recovery10/build-manifest.json",
+    "compiler_reports_manifest": "evidence/recovery10/compiler-reports-manifest.json",
+    "repository_state": "evidence/recovery10/repository-state.json",
+    "mainline_divergence": "evidence/recovery10/mainline-divergence.json"
+  }
+}

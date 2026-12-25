@@ -1,0 +1,1817 @@
+{
+  "schema": "guidexos.rexx.recovery10.build-manifest.v1",
+  "source_commit": "6e261a791cefc3f25515dded7052ae275c9a1e16",
+  "source_tree": "5d0b7d36328dbdb0adf198e3c5b23864bacfe902",
+  "branch": "integration/rexx-recovery10",
+  "toolchain": {
+    "make": "GNU Make 4.4.1",
+    "gxx": "g++ (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+    "gcc": "gcc (MinGW-W64 x86_64-msvcrt-posix-seh, built by Brecht Sanders, r7) 15.2.0",
+    "nasm": "NASM version 2.16.03 compiled on Mar 28 2026",
+    "ld": "GNU ld (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+    "objdump": "GNU objdump (Binutils for MinGW-W64 x86_64, built by Brecht Sanders, r7) 2.46.0.20260210",
+    "python": "Python 3.12.10",
+    "git": "git version 2.56.1.windows.1",
+    "powershell": "7.7.0"
+  },
+  "dependencies": {
+    "mbedtls": "0fe989b6b514192783c469039edd325fd0989806",
+    "tf_psa_crypto": "29160dd877d29658279fd683b2ae57b320ddcf09"
+  },
+  "compiler_flags": [
+    "-fstack-usage",
+    "-fcallgraph-info=su"
+  ],
+  "build_profiles": {
+    "default_off": {
+      "build_dir": "kernel/build/recovery10-default-off",
+      "REXX_INTEGRATION": 0,
+      "status": "PASS"
+    },
+    "optin": {
+      "build_dir": "kernel/build/recovery10-optin",
+      "REXX_INTEGRATION": 1,
+      "status": "PASS"
+    },
+    "native_diagnostic": {
+      "build_dir": "kernel/build/recovery10-rexx-native",
+      "REXX_INTEGRATION": 1,
+      "REXX_NATIVE_QUALIFICATION": 1,
+      "CPL3_DIAGNOSTIC": 1,
+      "CPL3_FAULT_RECOVERY_DIAGNOSTIC": 1,
+      "status": "PASS_BUILD_ONLY"
+    }
+  },
+  "artifacts": {
+    "kernel/build/recovery10-default-off/bin/kernel.pe": {
+      "size_bytes": 2977109,
+      "sha256": "bdb03defd75f4cd14a81bfbc5140b753f5d1aaccbad036964777f35662ebd1f7"
+    },
+    "kernel/build/recovery10-default-off/bin/kernel.elf": {
+      "size_bytes": 2850936,
+      "sha256": "32a0a5291a75eb66bdd8a05cf2284ad0cd04483995164b76c6ce31d4447a2bf6"
+    },
+    "kernel/build/recovery10-default-off/kernel.map": {
+      "size_bytes": 959858,
+      "sha256": "f32208d2546ae43fa525706b4a45f75f00fca1c094b2517323e8b8a7356d75f9"
+    },
+    "kernel/build/recovery10-optin/bin/kernel.pe": {
+      "size_bytes": 3143046,
+      "sha256": "96b8c526cb50a7434f4a5e3c12998f2b75667955ff83671825eeb4cb3f7cbbad"
+    },
+    "kernel/build/recovery10-optin/bin/kernel.elf": {
+      "size_bytes": 3012048,
+      "sha256": "4a157572253a1673f049b846f8cbaef1062ddeea0bb73a0e581741947a6fd922"
+    },
+    "kernel/build/recovery10-optin/kernel.map": {
+      "size_bytes": 975075,
+      "sha256": "c20b2704da1ee82327e7b67eaf4806bd73db5f301c95eaad8018bdb82aceafe8"
+    },
+    "kernel/build/recovery10-rexx-native/bin/kernel.pe": {
+      "size_bytes": 3185831,
+      "sha256": "96c1f1fb657cadf88e71e49309112f57153701ac0440146d4549b5cdad505c40"
+    },
+    "kernel/build/recovery10-rexx-native/bin/kernel.elf": {
+      "size_bytes": 3051024,
+      "sha256": "7c7a62e0dc5cce450bcf023327a2dc3f3e7400bba0f94c2f0c02d2fe87178c6a"
+    },
+    "kernel/build/recovery10-rexx-native/kernel.map": {
+      "size_bytes": 1015396,
+      "sha256": "60b67e7bdfe8f9e29242e7990168763ca9b49a146819963847826f7743ad6eed"
+    }
+  },
+  "optin_compiler_report_counts": {
+    "objects": 187,
+    "su": 181,
+    "ci": 181
+  },
+  "tracked_source_inventory": [
+    {
+      "path": "kernel/arch/amd64/arch.cpp",
+      "sha256": "4cb305e8c0b48fa41e70749f1f19cb55d220a0405f70c635907dc1d513309fde"
+    },
+    {
+      "path": "kernel/arch/amd64/boot.asm",
+      "sha256": "3ff0e2a46ae93453bf347725c9382a714530b3a665119f2f133687e94475226c"
+    },
+    {
+      "path": "kernel/arch/amd64/context_switch.cpp",
+      "sha256": "ecd2488011c1e71fe158e16208203ee4af121c6db8bdb785c143bdc24ab0fa38"
+    },
+    {
+      "path": "kernel/arch/amd64/context_switch_asm.asm",
+      "sha256": "da51d4d6ea5a336f79b1d9356f30c1f2b3d79fa11a9ef801085725260ffdf837"
+    },
+    {
+      "path": "kernel/arch/amd64/graphics.cpp",
+      "sha256": "1f5163a789c4e1eb8ced756d709c06f92ea9bbcb16fd3a21ae82d5030f42a551"
+    },
+    {
+      "path": "kernel/arch/amd64/include/arch/amd64.h",
+      "sha256": "963e57b8a0df9990dd86ed956bb00c5e7f3e716a1600bcc0707be45ce60921be"
+    },
+    {
+      "path": "kernel/arch/amd64/include/arch/context_switch.h",
+      "sha256": "210a2b7ec1f762077fcc0b981302837775d8779332a34a05e8fc87fb360cc196"
+    },
+    {
+      "path": "kernel/arch/amd64/include/arch/graphics.h",
+      "sha256": "09638b671f4d354a23e6eb2dcbad0fceb6a24c4173738e8a5727070bddd9b3ec"
+    },
+    {
+      "path": "kernel/arch/amd64/include/arch/pci_audio.h",
+      "sha256": "d129ed7134971be1ec26ca624b3708e956740a31c8801e4f0ee85a9e87406f77"
+    },
+    {
+      "path": "kernel/arch/amd64/include/arch/syscall.h",
+      "sha256": "7775d9eba81773308910a337b2731a22f05e6c6701f8327eabe03ced1ab54ef0"
+    },
+    {
+      "path": "kernel/arch/amd64/include/arch/usb_hci.h",
+      "sha256": "fed6751660e4ee1b455aa2b732e64db01b75a430cd45c389faeb07ad98d9c7cc"
+    },
+    {
+      "path": "kernel/arch/amd64/native_elf_call.asm",
+      "sha256": "895e11fa84c49369adf665beaff7be50481b448e6d72ceb290944b0272f28146"
+    },
+    {
+      "path": "kernel/arch/amd64/pci_audio.cpp",
+      "sha256": "d4a26bc903b6f23994bc67c02d9d4eb66dad2c2b1d8eb044230f9af5075dcbb2"
+    },
+    {
+      "path": "kernel/arch/amd64/protected_task.asm",
+      "sha256": "1a8a8068cf2ae000f3386f69b5ef3267c7e004c136d5f2130694be4ddc0692cb"
+    },
+    {
+      "path": "kernel/arch/amd64/rexx_ist_entry.asm",
+      "sha256": "622f6ff1997035105fbf877c1fde1e89d3e15a632e0ed029c78d80d259272626"
+    },
+    {
+      "path": "kernel/arch/amd64/rexx_ist_entry_recovery9.asm",
+      "sha256": "52e44ac1b6a490ad7ebb320161d2ca36b8b91482cc2b14b08c01a94947bf73a7"
+    },
+    {
+      "path": "kernel/arch/amd64/rexx_private_stack.asm",
+      "sha256": "60153caff4945de6a5f7e05080996544d6f8adbdc7ee3ac0c9ba8659b0f58f93"
+    },
+    {
+      "path": "kernel/arch/amd64/syscall.cpp",
+      "sha256": "e6bab7e1115a047bf7fa5859675bdc38e00d5c855b75bdccd2a2141e05a5c244"
+    },
+    {
+      "path": "kernel/arch/amd64/usb_hci.cpp",
+      "sha256": "b24d61a8f4b055ce3137004d95aeec5ff0fd6f22293d5cd619fb23e2262a56e7"
+    },
+    {
+      "path": "kernel/arch/arm/arch.cpp",
+      "sha256": "af4d1d1827edc7d26e3fbe255e9544e83fa2a7bef3eaa3f9492cb79a217ee073"
+    },
+    {
+      "path": "kernel/arch/arm/boot.s",
+      "sha256": "2fa866723d44c0c5eb5b5ef39f207dbdcf323051a57096c914752e24ba77a0a1"
+    },
+    {
+      "path": "kernel/arch/arm/context_switch.cpp",
+      "sha256": "b2b7626b4ccc931fd17f6fa4b5c6f0c0ca16f806c99cdf47a396a482bb6d776b"
+    },
+    {
+      "path": "kernel/arch/arm/graphics.cpp",
+      "sha256": "cf2fb28d01f6dad6190f28c19c03bcbce87f260e4fba1d6cf8bd52a7462f2193"
+    },
+    {
+      "path": "kernel/arch/arm/include/arch/arm.h",
+      "sha256": "b22e298788dc333734b6360e49af2d40a3eaabf596cf3b843c693aa7742a62bb"
+    },
+    {
+      "path": "kernel/arch/arm/include/arch/context_switch.h",
+      "sha256": "e513beb84ec04c390760a95aaf8b3d6e37b5b2a0e1d4bdfec56a0e106e077c2f"
+    },
+    {
+      "path": "kernel/arch/arm/include/arch/graphics.h",
+      "sha256": "3759b0bfaeea390f3fa3656b3c2224ca9026a8052b5561ff41fe60f9cde8f207"
+    },
+    {
+      "path": "kernel/arch/arm/include/arch/pci_audio.h",
+      "sha256": "0c45e69c36fbf005b7594cc4f66653860e960b4e2295184de1f15ef0e9a6f7e4"
+    },
+    {
+      "path": "kernel/arch/arm/include/arch/syscall.h",
+      "sha256": "e9e9e614e3297c62ae5ce9def39af9fb666b88af0f441b717d6527acf27106b3"
+    },
+    {
+      "path": "kernel/arch/arm/include/arch/usb_hci.h",
+      "sha256": "53c49f1d38b60f35b186bb7e48198407b525d342759894f952e8df12f1b3945d"
+    },
+    {
+      "path": "kernel/arch/arm/pci_audio.cpp",
+      "sha256": "3aca90e629efb676c30715ee0db5902a811ea1c36feac54815c10fd6306c9bd7"
+    },
+    {
+      "path": "kernel/arch/arm/syscall.cpp",
+      "sha256": "69a2f5de8301111095bbd51b6de3e8f5f2a458a1624e25aab3d4ae679b74de16"
+    },
+    {
+      "path": "kernel/arch/arm/usb_hci.cpp",
+      "sha256": "bf99afa1b9a6b32a62fe5ba8bfd878e9161932b7eb4101cbeb6aafbbf0c7eae8"
+    },
+    {
+      "path": "kernel/arch/arm64/arch.cpp",
+      "sha256": "48c3c2c649346ce58e1c77a026b3e1a50f4be460bee1d3d8c930572cee40bb66"
+    },
+    {
+      "path": "kernel/arch/arm64/context_switch.cpp",
+      "sha256": "41a0f5f9a974b7cdc721713c6a16855127b6365ad03412b0e99fe4a703fa2cf1"
+    },
+    {
+      "path": "kernel/arch/arm64/graphics.cpp",
+      "sha256": "30cc9a1877d3eaaae2fcabda649818d92e014f0d6e9c1ce7d5e28002703140f2"
+    },
+    {
+      "path": "kernel/arch/arm64/include/arch/arm64.h",
+      "sha256": "a780fe53c0046b079becdab101bc874acb169fd325bab7802395ff526f122ce2"
+    },
+    {
+      "path": "kernel/arch/arm64/include/arch/context_switch.h",
+      "sha256": "b3f9e337c864193b8070558d4473f0ac121d477a17a9c6e002e8db5d4560fa33"
+    },
+    {
+      "path": "kernel/arch/arm64/include/arch/graphics.h",
+      "sha256": "d4487ed07094ca4b51a6218de9c47c9758f6e135bf9c621641c6c9ae7b252156"
+    },
+    {
+      "path": "kernel/arch/arm64/include/arch/serial_console.h",
+      "sha256": "fadcfb2139aad5f4cf40885b057cb98abda0a7451f06bb01491dfda729eadbd3"
+    },
+    {
+      "path": "kernel/arch/arm64/include/arch/syscall.h",
+      "sha256": "ff8ce24e23c99118800e847822aba9ee9100b26c9536ecbf9fa39d777d9dc22f"
+    },
+    {
+      "path": "kernel/arch/arm64/serial_console.cpp",
+      "sha256": "a3dd16afad42bb8fdd79f188a0ec4621f44320fdc922ba5b9930543c8756a476"
+    },
+    {
+      "path": "kernel/arch/arm64/syscall.cpp",
+      "sha256": "c67ee409b698dd35d6c805fd55b2ec06e99f7097d8309f61faca3d2a2adb4dca"
+    },
+    {
+      "path": "kernel/arch/ia64/arch.cpp",
+      "sha256": "b9ed098376d560e29e3c89a85755ebed6109ed11ec053e583d8256b3e86dffa8"
+    },
+    {
+      "path": "kernel/arch/ia64/boot.s",
+      "sha256": "7837dbd494807e7d6ad73c1a95c25aed57375b61884cb9bf97a28614ae13616d"
+    },
+    {
+      "path": "kernel/arch/ia64/context_switch.cpp",
+      "sha256": "593250c832c1fe58390122b6659b035f012b0d58796d0bf8057777e0346f1c30"
+    },
+    {
+      "path": "kernel/arch/ia64/graphics.cpp",
+      "sha256": "a71a09429aa2ca7ec267e8155c55e2ec04bedf8d1825735c84e784d8b86dceff"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/context_switch.h",
+      "sha256": "2dba2d1ff8de48102267a4f9b5a15ff321120a5273cc193eb16dce60a76360c1"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/graphics.h",
+      "sha256": "27997be991c8408e0053ac5d41cc5a13dd81023fe4cb994ff42d053f30c247cc"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/ia64.h",
+      "sha256": "6b0e32adddd2cf7697f3602d8e50e884fbc10ef18ce1f83881232fd30f1d776e"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/pci_audio.h",
+      "sha256": "ec936b122cbf18f7e0cc2bf9aee4a77aab6c88e6427950ceb9c69d282c3a358d"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/ski_console.h",
+      "sha256": "4a529b7d8f434e20a51c08dbbdb732d61113d428010ebe431de4ff6542e51366"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/syscall.h",
+      "sha256": "73c8181709cc663d98401d3816e4bb21ce93b1c7eff609950960e434d706f4e0"
+    },
+    {
+      "path": "kernel/arch/ia64/include/arch/usb_hci.h",
+      "sha256": "ce1a5d5d56465534c21cbe00a7bcdc6e9470e0ac2626b1926c230b89152198f5"
+    },
+    {
+      "path": "kernel/arch/ia64/pci_audio.cpp",
+      "sha256": "61a003d7d6e56aaa71a184fad7f85dce789eb706adc4b868ceb949c1412fa213"
+    },
+    {
+      "path": "kernel/arch/ia64/ski_console.cpp",
+      "sha256": "24c4fd5a43369a43389a250189ddb2709cde81e0b041230b36d27d231beba057"
+    },
+    {
+      "path": "kernel/arch/ia64/syscall.cpp",
+      "sha256": "180f742a61593949d5da984a71ecabdf3b5266673806808992cd29ef323a302d"
+    },
+    {
+      "path": "kernel/arch/ia64/usb_hci.cpp",
+      "sha256": "c883366549392331a3ba3c89abef1700d935dcb2ffa804abbf307299c2550b66"
+    },
+    {
+      "path": "kernel/arch/loongarch64/arch.cpp",
+      "sha256": "8e5226ab77e7f34f3f34965bc4782b8880b0c4c99990400fcf7579e46aaca905"
+    },
+    {
+      "path": "kernel/arch/loongarch64/boot.s",
+      "sha256": "ab8916e96d61fb8358dce9198a49e3cb6bda8f10382f53b96c06da254fc20c15"
+    },
+    {
+      "path": "kernel/arch/loongarch64/context_switch.cpp",
+      "sha256": "3aebb9560b85895a9a2e46a9ea6560f7cbee6c723d5f031316d4982ccab5df22"
+    },
+    {
+      "path": "kernel/arch/loongarch64/graphics.cpp",
+      "sha256": "e839e83764c910d326b00caa3314806f2cbc24c6a64e76aa48d9392504e7f610"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/context_switch.h",
+      "sha256": "813aec9c7701b068b2465324f8dea6e42fde0701edc4a75ef27913bbbc082dab"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/graphics.h",
+      "sha256": "689a2c4123f22f54c7f35389959f8c15ee59bf3d1fff6c8390a97e4636c1fd91"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/loongarch64.h",
+      "sha256": "265f993f19de86489567c021f6938901b1946b399949d4ca31be1ca286ede533"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/loongarch_console.h",
+      "sha256": "d91ec87fea71dc36180810b5b7feb74ca9a2465815285f421c14f917d5b907d3"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/pci_audio.h",
+      "sha256": "4df6913b2e86a7893378ab93b8cb00ef439fa9f013ef92e90cf455177a64104b"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/syscall.h",
+      "sha256": "f1a58a1436acc384fa109cdcb69cc1670e467d679aa5b3884b1a05291d735ae6"
+    },
+    {
+      "path": "kernel/arch/loongarch64/include/arch/usb_hci.h",
+      "sha256": "de76ce62ef3164b87869299ce5e0a0aa0f8ddf29c6dc72920f6bb81598c77703"
+    },
+    {
+      "path": "kernel/arch/loongarch64/loongarch_console.cpp",
+      "sha256": "d78ea9c27bb72bcc10912786bd91632d53df0fc9b7498fadf6c6d7b413eb6684"
+    },
+    {
+      "path": "kernel/arch/loongarch64/pci_audio.cpp",
+      "sha256": "0948c77ecb4870fdab853bf9089f9334ac654a7129684c384f755980c621c7b8"
+    },
+    {
+      "path": "kernel/arch/loongarch64/syscall.cpp",
+      "sha256": "cb105cfa5a96ee9642f2efbe962120545b22f3f45e2f6f58d8f488fb2783d880"
+    },
+    {
+      "path": "kernel/arch/loongarch64/usb_hci.cpp",
+      "sha256": "f89982ab45a74df2dad6c4b0b92fa41b91ad50140e703b2cfe42bd375f6fe048"
+    },
+    {
+      "path": "kernel/arch/mips64/arch.cpp",
+      "sha256": "63f4c8a3f1f2110e02604e78207c480737fde2cb42b22042a4e4e66ab51af53c"
+    },
+    {
+      "path": "kernel/arch/mips64/boot.s",
+      "sha256": "db75a9432ae6530c29211e440e8049a3d97f6ddb39cc4c99bb1e708d48fa9e15"
+    },
+    {
+      "path": "kernel/arch/mips64/context_switch.cpp",
+      "sha256": "9efd59b08c332e98d0e6a338499a035fc2e67b7d94e39996716e770dad63ad39"
+    },
+    {
+      "path": "kernel/arch/mips64/graphics.cpp",
+      "sha256": "28fd81040829f7925c1e71425903c52a1a9133cba9cfe2c72a708a18f8e3750d"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/context_switch.h",
+      "sha256": "95ea0804885e808df18debdf2cfa47d944ddfbb4c09bc50f6160a2d84eb056e7"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/graphics.h",
+      "sha256": "6101d5ebdf48c9e91ae5a72feeabac293fbbf1f554352e7ff737340bac6b85bb"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/mips64.h",
+      "sha256": "31b6c5d0b6e2154c902ac60f4e24477621a55591c1b169079478ebb68814b246"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/pci_audio.h",
+      "sha256": "0245a35bd6e00706542504a1ee12a05f6c14e96371719e2474dd7a83fafa3fbc"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/serial_console.h",
+      "sha256": "b63116506a98cb53917b6ae6c586b8d65137ef8533248d23c91abb89784ded47"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/syscall.h",
+      "sha256": "055d050e7479504c0c0a50fbab490bf1f7a3bfabba3cec6cf5e028a797e97534"
+    },
+    {
+      "path": "kernel/arch/mips64/include/arch/usb_hci.h",
+      "sha256": "a2bfecacae198481adaa3a6ca12ab1fa52b739cf9faaee96a2e48fb773097ae4"
+    },
+    {
+      "path": "kernel/arch/mips64/pci_audio.cpp",
+      "sha256": "c085ffb49b7dea803de1bb104ecd6e79b9df3262302372bf479069b87ec6293d"
+    },
+    {
+      "path": "kernel/arch/mips64/serial_console.cpp",
+      "sha256": "a476acb20de2d9a08ad213c711a8273421aa785270375f848f68db197c57a453"
+    },
+    {
+      "path": "kernel/arch/mips64/syscall.cpp",
+      "sha256": "4b5dbf71c044debce37c34ce169fdb431cbbbb1f7e2bb60c3cd77a0313643d41"
+    },
+    {
+      "path": "kernel/arch/mips64/usb_hci.cpp",
+      "sha256": "f8e89606eb7322c9d2da178c0014eb343c82085d82b568436983f35454cdea19"
+    },
+    {
+      "path": "kernel/arch/ppc64/arch.cpp",
+      "sha256": "a5bfd337441009938ced1f175ad98e3f13a8c12ed5bd9ea8080d8c567682f486"
+    },
+    {
+      "path": "kernel/arch/ppc64/boot.s",
+      "sha256": "6a327eb0866b6d556738b2d0df34d0d5a9fb7419de87ebeee89ed795ac78a967"
+    },
+    {
+      "path": "kernel/arch/ppc64/context_switch.cpp",
+      "sha256": "df9f32e544ffe21932fe5dbd8a5e4641000d5b2b408eccafbb86a1808ad904bb"
+    },
+    {
+      "path": "kernel/arch/ppc64/graphics.cpp",
+      "sha256": "07648c4e26854614afc5feb63fc31698380ac744f998aabb611ccb0ce05a8e3d"
+    },
+    {
+      "path": "kernel/arch/ppc64/include/arch/context_switch.h",
+      "sha256": "419b75436a38e4902be481cdac0aae77eea9807f50e6fd89c0ac8283b83a324e"
+    },
+    {
+      "path": "kernel/arch/ppc64/include/arch/graphics.h",
+      "sha256": "84f565f3107b7bddc5771d1807a320a42a74d09d60542f8534c7a87e0a94ba68"
+    },
+    {
+      "path": "kernel/arch/ppc64/include/arch/pci_audio.h",
+      "sha256": "e3ac9535e822db035bd76984c2a16c9fd2ec8be7909ff56b7f0a38ef3a3d1475"
+    },
+    {
+      "path": "kernel/arch/ppc64/include/arch/ppc64.h",
+      "sha256": "052a992e2cc5f698b9fdcf4b78f1dc271d3293d0dc5bf1dc1ec91ef3166a32be"
+    },
+    {
+      "path": "kernel/arch/ppc64/include/arch/syscall.h",
+      "sha256": "c715e888e19a2a704f49dab0a7ccfcab36045239ccf43e5214fe7b1dd99d111b"
+    },
+    {
+      "path": "kernel/arch/ppc64/include/arch/usb_hci.h",
+      "sha256": "5b07901483c82167a93927885e6675cff23d98437d0b0e1eddd8c5fcb362fea4"
+    },
+    {
+      "path": "kernel/arch/ppc64/pci_audio.cpp",
+      "sha256": "8e9d1cc9edfe50bdd2304419b4b6c864a9019b3db3a44f9cef8f2a18d04f14c9"
+    },
+    {
+      "path": "kernel/arch/ppc64/syscall.cpp",
+      "sha256": "4f40f43a38443d63fa3f93904204b39a9cbe4ca3833e0f993f8c8a2425bdce59"
+    },
+    {
+      "path": "kernel/arch/ppc64/usb_hci.cpp",
+      "sha256": "de936597b582aeef9d30742b7d4ee506f5f93d5785242346b1e6123e496b0891"
+    },
+    {
+      "path": "kernel/arch/riscv64/arch.cpp",
+      "sha256": "f2de959990d4137f937e80ab18566212aff1a5c7f46e397dff322b63e6cde49a"
+    },
+    {
+      "path": "kernel/arch/riscv64/boot.s",
+      "sha256": "e4e3215eb921656aca1c774c06800b8f0de3029d9f93b8be32984f8283e73e72"
+    },
+    {
+      "path": "kernel/arch/riscv64/context_switch.cpp",
+      "sha256": "e7f4a28694a80448187705e86fc8d61ec7d3fdec77b5a796aacd0e9aa9d4733f"
+    },
+    {
+      "path": "kernel/arch/riscv64/graphics.cpp",
+      "sha256": "48105884b9ba424241e1514d907b01441a7d74179c39ee0d34cb0c0d53b9837d"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/context_switch.h",
+      "sha256": "a8911e14d041c8f411dcc331b1baa1c6d89d75ffe16dddf7897c841dffc5c064"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/graphics.h",
+      "sha256": "5304d3b1f88ba4d614c93e0aaa36e8ca634e66adde8ec45d516afd12f2fcf027"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/pci_audio.h",
+      "sha256": "27bacd781f45f3d25d9e380d7905160e1ce2174c680041c6e8383b5a7e7b749f"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/riscv64.h",
+      "sha256": "faad53967d06f2a7917b39c221b43a6077b494da0d1e0ee2d7281d64a23c7678"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/sbi_console.h",
+      "sha256": "4f514578cc15c94d7b420817e72b7c9724c257692282bf7b86d906c220a5fb3c"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/syscall.h",
+      "sha256": "58e8a66c8d89b3fb7b8d58b9575787c857df4d07cc3cad622ed61786d289dbec"
+    },
+    {
+      "path": "kernel/arch/riscv64/include/arch/usb_hci.h",
+      "sha256": "d254b33e1026809a445f3a786815796886f58354eec400daa8afa065e687a676"
+    },
+    {
+      "path": "kernel/arch/riscv64/pci_audio.cpp",
+      "sha256": "fc0b41d360de14d00caae1e2ae1a9a52191fa8badfb52aac50474608b439afb5"
+    },
+    {
+      "path": "kernel/arch/riscv64/sbi_console.cpp",
+      "sha256": "489d961392fb0bcc3d959f1fcbd7e41d3ea2524ebab7119a6e851b0f7ca4d87d"
+    },
+    {
+      "path": "kernel/arch/riscv64/syscall.cpp",
+      "sha256": "88fff4a54ccc8f1b36c0783b07f6e2310b8020b2eca4e21d84ac3a4adfb36a82"
+    },
+    {
+      "path": "kernel/arch/riscv64/usb_hci.cpp",
+      "sha256": "32c531bd70ca5305b2f03b3fea11c467ac6c245a2ed6af75f178740304c644bb"
+    },
+    {
+      "path": "kernel/arch/sparc/arch.cpp",
+      "sha256": "7225e9cb3b4716dc8c6c3876f19529b402955b3a07bedd27dbac5f09b102c958"
+    },
+    {
+      "path": "kernel/arch/sparc/boot.s",
+      "sha256": "b3b36fa426d1452c6d12c3ff243ec143c4a434ca402a34f4a5b6cc9b3d8c8b41"
+    },
+    {
+      "path": "kernel/arch/sparc/context_switch.cpp",
+      "sha256": "6e1840303067f2ca27eec041eee6e535d21d4939a8ada420807aa8eb81ad4b6e"
+    },
+    {
+      "path": "kernel/arch/sparc/graphics.cpp",
+      "sha256": "f152be5188d223f62a6902a827cb38f97c36f034209c2ee4c4ee583c8bc6adbe"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/context_switch.h",
+      "sha256": "ffd96f372ecae4070190138bb77a23bdfd487794e48964fe20cb3128eff94941"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/graphics.h",
+      "sha256": "a6093c846dfe661c5b7faf20e275d0b3d896bde54332a91aaf5e62028e82bd08"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/pci_audio.h",
+      "sha256": "fe4a174c4d369f83540222c8bf1a8528f30903e849a73d0f319729835f79bb09"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/sparc.h",
+      "sha256": "e41fa300839c30236185001b29aa70de891bbe3e17cc138162b6c15d6b9e34ce"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/syscall.h",
+      "sha256": "98e976c483d3d29088d3c778191256e5022a20d7aec6b9c63a911ce0d43258d7"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/usb_hci.h",
+      "sha256": "aabbb915b4086697cf6d5647269f2db1c31ff9b17cf548e114a64c3f9f42f95c"
+    },
+    {
+      "path": "kernel/arch/sparc/include/arch/zs_serial.h",
+      "sha256": "7829c29217ab7adeae45dcc5ad8a96b976ae46fc27deece9415745a3d80e80d8"
+    },
+    {
+      "path": "kernel/arch/sparc/pci_audio.cpp",
+      "sha256": "697ed90f73e32d8c1026acd94f0040867c4d795f4f729923b5558404cf8c0fda"
+    },
+    {
+      "path": "kernel/arch/sparc/syscall.cpp",
+      "sha256": "40d5d5b809c95ba80a47f5e31f474a3911ff2097d63a0fdb63144e422e37175e"
+    },
+    {
+      "path": "kernel/arch/sparc/usb_hci.cpp",
+      "sha256": "9aa7f506dc72017804e6f08e4768b6af103afbbc377ae0a57aa0d1c7e8ca33f2"
+    },
+    {
+      "path": "kernel/arch/sparc/zs_serial.cpp",
+      "sha256": "52ae11260deb70ae571209c1603e13779f8d593f7ddd30755e921a3eabd102ca"
+    },
+    {
+      "path": "kernel/arch/sparc64/arch.cpp",
+      "sha256": "a0da23a24d6ccea10d25ee07feab38f7fb9f04f3da74d8602d0844f6d9578020"
+    },
+    {
+      "path": "kernel/arch/sparc64/boot.s",
+      "sha256": "dbdb14bf7889fe50ea9eed3f5aa61fde0ee2afe4e683a6470c1d11adf8464ee2"
+    },
+    {
+      "path": "kernel/arch/sparc64/context_switch.cpp",
+      "sha256": "da45e7bbde60b3f0fe581c31eedc9a56871c27cfe57c053b08dd52dd8dba560d"
+    },
+    {
+      "path": "kernel/arch/sparc64/graphics.cpp",
+      "sha256": "231cc17586eb6898012cad8912ad39683f309a09fe626a70008d9324125a8401"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/context_switch.h",
+      "sha256": "f5b75f1800f08418f64dc0a894c93053f39aebf0737f82bc3d6ec481e155604b"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/graphics.h",
+      "sha256": "568e52bfa23cd785a4e9b9b1c754b33c1bb29f41472113479c54061ca754582a"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/pci_audio.h",
+      "sha256": "e4e5e657d8fb015514d5ed8e914f672850469791294600d7c0750a609686e974"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/sparc64.h",
+      "sha256": "5b7fa278893feaf02f2f1dcbd695fc8cfe35054d1d94de70d0417776be3e173e"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/syscall.h",
+      "sha256": "7a57870518cf63e6d17f07c6cd72ea20a152f944ae3aa928f0f0e2ddd2247f6c"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/usb_hci.h",
+      "sha256": "bb6b7d4035846671f098186b444b2be9d294cf4ceb6212e5d6d2b660d068bb9a"
+    },
+    {
+      "path": "kernel/arch/sparc64/include/arch/zs_serial.h",
+      "sha256": "e68399536510873b5f2259231fbcba98dec294bb6c14427e7fa1c74cd892be4f"
+    },
+    {
+      "path": "kernel/arch/sparc64/pci_audio.cpp",
+      "sha256": "2c360126f8966ac5895492bed6e04d3c86f34788d1588ad9510f836a260336b6"
+    },
+    {
+      "path": "kernel/arch/sparc64/syscall.cpp",
+      "sha256": "b1f8310274d842c008d25ec5e692169844335244476e5428346d8ea9b813d0cf"
+    },
+    {
+      "path": "kernel/arch/sparc64/usb_hci.cpp",
+      "sha256": "69deb1894d230870321fa310abacbb0173e01f0ce057290fd4454d3e7ce8c1a7"
+    },
+    {
+      "path": "kernel/arch/sparc64/zs_serial.cpp",
+      "sha256": "a3d836c62a2fa4ad7921bdb4c342eeaac1591bf14f76fb475bdc4fa0d4e9bea0"
+    },
+    {
+      "path": "kernel/arch/x86/arch.cpp",
+      "sha256": "459fd2d5dd64aa1a8ff6c83b0c2608abf6cd1b71e6198beecff91b409c8746ab"
+    },
+    {
+      "path": "kernel/arch/x86/boot.asm",
+      "sha256": "f7c77c393675606e2403a9753333c360cf6d2aebe6fc6bc8804d98f1049589ff"
+    },
+    {
+      "path": "kernel/arch/x86/context_switch.cpp",
+      "sha256": "27e4a28228c51919d2224cf8f585d886f9c4a90f482a1f224814bbf3ea7504b4"
+    },
+    {
+      "path": "kernel/arch/x86/graphics.cpp",
+      "sha256": "4d1e66512f244aac2c16aee04f857ef01c55e907fe46783e54dd5cddb4c17a36"
+    },
+    {
+      "path": "kernel/arch/x86/include/arch/context_switch.h",
+      "sha256": "5399d988e25e8b3401a1aed34f6b8f276751ea66421f10eaa97298a7d1978dcc"
+    },
+    {
+      "path": "kernel/arch/x86/include/arch/graphics.h",
+      "sha256": "35fde3430497cc19e410d3fc007f4a2d3304717bc32590a7c1b0cba48c800f34"
+    },
+    {
+      "path": "kernel/arch/x86/include/arch/pci_audio.h",
+      "sha256": "c77e0f3db585515855963540212dccd5ecbbfe4bc460e476fb7660c531742b2f"
+    },
+    {
+      "path": "kernel/arch/x86/include/arch/syscall.h",
+      "sha256": "589024ba780fc1dfc4336c6bb6d8787eb00f195d3ccc2282c1f9450385fd1f6c"
+    },
+    {
+      "path": "kernel/arch/x86/include/arch/usb_hci.h",
+      "sha256": "9b373baf589d6c9db27f411366c87c3e566828f5d66f685afd6cdd91df5cd919"
+    },
+    {
+      "path": "kernel/arch/x86/include/arch/x86.h",
+      "sha256": "fa194ccaf811be64b7cc4ac83f8546d811cbda153c45e103fe91ca3106de1d7a"
+    },
+    {
+      "path": "kernel/arch/x86/pci_audio.cpp",
+      "sha256": "344af98736ea6a90d4b73d018e85ac5aafca5490fe869658251c9d5c5abbc9ee"
+    },
+    {
+      "path": "kernel/arch/x86/syscall.cpp",
+      "sha256": "a2091c6437b1cd074aad9b545018e3732ad7fc0e4373034d452cdb9f01adbff5"
+    },
+    {
+      "path": "kernel/arch/x86/usb_hci.cpp",
+      "sha256": "e430d3140d99f7e573ca8a529315814da3a9f3f4f260b22f9908be325720b3bd"
+    },
+    {
+      "path": "kernel/core/amd64_memory_foundation.cpp",
+      "sha256": "dd1d84136a5dd94ee2e5e1b2049b1f58c887792f916f4d98c1051ab957721233"
+    },
+    {
+      "path": "kernel/core/app_audio_stream.cpp",
+      "sha256": "a0927d60770750bca59c8fbf97551d3cd43c9ee75072c3a3ba72050e2fb91669"
+    },
+    {
+      "path": "kernel/core/app_launch_target_resolver.cpp",
+      "sha256": "98a3c45b1aad65916da9342543dde682b60955004af2179f79eb3640fd58e225"
+    },
+    {
+      "path": "kernel/core/arch.cpp",
+      "sha256": "e7b57689dbc2e2151e49439daf579790197acc1eda4787444d1f4074c9182096"
+    },
+    {
+      "path": "kernel/core/architecture_detector.cpp",
+      "sha256": "98cca996fa93e252f13072593669b1b886ce46b1698dafbdf2694a8a7b6e9f41"
+    },
+    {
+      "path": "kernel/core/ata.cpp",
+      "sha256": "38d49c006ff927e8e46b26878ce5185b665d89b03cdf59eb5494aed57e772593"
+    },
+    {
+      "path": "kernel/core/block_device.cpp",
+      "sha256": "c6f9d854a68a1f8851baf434c1a8b5a55c903288e7febde2e6904c06e67f7208"
+    },
+    {
+      "path": "kernel/core/cxx_runtime.cpp",
+      "sha256": "933c5fabd206c1792cb905d7eb66046489b10854b329caaecebcfc91a31a1fe2"
+    },
+    {
+      "path": "kernel/core/desktop.cpp",
+      "sha256": "56cd1cbed23123c920f9240462a2a5f242f72738bb968a9a5b3cb45f45d59520"
+    },
+    {
+      "path": "kernel/core/desktop_capabilities.cpp",
+      "sha256": "2191e0d072e3049082bb19801c8f82f0fc08540b469e19234d8d1a482f889f18"
+    },
+    {
+      "path": "kernel/core/desktop_font.cpp",
+      "sha256": "fef6f1bf0e376d998569b3911ede7ee569dfb9466ccc0e41375690b7a47fc52e"
+    },
+    {
+      "path": "kernel/core/desktop_gradient_persistence.cpp",
+      "sha256": "1e34df598fd2c2207f6d53137113910955941de6f5e77e2f1a5c043a2fed9ef0"
+    },
+    {
+      "path": "kernel/core/device_tree.cpp",
+      "sha256": "fbba3add2a317912f087d6a6aca8241eb897acda1d51a863aca1340df7d84853"
+    },
+    {
+      "path": "kernel/core/dhcp.cpp",
+      "sha256": "3f89d9f39e603594f4bb20915a432c7afe4a4bdd8aba61ea519edd105a1a3c31"
+    },
+    {
+      "path": "kernel/core/display_configuration_service.cpp",
+      "sha256": "852bc70e585def650ed52cef1d9b47c5cdfc87e823169e916f7af5bbd611aa2e"
+    },
+    {
+      "path": "kernel/core/display_input_mapper.cpp",
+      "sha256": "5c0653b50b5251779f0899c683e4a88545453ec0c4eb5c6d8acc9bec50daaf11"
+    },
+    {
+      "path": "kernel/core/dns.cpp",
+      "sha256": "b6a70d718b5ae07e6f89a8cdffdc0fe76f599325768b36d7428f7e074858cf24"
+    },
+    {
+      "path": "kernel/core/ethernet.cpp",
+      "sha256": "1c5839e0a1995b75de266786f4223fc056c353a19a7f29f2bcdac2e922e22a82"
+    },
+    {
+      "path": "kernel/core/fb_console.cpp",
+      "sha256": "820f29f781448be21d933b73f5ed040dafebafcbc45893d4510146f532a4f8f4"
+    },
+    {
+      "path": "kernel/core/feature_report.cpp",
+      "sha256": "be9b97fa3da5d6a0e5d00ed2546ec5fd366d7d3e64a88e9411966aaa03e44b8a"
+    },
+    {
+      "path": "kernel/core/file_clipboard.cpp",
+      "sha256": "00333d7df3002ac3879387b0599b0287b9d3357a715d6bd26afefaf9d08c96ed"
+    },
+    {
+      "path": "kernel/core/framebuffer.cpp",
+      "sha256": "3b3ea40991411b4be194a7cf45562ef84112693054c58dfb19ef9c12e192bae6"
+    },
+    {
+      "path": "kernel/core/fs_ext4.cpp",
+      "sha256": "db2faa3313474bb501cd5d94536d04bd40c7fb5197f70b3633e2e8833ba59635"
+    },
+    {
+      "path": "kernel/core/fs_fat.cpp",
+      "sha256": "abbfee5cd6d96329a3d4a0e58a8316bcfe15b028562d1e0a3e558f3f760e6547"
+    },
+    {
+      "path": "kernel/core/fs_ntfs.cpp",
+      "sha256": "0c144096e5cfb89c2ccf4192cd4775288585b7cc59873e3fd635c10c4bb3209d"
+    },
+    {
+      "path": "kernel/core/fs_ufs.cpp",
+      "sha256": "75ab003b520f25bc93c2786ab38fbce522c88bb8800d1d103f91d601de5cbc8a"
+    },
+    {
+      "path": "kernel/core/fs_xfs.cpp",
+      "sha256": "343b3281f399f4795b5b292ac1e337112e931a372feb658b1928806321b6c14a"
+    },
+    {
+      "path": "kernel/core/guarded_supervisor_stack.cpp",
+      "sha256": "4798259aaa14bd5637fb92a4778a09a2d1ac96b817c27c8624d7239b361495c0"
+    },
+    {
+      "path": "kernel/core/gxos_tls_foundation.cpp",
+      "sha256": "359c3d16bc336983ac094d1c5296f8add366cd969432dd726ad9a470414789c6"
+    },
+    {
+      "path": "kernel/core/gxos_tls_prerequisites.cpp",
+      "sha256": "4ff4224d906d70c4bd899962b1ea766e5b5718df2882f04c3736a27ea3516ded"
+    },
+    {
+      "path": "kernel/core/hugepages.cpp",
+      "sha256": "8a9b8f96c1370133ebc4d637c6d9e3d4541dd537b33024ea115056caa5beef24"
+    },
+    {
+      "path": "kernel/core/icmp.cpp",
+      "sha256": "e869c3f9fce5977b6800fa56d53bcc3decf4962db2df044e0f0466c831009812"
+    },
+    {
+      "path": "kernel/core/icmpv6.cpp",
+      "sha256": "c61534118ee902d008d7f9c6dcf4bbc0dffceba2c35921ad9327a4f4e3fced73"
+    },
+    {
+      "path": "kernel/core/image_adapter.cpp",
+      "sha256": "1f20da18a6386df7462cbfaaefc34dcf07fe17ef809ff39b16624ec3340023da"
+    },
+    {
+      "path": "kernel/core/include/assert.h",
+      "sha256": "ba0f327e3ffeb8fcdac3b8ba5c002e2636bcd4d93231fa6f64efa4edfa4a99b5"
+    },
+    {
+      "path": "kernel/core/include/inttypes.h",
+      "sha256": "f413aac91e92ffee2888991ce4604ce20be68ee72f0527b3d90f5d8a3e2f4035"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_exception_contract.h",
+      "sha256": "d6491a51f3f3b32d0f88fdb87b070fe10d44a67a4395af3a9637bb1f8380e5bd"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_extended_state_contract.h",
+      "sha256": "21000965fe19db247d0e8bb99c70ed4313672cb3fb2a2c068fb0f18e354098dc"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_memory_foundation.h",
+      "sha256": "f4deb00599f108909a28aa4ba67ef365dff413cf87d0bab8cb0bcf5d054278db"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_multitask_scheduler_contract.h",
+      "sha256": "b45e27913611955704ad5fdc2cb2a50241937abd378c63c231ed11cbd20f2b27"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_protected_resource_syscall_contract.h",
+      "sha256": "45a5df09ca1db56e531dd69f81eb0b00133651895882dd08f1b06df536f75871"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_protected_task_contract.h",
+      "sha256": "ef03371272f8d669dcfe6137c2763c107683f340a817c6b1e600a688cba5a897"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_recovery7_exception_entry.h",
+      "sha256": "528b0a3c14ad6c062449233dfc52dd7c9b729e91bea5a556bd01e084cccaf484"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_task_termination_contract.h",
+      "sha256": "fabe6cc23a0d9e788e3417d0906f242198364267d56e913aef95098a04ee7792"
+    },
+    {
+      "path": "kernel/core/include/kernel/amd64_timer_preemption_contract.h",
+      "sha256": "dc1b4ab1a0a4f0bc9773d53b2a96def2caf86e022ad76c0f0f33409368525903"
+    },
+    {
+      "path": "kernel/core/include/kernel/app_audio_stream.h",
+      "sha256": "72f88d4bc978002e9a3e7e19fcb05346598ee569bcf57c426c40fad996b841d3"
+    },
+    {
+      "path": "kernel/core/include/kernel/app_launch_target_resolver.h",
+      "sha256": "6c9576b3be6d6674cfe6059b6b4dc1085bc1630b697f28e8f589e24eb04ef404"
+    },
+    {
+      "path": "kernel/core/include/kernel/arch.h",
+      "sha256": "1d0fbd60948db0dbe7f62588e331fd91e4b492ecb52fcbd1636fc46a0523e92b"
+    },
+    {
+      "path": "kernel/core/include/kernel/architecture_detector.h",
+      "sha256": "cada35f754789842064e78fca99876b0d2f981284e731b71ee56630debe50b48"
+    },
+    {
+      "path": "kernel/core/include/kernel/ata.h",
+      "sha256": "711770ed6ebb2d475639aba83fc30fd595a5d96f175a0c73d4a3d66550ba3410"
+    },
+    {
+      "path": "kernel/core/include/kernel/block_device.h",
+      "sha256": "82b77e46da3ad3561aeacfd3a51644f14f24f8465601056f71737177b72b8b3e"
+    },
+    {
+      "path": "kernel/core/include/kernel/boot_page_table_validation.h",
+      "sha256": "d707e23febbb73c254909ee55c62b472ed0c95a55c0b49d24633f8983931ceea"
+    },
+    {
+      "path": "kernel/core/include/kernel/build_identity.h",
+      "sha256": "873024fbf80943382e09fb8484404b791de3aa718c22ce963a6698174cd40462"
+    },
+    {
+      "path": "kernel/core/include/kernel/cpl3_fault_recovery_diagnostic_gate.h",
+      "sha256": "67122f8285f61221d5a0204c8399c3deb131bd0dfa804e29cf6ecda246c4aa04"
+    },
+    {
+      "path": "kernel/core/include/kernel/desktop.h",
+      "sha256": "cba47f5b1a52a85b0f78b9a205758fab06fdb90f5d1d0f7902845b27b748307e"
+    },
+    {
+      "path": "kernel/core/include/kernel/desktop_capabilities.h",
+      "sha256": "5e8a212b5dee904b048e957ad2cbdd34ed57986d280500419122f815b5fe49ee"
+    },
+    {
+      "path": "kernel/core/include/kernel/desktop_font.h",
+      "sha256": "770a3c21d1ab6dd18c1dc256ad3e28a8a470ba69a1e15bdb799fbe8f9198698c"
+    },
+    {
+      "path": "kernel/core/include/kernel/desktop_gradient_persistence.h",
+      "sha256": "0ef3ce1938c3383c6a05eeb13b86eac173aad87718717c3c39f5446e5140d6ad"
+    },
+    {
+      "path": "kernel/core/include/kernel/desktop_icon_theme_flat.h",
+      "sha256": "8a4646cc2f850ca0c98e1ef126972e3944c77b61585e71cdb175c8ac69f9124c"
+    },
+    {
+      "path": "kernel/core/include/kernel/device_tree.h",
+      "sha256": "413babe34ec71de2bc4a6d8eeaa5725a406f8ac887826b2195119370e67e5d34"
+    },
+    {
+      "path": "kernel/core/include/kernel/dhcp.h",
+      "sha256": "d7b84e15b7c2135006f00d1ea7c7d79388379558b70311893a36f91ba2cc25fe"
+    },
+    {
+      "path": "kernel/core/include/kernel/display_input_mapper.h",
+      "sha256": "905d6abaf77f8ba5c16de2212c412f4326e7eb96bd4028aec1aa0107cc8e71bc"
+    },
+    {
+      "path": "kernel/core/include/kernel/display_options_state.h",
+      "sha256": "dc0a42e5e4a641d4d845742319b4e27ba8e8b7939132fcab858675ca7f15715e"
+    },
+    {
+      "path": "kernel/core/include/kernel/dns.h",
+      "sha256": "fdbd201fc4918f2f9200afaacb894f7f4e302ff4c86ec2acf05a0f5db5c1437a"
+    },
+    {
+      "path": "kernel/core/include/kernel/ethernet.h",
+      "sha256": "d0a183a10fae4e0173e322561961ad069d2dbc5998971d8fd319f28d26490d38"
+    },
+    {
+      "path": "kernel/core/include/kernel/fb_console.h",
+      "sha256": "4cbd53e8ac65f5b8f326effe9ef637acf0d0006a881bdcbb71014b9b9f1b1e68"
+    },
+    {
+      "path": "kernel/core/include/kernel/feature_report.h",
+      "sha256": "2e3587d10df3061c3652eecffca9dfab702cf74cf29d3492202774d78995ae87"
+    },
+    {
+      "path": "kernel/core/include/kernel/file_clipboard.h",
+      "sha256": "a2bceed8eecbfcf0093dba33cb68918d42c4cdeb82b22285bafcb532d84f824a"
+    },
+    {
+      "path": "kernel/core/include/kernel/framebuffer.h",
+      "sha256": "3d28940b0ca2cfbdee738798d8a64192d03beb5a3bf2eb5ee17f2bb59b9d5b5d"
+    },
+    {
+      "path": "kernel/core/include/kernel/fs_ext4.h",
+      "sha256": "e3487dfdb26a5c687831d0e249e74eae479583aa1ba089cee202f8d39a4f7076"
+    },
+    {
+      "path": "kernel/core/include/kernel/fs_fat.h",
+      "sha256": "e9f6801cbc8c2f99967f58be238cf0884ef0a9ca3fd0ec5d313a89fe0a369803"
+    },
+    {
+      "path": "kernel/core/include/kernel/fs_ntfs.h",
+      "sha256": "90cc6325b5f30eee781abcf48ddb969fea0ab9096106fbfd6008ee2d9a977102"
+    },
+    {
+      "path": "kernel/core/include/kernel/fs_ufs.h",
+      "sha256": "9bf06838162dd534a1b1a6d8f8ef87fbac2c4a3ba66fab85edc3b79563693ef4"
+    },
+    {
+      "path": "kernel/core/include/kernel/fs_xfs.h",
+      "sha256": "9a8fc6cf5d246d227ca4995292591da45f8a38a95d5bc7eb219f8af1e0eb74b0"
+    },
+    {
+      "path": "kernel/core/include/kernel/generated/system_font_roboto.h",
+      "sha256": "34527324663bda96944a77e754e59b1fc4239032f8efe6bba95c5d945e53e63e"
+    },
+    {
+      "path": "kernel/core/include/kernel/guarded_supervisor_stack.h",
+      "sha256": "d3126955de3598635d67d4916b984aceb516b34ddd2285d44f65c0dcd1bd5174"
+    },
+    {
+      "path": "kernel/core/include/kernel/hugepages.h",
+      "sha256": "25d2458423626a6328dc5ad99ba4d408a9ef7fec44e36284ce016109b22cec4f"
+    },
+    {
+      "path": "kernel/core/include/kernel/icmp.h",
+      "sha256": "a129a5058a70da5ec2339863a74f45b7061c83a022960a57fa607c9ec84b3bf8"
+    },
+    {
+      "path": "kernel/core/include/kernel/icmpv6.h",
+      "sha256": "162ac4fea19dbe88b8b7ad71377b7b04c823924307e1095e6afe418c4569c019"
+    },
+    {
+      "path": "kernel/core/include/kernel/image_adapter.h",
+      "sha256": "f80161e8314849bd9716a984ca26b71600c366d28284d9e80759d61d009433e7"
+    },
+    {
+      "path": "kernel/core/include/kernel/input_manager.h",
+      "sha256": "9e3718b0b924d1e6e8a47e925ab58815dfca3b8810e3d943d35179bb5480b1ac"
+    },
+    {
+      "path": "kernel/core/include/kernel/interrupts.h",
+      "sha256": "d79d4d78d64a760eb85339f986b19ecc4b762e38c31ec49aa85446ee362caeda"
+    },
+    {
+      "path": "kernel/core/include/kernel/ipv4.h",
+      "sha256": "0b01bca9b28a18de6b930499f97aec8b4b122c5df834a13b793914bec8fb1799"
+    },
+    {
+      "path": "kernel/core/include/kernel/ipv6.h",
+      "sha256": "824d574fbda94bd40a41b2a3f435d5c235c8b45205b3a345364843ddb11568d3"
+    },
+    {
+      "path": "kernel/core/include/kernel/kernel_app.h",
+      "sha256": "507f5bce3ce801221cc1dee6d48fdf300931c5c21818d344c61faf7621335ec8"
+    },
+    {
+      "path": "kernel/core/include/kernel/kernel_apps.h",
+      "sha256": "d3685dbef73d0b0a10a3935d5502a95e98addf7eaed2d6500f06a59f83ce273f"
+    },
+    {
+      "path": "kernel/core/include/kernel/kernel_compositor.h",
+      "sha256": "16e9c59d4c7b7298aa880e34312f645d4e7abdc86f8bac818d10be0abe7f8faf"
+    },
+    {
+      "path": "kernel/core/include/kernel/kernel_ipc.h",
+      "sha256": "dc8e0e7685187889b9411d23ba80be9d15c02092fa6aaff536090c1627c72152"
+    },
+    {
+      "path": "kernel/core/include/kernel/kernel_text_guard.h",
+      "sha256": "27990d18b0c64f717e323eda3d925cd254fde3931a72ab579d11ee59ffae6edb"
+    },
+    {
+      "path": "kernel/core/include/kernel/mmio.h",
+      "sha256": "80670edf060b92a90f50a958f5c0f474187b5382025d90fedd4e8650691dcbe7"
+    },
+    {
+      "path": "kernel/core/include/kernel/mouse_input_trace.h",
+      "sha256": "1215ba63d887b5f291c3aa3a84301a2c0819e8c4ef18aaa19e2853b25cc35875"
+    },
+    {
+      "path": "kernel/core/include/kernel/msi.h",
+      "sha256": "37b3d043410f0b6d0c796d7331e743ae5a40de9e9263325a844eac96ab09d6df"
+    },
+    {
+      "path": "kernel/core/include/kernel/multiboot.h",
+      "sha256": "2e1c0c20deacdacf6c6377ff3a628d9c3f58ee4c7b2181a962fa04c2f9da57c0"
+    },
+    {
+      "path": "kernel/core/include/kernel/native_elf_baremetal.h",
+      "sha256": "930857314cec7d082ced7742028305c6de4bb289e9e3e4f0be0adf995ca24fcb"
+    },
+    {
+      "path": "kernel/core/include/kernel/native_elf_fault.h",
+      "sha256": "de4c102c0510d257842706042ccd8c583cde8de9898bb300d286c9d78861d6f0"
+    },
+    {
+      "path": "kernel/core/include/kernel/native_elf_security_policy.h",
+      "sha256": "512670558f5f1e2418c8c6fea851f67877f1e02a0f004b0770109d807b67106d"
+    },
+    {
+      "path": "kernel/core/include/kernel/native_present_validation.h",
+      "sha256": "fdd46a4a5f4d055f77b53d6c86e6d681afdc0539f9c0b05ac2ee3cfdc81222e8"
+    },
+    {
+      "path": "kernel/core/include/kernel/navigator_scrollbar.h",
+      "sha256": "a54f282562c8781d5dcd19ea036ded7b8758a02433a57edf1d0c6664451b8f03"
+    },
+    {
+      "path": "kernel/core/include/kernel/network_settings_provider.h",
+      "sha256": "39b4f89d6f1866b42ba5894f27d9eb8f744ee069a2581e6cac990400ebe6a73c"
+    },
+    {
+      "path": "kernel/core/include/kernel/nic.h",
+      "sha256": "9d890a390f2e6e4b20141a67b6067e12c49e905cf211ea8cd01b8662c36b914b"
+    },
+    {
+      "path": "kernel/core/include/kernel/nvme.h",
+      "sha256": "c903f3550c390408ef1a225cf0e8a3f365fdce4cf7a1310362ccb514d3c198e3"
+    },
+    {
+      "path": "kernel/core/include/kernel/pci_audio.h",
+      "sha256": "9cd04a743a440c47ac0f38a49d418961722001d54520396ed455c832ad88f160"
+    },
+    {
+      "path": "kernel/core/include/kernel/physical_frame_owner.h",
+      "sha256": "11e3649d39a50f5b927c83b736bad1984f8f1e94d15df812505078ef33cb41ee"
+    },
+    {
+      "path": "kernel/core/include/kernel/pit.h",
+      "sha256": "0c0d9ca19a307dda595eb66eda348871f9c5e09a8f8efa69b459b137a90ce21b"
+    },
+    {
+      "path": "kernel/core/include/kernel/process.h",
+      "sha256": "f893cdc9a1df9edc7e8d7b23ea4f36a8211a6a8e7a50d330a763e9b59c080d06"
+    },
+    {
+      "path": "kernel/core/include/kernel/protected_resource_service.h",
+      "sha256": "679104f0cf13954f06c5940488cf01ae225edd6984f35f8ebba63cf9633a3eca"
+    },
+    {
+      "path": "kernel/core/include/kernel/protected_task.h",
+      "sha256": "cd4f430437a5c147d0326f3f00d4c62ba2c8b53c6c85d9ba26a4b997d40ca1a1"
+    },
+    {
+      "path": "kernel/core/include/kernel/ps2keyboard.h",
+      "sha256": "f6c4faa86e84fa0d2a3c6895ffc296a4d809af4be2872b47d33bddb8961c0fc4"
+    },
+    {
+      "path": "kernel/core/include/kernel/ps2mouse.h",
+      "sha256": "45b985851eddc21374792190bca7d50be21f8a7c5ee3f5d49c17eb8174338dd2"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_display_configuration_control_proof.h",
+      "sha256": "093a8d8581314b4387bb1587999c1a3795215eb49607b95d6091e630a96cdaee"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_display_configuration_persistence_proof.h",
+      "sha256": "5ad2460d24f1add8ef2e877ee50a3e0f65817b61750344bc8ae6c3a603a66380"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_display_events_proof.h",
+      "sha256": "db1aa2e7d15bf06180d57b4a96a799ab0762e4e67a01cdc8354b674cea269435"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_display_input_proof.h",
+      "sha256": "1506fad6276702119d11b2c873e623ec77fef48fb9efbd86ba57c2e277406fe8"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_display_resolution_persistence_proof.h",
+      "sha256": "49b76c08ed3b5941b17be384d60e876ea160789feeebe5108126c0586960bff2"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_display_resolution_rebuild_proof.h",
+      "sha256": "6889c98ab960a1cc5a62e58e3c70545d9f17fb8680bcbdf2a01bc5772250912f"
+    },
+    {
+      "path": "kernel/core/include/kernel/qemu_network_configuration_proof.h",
+      "sha256": "74a888f1405ed7f54a53a049a9d15ce96c86d457f321df5fe2f5ccb031df01f5"
+    },
+    {
+      "path": "kernel/core/include/kernel/ramdisk.h",
+      "sha256": "c0e04da9adfae3f4e93f56fc61cfbfd956a4c5475bd4a6df57072502b13fb636"
+    },
+    {
+      "path": "kernel/core/include/kernel/ramdisk_integrity_diagnostic.h",
+      "sha256": "7401c390bba328843398c8674c2b09007136ba69756d74f6e2bee7cf724b55f4"
+    },
+    {
+      "path": "kernel/core/include/kernel/rexx_recovery9_diagnostic.h",
+      "sha256": "e226ba786d6f47811a49eeb932b4bdd24779ba672d82260bae1e1bf57ab6f3de"
+    },
+    {
+      "path": "kernel/core/include/kernel/serial_debug.h",
+      "sha256": "290f24728a74133b3b795f33db07f27924b745986bb416dc44f50cca490f02e8"
+    },
+    {
+      "path": "kernel/core/include/kernel/settings_display_refresh.h",
+      "sha256": "66ce4c72e8064659197a68ac13aca088b64daafb946d6d642492e96a321ebc61"
+    },
+    {
+      "path": "kernel/core/include/kernel/settings_inventory_provider.h",
+      "sha256": "383478f0d4eecf8c4cbf856d119c1dfdea3f497c751e5d5ff524e5cdcf166d8a"
+    },
+    {
+      "path": "kernel/core/include/kernel/settings_native_provider.h",
+      "sha256": "52a3d087a0bd07e44e1832a232725b2489c6e8a1b135a02f7d01b4d3411de150"
+    },
+    {
+      "path": "kernel/core/include/kernel/shell.h",
+      "sha256": "61f7080fede04c04f5255e4b80a4c4fe8c3446a6edbbde34717a0e9f6ee0392f"
+    },
+    {
+      "path": "kernel/core/include/kernel/socket.h",
+      "sha256": "6bedda937d3800689ac168be5f0c980dc342f353f235f8138f808b20fc2c3037"
+    },
+    {
+      "path": "kernel/core/include/kernel/startmenubutton_img.h",
+      "sha256": "85c2dd5dea9484ce564c63e180d94c238f350f898b0e783c9feef28a778082e2"
+    },
+    {
+      "path": "kernel/core/include/kernel/system_font.h",
+      "sha256": "432b639507b2abfcbe419e49166821900d9bf6c4461829ece2a0117aed01452b"
+    },
+    {
+      "path": "kernel/core/include/kernel/system_service_bridge.h",
+      "sha256": "c7605c2c0e21facd349baeda9d1768e1602dd452d8c3d71c35e94774038883be"
+    },
+    {
+      "path": "kernel/core/include/kernel/task_address_space.h",
+      "sha256": "95133346c630ad95fbbb70d2043872333fb923136707efd1693ec5c1ad40339b"
+    },
+    {
+      "path": "kernel/core/include/kernel/tcp.h",
+      "sha256": "d1d8bc726ff15fde1c50822c6f027cadfd36e683e357f9a4dfa406131059f2db"
+    },
+    {
+      "path": "kernel/core/include/kernel/time.h",
+      "sha256": "914855bc892e6037cbe11670df9c09ab677971651a8edb164b69273c1f4d0a6f"
+    },
+    {
+      "path": "kernel/core/include/kernel/types.h",
+      "sha256": "48feaeb0ad224771679bbd80992b913e7f8723a2e52b388aeaf0e7f3bebea1e0"
+    },
+    {
+      "path": "kernel/core/include/kernel/udp.h",
+      "sha256": "fca66ce9282bec3531032997f4da32037ab48d560df511d9ee0d6db890e6dd92"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb.h",
+      "sha256": "49c8d88f51b84ea9d7c598c11eaa4bba3cb0cabdae80b90bd9fff9b122851a7c"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_audio.h",
+      "sha256": "a1d53641f064279415562d27c74c37c0a36575a44e8d83ef9e67fb802716c35d"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_audio_uac2.h",
+      "sha256": "71e9189c59b10f4a2dfad3d917be6751322fef170e6474066abcdf63515e920b"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_cdc.h",
+      "sha256": "02e9e6a514a8d218ff8fb04bf0e85131dbc0761292508ca9175a3fd06a8a1c9c"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_hid.h",
+      "sha256": "d4e58d215633be0c25cbd388326aa089f8623edd6b994fc16c80219e9d495832"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_net.h",
+      "sha256": "b509d66450c87d95dfae3c2742396a6a3f1a31eda8356af395173888ccef310b"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_net_ecm.h",
+      "sha256": "a6e0b145c0745255b4bd4fa115415e740bad9437dcecbef6cf787919f8eee8be"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_net_rndis.h",
+      "sha256": "83f47b10ffecf593b69653326229e480910e9c73419113e28ee6febb5fc8ba08"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_net_wifi.h",
+      "sha256": "156c06f8055f6de042ddf8c552d438859bf57d786e762840d4346359f53a7eda"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_printer.h",
+      "sha256": "b8efc803a28b7a61e0d6eb3814b7eb06459aaa2aebeba5ad74526c7b1a8cb78a"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_storage.h",
+      "sha256": "7f8ee9e3c1e126b23916fdc502e4766bbc767032c83508c12453f46380726bc5"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_video.h",
+      "sha256": "d008cfc1bbcf7df774495a1595a593d622249a57077445a3c127a45221e7d1f8"
+    },
+    {
+      "path": "kernel/core/include/kernel/usb_video_uvc.h",
+      "sha256": "15c35dcddbef92ce8627e491847ddb5bf16ca9cf26d7c2afc4adcd3f940e556a"
+    },
+    {
+      "path": "kernel/core/include/kernel/user_data_volume.h",
+      "sha256": "933f93ab20d23c8423e17eb2a299b41537b786d8850dee23d7f63958cb920709"
+    },
+    {
+      "path": "kernel/core/include/kernel/user_data_volume_policy.h",
+      "sha256": "82e14b8f1db968d06958b4b04dbcc7f7c8436a79176c43647eb5b398ee64bed7"
+    },
+    {
+      "path": "kernel/core/include/kernel/version.h",
+      "sha256": "e14011fe1942e647a87e2be34e3a0c9c3086afc8a537a7bbfb5b46c528cce56e"
+    },
+    {
+      "path": "kernel/core/include/kernel/vesa.h",
+      "sha256": "95d4679cf628dabea87242586d9d465b9b73ba2977eb04804dc75bceb2224fac"
+    },
+    {
+      "path": "kernel/core/include/kernel/vfs.h",
+      "sha256": "8acbd50af36316d2c16d3d93427d3a0d5bea2f1ce754f7ea66ea61772a189335"
+    },
+    {
+      "path": "kernel/core/include/kernel/vga.h",
+      "sha256": "34862687486b7769761d35f2da75b575e8666718cb337baeece1d5a180de54f1"
+    },
+    {
+      "path": "kernel/core/include/kernel/virtio.h",
+      "sha256": "fff9f2060a985b1993ed68587dd76c00bdd4278ac90366ffed1b8e1294efed87"
+    },
+    {
+      "path": "kernel/core/include/kernel/virtio_block.h",
+      "sha256": "46df94667bc82814fe0ae9eb1d22ade90490c2a23fb3247e01d7254f73ae8d18"
+    },
+    {
+      "path": "kernel/core/include/kernel/virtio_gpu.h",
+      "sha256": "1fa86c4b617b52e254b0480b3d2de2491017d52d970fddc41cc14c5af858a674"
+    },
+    {
+      "path": "kernel/core/include/kernel/virtio_input.h",
+      "sha256": "0793b7521be1c6b6595514e7149041a1591d3a2725b41bdd182d812ac5b1f9df"
+    },
+    {
+      "path": "kernel/core/include/kernel/virtio_net.h",
+      "sha256": "20e955f89fcbde2c54fca8e95247b8101974b43fdd5f3f5e77894ba1c4086982"
+    },
+    {
+      "path": "kernel/core/include/kernel/virtio_rng.h",
+      "sha256": "7e95536dc238ba89a29accb040f674e3510cad622d2214036c59d60db7d5498f"
+    },
+    {
+      "path": "kernel/core/include/stdio.h",
+      "sha256": "6ad0ff83571ea45fd35bc32c7f972f5fc3a8090c41bf8f19ca261f4174137113"
+    },
+    {
+      "path": "kernel/core/include/stdlib.h",
+      "sha256": "1d9f4a2b1dc20696b4162ea8dce2d64a6399019e372580ada5b326457628aea1"
+    },
+    {
+      "path": "kernel/core/include/string.h",
+      "sha256": "7d144a86f5a8b51df9800b78da2b01d6d3d8b6de87154fdc239cf7700f6061b6"
+    },
+    {
+      "path": "kernel/core/include/time.h",
+      "sha256": "deb9677700b05ee7e9a758fa895af3493c6c57fa3353d445f404274ecf0becc1"
+    },
+    {
+      "path": "kernel/core/input_manager.cpp",
+      "sha256": "dab7d3e0220f453818304725f371f159ca7f9ea184521e175526c47219429fb8"
+    },
+    {
+      "path": "kernel/core/interrupts.cpp",
+      "sha256": "693c958944da3084992efa0f5ae645bda4625f7f6d1081a2a09e893bd67b4e00"
+    },
+    {
+      "path": "kernel/core/ipv4.cpp",
+      "sha256": "96bdce58a470f1a2764c0836bfbe3d13a5e8fdbfbc2b51a9c8de07cf1aae63fb"
+    },
+    {
+      "path": "kernel/core/ipv6.cpp",
+      "sha256": "11cbb5d79ced1f9f2ee61954a56532dbe145922afb540445860f530b85c125fb"
+    },
+    {
+      "path": "kernel/core/jpeg_loader.cpp",
+      "sha256": "56f2c171577da278257b7f38e0a07237ff6569de5e29a940a4492d1959651a9b"
+    },
+    {
+      "path": "kernel/core/kernel_app.cpp",
+      "sha256": "297297f8da5de869fd4b408d168944ae2eb75d4f749704f25f11589213feef29"
+    },
+    {
+      "path": "kernel/core/kernel_apps.cpp",
+      "sha256": "b230d04ed8c20983b55a0ddf733929917cdcb8411db529bf70f584035520abb0"
+    },
+    {
+      "path": "kernel/core/kernel_compositor.cpp",
+      "sha256": "d26be52df06102f4ca8005a339a39cc3143c4676df8323a18648abe0f8339098"
+    },
+    {
+      "path": "kernel/core/kernel_ipc.cpp",
+      "sha256": "89a229e2ab431d6ccf7f17d263189afc9d744d675f7c753c6135bfa52732b8bb"
+    },
+    {
+      "path": "kernel/core/main.cpp",
+      "sha256": "694ea32bcdfa643876218642f17a1a4e1814c9a7c69f23fbb926bf3c2bb7188c"
+    },
+    {
+      "path": "kernel/core/mmio.cpp",
+      "sha256": "e4d256eb9f079ba835620bcba821008eab4666039333bdc1896b65bb92fa56eb"
+    },
+    {
+      "path": "kernel/core/mouse_input_trace.cpp",
+      "sha256": "9fdb15521d028d2e12f7bba337c6cff8998a1af95a8a56f7e0f6cdb83afac08d"
+    },
+    {
+      "path": "kernel/core/msi.cpp",
+      "sha256": "131fc34e18cb72190082da6c37ac89e04c9139872ff6fef174381b2759b79a44"
+    },
+    {
+      "path": "kernel/core/native_elf_baremetal.cpp",
+      "sha256": "62e00e1cb194a3b711bb150d1c1e2ec52b877679a7df1eb7e515c6c400fe8a65"
+    },
+    {
+      "path": "kernel/core/network_settings_provider.cpp",
+      "sha256": "ccbf9c11d1f8ad1b092d32b74d234dfbb44446d3ec6b4bdbcca1c3856a0d2418"
+    },
+    {
+      "path": "kernel/core/nic.cpp",
+      "sha256": "f5f6f99070a972346f911a6899436c6bfb332d1f0efb15f18d63d88487c8a1b2"
+    },
+    {
+      "path": "kernel/core/nvme.cpp",
+      "sha256": "2842ab46d472b11021e70f8ab34b18503ed2932cb319683ce98a7e062c47a31d"
+    },
+    {
+      "path": "kernel/core/pci_audio.cpp",
+      "sha256": "52cbced9d6c68c86db511b7f683745254921898089f5804ed3f6e7a9d4653c2f"
+    },
+    {
+      "path": "kernel/core/physical_frame_owner.cpp",
+      "sha256": "ba8b6e4580c3a0cf8e995e23f84fb4454bb030f5bee28e5606bab8136e00cee0"
+    },
+    {
+      "path": "kernel/core/pit.cpp",
+      "sha256": "4be24690c4f8f82bf12aa860af53568cdf855f8dc739319ff1764946b68895f4"
+    },
+    {
+      "path": "kernel/core/process.cpp",
+      "sha256": "044b4c87a3b0a9c4a171a1b9d4ec2245b06a9b14447d3e67e957d45da7fa8bc3"
+    },
+    {
+      "path": "kernel/core/protected_resource_service.cpp",
+      "sha256": "1d3f20509457b1b1c6692dc4242b45ece40486f0cfb7e2ef9ff1a2b01244f710"
+    },
+    {
+      "path": "kernel/core/protected_task.cpp",
+      "sha256": "928e0d5a094cdce2e9190b9be88d0b1f68b879e252c0dc8b580603a267e3d9fc"
+    },
+    {
+      "path": "kernel/core/ps2keyboard.cpp",
+      "sha256": "6e853dc617611d5bde5611f85677083b4e5fafbcfc3fe505f742af38904532ca"
+    },
+    {
+      "path": "kernel/core/ps2mouse.cpp",
+      "sha256": "5f8e798d73f657fb736b7732f7c6b22f30b610fc2f855d8647c1c990ffc1aa68"
+    },
+    {
+      "path": "kernel/core/qemu_display_configuration_control_proof.cpp",
+      "sha256": "34a6ae0a7b3a4b46de70d497d89a5fc2b8a6ab499cf528e77b295767cc8fd215"
+    },
+    {
+      "path": "kernel/core/qemu_display_configuration_persistence_proof.cpp",
+      "sha256": "c669ed9f4cae523221dd4913c5a81de7ff6bf3b53fbac13e1ba14b95efe33f9f"
+    },
+    {
+      "path": "kernel/core/qemu_display_events_proof.cpp",
+      "sha256": "0edb5ca38af967bfa50cf815400a4a79842828e71cfb1d919452cf7d9539d320"
+    },
+    {
+      "path": "kernel/core/qemu_display_input_proof.cpp",
+      "sha256": "c6737684cf0b3fad82a6883fc7b4cc746462628c3388fa4e39feb094df852a18"
+    },
+    {
+      "path": "kernel/core/qemu_display_resolution_persistence_proof.cpp",
+      "sha256": "e0e4cf90817459aa340d6bb746bc1a5d7a0f68092b7e7790c88475e64814501f"
+    },
+    {
+      "path": "kernel/core/qemu_display_resolution_rebuild_proof.cpp",
+      "sha256": "587020aecb03722cb6e4b2094cbc2910e9a996cd08986a7499b098d00c1b151e"
+    },
+    {
+      "path": "kernel/core/qemu_network_configuration_proof.cpp",
+      "sha256": "d5574366c9221afc4313d7f54fe9d1e7af1224a25d1390af8897179f45353031"
+    },
+    {
+      "path": "kernel/core/ramdisk.cpp",
+      "sha256": "eda49626d0470c1703db307953b91eeb351645d924d8a6f2de1725e2b0d2a1eb"
+    },
+    {
+      "path": "kernel/core/settings_display_refresh.cpp",
+      "sha256": "4490c6cd3786025fbe8495f50cb7e7facb7266123f69174d0c92c74ecafd9a4e"
+    },
+    {
+      "path": "kernel/core/settings_inventory_provider.cpp",
+      "sha256": "f7dd74feb3c8a56cd5613cbb93bc95be794e3c0280b84be85c50a79ddaf6514f"
+    },
+    {
+      "path": "kernel/core/settings_native_layout.cpp",
+      "sha256": "65152d80c900f4f7c31b5f7efe6bd352cd3b136bf352f3f63af49caaddea0694"
+    },
+    {
+      "path": "kernel/core/settings_native_provider.cpp",
+      "sha256": "5db204bc712e799e539ab01d59446c54b4cfe1eeec07cef9b7129491ebe0a678"
+    },
+    {
+      "path": "kernel/core/shell.cpp",
+      "sha256": "0cce587372444fee5a557e8773985ce8abe7cb29667979615345899f3a0803c4"
+    },
+    {
+      "path": "kernel/core/socket.cpp",
+      "sha256": "4cf3554a2807df57434b774e3e594697b755c484981aa219960c97975cb0b5fb"
+    },
+    {
+      "path": "kernel/core/system_font.cpp",
+      "sha256": "83955f6c6839db68654a754b3d6cc37279a772604c15c4770c2d056d55867dcc"
+    },
+    {
+      "path": "kernel/core/system_service_bridge.cpp",
+      "sha256": "61bd31f7d9ec5afe73b4bc71effe2e27974cb71110336f18caad2897aecb3473"
+    },
+    {
+      "path": "kernel/core/task_address_space.cpp",
+      "sha256": "3675bd58a3e004b106ab459632e672b8f38ac89b30b37dd52b8270e492a72d86"
+    },
+    {
+      "path": "kernel/core/tcp.cpp",
+      "sha256": "6e3fae5d826942cfa17a438db55d6979288bbdcf266d592cfc585a48040925a4"
+    },
+    {
+      "path": "kernel/core/time.cpp",
+      "sha256": "430f0215a26920b9dac364e39474d777d436a36663234bd44a113a9213ea43b9"
+    },
+    {
+      "path": "kernel/core/udp.cpp",
+      "sha256": "9204cc0d6cdf5cf83a2d4cecf2a32e1ad3f0948a3f646e3418521c24c7aa14c8"
+    },
+    {
+      "path": "kernel/core/usb.cpp",
+      "sha256": "6e7fb2f99e79cb6c5076cc87728c27bd492a7b88ece46e1a7f31c8974d2bd5a7"
+    },
+    {
+      "path": "kernel/core/usb_audio.cpp",
+      "sha256": "a5936161c9b956ecd30bfdd1658d221a34e1f20728c4c222a1a0c6a2f5714087"
+    },
+    {
+      "path": "kernel/core/usb_audio_uac2.cpp",
+      "sha256": "40eb55e27cf1cdab80ccbbc3c2d78ad227f3156e712c09767242f33621d10171"
+    },
+    {
+      "path": "kernel/core/usb_cdc.cpp",
+      "sha256": "733e2c9bda4e22e79f3d098003185e1d3ca2a2354604ae1b6c1f7a4d24ae2d14"
+    },
+    {
+      "path": "kernel/core/usb_hid.cpp",
+      "sha256": "31277488fb2b9c1cbdbf7932c8d3113fbfb58764ec6ad03be237fee58eb593eb"
+    },
+    {
+      "path": "kernel/core/usb_net.cpp",
+      "sha256": "d43b7ea3fe19753234dfe6c80e2fd2c6146434be327c39188ca17ff5781f1afe"
+    },
+    {
+      "path": "kernel/core/usb_net_ecm.cpp",
+      "sha256": "ba8c677ae1086a61899784751fbd7d506718bc60ff174cb5be7d412c6e7a9227"
+    },
+    {
+      "path": "kernel/core/usb_net_rndis.cpp",
+      "sha256": "8a553afd8eb4100c8cd5744ea2ec00cc0250e37595c9dc707edb3c8420430ba8"
+    },
+    {
+      "path": "kernel/core/usb_net_wifi.cpp",
+      "sha256": "5accd29b6afee00dc5f2960e4639812961f15e2951b9a53b853e75ffce22ed01"
+    },
+    {
+      "path": "kernel/core/usb_printer.cpp",
+      "sha256": "4f31ae54f885e2989cb62cb72932c0d845b78bb93ea307caa11d81a587bf46fe"
+    },
+    {
+      "path": "kernel/core/usb_storage.cpp",
+      "sha256": "6308270769a5c371ee2f9e1ab7520564aa03fd1eb78f53b91972dee3431cd85d"
+    },
+    {
+      "path": "kernel/core/usb_video.cpp",
+      "sha256": "f9dc175c4031435e6780947a27e5795220cd536c304c17b19c92805884acd50f"
+    },
+    {
+      "path": "kernel/core/usb_video_uvc.cpp",
+      "sha256": "5c7a2f38085f94e90f7098328241c1c76700af8e5818d9cfd2f47169d57fb6b5"
+    },
+    {
+      "path": "kernel/core/user_data_volume.cpp",
+      "sha256": "199b3477f34c7de8949535ba40d6e45137344d66865727977014fb6239487ace"
+    },
+    {
+      "path": "kernel/core/vesa.cpp",
+      "sha256": "4223a4a1bfd3896ce34a8ae128d9063cc34644726b2a7c349076a6857ced1b5e"
+    },
+    {
+      "path": "kernel/core/vfs.cpp",
+      "sha256": "15144f32d5de91468b48184024a637bad3dd6b38f148d4e5f92916dd3f283816"
+    },
+    {
+      "path": "kernel/core/vga.cpp",
+      "sha256": "c78f26515f1b066a9f7fe4b908769501363c2cf8dfd0fd50292727930344ac1d"
+    },
+    {
+      "path": "kernel/core/virtio_block.cpp",
+      "sha256": "380b7e7b18327706a6a555e57ce52653394328d10a3f25655f2a4e0aa2ab527f"
+    },
+    {
+      "path": "kernel/core/virtio_gpu.cpp",
+      "sha256": "50a39e5ffd8336ea0e6a6c55762b3d8e61c7a0319cbadd5275943b03b40613b4"
+    },
+    {
+      "path": "kernel/core/virtio_input.cpp",
+      "sha256": "9f32614140121c781228c1385cf1fc0aaf3651c6e4748a4d2382979661f95d27"
+    },
+    {
+      "path": "kernel/core/virtio_net.cpp",
+      "sha256": "e31bbfa800a6c494f52145f97a7e365cb048467bc284348796cbf88b73cdf172"
+    },
+    {
+      "path": "kernel/core/virtio_rng.cpp",
+      "sha256": "cc41610e3bd1e64b89ebc948eaa4707b1e847b8da065d28d1c287185fdc5e921"
+    },
+    {
+      "path": "kernel/shell/rexx_alloc.cpp",
+      "sha256": "89c7286fba96110a8aee3e3acecd9fe771f5bfcd940ce8e0682f4ea01556a93f"
+    },
+    {
+      "path": "kernel/shell/rexx_alloc.h",
+      "sha256": "bad411e47ba79e74693714a5d8738225a4bf8444c739006300755205ec0ea454"
+    },
+    {
+      "path": "kernel/shell/rexx_compile_owner.h",
+      "sha256": "c262d2670c6eafaff90b3cd1557e8177844a7139176a14c1bbd2d02d2d1812f5"
+    },
+    {
+      "path": "kernel/shell/rexx_invocation_gate.cpp",
+      "sha256": "1268c25165712f7b952643e5eb99b1caba3523e6181daab65958e49340e94d95"
+    },
+    {
+      "path": "kernel/shell/rexx_invocation_gate.h",
+      "sha256": "c55c07ff99686939fd71b8defd66222ea6128b656559c4f99505260cd7912164"
+    },
+    {
+      "path": "kernel/shell/rexx_private_stack.cpp",
+      "sha256": "f1960f89a1950c931dfa42d349cebdc835053a7fee8e64162d3dabc402c3c6a3"
+    },
+    {
+      "path": "kernel/shell/rexx_private_stack.h",
+      "sha256": "725df6a99ea82009d5ae47c69358251b3d347f873cf23f834c386f25e48c80ff"
+    },
+    {
+      "path": "kernel/shell/rexx_shell_cmd.cpp",
+      "sha256": "d2bbd415020986f298c2b0aa50c21bb53c113d4e5507aa39896b2a44af1f467a"
+    },
+    {
+      "path": "kernel/shell/rexx_shell_cmd.h",
+      "sha256": "416f5d08e1490ca5e2c6238a6eef34ffe9f73930c86f675c3df75593911d7405"
+    },
+    {
+      "path": "kernel/shell/rexx_vfs_bridge.cpp",
+      "sha256": "3b21732a54551658b290cb74b6b99c568108fca7d8d599d4a2131de5dddb6304"
+    },
+    {
+      "path": "rexx_builtin.c",
+      "sha256": "f4140cb7640a4b44767b3586a7a92743e52e287043f4d91ad853bf49adde2c25"
+    },
+    {
+      "path": "rexx_builtin.h",
+      "sha256": "2ab8e1cbab157a2977fb0ef8b7857ff73d175d275a7429c93f13769b64e471cb"
+    },
+    {
+      "path": "rexx_cli.c",
+      "sha256": "394ad1be5582482c85e4f9094a4094896aa134a4149f5483b72ddd789537cef3"
+    },
+    {
+      "path": "rexx_cli.h",
+      "sha256": "4133771bcc9067e9e717bfc90caffe3cd8fee47862d7bba68cc2fcc5db3e3ffc"
+    },
+    {
+      "path": "rexx_compiler.c",
+      "sha256": "f910961e42b62ea51b17657b8a49ff74e3e2da55192c1b979819252d6d8ec5ed"
+    },
+    {
+      "path": "rexx_compiler.h",
+      "sha256": "a0679ff61130bc8571eec658927f1aa42207457b68eb0e94340e813b1e2a0fc2"
+    },
+    {
+      "path": "rexx_data_stack.c",
+      "sha256": "300419e77289b136d7d2462a742883db36998977d64211d77723440332b2ef0f"
+    },
+    {
+      "path": "rexx_data_stack.h",
+      "sha256": "f464f94248b5a67f21fa38aa10a4b4478eba8da9f62f1c051dcd88e0864c06b8"
+    },
+    {
+      "path": "rexx_lexer.c",
+      "sha256": "86bcd94da0dd611dc159803ac929d07235ee8b6682d620955f409651db806ec2"
+    },
+    {
+      "path": "rexx_lexer.h",
+      "sha256": "b6581d577d124b45609076fafe454a7d18f9ae65369ca07beb51203d09701332"
+    },
+    {
+      "path": "rexx_numeric.c",
+      "sha256": "44a3d0403059a0a7bec0e402f3d252486e3b9209b9873958420303cf37132c1f"
+    },
+    {
+      "path": "rexx_numeric.h",
+      "sha256": "4bff94f67d54efbbfd594c23d01ffe511f0e0286950936973da4a1889ede24b5"
+    },
+    {
+      "path": "rexx_os_io.c",
+      "sha256": "878589e53f95a31f4047d4617bdaa1503d90916cc92f9c936a4388fd7300ec4a"
+    },
+    {
+      "path": "rexx_os_io.h",
+      "sha256": "80e652d7fc9c792ec4d87517a8f92ea2a3c93c78192448aa511a76333bbf5dd5"
+    },
+    {
+      "path": "rexx_output.c",
+      "sha256": "36dc184c2e1cc3eb9addd72038b68cc9c7a6f11255a7f22b691db64d6867c1c1"
+    },
+    {
+      "path": "rexx_output.h",
+      "sha256": "dadc76bd7b0cde9be58801f6ba6f2cc1fb4b384277a2f05aa6e0e81bbc0b3bff"
+    },
+    {
+      "path": "rexx_output_capability.h",
+      "sha256": "16dfdadf41defd9bf16b5b82678ae00bc7cccb7b2edc5eb907f4d434030da816"
+    },
+    {
+      "path": "rexx_parser.c",
+      "sha256": "e41ccfb1d32a7e7687d956e4f4e49eb93fd17f2c9201e179602b4292ebe10fee"
+    },
+    {
+      "path": "rexx_parser.h",
+      "sha256": "a4681c61e9d1a4a9f34015062a4c778dee33f79f388458702483863849b0726c"
+    },
+    {
+      "path": "rexx_vm.c",
+      "sha256": "4e41d440cd5f66797aa7021376151c9693a8cbad27d4fa00cff30705c5e54ea1"
+    },
+    {
+      "path": "rexx_vm.h",
+      "sha256": "716d9bbf5f3a5bd7a74fd544a19617265ffa0816732467bbb27501bf3201c28f"
+    },
+    {
+      "path": "tests/rexx_recovery3_allocator_test.cpp",
+      "sha256": "a185e45de909c955d8eca1ad7a2bb2c2c4b59c1b0e265e61ffc43ee15cabafc3"
+    },
+    {
+      "path": "tests/rexx_recovery3_bridge_test.cpp",
+      "sha256": "e95febc2a990f5395450bb66e08188ca268bb10edaa0a5bf0b44b2d5a6a4500c"
+    },
+    {
+      "path": "tests/rexx_recovery4_private_stack_probe.asm",
+      "sha256": "58515c542fec803a6b9a6100efe95cbe2427a2fd7a3bc0f1ae03d6be1e0bf3d3"
+    },
+    {
+      "path": "tests/rexx_recovery4_private_stack_test.cpp",
+      "sha256": "18bb4db85585c56f0071a163e6d392ca1b6e20abb90c7ccdee51d953798b8a21"
+    },
+    {
+      "path": "tests/rexx_recovery6_cli_usage_test.c",
+      "sha256": "fa1b222b91876f4341e6e961170b9b88d39fcde0ad53c39039327750893a1d02"
+    },
+    {
+      "path": "tests/rexx_recovery7_stack_probe_entry.asm",
+      "sha256": "b3c613014e1b3207efcf0e77e0922dff1f141b3771257ed611b713c7da0c05d9"
+    },
+    {
+      "path": "tests/rexx_recovery7_stack_probe_test.cpp",
+      "sha256": "54266c7c79a5d559b6943ddb8920b87d7a439d91ccc52f90a06280ffbe827266"
+    },
+    {
+      "path": "tests/rexx_recovery8_entry_gate_test.c",
+      "sha256": "d28df6256ac5498b97a8eddb7ba7810603d14eacf5a59ae2a99a648c554b1935"
+    },
+    {
+      "path": "tests/rexx_recovery8_private_stack_gate_test.cpp",
+      "sha256": "6a75db94b1c290efd42c263b043f90fa708d823fd1558edd8676880ec1788072"
+    },
+    {
+      "path": "tests/rexx_recovery8r1_hosted_compile_test.c",
+      "sha256": "d575fb8f82b1487a23c5af6d48fc101f3df320ef29d95119f75ad9892c459bd2"
+    },
+    {
+      "path": "tests/rexx_recovery8r2_ownership_test.cpp",
+      "sha256": "dedecfc9e3cdd7a0e7b78f42a06a1d9728f737c4154445f7b4efa728e82a88a1"
+    },
+    {
+      "path": "tests/rexx_recovery8r2_ownership_test_support.h",
+      "sha256": "041a3a92f4dc3b8078a88e7a31db0840e6cc6ddeb9afa1554163592012396b94"
+    }
+  ],
+  "tracked_source_inventory_count": 430,
+  "stack_audit": {
+    "status": "PASS_SYNCHRONOUS_COMPILE_ONLY",
+    "report_sha256": "061d07d92e543a9ac0c1d2ccc89f9a523b58709857f61aaa9c6b6e7ae00f13a8",
+    "bound_bytes": 68304,
+    "scope_excludes_normal_vm_execution": true
+  }
+}

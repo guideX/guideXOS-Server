@@ -1,0 +1,83 @@
+{
+  "schema": "guidexos.rexx.recovery10.normal-stack-bound.v1",
+  "source_commit": "6e261a791cefc3f25515dded7052ae275c9a1e16",
+  "source_tree": "5d0b7d36328dbdb0adf198e3c5b23864bacfe902",
+  "status": "FAIL_CLOSED_INCOMPLETE",
+  "normal_stack_capacity_bytes": 1048576,
+  "complete_normal_execution_bound_bytes": null,
+  "remaining_capacity_margin_bytes": null,
+  "measured_subset": {
+    "status": "PASS_SYNCHRONOUS_COMPILE_ONLY",
+    "bound_bytes": 68304,
+    "remaining_subset_capacity_bytes": 980272,
+    "reachable_static_frames": 60,
+    "maximum_parser_compiler_activations": 129,
+    "switch_charge_bytes": 40,
+    "audit": "scripts/audit-rexx-compile-stack.py",
+    "report": "recovery10-compile-only-stack.json",
+    "scope": [
+      "compile-only launcher and private-stack transition",
+      "lexer/parser/compiler and compiler-owned disposal",
+      "reviewed parser/compiler nesting counters",
+      "Win64 return address and private-switch shadow space"
+    ],
+    "excluded_from_normal_execution_claim": true
+  },
+  "fresh_optin_build_coverage": {
+    "object_count": 187,
+    "stack_usage_reports": 181,
+    "call_graph_reports": 181,
+    "compiler_flags": ["-fstack-usage", "-fcallgraph-info=su"],
+    "objects_without_compiler_reports": [
+      "arch/boot.o",
+      "arch/context_switch_asm.o",
+      "arch/native_elf_call.o",
+      "arch/protected_task.o",
+      "arch/rexx_ist_entry.o",
+      "arch/rexx_private_stack.o"
+    ]
+  },
+  "unresolved_paths": [
+    {
+      "path": "VM bytecode dispatch, all reachable operations and graph cycles",
+      "reason": "No whole-execution root-to-leaf weighted call graph with bounded cycle proof."
+    },
+    {
+      "path": "INTERPRET parse/compile/execute, nested INTERPRET and error cleanup",
+      "reason": "The compile subset audit does not cover the VM continuation or nested cleanup."
+    },
+    {
+      "path": "Internal routine calls, condition traps and rejecting activations",
+      "reason": "Depth caps exist but are not composed with every target, rejecting frame and cleanup path."
+    },
+    {
+      "path": "Allocator and all success/failure disposal paths",
+      "reason": "Linked allocator call graph and each nested rejection/cleanup continuation are not closed."
+    },
+    {
+      "path": "VFS open/size/read/close callbacks and failure cleanup",
+      "reason": "Callback targets and callback stack charges are not tied to a complete linked target set."
+    },
+    {
+      "path": "Output, input and clock callbacks",
+      "reason": "No complete indirect-target and callback-frame proof is present."
+    },
+    {
+      "path": "ADDRESS dispatch callback",
+      "reason": "The production gate currently prevents registration; the enabled execution target is not qualified."
+    },
+    {
+      "path": "Assembly switch, exception and interrupt frames",
+      "reason": "Six linked assembly objects have no compiler reports; full assembly frame paths are not composed into the bound."
+    },
+    {
+      "path": "Compiler-generated helpers and indirect calls",
+      "reason": "All linked helper targets and indirect edges have not been reconciled with final PE/ELF disassembly."
+    },
+    {
+      "path": "ABI outgoing arguments, alignment and shadow space across all calls",
+      "reason": "The 40-byte private-switch charge only covers the audited compile subset."
+    }
+  ],
+  "gate_action": "Keep shell RC 127, REXX_INTEGRATION=0 by default, and VM execution disabled."
+}

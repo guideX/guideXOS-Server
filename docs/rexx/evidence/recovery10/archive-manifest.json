@@ -1,0 +1,6 @@
+{
+  "file": "REXX_RECOVERY10_EVIDENCE.zip",
+  "size_bytes": 671031,
+  "sha256": "3620f54d3616e0433f1756e3e8a7b112967e786e7b8a28fa393c810e3b6d4a7c",
+  "contents_root": "raw .su and .ci reports, build and regression logs, source inventory, artifact hashes, stack audit, repository and divergence manifests, and audit tools; PE/ELF/map bytes remain in fresh local build directories"
+}
