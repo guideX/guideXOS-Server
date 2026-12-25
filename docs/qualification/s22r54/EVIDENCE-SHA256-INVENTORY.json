@@ -155,23 +155,23 @@
     },
     {
       "path": "hosted/protected_document_service_test.log",
-      "size": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "size": 64,
+      "sha256": "1a03eaa770255228f19eef7b7422412037b7b86376628c40deb34fec8770ea4c"
     },
     {
       "path": "hosted/protected_notepad_dispatch_test.log",
-      "size": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "size": 64,
+      "sha256": "75dd0ed421dc9fe96530c4bffa3a6b709ecebdca1daab698eb9ed28a0c60bfb5"
     },
     {
       "path": "hosted/protected_notepad_model_test.log",
-      "size": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "size": 61,
+      "sha256": "22ae7da5058d1b7c943948feebce8bf00a4afdbc117deb172e2088e518dca26e"
     },
     {
       "path": "hosted/protected_reap_contract_test.log",
-      "size": 0,
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      "size": 61,
+      "sha256": "f36b589a3a074177a2d9614a6698b618b2c8f6e2d2d5e6f4e34d23e9410b3af1"
     },
     {
       "path": "hosted/test-amd64-context-switch.log",
