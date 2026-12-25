@@ -146,3 +146,104 @@ Then qualify device-specific ownership and draining, followed by remapping
 and isolation in a separately authorized phase. No live handoff, translation
 or native xHCI DMA is authorized. PHYSICAL_BOOT_HOLD remains active.
 
+## Safety review follow-up — 2026-12-25
+
+**R17R10_QUALIFICATION_BLOCKED**
+
+This follow-up supersedes the earlier partial outcome for the final
+qualification decision. The exact R17R9 candidate is unsafe to run under the
+R17R10 test constraints: its existing serial evidence shows automatic native
+E1000 DMA setup and successful frame transmission during boot. No new guest
+was launched in this follow-up, and no accepted exclusive boot is claimed.
+Gate E and the physical boot hold remain closed.
+
+### Candidate and safety evidence
+
+The current repository HEAD at this work session was
+`b893571403d8fc8a6e5d114a37b9024f9972e3ad` on `MODERN_INPUT`. The tracked
+tree was clean before the host-side runner and test changes below. The phase
+marker remains `last_completed=INPUT2`, `next_expected=INPUT3`.
+
+The original 91,293,696-byte R17R9 WP ISO remains unchanged at
+`dist/guideXOS-ModernInput-INPUT3D-R17R9-FirmwareResources-WP-QAC.iso`,
+SHA-256 `daf279d88c5e39b29249616dc0c2cf479a849cefa1da32961212d48837c5f6cd`.
+The repo-local static verifier passed against this exact ISO and its
+companion manifest, including the embedded-file hashes, UEFI El Torito entry,
+and FAT32 image. This was a read-only check.
+
+Existing serial evidence in
+`out/input3d-r17r9/runs/Boot1-06c5ab3345ef41efb054c6c4c291a18e/serial.log`
+shows the supported E1000 found, native initialization entered and completed,
+and DHCP started. The source path writes `E1000_CTRL_RST` for a global NIC
+reset. It initializes RX descriptors and buffers, programs RDBAL/RDBAH/RDLEN/RDT
+and enables RCTL; it similarly programs the TX ring and enables TCTL. The log
+then records five `TDT updated` events and five `TX complete` events. The DHCP
+path invokes `send_frame`, which submits descriptors through TDT. No Gate E
+or R14 authorization check protects the reset, initialization, or send path.
+Together, the runtime log and source prove that the prior guest run performed
+a live NIC reset and transmitted frames. They do not prove that a frame was
+received. This finding corrects the earlier matrix sentence that said no live
+traffic test had occurred.
+
+R17R10 forbids live NIC reset or transmit/receive DMA tests. Because a normal
+boot of this ISO automatically enables the NIC DMA engines and transmits,
+the image cannot be submitted for another R17R10 guest run. A fail-closed
+hash check was added to the host QAC runner for this exact authenticated ISO.
+The check runs before the runner creates a run folder or invokes QAC. It does
+not change the ISO or kernel. The QAC queue-aware runner change remains
+untested against a guest and was not invoked after this safety finding.
+
+### QAC status and diagnosis
+
+Earlier R17R9 guest evidence remains two functional but degraded QAC runs,
+with accepted exclusive boots at zero. In the current pass, the first runner
+attempt stopped in its old preflight before it made a QAC reservation request
+or launched QEMU. A later read-only status showed an unrelated active managed
+acceptance reservation (`cb9d05c0c41943d3838b17976b35d8b2`, QEMU PID 8456,
+owner PID 21896); it was left untouched. No QAC coordinator, process, journal,
+or priority was changed.
+
+The source diagnosis in the earlier report remains: QAC's bounded reservation
+view can omit active entries after enough terminal entries, while the process
+classifier uses that view to match registered child identity. This explains
+the observed registered-child-as-foreign degradation. It does not establish
+that an interfering guest existed. The coordinator fix and deployment require
+the QAC owner's authorization. Even after that fix, this exact ISO remains
+blocked by the NIC safety finding.
+
+### Verification performed
+
+The QAC policy unit script now has 20 checks, including rejection of the
+known live-DMA R17R9 hash and continued delegation of normal admission and
+queue handling to QAC. The PowerShell policy test passed. The runner's
+PowerShell parser check passed. The runner was also invoked with the exact
+R17R9 ISO and hash as a refusal check; it rejected before QAC invocation and
+before creating a new run directory.
+
+Previously re-executed hosted checks passed: PCI firmware/lifetime 117, IOMMU
+manager 977, IOMMU service 27, trusted ownership 71, AHCI observer 443, PCI
+resource contract 33, IOMMU ownership model 81, VT-d offline image 52,
+VT-d qualification model 48, Intel DMAR 92, xHCI 330, USB controller
+foundation PASS, USB HID 27, keyboard 56, input manager 25, and modern-input
+diagnostics 163. The selected Python checks passed 10 methods: static safety
+6, R17R1 census 2, and QAC evidence 2; the static safety run had zero skips.
+No kernel or UEFI source changed, so no production build or replacement ISO
+was made. The original artifact and `ESP/build-identity.txt` remain intact.
+
+Remote synchronization remains unverified because `git ls-remote` failed
+with `Permission denied (publickey)`. Existing dangling Git objects were
+preserved. No R17R11 work was started.
+
+### Required next work
+
+The next candidate must fail closed before E1000 register writes or any
+network send unless Gate E/R14 has established trusted ownership, isolation,
+and device-specific quiescence. Any source change needs hosted validation,
+a newly identified ISO with new provenance, and static authentication before
+guest consideration. Separately, the QAC owner must fix and deploy the active
+registry classification defect. Only a safe distinct candidate and healthy
+QAC evidence can proceed to the authorized guest plan; Gate E still requires
+its own requester ownership and drain evidence. No live NIC operation, xHCI
+DMA, translation enablement, physical boot, or phase-marker advance is
+authorized by this follow-up.
+

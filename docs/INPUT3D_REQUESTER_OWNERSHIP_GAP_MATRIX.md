@@ -11,7 +11,7 @@ No hardware translation or isolation was established.
 | --- | --- | --- | --- |
 | 00:00.0 / 0000 | 8086:29c0 host bridge 0600 | Unknown / platform | Independent endpoint capability unverified. Establish platform role and scope |
 | 00:01.0 / 0008 | 1234:1111 VGA 0300 | GOP use observed / graphics | Unknown. Establish exact model DMA behavior and retained framebuffer ownership |
-| 00:02.0 / 0010 | 8086:10d3 Ethernet 0200 | Unknown / legacy E1000 code | Ring ownership and engine drain unverified |
+| 00:02.0 / 0010 | 8086:10d3 Ethernet 0200 | Firmware ownership unknown / native E1000 initialized | Global NIC reset executed; RX/TX rings and engines enabled; five TX completions recorded. No trusted ownership, drain, or isolation contract |
 | 00:03.0 / 0018 | 1b36:000d xHCI 0c03 | Unknown / DMA refused | No trusted ring ownership or drain |
 | 00:1f.0 / 00f8 | 8086:2918 ISA bridge 0601 | Unknown / platform | Independent DMA endpoint not established. Resolve platform scope and aliases |
 | 00:1f.2 / 00fa | 8086:2922 SATA 0106 | Unknown / read-only observer | Firmware release and command/FIS drain unknown |
@@ -39,12 +39,18 @@ do not establish device DMA. No exclusion is certified. Establish exact
 model behavior, firmware ownership and retained mappings or a qualified
 stop and drain before exclusion or transfer.
 
-The Ethernet identity corresponds to Intel 82574L / E1000E. Legacy NIC
-initialization code exists, but no trusted ownership and drain contract was
-observed. Determine firmware network use and current driver attachment,
-close submissions, stop TX/RX with bounded acknowledgments, account for
-descriptor completions and outstanding transactions, and retain ring and
-buffer memory until settlement. No live reset or traffic test was performed.
+The Ethernet identity corresponds to Intel 82574L / E1000E. The R17R9 serial
+log at `out/input3d-r17r9/runs/Boot1-06c5ab3345ef41efb054c6c4c291a18e/serial.log`
+shows native E1000 initialization, DHCP discovery, five TX descriptor-tail
+updates, and five TX completions. The executed initialization path writes
+`E1000_CTRL_RST` for a global NIC reset, then initializes and enables RX/TX
+rings. It has no Gate E or R14 authorization check. This is actual live NIC
+reset and DMA/transmit activity and disqualifies the image under the R17R10
+constraint. RX engine enablement is evidenced; no received frame is claimed.
+Determine firmware network use and current driver
+attachment, close submissions, stop TX/RX with bounded acknowledgments,
+account for descriptor completions and outstanding transactions, and retain
+ring and buffer memory until settlement before any future guest run.
 
 The xHCI capability walk reported no USBLEGSUP. This does not prove firmware
 release or drained DMA. Existing legacy handoff code and historical USB

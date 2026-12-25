@@ -1,7 +1,7 @@
 Set-StrictMode -Version Latest
 
 # QAC owns admission, reservation tokens, child registration and release.
-# Preflight is informational. The run command must still obtain its own grant.
+# The run command waits in QAC's normal queue and must obtain its own grant.
 function New-Input3dQacPlan {
     param(
         [Parameter(Mandatory)][string]$QacPath,
@@ -12,21 +12,10 @@ function New-Input3dQacPlan {
     if ([IO.Path]::GetFileName($QemuPath) -notmatch '^qemu-system-[a-z0-9_-]+\.exe$') {
         throw 'A direct QEMU executable is required'
     }
-    foreach ($command in 'status','list','queue') {
-        $result = & $ReadCensus $command
-        if ($result.ExitCode -ne 0) { throw "QAC $command failed" }
-        $text = [string]$result.Text
-        switch ($command) {
-            'status' {
-                if ($text -notmatch 'Coordinator: Online' -or
-                    $text -notmatch 'QEMU processes:\s*0 \(0 foreign\)' -or
-                    $text -notmatch 'Managed sessions: 0; queued: 0; blocked: 0') {
-                    throw 'QAC status is unavailable or resources are occupied'
-                }
-            }
-            'list' { if ($text -notmatch '(?m)^Reservations: 0\s*$') { throw 'Reservations exist or list is invalid' } }
-            'queue' { if ($text -notmatch '(?m)^Queued reservations: 0\s*$') { throw 'Queue is occupied or invalid' } }
-        }
+    $result = & $ReadCensus 'status'
+    if ($result.ExitCode -ne 0) { throw 'QAC status failed' }
+    if ([string]$result.Text -notmatch 'Coordinator: Online') {
+        throw 'QAC coordinator is unavailable'
     }
     # No alternate launch command is returned on any failure.
     return [PSCustomObject]@{
@@ -45,4 +34,11 @@ function Test-Input3dQacRelease([string]$LogText, $Child, [int]$ExitCode) {
     if ($null -eq $Child -or $ExitCode -ne 0) { return $false }
     $pattern = 'QAC reservation released: id=' + [regex]::Escape($Child.Reservation) + ' pid=' + $Child.ProcessId + '(?:\s|$)'
     return $LogText -match $pattern
+}
+
+function Test-Input3dGuestSafety([string]$IsoSha256) {
+    # This authenticated R17R9 image activates E1000 DMA and transmits during
+    # boot. R17R10 forbids live NIC DMA testing, so it cannot enter QAC.
+    $blockedR17R9 = 'daf279d88c5e39b29249616dc0c2cf479a849cefa1da32961212d48837c5f6cd'
+    return $IsoSha256 -notmatch ('^(?i)' + [regex]::Escape($blockedR17R9) + '$')
 }

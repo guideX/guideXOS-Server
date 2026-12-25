@@ -17,7 +17,11 @@ $firmware = 'C:\Program Files\qemu\share\edk2-x86_64-code.fd'
 $vars = 'C:\Program Files\qemu\share\edk2-i386-vars.fd'
 $iso = Join-Path $root 'dist\guideXOS-ModernInput-INPUT3D-R17R9-FirmwareResources-QAC.iso'
 if ($IsoPath) { $iso = (Resolve-Path -LiteralPath $IsoPath).Path }
-if ((Get-FileHash $iso -Algorithm SHA256).Hash -ne $IsoSha256) { throw 'ISO hash mismatch' }
+$actualIsoSha256 = (Get-FileHash $iso -Algorithm SHA256).Hash
+if ($actualIsoSha256 -ne $IsoSha256) { throw 'ISO hash mismatch' }
+if (-not (Test-Input3dGuestSafety -IsoSha256 $actualIsoSha256)) {
+    throw 'R17R9 safety refusal: authenticated image initializes E1000 RX/TX DMA and transmits during boot; R17R10 forbids live NIC DMA tests'
+}
 $run = Join-Path $root ("out\input3d-r17r10\runs\" + $Scenario + '-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 function Get-Census([string]$File) {
@@ -81,13 +85,21 @@ $boot = $false; $blocked = $false; $quit = $false; $endpointVerified = $false; $
 try {
     $process = Start-Process $plan.FilePath -ArgumentList ($quoted -join ' ') -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $run 'qac.stdout.log') -RedirectStandardError (Join-Path $run 'qac.stderr.log')
-    $deadline = [DateTime]::UtcNow.AddSeconds(60)
-    while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited -and $null -eq $client) {
+    $qmpDeadline = $null
+    while (-not $process.HasExited -and $null -eq $client) {
+        $childLog = Join-Path $run 'qac.stderr.log'
+        $childEvidence = Get-Input3dQacChildEvidence ([string](Get-Content $childLog -Raw -ErrorAction SilentlyContinue))
+        if ($null -ne $childEvidence -and $null -eq $qmpDeadline) {
+            $qmpDeadline = [DateTime]::UtcNow.AddSeconds(60)
+        }
         $candidate = [Net.Sockets.TcpClient]::new()
         try { $candidate.Connect('127.0.0.1',$port); $client = $candidate }
         catch { $candidate.Dispose(); Start-Sleep -Milliseconds 200 }
+        if ($null -ne $qmpDeadline -and [DateTime]::UtcNow -ge $qmpDeadline -and $null -eq $client) {
+            throw 'QMP unavailable after QAC registered the direct QEMU child'
+        }
     }
-    if ($null -eq $client) { throw 'QMP unavailable' }
+    if ($null -eq $client) { throw 'QAC admission or guest launch ended before QMP became available' }
     $stream = $client.GetStream(); $stream.ReadTimeout = 5000
     $reader = [IO.StreamReader]::new($stream)
     $writer = [IO.StreamWriter]::new($stream); $writer.AutoFlush = $true
