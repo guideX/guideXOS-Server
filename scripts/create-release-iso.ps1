@@ -7,6 +7,7 @@ param(
 
     [switch]$Clean,
     [switch]$SkipBuild,
+    [switch]$SkipPacmanPackageBuild,
     [switch]$ModernInputDiagnostics,
     [switch]$SkipPciAudioForInput3D,
     [switch]$RestrictedNicAdmissionForInput3D,
@@ -428,6 +429,7 @@ function Invoke-CanonicalBuild {
     if ($null -eq $powershell) { Fail 'Windows PowerShell (powershell.exe) is required to invoke the canonical build.' }
     $buildArgs = @('-Arch', $Arch)
     if ($Clean) { $buildArgs = @('-Clean', '-Arch', $Arch) }
+    if ($SkipPacmanPackageBuild) { $buildArgs += '-SkipPacmanPackageBuild' }
     if ($ModernInputDiagnostics) { $buildArgs += '-ModernInputDiagnostics' }
     if ($SkipPciAudioForInput3D) { $buildArgs += '-SkipPciAudioForInput3D' }
     if ($RestrictedNicAdmissionForInput3D) { $buildArgs += '-RestrictedNicAdmissionForInput3D' }
@@ -675,7 +677,7 @@ try {
         canonicalBuild = if ($SkipBuild) {
             'not invoked (-SkipBuild); prebuilt ESP inputs validated from build-identity.txt'
         } else {
-            'build.ps1 -Arch amd64' + $(if ($Clean) { ' -Clean' } else { '' }) + $(if ($ModernInputDiagnostics) { ' -ModernInputDiagnostics' } else { '' }) + $(if ($SkipPciAudioForInput3D) { ' -SkipPciAudioForInput3D' } else { '' }) + $(if ($RestrictedNicAdmissionForInput3D) { ' -RestrictedNicAdmissionForInput3D' } else { '' })
+            'build.ps1 -Arch amd64' + $(if ($Clean) { ' -Clean' } else { '' }) + $(if ($SkipPacmanPackageBuild) { ' -SkipPacmanPackageBuild' } else { '' }) + $(if ($ModernInputDiagnostics) { ' -ModernInputDiagnostics' } else { '' }) + $(if ($SkipPciAudioForInput3D) { ' -SkipPciAudioForInput3D' } else { '' }) + $(if ($RestrictedNicAdmissionForInput3D) { ' -RestrictedNicAdmissionForInput3D' } else { '' })
         }
     }
     if ($IsoBackend -eq 'Oscdimg') {

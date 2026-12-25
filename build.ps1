@@ -10,6 +10,7 @@
 param(
     [switch]$Clean,
     [switch]$SkipKernel,
+    [switch]$SkipPacmanPackageBuild,
     [switch]$RunQemu,
     [switch]$FsTest,
     [switch]$Fat32Only,
@@ -113,6 +114,10 @@ function Build-WallpaperRuntimeImage {
 }
 
 function Build-PacmanPackage {
+    if ($SkipPacmanPackageBuild) {
+        Write-Host "      PacMan package rebuild skipped; existing App Model payload will be validated during ESP staging." -ForegroundColor Yellow
+        return
+    }
     if ($Arch -ne "amd64") {
         Write-Host "      PacMan package build skipped for unsupported architecture: $Arch" -ForegroundColor Yellow
         return
