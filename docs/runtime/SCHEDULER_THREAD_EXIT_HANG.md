@@ -1,6 +1,6 @@
 # Scheduler: hang after a thread exits with nothing ready
 
-**Fixed in `90b9fc0a`. Verified hosted.** The one guest boot with this fix did not exercise it, and failed on a separate context-switch defect: see "Guest boot" in `docs/dotnet/DOTNET_RECOVERY3_R3B3_STOPPABLE_FINALIZER_WORKER.md`.
+**Fixed in `90b9fc0a`. Verified hosted.** The guest boots so far did not exercise it. The candidate kernel below is superseded: it has the defect in `AMD64_CONTEXT_SWITCH_REGISTERS.md`.
 
 ## Defect
 

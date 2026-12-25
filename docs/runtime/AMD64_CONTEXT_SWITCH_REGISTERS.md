@@ -1,0 +1,47 @@
+# AMD64 context switch: lost callee-saved registers
+
+**Fixed in `d68e39c4`. Verified hosted, and in one guest boot of the task-arena fixture kernel.** The production kernel with this fix has not been booted.
+
+## Defect
+
+The kernel is built with MinGW, so it follows the Windows x64 calling convention: a call must preserve `rsi`, `rdi` and `xmm6`-`xmm15` as well as `rbx`, `rbp` and `r12`-`r15`. `switch_context` saved only the last group.
+
+In the R3B3 guest boot, a resumed joiner used a stale `rsi` and wrote "Running" into the exiting worker's thread record. The join was then refused. The full chain is in `docs/dotnet/DOTNET_RECOVERY3_R3B3_STOPPABLE_FINALIZER_WORKER.md`.
+
+## Fix
+
+The Windows x64 frame grows from 64 to 240 bytes and holds all of them. The kernel itself does not use SSE, but managed code does, so the `xmm` registers are included. The System V build is unchanged. Static assertions tie the structure to the offsets used in the assembly.
+
+MXCSR and the x87 control word are not switched. Every thread uses the same values today.
+
+## Verification
+
+The hosted scheduler rig used Windows fibers, which preserve every register and hid this defect. It now runs the kernel's own `context_switch.cpp` on the kernel's own thread stacks.
+
+| Suite | Result |
+| --- | --- |
+| Context switch: `scripts/test-kernel-context-switch.ps1` | Fixed 4/4. Before the fix 0/4. 36/36 mutants caught, one per register save and restore |
+| Thread exit | Fixed 7/7, 4/4 mutants caught |
+| Worker gate | 15/15 cases, 15/15 mutants. Script checks 23/24 |
+| R3B2 | 52/53, 18/18 mutants |
+| R3B1 | Adapter 406/406, ledger 2326/2326, window 15/15. Script checks 138/141 |
+| R3A4 | 101/103 |
+| R3A5 Notes, C188R11 | 67/67, 7/7 |
+| Mutex and stack-bounds smoke | PASS; stack-bounds with `-SkipFullKernelBuild` |
+
+The seven failing checks are known pins: the worker gate and R3B2 each pin the old production hash, and five pin superseded sources. None was changed.
+
+**Still simulated in hosted tests:** the timer, the interrupt flag and CR3.
+
+## Kernels
+
+Both built from clean `d68e39c4`.
+
+| Kernel | SHA-256 | Guest |
+| --- | --- | --- |
+| Task-arena fixture | `EFDDB4B5EE0777551D61659BA76EF9BE4D97851965E370F425E97BA975C99F7A` | Booted once, PASS |
+| Production candidate | `A31962E9848AFAC1409FC509FE2A138DAB524923A80952ECC69E1A10F351EAC9` | **Not booted, not accepted** |
+
+This candidate replaces `BA26A965...3373`, which has the defect. Against the accepted `1252F46B...96A7`, which also has it, only `core/process.o` and `arch/context_switch.o` differ, apart from one build timestamp. Notes must be qualified on the candidate before the pinned hash changes.
+
+In production code, only the NativeAOT worker path creates kernel threads. Whether Notes ever resumes a blocked thread has not been checked.

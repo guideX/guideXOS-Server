@@ -2,9 +2,9 @@
 
 ## Outcome
 
-**Verified hosted. The one guest boot FAILED at the worker stop** (`join-failed`). The cause is an older defect in the kernel's context switch, not yet fixed. See "Guest boot" below.
+**Verified hosted and in a guest.** The first guest boot failed at the worker stop because of an older defect in the kernel's context switch. With that fixed in `d68e39c4`, a second, separately authorized boot passed all 17 milestones. See "Second guest boot" below.
 
-In hosted tests of the task-arena fixture profile, the NativeAOT finalizer worker can be stopped, joined and its slot released. In the guest the join is refused and the slot is not released. The worker never enters runtime code. This is the first step of the discard order in `DOTNET_RECOVERY3_R3B3_ARENA_REFERENCE_INVENTORY.md`.
+In the task-arena fixture profile, the NativeAOT finalizer worker can be stopped, joined and its slot released. It never enters runtime code. This is the first step of the discard order in `DOTNET_RECOVERY3_R3B3_ARENA_REFERENCE_INVENTORY.md`.
 
 Nothing else is released yet. Task A's arena is still bound and still retained, and the runtime still has no shutdown.
 
@@ -63,9 +63,25 @@ The gate suite runs the real scheduler, wait queue, event and thread sources, pl
 - **Finalizers never run in this profile**, and `GC.WaitForPendingFinalizers()` would hang. This is not acceptable for Notes without another design: per-thread TLS and a real exit path in the runtime.
 - The small `BackgroundWork` block allocated by the runtime is not freed. It belongs to the image discard.
 - The R3B2 evaluator does not check the new line. `scripts/dotnet/r3b3-guest-evaluate.py` adds M16 and M17 for it.
-- The hosted suites replace the register switch with Windows fibers, which preserve every register. They could not catch the defect below.
+- Until `d68e39c4` the hosted suites replaced the register switch with Windows fibers, which preserve every register, so they could not catch the defect below. They now run the real switch.
 
-## Guest boot
+## Second guest boot: PASS
+
+One QAC-managed boot on 2026-12-25, no retry. Run directory: `recovery3-r3b3-guest-20261225T135000Z`.
+
+| Item | Value |
+| --- | --- |
+| Kernel | `EFDDB4B5EE0777551D61659BA76EF9BE4D97851965E370F425E97BA975C99F7A`, clean `d68e39c4` |
+| Ramdisk and evaluator rules | Same as the first boot |
+| Result | **PASS**, M1-M17. Reservation released, no QEMU left running |
+
+```
+[TASK-ARENA-R3B3] worker-stop=pass status=stopped thread-state=unchanged workers=0x00000000 events=0x00000008 finalizers=never-run
+```
+
+All 8 event slots are still in use after the stop. Releasing them is a later step of the discard order.
+
+## First guest boot: FAIL
 
 One QAC-managed boot on 2026-12-25, no retry. Run directory: `recovery3-r3b3-guest-20261225T130604Z`.
 
@@ -103,7 +119,7 @@ In this kernel binary:
 | Steps 1 to 4 | Read from the disassembly of the booted kernel. The register values were not captured in the guest |
 | The real `switch_context` text loses `rsi`, `rdi` and `xmm6`, and preserves the other six | Run on the host; source and output in the run directory's `diagnosis` folder |
 
-The defect is older than R3B3. It is in every AMD64 kernel built this way, the accepted production kernel included, and matters whenever a blocked thread is resumed by a switch. What it damages depends on what the compiler kept in those registers.
+**Fixed in `d68e39c4`;** see `docs/runtime/AMD64_CONTEXT_SWITCH_REGISTERS.md`. The defect is older than R3B3. It was in every AMD64 kernel built this way, the accepted production kernel included, and matters whenever a blocked thread is resumed by a switch. What it damages depends on what the compiler kept in those registers.
 
 ## Scheduler defect found
 
@@ -117,8 +133,8 @@ The normal stop is not affected: the worker's exit makes the joining thread read
 
 ## Next
 
-1. Fix `switch_context`, with a hosted test of the real switch code. Then a new guest boot, if authorized.
-2. Then the rest of the discard order: fiber-local storage and thread store, TLS and GS base, events, VM regions, image pages, kernel copies, arena.
+1. Qualify Notes on the new production candidate, if authorized.
+2. The rest of the discard order: fiber-local storage and thread store, TLS and GS base, events, VM regions, image pages, kernel copies, arena.
 
 ## Files
 
