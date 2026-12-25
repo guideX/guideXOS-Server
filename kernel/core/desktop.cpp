@@ -277,11 +277,13 @@ void perform_shutdown()
     outb_power(QEMU_DEBUG_EXIT_PORT, 0x00);
     
     // Method 2: QEMU/Bochs ACPI shutdown
-    // S5 sleep state = shutdown (SLP_TYPa=5, SLP_EN=1)
-    // Value: (5 << 10) | (1 << 13) = 0x2000 | 0x1400 = 0x3400
-    outw_power(ACPI_PM1A_CNT, 0x2000);
+    // S5 sleep state = shutdown (SLP_TYPa=5, SLP_EN=1).
+    // Preserve both the sleep-type bits (0x1400) and the enable bit (0x2000).
+    kernel::serial::puts("[SHUTDOWN] method=ACPI-S5-request port=0x0604 value=0x3400\n");
+    outw_power(ACPI_PM1A_CNT, 0x3400);
     
     // Method 3: Bochs-specific shutdown port
+    kernel::serial::puts("[SHUTDOWN] method=Bochs-fallback port=0xB004 value=0x2000\n");
     outw_power(BOCHS_SHUTDOWN_PORT, 0x2000);
     
     // If we're still here, just halt

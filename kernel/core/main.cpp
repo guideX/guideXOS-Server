@@ -117,6 +117,84 @@
 #include <arch/graphics.h>
 #endif
 
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS) && ARCH_HAS_PIC_8259
+enum : uint32_t {
+    PHYSICAL1_STAGE_DESKTOP_INIT = 1u,
+    PHYSICAL1_STAGE_INTERRUPT_SETUP = 2u,
+    PHYSICAL1_STAGE_PIT_SETUP = 3u,
+    PHYSICAL1_STAGE_CPL3_DIAGNOSTIC = 4u,
+    PHYSICAL1_STAGE_AUDIO_INIT = 5u,
+    PHYSICAL1_STAGE_BLOCK_INIT = 6u,
+    PHYSICAL1_STAGE_FILESYSTEM_INIT = 7u,
+    PHYSICAL1_STAGE_VIRTIO_INIT = 8u,
+    PHYSICAL1_STAGE_ATA_SCAN = 9u,
+    PHYSICAL1_STAGE_NVME_SCAN = 10u,
+    PHYSICAL1_STAGE_VFS_INIT = 11u,
+    PHYSICAL1_STAGE_STORAGE_MOUNT = 12u,
+    PHYSICAL1_STAGE_PACKAGE_DISCOVERY = 13u,
+    PHYSICAL1_STAGE_NETWORK_INIT = 14u,
+    PHYSICAL1_STAGE_DHCP = 15u,
+    PHYSICAL1_STAGE_PS2_MOUSE_INIT = 16u,
+    PHYSICAL1_STAGE_PS2_KEYBOARD_INIT = 17u,
+    PHYSICAL1_STAGE_INPUT_MANAGER_INIT = 18u,
+    PHYSICAL1_STAGE_DESKTOP_LOOP = 19u,
+    PHYSICAL1_STAGE_CPL3_READINESS = 20u
+};
+
+extern "C" {
+volatile uint32_t gxos_physical1_stage = 0u;
+volatile uint32_t gxos_physical1_stage_phase = 0u;
+volatile uint64_t gxos_physical1_loop_iterations = 0u;
+}
+
+static uint64_t physical1_read_rflags()
+{
+    uint64_t flags = 0u;
+#if defined(__x86_64__) || defined(_M_X64)
+    asm volatile("pushfq; popq %0" : "=r"(flags) : : "memory");
+#else
+    uint32_t flags32 = 0u;
+    asm volatile("pushfl; popl %0" : "=r"(flags32) : : "memory");
+    flags = flags32;
+#endif
+    return flags;
+}
+
+static void physical1_checkpoint(uint32_t stage, uint32_t phase, const char* name)
+{
+    gxos_physical1_stage = stage;
+    gxos_physical1_stage_phase = phase;
+    kernel::serial::puts("[PHYSICAL1] stage=");
+    kernel::serial::put_hex32(stage);
+    kernel::serial::puts(" phase=");
+    kernel::serial::puts(phase == 1u ? "enter" : "complete");
+    kernel::serial::puts(" name=");
+    kernel::serial::puts(name);
+    kernel::serial::puts(" irq0=");
+    kernel::serial::put_hex64(kernel::pit::ticks());
+    kernel::serial::puts(" IF=");
+    kernel::serial::putc((physical1_read_rflags() & (1ull << 9)) != 0u ? '1' : '0');
+    kernel::serial::putc('\n');
+}
+
+static void physical1_visible_heartbeat(bool active)
+{
+    const uint32_t color = active ? 0xFF20D080u : 0xFFFFA020u;
+    for (uint32_t y = 0u; y < 8u; ++y) {
+        for (uint32_t x = 0u; x < 8u; ++x) {
+            kernel::framebuffer::put_front_pixel(4u + x, 4u + y, color);
+        }
+    }
+}
+#endif
+
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS) && ARCH_HAS_PIC_8259
+#define GXOS_PHYSICAL1_CHECKPOINT(stage, phase, name) \
+    physical1_checkpoint((stage), (phase), (name))
+#else
+#define GXOS_PHYSICAL1_CHECKPOINT(stage, phase, name) do { } while (0)
+#endif
+
 static bool navigator_smoke_mount_path_exists_exact(const char* path)
 {
     if (!path) return false;
@@ -1055,12 +1133,14 @@ static bool cpl3_diagnostic_directory_ready(const char* label, const char* path)
     return ready;
 }
 
-static bool cpl3_diagnostic_readiness(const char* phase)
+static bool cpl3_diagnostic_readiness(const char* phase,
+                                     bool requireNormalCpl3Baseline = true)
 {
     kernel::serial::puts("[CPL3-FAULT-GATE] readiness phase=");
     kernel::serial::puts(phase);
     kernel::serial::puts(" normalCpl3Baseline=");
-    kernel::serial::puts(s_cpl3NormalTaskBaselinePassed ? "PASS\n" : "FAIL\n");
+    kernel::serial::puts(!requireNormalCpl3Baseline ? "DEFERRED\n" :
+        (s_cpl3NormalTaskBaselinePassed ? "PASS\n" : "FAIL\n"));
 
     const bool rootMountReady = cpl3_diagnostic_mount_is_fat32(
         "root", "/", "/", false, false, nullptr);
@@ -1158,7 +1238,9 @@ static bool cpl3_diagnostic_readiness(const char* phase)
     kernel::serial::puts(" result=");
     kernel::serial::puts(discoveryReady ? "PASS\n" : "FAIL\n");
 
-    const bool ready = s_cpl3NormalTaskBaselinePassed && rootMountReady && trustedRootReady &&
+    const bool normalBaselineReady = !requireNormalCpl3Baseline ||
+        s_cpl3NormalTaskBaselinePassed;
+    const bool ready = normalBaselineReady && rootMountReady && trustedRootReady &&
         appsMountReady && userDataMountReady &&
         documentsMountReady && appDataMountReady && rootPathReady && appsPathReady &&
         documentsPathReady && appDataPathReady && packagePathReady && manifestReady &&
@@ -1334,28 +1416,40 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::framebuffer::clear(0xFF101828);
         
         // Initialize desktop and draw immediately (skip boot splash)
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_DESKTOP_INIT, 1u, "desktop-init");
         kernel::desktop::init();
         kernel::desktop::draw();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_DESKTOP_INIT, 2u, "first-frame-presented");
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+        physical1_visible_heartbeat(false);
+#endif
         kernel::serial::puts("[KERNEL] Desktop drawn\n");
         
         // Set up IDT, remap PIC, enable interrupts
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_INTERRUPT_SETUP, 1u, "idt-pic-setup");
         kernel::interrupts::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_INTERRUPT_SETUP, 2u, "idt-pic-enabled");
         kernel::serial::puts("[KERNEL] IDT + PIC initialized, interrupts enabled\n");
         
         // Initialize PIT timer for periodic IRQ0 (100 Hz heartbeat)
         // This ensures the CPU wakes from HLT regularly to poll input.
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PIT_SETUP, 1u, "pit-init-register");
         kernel::pit::init(100);
         kernel::interrupts::register_irq(0, kernel::pit::irq_handler);
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PIT_SETUP, 2u, "pit-irq0-registered");
         kernel::serial::puts("[KERNEL] PIT timer initialized, IRQ0 registered\n");
 
-#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC)
+#if defined(GXOS_ENABLE_CPL3_DIAGNOSTIC) && \
+    !defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
         // Development-only, bounded CPL3 proof. The task runs on dedicated
         // kernel lifecycle/entry stacks and exits before normal services start.
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_DIAGNOSTIC, 1u, "cpl3-s22r34-sequence");
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
         s_cpl3NormalTaskBaselinePassed = kernel::protected_task::run_cpl3_diagnostic();
 #else
         (void)kernel::protected_task::run_cpl3_diagnostic();
 #endif
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_DIAGNOSTIC, 2u, "cpl3-s22r34-complete");
 #endif
 
         // MC6: detect HDA audio controllers once at boot (bounded PCI
@@ -1370,7 +1464,9 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::pci_audio::set_kernel_physical_base(bootinfo->KernelPhysicalBase);
             kernel::native_elf::audio_set_kernel_physical_base(bootinfo->KernelPhysicalBase);
         }
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_AUDIO_INIT, 1u, "pci-audio-init");
         kernel::pci_audio::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_AUDIO_INIT, 2u, "pci-audio-init-complete");
         kernel::serial::puts("[KERNEL] Audio controllers detected: ");
         kernel::serial::put_hex8(kernel::pci_audio::controller_count());
         kernel::serial::puts("\n");
@@ -1390,10 +1486,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::feature_report::init();
         
         // Initialize block device layer
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_BLOCK_INIT, 1u, "block-device-init");
         kernel::block::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_BLOCK_INIT, 2u, "block-device-init-complete");
         kernel::serial::puts("[KERNEL] Block device layer initialized\n");
         
         // Initialize filesystem drivers
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_FILESYSTEM_INIT, 1u, "filesystem-drivers-init");
         kernel::fs_fat::init();
         kernel::feature_report::complete_init(kernel::feature_report::FS_FAT32);
         
@@ -1408,6 +1507,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // Initialize XFS driver
         kernel::fs_xfs::init();
         kernel::feature_report::complete_init(kernel::feature_report::FS_XFS);
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_FILESYSTEM_INIT, 2u, "filesystem-drivers-init-complete");
         
         kernel::serial::puts("[KERNEL] Filesystem drivers initialized (FAT32, ext2/4, NTFS, XFS)\n");
         
@@ -1417,18 +1517,24 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::puts("[KERNEL] MSI/MSI-X subsystem initialized\n");
         
         // Initialize VirtIO subsystem
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_VIRTIO_INIT, 1u, "virtio-block-rng-init");
         kernel::virtio::block::init();
         kernel::virtio::rng::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_VIRTIO_INIT, 2u, "virtio-block-rng-init-complete");
         kernel::serial::puts("[KERNEL] VirtIO subsystem initialized\n");
         
         // Initialize ATA/SATA driver (scans for IDE and AHCI controllers)
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_ATA_SCAN, 1u, "ata-sata-scan");
         kernel::ata::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_ATA_SCAN, 2u, "ata-sata-scan-complete");
         kernel::serial::puts("[KERNEL] ATA/SATA driver initialized, ");
         kernel::serial::put_hex32(kernel::ata::device_count());
         kernel::serial::puts(" drive(s) found\n");
         
         // Initialize NVMe driver (scans for NVMe controllers)
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_NVME_SCAN, 1u, "nvme-scan");
         kernel::nvme::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_NVME_SCAN, 2u, "nvme-scan-complete");
         kernel::serial::puts("[KERNEL] NVMe driver initialized, ");
         kernel::serial::put_hex32(kernel::nvme::device_count());
         kernel::serial::puts(" namespace(s) found\n");
@@ -1443,7 +1549,9 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         }
         
         // Initialize VFS layer
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_VFS_INIT, 1u, "vfs-init");
         kernel::vfs::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_VFS_INIT, 2u, "vfs-init-complete");
         kernel::serial::puts("[KERNEL] VFS layer initialized\n");
         
         // Report total block devices
@@ -1451,7 +1559,9 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::serial::put_hex32(kernel::block::device_count());
         kernel::serial::putc('\n');
         
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_STORAGE_MOUNT, 1u, "persistent-storage-mount");
         const bool mounted = mount_persistent_storage();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_STORAGE_MOUNT, 2u, "persistent-storage-mount-complete");
         kernel::native_elf::log_apps_lifecycle_checkpoint(
             kernel::native_elf::APPS_CHECKPOINT_INITIAL_MOUNT);
 
@@ -1468,6 +1578,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             mount_navigator_boot_config_if_available();
         }
 
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PACKAGE_DISCOVERY, 1u, "vfs-settings-and-app-discovery");
         kernel::desktop::reload_persisted_wallpaper();
         kernel::desktop::reload_persisted_system_desktop_icons();
 #if defined(GXOS_BARE_METAL)
@@ -1477,9 +1588,40 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // filesystem is mounted. The loader consumes /Apps through VFS and
         // never reaches back to a host filesystem path at runtime.
         kernel::native_elf::discover();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PACKAGE_DISCOVERY, 2u, "vfs-settings-and-app-discovery-complete");
         // The first desktop draw happens before VFS and the boot ramdisk are ready.
         // Redraw now so bare-metal thumbnails and the selected wallpaper use /system/wallpapers.
         kernel::desktop::draw();
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+        physical1_visible_heartbeat(false);
+#endif
+
+#if defined(GXOS_ENABLE_S22R31_CPL3_TERMINATION_DIAGNOSTIC)
+        // S22R31's task sequence includes a non-cooperative workload. Do not
+        // enter CPL3 until the trusted root, /Apps, disposable user-data mounts,
+        // and package discovery have passed the same checks used by fault
+        // recovery. The task runner itself performs the three normal cycles
+        // before it can reach the S22R31 cancellation workload.
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_READINESS, 1u, "cpl3-readiness-check");
+        const bool s22r31StartupReady = cpl3_diagnostic_readiness(
+            "before-gate-a-normal-cycles", false);
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_READINESS, 2u, "cpl3-readiness-check-complete");
+        kernel::serial::puts("[S22R31-GATE-A] startup-mounts-and-app-discovery=");
+        kernel::serial::puts(s22r31StartupReady ? "PASS\n" : "BLOCKED no-CPL3-task-started\n");
+        if (s22r31StartupReady) {
+            GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_DIAGNOSTIC, 1u, "s22r34-deferred-sequence");
+            s_cpl3NormalTaskBaselinePassed =
+                kernel::protected_task::run_cpl3_diagnostic();
+            GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_DIAGNOSTIC, 2u, "s22r34-deferred-sequence-complete");
+            kernel::serial::puts("[S22R31] diagnostic-sequence=");
+            kernel::serial::puts(s_cpl3NormalTaskBaselinePassed
+                ? "PASS\n" : "FAIL later-stage-stopped\n");
+        } else {
+            GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_DIAGNOSTIC, 1u, "s22r34-deferred-sequence-blocked");
+            GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_CPL3_DIAGNOSTIC, 2u, "s22r34-no-task-started");
+            s_cpl3NormalTaskBaselinePassed = false;
+        }
+#endif
 
 #if defined(GXOS_ENABLE_CPL3_FAULT_RECOVERY_DIAGNOSTIC)
         // Keep deliberate faults behind the normal CPL3 baseline, completed
@@ -1521,6 +1663,7 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // ============================================================
         // Network Subsystem Initialization
         // ============================================================
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_NETWORK_INIT, 1u, "nic-and-network-init");
         kernel::serial::puts("[KERNEL] Initializing NIC driver...\n");
         
         // Try to initialize NIC from BootInfo first (MMIO already mapped by bootloader)
@@ -1590,13 +1733,16 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::dns::init();
 
             kernel::serial::puts("[KERNEL] Attempting DHCP network configuration...\n");
+            GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_DHCP, 1u, "dhcp-discover");
             if (kernel::dhcp::discover() == kernel::dhcp::DHCP_OK) {
                 kernel::serial::puts("[KERNEL] DHCP network configuration complete\n");
                 kernel::dns::init();
             } else {
                 kernel::serial::puts("[KERNEL] DHCP failed, keeping static network configuration\n");
             }
+            GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_DHCP, 2u, "dhcp-discover-complete");
         }
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_NETWORK_INIT, 2u, "nic-and-network-init-complete");
 
         // Exercise the bounded Settings provider against the live kernel-owned
         // NIC/DHCP/IPv4 state once initialization is complete. This is also a
@@ -1651,23 +1797,32 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         // Initialize PS/2 mouse driver and register IRQ12 handler
         // (PS/2 is used as fallback when USB HID is not available)
         kernel::serial::puts("[KERNEL] Initializing PS/2 mouse...\n");
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PS2_MOUSE_INIT, 1u, "ps2-mouse-init");
         kernel::ps2mouse::init(kernel::framebuffer::get_width(),
                                kernel::framebuffer::get_height());
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PS2_MOUSE_INIT, 2u, "ps2-mouse-init-complete");
         kernel::serial::puts("[KERNEL] PS/2 mouse init complete\n");
         kernel::interrupts::register_irq(12, kernel::ps2mouse::irq_handler);
         kernel::serial::puts("[KERNEL] IRQ12 handler registered and unmasked\n");
         
         // Initialize PS/2 keyboard driver and register IRQ1 handler
         kernel::serial::puts("[KERNEL] Initializing PS/2 keyboard...\n");
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PS2_KEYBOARD_INIT, 1u, "ps2-keyboard-init");
         kernel::ps2keyboard::init();
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_PS2_KEYBOARD_INIT, 2u, "ps2-keyboard-init-complete");
         kernel::interrupts::register_irq(1, kernel::ps2keyboard::irq_handler);
         kernel::serial::puts("[KERNEL] IRQ1 (keyboard) handler registered\n");
         
         // Initialize input manager (handles USB HID, PS/2, VirtIO fallback)
         kernel::serial::puts("[KERNEL] Initializing input manager...\n");
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_INPUT_MANAGER_INIT, 1u, "input-manager-init");
         kernel::input::init(kernel::framebuffer::get_width(),
                             kernel::framebuffer::get_height());
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_INPUT_MANAGER_INIT, 2u, "input-manager-init-complete");
         kernel::serial::puts("[KERNEL] Input manager initialized\n");
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+        kernel::serial::puts("[PHYSICAL1-USB] main-path=input::init; usb::init/xHCI discovery has no call from kernel_main\n");
+#endif
         
         // Update feature report for input devices
         kernel::feature_report::complete_init(kernel::feature_report::INPUT_PS2_KB);
@@ -1728,10 +1883,21 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
         kernel::native_elf::app_audio_app_proof();
 #endif
         kernel::serial::puts("[KERNEL] Entering main loop (waiting for input)...\n");
+        GXOS_PHYSICAL1_CHECKPOINT(PHYSICAL1_STAGE_DESKTOP_LOOP, 1u, "desktop-loop-enter");
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+        uint64_t physical1LoopIterations = 0u;
+#endif
         
         
         // Main kernel loop â€” poll input and redraw cursor
         while (1) {
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+            ++physical1LoopIterations;
+            gxos_physical1_loop_iterations = physical1LoopIterations;
+            if ((physical1LoopIterations & 0x3Fu) == 0u) {
+                physical1_visible_heartbeat(((physical1LoopIterations >> 6) & 1u) != 0u);
+            }
+#endif
             uint64_t workStartTicks = kernel::pit::ticks();
 
 #if defined(GXOS_QEMU_VIRTIO_GPU_MANUAL_VALIDATION_ACTIVE)

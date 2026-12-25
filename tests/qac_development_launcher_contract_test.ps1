@@ -33,7 +33,7 @@ $qacPath = Join-Path $fixtureRoot 'QAC tools\qac cli.exe'
 $qemuPath = Join-Path $fixtureRoot 'QEMU tools\qemu-system-i386.exe'
 $workingDirectory = Join-Path $fixtureRoot 'kernel directory'
 $workspaceFixtureRoot = Join-Path $fixtureRoot 'workspace'
-$siblingQacPath = Join-Path $fixtureRoot 'guideXOS_QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
+$siblingQacPath = Join-Path $fixtureRoot 'QAC\src\GuideXOS.QAC.Cli\bin\Debug\net10.0-windows\GuideXOS.QAC.Cli.exe'
 $defaultKernelFixturePath = Join-Path $workspaceFixtureRoot 'kernel\build\x86\bin\kernel.elf'
 $explicitKernelFixturePath = Join-Path $fixtureRoot 'kernel fixture with spaces\existing kernel.elf'
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $qacPath), (Split-Path -Parent $qemuPath), $workingDirectory, $workspaceFixtureRoot, (Split-Path -Parent $siblingQacPath), (Split-Path -Parent $defaultKernelFixturePath), (Split-Path -Parent $explicitKernelFixturePath) | Out-Null

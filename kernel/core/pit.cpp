@@ -17,6 +17,12 @@
 namespace kernel {
 namespace pit {
 
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+extern "C" volatile uint32_t gxos_physical1_stage;
+extern "C" volatile uint32_t gxos_physical1_stage_phase;
+extern "C" volatile uint64_t gxos_physical1_loop_iterations;
+#endif
+
 #if ARCH_HAS_PORT_IO
 
 // PIT I/O ports
@@ -64,6 +70,17 @@ void irq_handler()
         serial::puts("[KERNEL-HEARTBEAT] ticks=");
         serial::put_hex64(s_ticks);
         serial::puts(" source=PIT_IRQ0\n");
+#if defined(GXOS_PHYSICAL1_DIAGNOSTICS)
+        serial::puts("[PHYSICAL1] irq0=");
+        serial::put_hex64(s_ticks);
+        serial::puts(" stage=");
+        serial::put_hex32(gxos_physical1_stage);
+        serial::puts(" phase=");
+        serial::put_hex32(gxos_physical1_stage_phase);
+        serial::puts(" desktop_loop=");
+        serial::put_hex64(gxos_physical1_loop_iterations);
+        serial::putc('\n');
+#endif
     }
 }
 
