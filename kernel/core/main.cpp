@@ -1410,8 +1410,13 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::serial::puts(" pointer=");
             kernel::serial::puts(diagnosticPointer ? "yes\n" : "no\n");
         }
+#if defined(GXOS_SECURITY3H3R1_RECOVERY_DIAGNOSTIC)
+        const bool diagnosticLaunched = schedulerCanRun && diagnosticAuthorized && diagnosticPointer &&
+            kernel::native_elf::launch("com.guidexos.schedulerpreemptionpilot");
+#else
         const bool diagnosticLaunched = schedulerCanRun && diagnosticAuthorized && diagnosticPointer &&
             kernel::native_elf::launch("com.guidexos.recovery-ui-fixture");
+#endif
         kernel::serial::puts(diagnosticLaunched ? "[SECURITY3H3] fixture returned PASS\n"
                                                : "[SECURITY3H3] fixture returned FAIL\n");
 #endif

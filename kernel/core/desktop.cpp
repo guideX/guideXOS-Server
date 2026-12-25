@@ -11606,6 +11606,13 @@ void handle_key(uint32_t key)
 
 void handle_key_with_modifiers(uint32_t key, uint32_t modifiers)
 {
+#if defined(GXOS_SECURITY3H3R1_RECOVERY_DIAGNOSTIC)
+    serial::puts("[SECURITY3H3R1] desktop key dispatch key=0x");
+    serial::put_hex32(key);
+    serial::puts(" modifiers=0x");
+    serial::put_hex32(modifiers);
+    serial::putc('\n');
+#endif
     if (file_clipboard::operation_active()) return;
     reset_alt_f4_shortcut_state();
 
@@ -12686,6 +12693,13 @@ void handle_mouse(int32_t mx, int32_t my, uint8_t buttons)
     s_mouseX = mx;
     s_mouseY = my;
     const uint32_t eventId = input::mouse_event_sequence();
+#if defined(GXOS_SECURITY3H3R1_RECOVERY_DIAGNOSTIC)
+    serial::puts("[SECURITY3H3R1] desktop mouse dispatch event=0x");
+    serial::put_hex32(eventId);
+    serial::puts(" x=0x"); serial::put_hex32(static_cast<uint32_t>(mx));
+    serial::puts(" y=0x"); serial::put_hex32(static_cast<uint32_t>(my));
+    serial::puts(" buttons=0x"); serial::put_hex8(buttons); serial::putc('\n');
+#endif
 
     if (file_clipboard::operation_active()) {
         mouse_trace::record(eventId, mouse_trace::DesktopDispatch,

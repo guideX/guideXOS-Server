@@ -2297,6 +2297,17 @@ static gx_result GX_CALL host_recovery_poll(gx_app_context* context, gx_recovery
     *out = gx_recovery_request_v1{sizeof(*out), GX_RECOVERY_VERSION,
         {s.handle.id, s.handle.generation, s.handle.slot},
         static_cast<uint32_t>(s.action), 0u, s.createdTick, s.deadlineTick};
+#if defined(GXOS_SECURITY3H3R1_RECOVERY_DIAGNOSTIC)
+    serial::puts("[SECURITY3H3R1] application received request boundary=recovery_poll target=0x");
+    serial::put_hex64(id.execution.runtimeId);
+    serial::puts(" generation=0x"); serial::put_hex32(id.execution.generation);
+    serial::puts(" schedulerGeneration=0x"); serial::put_hex32(id.scheduler.generation);
+    serial::puts(" token=0x"); serial::put_hex64(s.handle.id);
+    serial::puts(" tokenGeneration=0x"); serial::put_hex32(s.handle.generation);
+    serial::puts(" createdTick=0x"); serial::put_hex64(s.createdTick);
+    serial::puts(" deadlineTick=0x"); serial::put_hex64(s.deadlineTick);
+    serial::putc('\n');
+#endif
     return GX_OK;
 }
 static gx_result GX_CALL host_recovery_ack(gx_app_context* context, gx_recovery_token token,
@@ -2316,7 +2327,10 @@ static gx_result GX_CALL host_recovery_ack(gx_app_context* context, gx_recovery_
 #if defined(GXOS_SECURITY3H3_UI_DIAGNOSTIC)
     serial::puts("[SECURITY3H3] application acknowledgement=");
     serial::puts(result == GX_RECOVERY_ACCEPT ? "accepted" : "declined");
-    serial::puts(" target=0x"); serial::put_hex64(id.execution.runtimeId); serial::putc('\n');
+    serial::puts(" target=0x"); serial::put_hex64(id.execution.runtimeId);
+    serial::puts(" generation=0x"); serial::put_hex32(id.execution.generation);
+    serial::puts(" schedulerGeneration=0x"); serial::put_hex32(id.scheduler.generation);
+    serial::putc('\n');
 #endif
 #if defined(GXOS_SECURITY3H2_RECOVERY_DIAGNOSTIC)
     serial::puts("[SECURITY3H2] application acknowledgement=");
