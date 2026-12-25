@@ -1,6 +1,8 @@
 """Run and verify NAVHTTPS33 guest qualification through QAC."""
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
+import math
 from pathlib import Path
 import socket
 import re
@@ -14,6 +16,184 @@ from navhttps30_guest import QEMU, OVMF, qac_path, stop_owned_guest
 from navhttps30_package import sha, pe_info, elf_info
 
 ROOT = REPO / 'out/navhttps33-qualification'
+CLOCK_STEP_TOLERANCE_NS = 250_000_000
+
+
+def evaluate_host_clock(samples, events, qemu_pid, run_start_utc=None, run_end_utc=None,
+                        tolerance_ns=CLOCK_STEP_TOLERANCE_NS):
+    """Correlate host wall-clock movement and Windows time-change events.
+
+    This does not claim that the host clock is immutable. It distinguishes a
+    host adjustment from an adjustment attributed to the QEMU process and
+    rejects incomplete or discontinuous host measurements.
+    """
+    if len(samples) < 3 or not isinstance(qemu_pid, int) or qemu_pid <= 0:
+        return dict(valid=False, boundary_passed=False, reason='incomplete-host-evidence')
+    normalized = []
+    for sample in samples:
+        try:
+            wall_ns = int(sample['wall_utc_ns'])
+            monotonic_ns = int(sample['monotonic_ns'])
+            if 'measurement_uncertainty_ns' in sample:
+                uncertainty_ns = int(sample['measurement_uncertainty_ns'])
+            else:
+                wall_resolution = int(sample.get('wall_clock_resolution_ns',
+                    math.ceil(time.get_clock_info('time').resolution * 1_000_000_000)))
+                monotonic_resolution = int(sample.get('monotonic_clock_resolution_ns',
+                    math.ceil(time.get_clock_info('monotonic').resolution * 1_000_000_000)))
+                uncertainty_ns = int(sample.get('monotonic_read_uncertainty_ns', 0)) + (wall_resolution + monotonic_resolution + 1) // 2
+        except (KeyError, TypeError, ValueError):
+            return dict(valid=False, boundary_passed=False, reason='invalid-host-sample')
+        if wall_ns <= 0 or monotonic_ns <= 0 or uncertainty_ns < 0:
+            return dict(valid=False, boundary_passed=False, reason='invalid-host-sample')
+        normalized.append((wall_ns, monotonic_ns, uncertainty_ns))
+    if any(normalized[i][1] >= normalized[i + 1][1] for i in range(len(normalized) - 1)):
+        return dict(valid=False, boundary_passed=False, reason='nonmonotonic-host-samples')
+
+    wall0, monotonic0, uncertainty0 = normalized[0]
+    deviations = []
+    raw_deviations = []
+    pairwise_uncertainties = []
+    for wall, monotonic, uncertainty in normalized[1:]:
+        error = (wall - wall0) - (monotonic - monotonic0)
+        uncertainty_bound = uncertainty0 + uncertainty
+        raw_deviations.append(abs(error))
+        pairwise_uncertainties.append(uncertainty_bound)
+        deviations.append(max(0, abs(error) - uncertainty_bound))
+    max_deviation = max(deviations, default=0)
+    raw_max_deviation = max(raw_deviations, default=0)
+    step_detected = max_deviation > tolerance_ns
+
+    def parse_time(value):
+        if not value:
+            return None
+        try:
+            parsed = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+            return parsed.astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            return None
+
+    run_start = parse_time(run_start_utc)
+    run_end = parse_time(run_end_utc)
+    if run_start is None or run_end is None or run_end < run_start:
+        return dict(valid=False, boundary_passed=False, reason='invalid-qemu-run-window')
+    event_rows = []
+    invalid_event_time_count = 0
+    for event in events:
+        message = str(event.get('message', event.get('Message', '')))
+        match = re.search(r'\(PID\s+(\d+)\)', message, re.IGNORECASE)
+        pid = int(match.group(1)) if match else None
+        event_time = event.get('time_utc', event.get('TimeCreated'))
+        when = parse_time(event_time)
+        if when is None:
+            invalid_event_time_count += 1
+        event_rows.append(dict(pid=pid, provider=event.get('provider', event.get('ProviderName')),
+                               time_utc=event_time, in_qemu_window=(when is not None and run_start <= when <= run_end)))
+    if invalid_event_time_count:
+        return dict(valid=False, boundary_passed=False, reason='invalid-windows-event-timestamp',
+                    event_count=len(event_rows), invalid_event_time_count=invalid_event_time_count)
+    in_window_events = [event for event in event_rows if event['in_qemu_window']]
+    qemu_events = [event for event in in_window_events if event['pid'] == qemu_pid]
+    unattributed_events = [event for event in in_window_events if event['pid'] is None]
+    result = dict(
+        valid=True,
+        boundary_passed=not qemu_events and not unattributed_events and
+                        (not step_detected or bool(in_window_events)),
+        qemu_pid=qemu_pid,
+        sample_count=len(normalized),
+        event_count=len(event_rows),
+        invalid_event_time_count=invalid_event_time_count,
+        in_window_event_count=len(in_window_events),
+        qemu_attributed_event_count=len(qemu_events),
+        unattributed_in_window_event_count=len(unattributed_events),
+        host_adjustment_observed=bool(in_window_events) or step_detected,
+        wall_monotonic_step_detected=step_detected,
+        max_wall_monotonic_deviation_ns=raw_max_deviation,
+        max_uncertainty_adjusted_deviation_ns=max_deviation,
+        max_pairwise_measurement_uncertainty_ns=max(pairwise_uncertainties, default=0),
+        measurement_uncertainty_ns=max(x[2] for x in normalized),
+        step_detection_tolerance_ns=tolerance_ns,
+        events=event_rows,
+    )
+    if qemu_events:
+        result['reason'] = 'windows-attributed-time-change-to-qemu'
+    elif unattributed_events:
+        result['reason'] = 'host-time-change-event-lacks-process-attribution'
+    elif step_detected:
+        result['reason'] = ('host-wall-step-attributed-to-other-process' if in_window_events else
+                            'host-wall-time-step-exceeded-measurement-tolerance')
+    elif in_window_events:
+        result['reason'] = 'host-time-change-attributed-to-other-process'
+    else:
+        result['reason'] = 'no-qemu-attributed-host-clock-change-observed'
+    return result
+
+
+def host_clock_sample():
+    monotonic_before = time.monotonic_ns()
+    wall = time.time_ns()
+    monotonic_after = time.monotonic_ns()
+    wall_resolution = math.ceil(time.get_clock_info('time').resolution * 1_000_000_000)
+    monotonic_resolution = math.ceil(time.get_clock_info('monotonic').resolution * 1_000_000_000)
+    bracket_uncertainty = (monotonic_after - monotonic_before + 1) // 2
+    return dict(
+        wall_utc_ns=wall,
+        monotonic_ns=(monotonic_before + monotonic_after) // 2,
+        monotonic_read_uncertainty_ns=bracket_uncertainty,
+        wall_clock_resolution_ns=wall_resolution,
+        monotonic_clock_resolution_ns=monotonic_resolution,
+        measurement_uncertainty_ns=bracket_uncertainty + (wall_resolution + monotonic_resolution + 1) // 2,
+    )
+
+
+def guest_clock_samples_passed(content, required_boots=1):
+    samples = re.findall(r'^\[NAVHTTPS32-CLOCK\]([^\r\n]*)$', content, re.MULTILINE)
+    if len(samples) < required_boots:
+        return False
+    for sample in samples:
+        fields = dict(re.findall(r'([a-z_]+)=([^\s]+)', sample))
+        if fields.get('read') != 'yes':
+            return False
+        try:
+            wall_before = int(fields['wall_before'], 16)
+            wall_after = int(fields['wall_after'], 16)
+            ticks_before = int(fields['ticks_before'], 16)
+            ticks_after = int(fields['ticks_after'], 16)
+            rtc_delta = int(fields['rtc_delta'], 16)
+            wall_delta = int(fields['wall_delta'], 16)
+            tick_seconds = int(fields['tick_seconds'], 16)
+        except (KeyError, ValueError):
+            return False
+        if (ticks_after <= ticks_before or wall_after < wall_before or
+                wall_after - wall_before != wall_delta or not 0 <= wall_delta < 86400 or
+                not 0 <= rtc_delta < 86400 or tick_seconds <= 0 or
+                abs(wall_delta - rtc_delta) > 1 or abs(wall_delta - tick_seconds) > 3):
+            return False
+    return True
+
+
+def read_host_clock_events(start_wall_ns, end_wall_ns):
+    lower, upper = sorted((start_wall_ns, end_wall_ns))
+    start = datetime.fromtimestamp(lower / 1_000_000_000, timezone.utc) - timedelta(seconds=1)
+    end = datetime.fromtimestamp(upper / 1_000_000_000, timezone.utc) + timedelta(seconds=1)
+    start_text = start.isoformat(timespec='milliseconds')
+    end_text = end.isoformat(timespec='milliseconds')
+    script = r"""
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
+$start = [DateTimeOffset]::Parse('START_UTC').LocalDateTime
+$end = [DateTimeOffset]::Parse('END_UTC').LocalDateTime
+$rows = @(Get-WinEvent -FilterHashtable @{ LogName='System'; Id=1; StartTime=$start; EndTime=$end } -ErrorAction SilentlyContinue | ForEach-Object {
+    [pscustomobject]@{ time_utc=$_.TimeCreated.ToUniversalTime().ToString('o'); id=$_.Id; provider=$_.ProviderName; message=$_.Message }
+})
+ConvertTo-Json -InputObject $rows -Compress -Depth 3
+""".replace('START_UTC', start_text).replace('END_UTC', end_text)
+    process = subprocess.run(['powershell', '-NoProfile', '-Command', script], capture_output=True,
+                             text=True, encoding='utf-8', errors='replace', timeout=30)
+    if process.returncode:
+        raise RuntimeError(f'Windows System event query failed: {process.stderr.strip()}')
+    payload = json.loads(process.stdout) if process.stdout.strip() else []
+    return payload if isinstance(payload, list) else [payload]
 
 
 def qualification_passed(content, reboot):
@@ -32,6 +212,8 @@ def qualification_passed(content, reboot):
         '[NAVHTTPS17-GUEST] tls_time_lease=PASS',
     )
     if any(marker not in content for marker in required):
+        return False
+    if not guest_clock_samples_passed(content, 1):
         return False
     for case in ('crl-good', 'crl-revoked', 'crl-signature', 'crl-scope', 'crl-reasons',
                  'crl-stale', 'crl-future', 'crl-issuer', 'crl-missing',
@@ -90,6 +272,9 @@ def main():
             'Recovery: Required' in v['stdout'] or 'RecoveryRequired' in v['stdout'] for v in before.values()):
         print('BLOCKED', folder, flush=True)
         return 2
+    if 'Managed sessions: 0' not in before['status']['stdout'] or 'Reservations: 0' not in before['list']['stdout'] or 'QEMU processes: 0' not in before['status']['stdout']:
+        print('BLOCKED: QAC or QEMU is occupied; foreign sessions were left untouched', folder, flush=True)
+        return 2
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
@@ -111,6 +296,13 @@ def main():
     (folder / 'inputs.json').write_text(json.dumps(dict(command=command, files=files, loader=loader, build_record_sha256=sha(record_path),
         qemu_sha256=sha(QEMU), firmware_sha256=sha(OVMF)), indent=2), encoding='utf-8')
     print('Evidence', folder, flush=True)
+    host_samples = []
+    def record_host_clock():
+        sample = host_clock_sample()
+        host_samples.append(sample)
+        with (folder / 'host-clock-samples.jsonl').open('a', encoding='utf-8') as output:
+            output.write(json.dumps(sample, sort_keys=True) + '\n')
+            output.flush()
     guest = fixture = None
     servers = []
     reboot_fixture = None
@@ -165,13 +357,18 @@ def main():
         else:
             stop_owned_guest(guest, port, name)
     try:
+        record_host_clock()
         with (folder / 'qac.stdout.log').open('wb') as out, (folder / 'qac.stderr.log').open('wb') as err:
             guest = subprocess.Popen(command, stdout=out, stderr=err, cwd=REPO,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW)
             deadline = time.monotonic() + 1800
             next_census = time.monotonic() + 5
+            next_host_sample = time.monotonic() + 0.25
             census_index = 0
             while guest.poll() is None and time.monotonic() < deadline:
+                if time.monotonic() >= next_host_sample:
+                    record_host_clock()
+                    next_host_sample = time.monotonic() + 0.25
                 if time.monotonic() >= next_census:
                     status(f'during-{census_index:03d}')
                     census_index += 1
@@ -216,6 +413,7 @@ def main():
                 print('Bounded wait expired', flush=True)
             if guest.poll() is None:
                 stop_task()
+        record_host_clock()
         content = serial.read_text(encoding='ascii', errors='replace') if serial.exists() else ''
         if args.chain and fixture and fixture.poll() == 0:
             from navhttps30_verify_transcript import verify
@@ -226,13 +424,31 @@ def main():
                 first_boot = marker + first
             verify(first_boot, (folder / 'fixture.jsonl').read_text(encoding='utf-8'))
         qac_log = (folder / 'qac.stderr.log').read_text(encoding='utf-8', errors='replace')
+        launched = re.search(r'QAC QEMU launched:.*?pid=(\d+).*?launch_utc=([^\s]+)', qac_log)
+        exited = re.search(r'QAC QEMU exited:.*?pid=(\d+).*?exitCode=(-?\d+).*?exit_utc=([^\s]+)', qac_log)
+        if not launched or not exited or launched.group(1) != exited.group(1):
+            clock_boundary = dict(valid=False, boundary_passed=False, reason='missing-qac-qemu-lifecycle-evidence')
+            event_evidence = dict(query_error='QAC QEMU lifecycle could not be verified')
+        else:
+            try:
+                event_rows = read_host_clock_events(host_samples[0]['wall_utc_ns'], host_samples[-1]['wall_utc_ns'])
+                event_evidence = dict(run_start_utc=launched.group(2), run_end_utc=exited.group(3), events=event_rows)
+                clock_boundary = evaluate_host_clock(host_samples, event_rows, int(launched.group(1)),
+                    launched.group(2), exited.group(3))
+            except (OSError, RuntimeError, ValueError, json.JSONDecodeError, subprocess.SubprocessError) as error:
+                event_evidence = dict(run_start_utc=launched.group(2), run_end_utc=exited.group(3), query_error=str(error))
+                clock_boundary = dict(valid=False, boundary_passed=False, reason='host-event-query-failed')
+        (folder / 'host-clock-events.json').write_text(json.dumps(event_evidence, indent=2) + '\n', encoding='utf-8')
+        (folder / 'host-clock-boundary.json').write_text(json.dumps(clock_boundary, indent=2) + '\n', encoding='utf-8')
+        print('Host clock boundary', json.dumps(clock_boundary, sort_keys=True), flush=True)
         if 'degraded' in qac_log.lower():
             print('QAC reported degraded exclusivity; inspect evidence', flush=True)
             return 2
         return 0 if guest.returncode == 0 and args.marker in content and qualification_passed(content, args.reboot) and (
             not args.chain or fixture is not None and fixture.poll() == 0) and (
             not args.reboot or reset_done and content.count(
-                '[NAVHTTPS32] case=boot-no-retained-lease result=PASS') >= 2) else 1
+                '[NAVHTTPS32] case=boot-no-retained-lease result=PASS') >= 2) and (
+            clock_boundary['valid'] and clock_boundary['boundary_passed']) else 1
     finally:
         if guest and guest.poll() is None:
             stop_task()

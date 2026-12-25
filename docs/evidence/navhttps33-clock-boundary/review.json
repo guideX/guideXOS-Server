@@ -1,0 +1,244 @@
+{
+  "milestone": "NAVHTTPS33",
+  "outcome": "NAVHTTPS33_CLOCK_BOUNDARY_VERIFIED",
+  "git": {
+    "branch": "NAVIGATOR_GENERAL_IMPROVEMENTS",
+    "requested_checkpoint": "d6e1969e5972c284ff72509003a25096479d2167",
+    "initial_head": "b004a893670474495a6b6add2950a4f18ca5452c",
+    "concurrent_head_at_review": "89cbafd7aa4e1ac1a9f3f9bec7057c7ff0d70f35",
+    "origin_tracking_ref": "b004a893670474495a6b6add2950a4f18ca5452c",
+    "remote_queried": false,
+    "pushed": false,
+    "concurrent_commit_preserved": "89cbafd7aa4e1ac1a9f3f9bec7057c7ff0d70f35"
+  },
+  "root_cause": {
+    "classification": "actual_host_system_time_adjustment",
+    "event_utc": "2026-12-21T00:40:44.0346108Z",
+    "delta_ms": -1068.0,
+    "follow_up_event_count": 2,
+    "process": "svchost.exe",
+    "process_pid": 20348,
+    "earliest_captured_navhttps32_qemu_launch_utc": "2026-12-21T00:45:05.5870518+00:00",
+    "exact_windows_service": "not established",
+    "conclusion": "The recorded adjustment predates all captured NAVHTTPS32 guest runs and is not attributed to QEMU."
+  },
+  "fresh_guest_runs": [
+    {
+      "name": "run-e23b833fc2df46d1b9b20e297fe7d5f8",
+      "qualification": "PASS",
+      "reboot": false,
+      "reservation": "b84a6b20dc81432e8a86cfa173273fb0",
+      "qemu_pid": 17612,
+      "launch_utc": "2026-12-24T23:48:20.7276894+00:00",
+      "exit_utc": "2026-12-24T23:48:45.2545269Z",
+      "qemu_exit_code": 0,
+      "capture": {
+        "exchanges": 29,
+        "matched_datagrams": 57,
+        "missing": 0
+      },
+      "host_clock": {
+        "valid": true,
+        "boundary_passed": true,
+        "qemu_pid": 17612,
+        "sample_count": 48,
+        "event_count": 0,
+        "invalid_event_time_count": 0,
+        "in_window_event_count": 0,
+        "qemu_attributed_event_count": 0,
+        "unattributed_in_window_event_count": 0,
+        "host_adjustment_observed": false,
+        "wall_monotonic_step_detected": false,
+        "max_wall_monotonic_deviation_ns": 12411700,
+        "max_uncertainty_adjusted_deviation_ns": 0,
+        "max_pairwise_measurement_uncertainty_ns": 31250000,
+        "measurement_uncertainty_ns": 15625000,
+        "step_detection_tolerance_ns": 250000000,
+        "events": [],
+        "reason": "no-qemu-attributed-host-clock-change-observed"
+      },
+      "artifacts": {
+        "serial.log": "8fa849f4eb7920a954f5d2048229931f258fcf0994d1d50fa108806eb936e75c",
+        "fixture.jsonl": "fabef1dcd0684de622ef91dbbb62155a16c18cd25252df2ae6ea7bb97f482e1a",
+        "network.pcap": "fc6a9f7fd3bae04d13b67d6a42d7a95e947504dfd243ce0a95eb9ccd51802832",
+        "host-clock-samples.jsonl": "67ba7be801c8c15243e9830c9685a4961cf862fabfba592871ca1a7eaebdc409",
+        "host-clock-events.json": "e0f34b186490e805e342c72d32d2bc2718e5017884ce4d98cf8d7f3e80e9c564",
+        "host-clock-boundary.json": "da9d7043813f1625d892d18aa33ad2bb00bf95572ab604b5ccfce5d02bf319a6",
+        "qac.stderr.log": "fc075484216d7a2f796a172199c5b73c015ce66804213cd4a6002e7db52ff68a"
+      }
+    },
+    {
+      "name": "run-24297ab53b2149ff819fbfe514eb7399",
+      "qualification": "PASS",
+      "reboot": true,
+      "reservation": "d4a3c6a83b564c56bf3f2ad49825ef44",
+      "qemu_pid": 13900,
+      "launch_utc": "2026-12-24T23:51:29.8615918+00:00",
+      "exit_utc": "2026-12-24T23:52:29.7056617Z",
+      "qemu_exit_code": 0,
+      "capture": {
+        "exchanges": 43,
+        "matched_datagrams": 84,
+        "missing": 0
+      },
+      "host_clock": {
+        "valid": true,
+        "boundary_passed": true,
+        "qemu_pid": 13900,
+        "sample_count": 97,
+        "event_count": 0,
+        "invalid_event_time_count": 0,
+        "in_window_event_count": 0,
+        "qemu_attributed_event_count": 0,
+        "unattributed_in_window_event_count": 0,
+        "host_adjustment_observed": false,
+        "wall_monotonic_step_detected": false,
+        "max_wall_monotonic_deviation_ns": 9721000,
+        "max_uncertainty_adjusted_deviation_ns": 0,
+        "max_pairwise_measurement_uncertainty_ns": 31250000,
+        "measurement_uncertainty_ns": 15625000,
+        "step_detection_tolerance_ns": 250000000,
+        "events": [],
+        "reason": "no-qemu-attributed-host-clock-change-observed"
+      },
+      "artifacts": {
+        "serial.log": "ac705cc707229c0332ce831810e9d09fea925decd0d062d981c9cd521645809b",
+        "fixture.jsonl": "3214c634e7d8105336e295e5b22df214a14fad9d5b03480d1a44aa717f6f547a",
+        "network.pcap": "144b0333656f470a97dc30eca9fa8718bde4537a75e28b481e54eb38103d5eaf",
+        "host-clock-samples.jsonl": "b06dbe1badf72fabd36f052abfe0b447958560580fbf3b017872bdb3967ba9d7",
+        "host-clock-events.json": "55b8c57f5649a3c5521a44ad51e912aaa62a1af28efd4f8e62945610fd75c368",
+        "host-clock-boundary.json": "a7c28e0db0a608fc45e38355ba166bc1e2baa07cc8fed5f90a72121ef4e443c4",
+        "qac.stderr.log": "3eedb943899243583c7bedd817099caabe495313d0d415e98c83b62cfc1ad39a"
+      }
+    }
+  ],
+  "inherited_guest_evidence": {
+    "navhttps33_historical_normal": "run-2ea2b0c023294f1c84fe0d340693e014",
+    "navhttps33_historical_reset": "run-b51857d7e2ed4b8f8817c5edd83f54b2"
+  },
+  "qac": {
+    "occupied_check_observed_and_left_untouched": "cd47bcc59683412391920175d571fda5",
+    "fresh_run_admission": "exclusive managed reservations",
+    "final_status": {
+      "status": {
+        "code": 0,
+        "stdout": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 24504\nStarted (UTC): 2026-12-24T18:54:54.7943984+00:00\nUptime: 17855s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+        "stderr": ""
+      },
+      "list": {
+        "code": 0,
+        "stdout": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+        "stderr": ""
+      }
+    }
+  },
+  "tests": {
+    "roughtime": 126,
+    "scoped_revocation": 20,
+    "navhttps30_guest_fixture": 3,
+    "navhttps31_authorization": 7,
+    "navhttps32_policy_and_runner": 15,
+    "navhttps33_capture_and_runner": 10
+  },
+  "builds": {
+    "n33-a2a03890": {
+      "pe": {
+        "machine": 34404,
+        "magic": 523,
+        "entry": 0,
+        "subsystem": 3,
+        "imports": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "elf": {
+        "machine": 62,
+        "entry": 1048576
+      },
+      "all_import_directories_zero": true,
+      "kernel_pe_sha256": "c687acabeead3eaa7c739e5f22f9db89c86173bf51f800a3e8eed995b2f73b28",
+      "kernel_elf_sha256": "5d645fec09dbcd038c2b405bf1772bff28ff5f806e19d64fd9ba8773572a95c9"
+    },
+    "n33-655493f8": {
+      "pe": {
+        "machine": 34404,
+        "magic": 523,
+        "entry": 0,
+        "subsystem": 3,
+        "imports": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "elf": {
+        "machine": 62,
+        "entry": 1048576
+      },
+      "all_import_directories_zero": true,
+      "kernel_pe_sha256": "d187b7163bf29ee085102c3e4017ddbb3eae04e61608fba5022ff0a81609a487",
+      "kernel_elf_sha256": "e830c4d2567ccbc1b8293600f6c574e2b368e8d4af46aae311da4630bed906c9"
+    }
+  },
+  "clock_api_resolution_ns": {
+    "wall": 15625000,
+    "monotonic": 15625000,
+    "pairwise_uncertainty_ns": 31250000,
+    "step_detection_tolerance_ns": 250000000
+  },
+  "production_gates": {
+    "time_authorization": "closed",
+    "tls_leases": "denied",
+    "crl_time_authority": "closed",
+    "public_https": "disabled",
+    "operator_custody": "unapproved",
+    "owner_signature": "not provisioned",
+    "protected_rollback_and_revocation_state": "not provisioned"
+  },
+  "source_hashes": {
+    "tools/navhttps33_run.py": "2990ab92b79db1ce3978cb399c334840dd802fab2de30b2396b4e96391fba910",
+    "tests/test_navhttps33_runner.py": "381b3853b20a89d19e29807aa835fbe70c81b35078a03e5b6a3ba5f0ae443e09",
+    "docs/NAVIGATOR_HTTPS_CLOCK_AND_GATE_COMPLETION_NAVHTTPS33.md": "977f5776c0ce18d307be6868c9a30a33b88b57a773e3aab1df2b8d7bb07e4a62"
+  },
+  "preservation": {
+    "pre_existing_modified_libsodium_files": 23,
+    "libsodium_changes_included_in_scope_commit": false,
+    "pre_existing_untracked_outputs_and_recovery_artifacts": "preserved; task outputs used unique paths",
+    "reset_clean_stash_branch_switch_or_authentication_change": false,
+    "concurrent_navhttps34_commit": "preserved without modification"
+  },
+  "evidence_classes": {
+    "fresh": "Two host-monitored QAC guest runs, current offline regressions, and current AMD64 builds.",
+    "inherited": "NAVHTTPS32 host event records and prior NAVHTTPS33 guest runs, replay-verified as historical context.",
+    "fixture": "Local signed Roughtime responses, synthetic CRLs, and controlled TLS; no public operator custody established.",
+    "live_host_observation": "Windows System event query, paired host wall/monotonic sampling, and managed QAC guest IDs; no public Roughtime or HTTPS endpoint used."
+  }
+}
