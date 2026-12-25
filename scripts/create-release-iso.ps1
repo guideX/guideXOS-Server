@@ -9,6 +9,7 @@ param(
     [switch]$SkipBuild,
     [switch]$ModernInputDiagnostics,
     [switch]$SkipPciAudioForInput3D,
+    [switch]$RestrictedNicAdmissionForInput3D,
     [switch]$R17R2RamQualification,
     [switch]$RequireCleanWorktree,
     [switch]$Force,
@@ -24,6 +25,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ($R17R2RamQualification -and (-not $SkipBuild -or -not $ModernInputDiagnostics)) {
     throw 'R17R2 RAM packaging requires a separately built diagnostic kernel and -SkipBuild.'
+}
+if ($RestrictedNicAdmissionForInput3D -and (-not $ModernInputDiagnostics -or -not $SkipPciAudioForInput3D -or $Arch -ne 'amd64')) {
+    throw 'R17R11 restricted NIC admission packaging requires AMD64 diagnostics and -SkipPciAudioForInput3D.'
 }
 
 $ScriptRoot = (Resolve-Path -LiteralPath $PSScriptRoot).Path
@@ -426,6 +430,7 @@ function Invoke-CanonicalBuild {
     if ($Clean) { $buildArgs = @('-Clean', '-Arch', $Arch) }
     if ($ModernInputDiagnostics) { $buildArgs += '-ModernInputDiagnostics' }
     if ($SkipPciAudioForInput3D) { $buildArgs += '-SkipPciAudioForInput3D' }
+    if ($RestrictedNicAdmissionForInput3D) { $buildArgs += '-RestrictedNicAdmissionForInput3D' }
     Write-Host "[release-iso] invoking canonical build.ps1 with supported arguments" -ForegroundColor Cyan
     Invoke-ExternalChecked -FilePath $powershell.Source -Arguments (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $BuildScript) + $buildArgs) | Out-Null
 }
@@ -436,6 +441,9 @@ if ($Version -notmatch '^(0|[1-9][0-9]*)\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0
 if ($SkipBuild -and $Clean) { Fail '-Clean cannot be combined with -SkipBuild because it removes the existing ESP.' }
 if ($SkipPciAudioForInput3D -and -not $ModernInputDiagnostics) {
     Fail '-SkipPciAudioForInput3D requires -ModernInputDiagnostics.'
+}
+if ($RestrictedNicAdmissionForInput3D -and (-not $ModernInputDiagnostics -or -not $SkipPciAudioForInput3D)) {
+    Fail '-RestrictedNicAdmissionForInput3D requires diagnostic mode and the PCI audio startup skip.'
 }
 if ($IsoBackend -eq 'PyCdlib' -and -not [string]::IsNullOrWhiteSpace($OscdimgPath)) {
     Fail '-OscdimgPath is only valid with -IsoBackend Oscdimg. PyCdlib is the default backend and does not require the ADK.'
@@ -520,7 +528,9 @@ try {
         if ($identity -notmatch ("(?m)^input3dSkipPciAudio=" + [regex]::Escape($expectedAudioSkip) + "\s*$")) {
             Fail "ESP/build-identity.txt does not match the requested PCI audio startup configuration ($expectedAudioSkip)."
         }
-        $expectedCompileFlags = if ($SkipPciAudioForInput3D) {
+        $expectedCompileFlags = if ($RestrictedNicAdmissionForInput3D) {
+            'GXOS_INPUT3D_DIAGNOSTICS=1;GXOS_INPUT3D_SKIP_PCI_AUDIO=1;GXOS_INPUT3D_R17R11_NIC_RESTRICTED=1'
+        } elseif ($SkipPciAudioForInput3D) {
             'GXOS_INPUT3D_DIAGNOSTICS=1;GXOS_INPUT3D_SKIP_PCI_AUDIO=1'
         } else {
             'GXOS_INPUT3D_DIAGNOSTICS=1'
@@ -535,6 +545,40 @@ try {
         if (-not $identityKernelHash.Success -or
             $identityKernelHash.Groups[1].Value.ToLowerInvariant() -ne $actualKernelHash) {
             Fail 'ESP/build-identity.txt kernel hash does not match ESP/kernel.elf; refusing to package stale diagnostic media.'
+        }
+        if ($RestrictedNicAdmissionForInput3D) {
+            if ($identity -notmatch '(?m)^identity=GXOS-INPUT3D-R17R11-NIC-ADMISSION\s*$' -or
+                $identity -notmatch '(?m)^probe=INPUT3D-R17R11-NIC-RESTRICTED\s*$' -or
+                $identity -notmatch '(?m)^requesterPolicyId=INPUT3D-R17R11-RESTRICTED-DENY-ALL-NIC\s*$' -or
+                $identity -notmatch '(?m)^requesterPolicyVersion=1\s*$') {
+                Fail 'ESP/build-identity.txt does not authenticate the R17R11 restricted NIC requester policy.'
+            }
+            $requesterPolicyPath = Join-Path $EspRoot 'requester-policy.txt'
+            if (-not (Test-Path -LiteralPath $requesterPolicyPath -PathType Leaf)) {
+                Fail 'R17R11 requester-policy.txt is missing from the ESP.'
+            }
+            $requesterPolicyText = Get-Content -LiteralPath $requesterPolicyPath -Raw
+            foreach ($requiredPolicyLine in @(
+                'requesterPolicyId=INPUT3D-R17R11-RESTRICTED-DENY-ALL-NIC',
+                'requesterPolicyVersion=1',
+                'requesterVendor=8086',
+                'requesterDeviceIds=100e,10d3,153a',
+                'controllerReset=deny',
+                'busMasterEnable=deny',
+                'descriptorProgramming=deny',
+                'rxTxActivation=deny',
+                'interruptActivation=deny',
+                'networkTransmit=deny',
+                'inheritedDeviceState=unknown-not-assumed-quiescent'
+            )) {
+                if ($requesterPolicyText -notmatch ('(?m)^' + [regex]::Escape($requiredPolicyLine) + '\s*$')) {
+                    Fail "R17R11 requester policy is incomplete: $requiredPolicyLine"
+                }
+            }
+            $policyHash = (Get-FileHash -LiteralPath $requesterPolicyPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($identity -notmatch ('(?m)^requesterPolicySha256=' + [regex]::Escape($policyHash) + '\s*$')) {
+                Fail 'R17R11 requester policy hash does not match build identity.'
+            }
         }
     }
 
@@ -573,7 +617,7 @@ try {
         ("Version: $Version"),
         ("Architecture: $Arch"),
         ("Source commit: $sourceCommit"),
-        $(if ($ModernInputDiagnostics) { 'Purpose: INPUT3D physical USB/xHCI diagnostics.' } else { '' }),
+        $(if ($RestrictedNicAdmissionForInput3D) { 'Purpose: INPUT3D requester admission qualification; NIC operations denied by authenticated build policy.' } elseif ($ModernInputDiagnostics) { 'Purpose: INPUT3D physical USB/xHCI diagnostics.' } else { '' }),
         '',
         ("The bootable UEFI FAT image is $bootImageIsoPath."),
         'It contains the complete guideXOS Server EFI payload.',
@@ -631,13 +675,15 @@ try {
         canonicalBuild = if ($SkipBuild) {
             'not invoked (-SkipBuild); prebuilt ESP inputs validated from build-identity.txt'
         } else {
-            'build.ps1 -Arch amd64' + $(if ($Clean) { ' -Clean' } else { '' }) + $(if ($ModernInputDiagnostics) { ' -ModernInputDiagnostics' } else { '' }) + $(if ($SkipPciAudioForInput3D) { ' -SkipPciAudioForInput3D' } else { '' })
+            'build.ps1 -Arch amd64' + $(if ($Clean) { ' -Clean' } else { '' }) + $(if ($ModernInputDiagnostics) { ' -ModernInputDiagnostics' } else { '' }) + $(if ($SkipPciAudioForInput3D) { ' -SkipPciAudioForInput3D' } else { '' }) + $(if ($RestrictedNicAdmissionForInput3D) { ' -RestrictedNicAdmissionForInput3D' } else { '' })
         }
     }
     if ($IsoBackend -eq 'Oscdimg') {
         $toolRecords.oscdimg = Get-ToolRecord $oscdimg $oscdimgVersion
     }
-    $diagnosticMode = if ($ModernInputDiagnostics) {
+    $diagnosticMode = if ($RestrictedNicAdmissionForInput3D) {
+        'INPUT3D R17R11 restricted NIC requester admission'
+    } elseif ($ModernInputDiagnostics) {
         if ($SkipPciAudioForInput3D) {
             'INPUT3D hardware diagnostics; PCI audio startup diagnostically skipped'
         } else {
@@ -661,10 +707,14 @@ try {
         worktreeCleanAtPackagingStart = [bool]$worktreeClean
         worktreeStatusAtPackagingStart = @($sourceStatusLines)
         diagnosticMode = $diagnosticMode
+        requesterPolicyId = if ($RestrictedNicAdmissionForInput3D) { 'INPUT3D-R17R11-RESTRICTED-DENY-ALL-NIC' } else { 'LEGACY-SUPPORTED-E1000' }
+        requesterPolicyVersion = 1
+        requesterPolicySha256 = if ($RestrictedNicAdmissionForInput3D) { (Get-FileHash -LiteralPath (Join-Path $EspRoot 'requester-policy.txt') -Algorithm SHA256).Hash.ToLowerInvariant() } else { $null }
+        restrictedRequesterOperations = if ($RestrictedNicAdmissionForInput3D) { @('controller-reset','bus-master-enable','descriptor-programming','rx-tx-activation','interrupt-activation','network-transmit') } else { @() }
         pciAudioStartupBypass = [bool]$SkipPciAudioForInput3D
         r17r2RamQualification = [bool]$R17R2RamQualification
         diagnosticCompileFlags = if ($ModernInputDiagnostics) {
-            'GXOS_INPUT3D_DIAGNOSTICS=1' + $(if ($SkipPciAudioForInput3D) { ';GXOS_INPUT3D_SKIP_PCI_AUDIO=1' } else { '' })
+            'GXOS_INPUT3D_DIAGNOSTICS=1' + $(if ($SkipPciAudioForInput3D) { ';GXOS_INPUT3D_SKIP_PCI_AUDIO=1' } else { '' }) + $(if ($RestrictedNicAdmissionForInput3D) { ';GXOS_INPUT3D_R17R11_NIC_RESTRICTED=1' } else { '' })
         } else {
             'none'
         }

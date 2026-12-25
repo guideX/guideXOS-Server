@@ -11,7 +11,7 @@ No hardware translation or isolation was established.
 | --- | --- | --- | --- |
 | 00:00.0 / 0000 | 8086:29c0 host bridge 0600 | Unknown / platform | Independent endpoint capability unverified. Establish platform role and scope |
 | 00:01.0 / 0008 | 1234:1111 VGA 0300 | GOP use observed / graphics | Unknown. Establish exact model DMA behavior and retained framebuffer ownership |
-| 00:02.0 / 0010 | 8086:10d3 Ethernet 0200 | Firmware ownership unknown / native E1000 initialized | Global NIC reset executed; RX/TX rings and engines enabled; five TX completions recorded. No trusted ownership, drain, or isolation contract |
+| 00:02.0 / 0010 | 8086:10d3 Ethernet 0200 | Firmware ownership unknown / R17R11 restricted policy denies native operations | Policy denial precedes the first E1000 MMIO read/reset; no PCI bus-master write exists in the driver. Inherited BME and engine state remain unknown; no firmware release, drain, or isolation contract |
 | 00:03.0 / 0018 | 1b36:000d xHCI 0c03 | Unknown / DMA refused | No trusted ring ownership or drain |
 | 00:1f.0 / 00f8 | 8086:2918 ISA bridge 0601 | Unknown / platform | Independent DMA endpoint not established. Resolve platform scope and aliases |
 | 00:1f.2 / 00fa | 8086:2922 SATA 0106 | Unknown / read-only observer | Firmware release and command/FIS drain unknown |
@@ -42,15 +42,25 @@ stop and drain before exclusion or transfer.
 The Ethernet identity corresponds to Intel 82574L / E1000E. The R17R9 serial
 log at `out/input3d-r17r9/runs/Boot1-06c5ab3345ef41efb054c6c4c291a18e/serial.log`
 shows native E1000 initialization, DHCP discovery, five TX descriptor-tail
-updates, and five TX completions. The executed initialization path writes
-`E1000_CTRL_RST` for a global NIC reset, then initializes and enables RX/TX
-rings. It has no Gate E or R14 authorization check. This is actual live NIC
-reset and DMA/transmit activity and disqualifies the image under the R17R10
-constraint. RX engine enablement is evidenced; no received frame is claimed.
-Determine firmware network use and current driver
-attachment, close submissions, stop TX/RX with bounded acknowledgments,
-account for descriptor completions and outstanding transactions, and retain
-ring and buffer memory until settlement before any future guest run.
+updates, and five TX completions. That image performed a global NIC reset,
+RX/TX ring programming and engine activation, followed by network transmission.
+It remains refused by the R17R10 host runner as historical containment.
+
+R17R11 adds requester admission to the shared DMA policy architecture. The
+restricted qualification build names Intel requester IDs 8086:100e, 8086:10d3
+and 8086:153a and denies controller reset, bus-master enable, descriptor
+programming, RX/TX activation, interrupt activation and network transmission.
+BootInfo and PCI-scan entry paths check admission before NIC MMIO access. A
+denied BootInfo path cannot retry through PCI scan; send, receive, interrupt
+and DHCP paths also check the policy. The current NIC driver has no PCI command
+write or bus-master enable implementation. This is software-path containment;
+it does not establish inherited-device quiescence, firmware release, DMA drain
+or hardware isolation. The candidate must report inherited state as unknown
+unless separately observed, and no hardware-absence claim follows from serial
+silence alone. Before any future authorized NIC DMA phase, determine firmware
+network use and driver attachment, close submissions, stop TX/RX with bounded
+acknowledgments, account for descriptors and outstanding transactions, and
+retain rings and buffers until settlement.
 
 The xHCI capability walk reported no USBLEGSUP. This does not prove firmware
 release or drained DMA. Existing legacy handoff code and historical USB

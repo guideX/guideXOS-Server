@@ -757,6 +757,8 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
     kernel::serial::puts(GXOS_BUILD_IDENTITY);
     kernel::serial::puts(" probe=");
     kernel::serial::puts(GXOS_BUILD_PROBE_ID);
+    kernel::serial::puts(" requesterPolicy=");
+    kernel::serial::puts(GXOS_REQUESTER_POLICY_ID);
     kernel::serial::puts("\n");
     kernel::serial::puts("[KERNEL] guideXOS kernel_main entered\n");
 #if defined(GXOS_DESKTOP_CLEANUP_RUNTIME_PASS)
@@ -1328,8 +1330,12 @@ extern "C" void kernel_main(void* boot_environment, uint32_t boot_magic)
             kernel::serial::puts("[KERNEL] No BootInfo available, using PCI scan\n");
         }
         
-        // Fall back to PCI scan if bootinfo init failed
-        if (!nicInitialized) {
+        // Admission denial is terminal for this requester. A PCI scan fallback
+        // would create a second entry point around the same denied policy.
+        if (!nicInitialized && kernel::nic::get_probe_state() ==
+                kernel::nic::NIC_PROBE_ADMISSION_DENIED) {
+            kernel::serial::puts("[KERNEL] NIC requester admission denied; PCI fallback and DHCP suppressed\n");
+        } else if (!nicInitialized) {
             kernel::serial::puts("[KERNEL] Falling back to PCI scan...\n");
             kernel::nic::init();
         }

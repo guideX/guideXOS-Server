@@ -407,6 +407,10 @@ Status parse_options(const Packet* pkt, ParsedOptions* opts)
 
 Status dhcp_send(uint8_t* packet, size_t length, uint32_t server_ip)
 {
+    if (!nic::admission_allows_transmit()) {
+        serial::puts("[DHCP] suppressed: NIC requester admission denied\n");
+        return DHCP_ERR_NO_NIC;
+    }
     if (!packet || length == 0) return DHCP_ERR_INVALID;
 
     // Use the UDP layer to send from DHCP client port (68) to server port (67)
@@ -629,6 +633,10 @@ static bool apply_lease(const Packet* ackPkt, const ParsedOptions* opts,
 
 Status discover()
 {
+    if (!nic::admission_allows_transmit()) {
+        serial::puts("[DHCP] discovery suppressed: NIC requester admission denied\n");
+        return DHCP_ERR_NO_NIC;
+    }
     if (!nic::is_active()) {
         serial::puts("[DHCP] No NIC available\n");
         return DHCP_ERR_NO_NIC;
@@ -827,6 +835,10 @@ void check_renewal()
 
 Status dhcp_release()
 {
+    if (!nic::admission_allows_transmit()) {
+        serial::puts("[DHCP] release suppressed: NIC requester admission denied\n");
+        return DHCP_ERR_NO_NIC;
+    }
     if (s_state != STATE_BOUND && s_state != STATE_RENEWING &&
         s_state != STATE_REBINDING) {
         return DHCP_ERR_NOT_BOUND;

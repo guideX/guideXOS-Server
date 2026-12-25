@@ -21,6 +21,7 @@
 
 #include "kernel/types.h"
 #include "kernel/arch.h"
+#include "kernel/nic_admission.h"
 
 namespace kernel {
 namespace nic {
@@ -192,7 +193,8 @@ enum ProbeState : uint8_t {
     NIC_PROBE_NO_SUPPORTED_DEVICE = 1,
     NIC_PROBE_DEVICE_UNAVAILABLE = 2,
     NIC_PROBE_READY = 3,
-    NIC_PROBE_UNSUPPORTED_ARCHITECTURE = 4
+    NIC_PROBE_UNSUPPORTED_ARCHITECTURE = 4,
+    NIC_PROBE_ADMISSION_DENIED = 5
 };
 
 // ================================================================
@@ -208,6 +210,7 @@ enum Status : uint8_t {
     NIC_ERR_RX_EMPTY    = 5,    // no received frames pending
     NIC_ERR_BUFFER_TOO_SMALL = 6,
     NIC_ERR_FRAME_TOO_LARGE = 7,
+    NIC_ERR_ADMISSION_DENIED = 8,
 };
 
 // ================================================================
@@ -333,6 +336,9 @@ void irq_handler();
 
 // Return accumulated statistics.
 const NetStats* get_stats();
+
+// Rechecks the compiled requester policy before DHCP and other transmit paths.
+bool admission_allows_transmit();
 
 } // namespace nic
 } // namespace kernel

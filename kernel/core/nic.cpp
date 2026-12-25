@@ -14,6 +14,7 @@
 #include "include/kernel/nic.h"
 #include "include/kernel/arch.h"
 #include "include/kernel/serial_debug.h"
+#include "include/kernel/nic_admission.h"
 
 #if ARCH_HAS_PIC_8259
 #include "include/kernel/interrupts.h"
@@ -47,6 +48,44 @@ static NICDevice   s_device;
 static bool        s_initialised = false;
 static ProbeState  s_probeState = NIC_PROBE_UNINITIALIZED;
 static uint64_t    s_kernelPhysicalBase = 0x100000;
+static const nic_admission::Policy s_admissionPolicy = nic_admission::build_policy();
+static nic_admission::Requester s_admissionRequester = {false, 0, 0, 0, 0, 0};
+static nic_admission::InheritedState s_inheritedState = nic_admission::InheritedState::Unknown;
+
+static bool admit(nic_admission::Operation operation)
+{
+    const nic_admission::Decision decision =
+        nic_admission::evaluate(s_admissionPolicy, s_admissionRequester, operation);
+    if (decision == nic_admission::Decision::Authorized) return true;
+    serial::puts("[NIC] requester admission denied operation=");
+    serial::puts(nic_admission::operation_name(operation));
+    serial::puts(" decision=");
+    serial::puts(nic_admission::decision_name(decision));
+    serial::puts(" requester=");
+    serial::put_hex8(s_admissionRequester.bus);
+    serial::putc(':');
+    serial::put_hex8(s_admissionRequester.slot);
+    serial::putc('.');
+    serial::put_hex8(s_admissionRequester.function);
+    serial::puts(" id=");
+    serial::put_hex32((static_cast<uint32_t>(s_admissionRequester.vendorId) << 16) |
+                      s_admissionRequester.deviceId);
+    serial::puts(" inherited=");
+    serial::puts(nic_admission::inherited_state_name(s_inheritedState));
+    serial::puts(" quiescence=UNKNOWN\n");
+    return false;
+}
+
+static void set_requester(bool present, uint8_t bus, uint8_t slot, uint8_t function,
+                          uint16_t vendorId, uint16_t deviceId)
+{
+    s_admissionRequester.present = present;
+    s_admissionRequester.bus = bus;
+    s_admissionRequester.slot = slot;
+    s_admissionRequester.function = function;
+    s_admissionRequester.vendorId = vendorId;
+    s_admissionRequester.deviceId = deviceId;
+}
 
 // Descriptor rings (statically allocated, 16-byte aligned)
 #if defined(__GNUC__) || defined(__clang__)
@@ -118,18 +157,6 @@ static uint32_t pci_read32(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offse
     return arch::inl(PCI_CONFIG_DATA);
 }
 
-static void pci_write32(uint8_t bus, uint8_t dev, uint8_t func,
-                        uint8_t offset, uint32_t value)
-{
-    uint32_t addr = 0x80000000u |
-                    (static_cast<uint32_t>(bus)  << 16) |
-                    (static_cast<uint32_t>(dev)  << 11) |
-                    (static_cast<uint32_t>(func) << 8)  |
-                    (offset & 0xFC);
-    arch::outl(PCI_CONFIG_ADDR, addr);
-    arch::outl(PCI_CONFIG_DATA, value);
-}
-
 static uint16_t pci_read16(uint8_t bus, uint8_t dev, uint8_t func, uint8_t offset)
 {
     uint32_t dword = pci_read32(bus, dev, func, offset & 0xFC);
@@ -187,8 +214,9 @@ static void read_mac_address(uint64_t mmioBase, uint8_t* mac)
 // Initialise RX descriptor ring
 // ================================================================
 
-static void init_rx(uint64_t mmioBase)
+static bool init_rx(uint64_t mmioBase)
 {
+    if (!admit(nic_admission::Operation::DescriptorProgramming)) return false;
     // Initialise each RX descriptor to point at its buffer
     for (uint16_t i = 0; i < NUM_RX_DESC; ++i) {
         memzero(&s_rxDescs[i], sizeof(RxDescriptor));
@@ -209,20 +237,23 @@ static void init_rx(uint64_t mmioBase)
     mmio_write32(mmioBase, E1000_RDT, NUM_RX_DESC - 1);
     s_rxCur = 0;
 
-    // Enable receiver
+    // Enable receiver only after a separate requester admission check.
+    if (!admit(nic_admission::Operation::RxTxActivation)) return false;
     uint32_t rctl = E1000_RCTL_EN |
                     E1000_RCTL_BAM |          // accept broadcast
                     E1000_RCTL_BSIZE_2048 |   // 2048-byte buffers
                     E1000_RCTL_SECRC;          // strip CRC
     mmio_write32(mmioBase, E1000_RCTL, rctl);
+    return true;
 }
 
 // ================================================================
 // Initialise TX descriptor ring
 // ================================================================
 
-static void init_tx(uint64_t mmioBase)
+static bool init_tx(uint64_t mmioBase)
 {
+    if (!admit(nic_admission::Operation::DescriptorProgramming)) return false;
     for (uint16_t i = 0; i < NUM_TX_DESC; ++i) {
         memzero(&s_txDescs[i], sizeof(TxDescriptor));
         s_txDescs[i].status = E1000_TXD_STAT_DD; // mark as done (available)
@@ -241,7 +272,8 @@ static void init_tx(uint64_t mmioBase)
     mmio_write32(mmioBase, E1000_TDT, 0);
     s_txCur = 0;
 
-    // Enable transmitter
+    // Enable transmitter only after a separate requester admission check.
+    if (!admit(nic_admission::Operation::RxTxActivation)) return false;
     // CT  = 0x0F (collision threshold)
     // COLD = 0x040 (collision distance for full duplex)
     uint32_t tctl = E1000_TCTL_EN |
@@ -252,6 +284,7 @@ static void init_tx(uint64_t mmioBase)
 
     // Set inter-packet gap (TIPG)
     mmio_write32(mmioBase, E1000_TIPG, E1000_TIPG_DEFAULT);
+    return true;
 }
 
 void set_kernel_physical_base(uint64_t physicalBase)
@@ -265,8 +298,9 @@ void set_kernel_physical_base(uint64_t physicalBase)
 // Enable interrupts on the NIC
 // ================================================================
 
-static void enable_nic_interrupts(uint64_t mmioBase)
+static bool enable_nic_interrupts(uint64_t mmioBase)
 {
+    if (!admit(nic_admission::Operation::InterruptActivation)) return false;
     // Clear any pending interrupts
     mmio_read32(mmioBase, E1000_ICR);
 
@@ -275,6 +309,7 @@ static void enable_nic_interrupts(uint64_t mmioBase)
                  E1000_ICR_RXT0 |
                  E1000_ICR_RXDMT0 |
                  E1000_ICR_LSC);
+    return true;
 }
 
 // ================================================================
@@ -295,6 +330,7 @@ static bool is_supported_nic(uint16_t vendor, uint16_t device)
 
 static bool init_e1000(uint64_t mmioBase)
 {
+    if (!admit(nic_admission::Operation::ControllerReset)) return false;
     // Global reset
     uint32_t ctrl = mmio_read32(mmioBase, E1000_CTRL);
     mmio_write32(mmioBase, E1000_CTRL, ctrl | E1000_CTRL_RST);
@@ -319,11 +355,10 @@ static bool init_e1000(uint64_t mmioBase)
     }
 
     // Initialise RX and TX descriptor rings
-    init_rx(mmioBase);
-    init_tx(mmioBase);
+    if (!init_rx(mmioBase) || !init_tx(mmioBase)) return false;
 
-    // Enable NIC interrupts
-    enable_nic_interrupts(mmioBase);
+    // Enable NIC interrupts only after requester admission.
+    if (!enable_nic_interrupts(mmioBase)) return false;
 
     return true;
 }
@@ -374,6 +409,21 @@ static bool scan_pci_nic()
                 }
 
                 // Found a supported NIC — read BAR0 (MMIO base)
+                set_requester(true, static_cast<uint8_t>(bus), dev, func, vendor, device);
+                s_inheritedState = nic_admission::InheritedState::Unknown;
+                if (!admit(nic_admission::Operation::ControllerReset)) {
+                    memzero(&s_device, sizeof(s_device));
+                    s_device.pciBus = static_cast<uint8_t>(bus);
+                    s_device.pciSlot = dev;
+                    s_device.pciFunc = func;
+                    s_device.vendorId = vendor;
+                    s_device.deviceId = device;
+                    s_device.active = false;
+                    s_initialised = true;
+                    s_probeState = NIC_PROBE_ADMISSION_DENIED;
+                    return true;
+                }
+
                 uint32_t bar0 = pci_read32(static_cast<uint8_t>(bus), dev, func, 0x10);
                 if (bar0 & 0x01) {
                     serial::puts("[NIC] BAR0 is I/O space, skipping\n");
@@ -456,6 +506,8 @@ static bool scan_pci_nic()
 
 bool init_from_bootinfo(const NicBootInfo* nicInfo)
 {
+    set_requester(false, 0, 0, 0, 0, 0);
+    s_initialised = false;
     if (!nicInfo) {
         s_probeState = NIC_PROBE_DEVICE_UNAVAILABLE;
         serial::puts("[NIC] init_from_bootinfo: null pointer\n");
@@ -469,6 +521,22 @@ bool init_from_bootinfo(const NicBootInfo* nicInfo)
         return false;
     }
     
+    set_requester(true, nicInfo->bus, nicInfo->device, nicInfo->function,
+                  nicInfo->vendorId, nicInfo->deviceId);
+    s_inheritedState = nic_admission::InheritedState::Unknown;
+    if (!admit(nic_admission::Operation::ControllerReset)) {
+        memzero(&s_device, sizeof(s_device));
+        s_device.pciBus = nicInfo->bus;
+        s_device.pciSlot = nicInfo->device;
+        s_device.pciFunc = nicInfo->function;
+        s_device.vendorId = nicInfo->vendorId;
+        s_device.deviceId = nicInfo->deviceId;
+        s_device.active = false;
+        s_initialised = true;
+        s_probeState = NIC_PROBE_ADMISSION_DENIED;
+        return false;
+    }
+
     // Check if MMIO is mapped
     if (!(nicInfo->flags & NIC_BOOT_FLAG_MAPPED)) {
         s_probeState = NIC_PROBE_DEVICE_UNAVAILABLE;
@@ -541,7 +609,7 @@ bool init_from_bootinfo(const NicBootInfo* nicInfo)
     
     // Initialize the E1000 hardware
     if (!init_e1000(s_device.mmioBase)) {
-        serial::puts("[NIC] Hardware initialization failed\n");
+        serial::puts("[NIC] Hardware initialization failed or requester admission changed\n");
         s_device.active = false;
         s_probeState = NIC_PROBE_DEVICE_UNAVAILABLE;
         return false;
@@ -574,6 +642,8 @@ bool init_from_bootinfo(const NicBootInfo* nicInfo)
 
 void init()
 {
+    set_requester(false, 0, 0, 0, 0, 0);
+    s_inheritedState = nic_admission::InheritedState::Unknown;
     memzero(&s_device, sizeof(s_device));
     memzero(s_rxDescs, sizeof(s_rxDescs));
     memzero(s_txDescs, sizeof(s_txDescs));
@@ -587,7 +657,8 @@ void init()
 
     if (scan_pci_nic()) {
         s_initialised = true;
-        s_probeState = s_device.active ? NIC_PROBE_READY : NIC_PROBE_DEVICE_UNAVAILABLE;
+        if (s_probeState != NIC_PROBE_ADMISSION_DENIED)
+            s_probeState = s_device.active ? NIC_PROBE_READY : NIC_PROBE_DEVICE_UNAVAILABLE;
         serial::puts("[NIC] Found ");
         serial::puts(s_device.name);
         serial::puts("  vendor=");
@@ -641,7 +712,7 @@ const uint8_t* get_mac_address()
 
 LinkState get_link_state()
 {
-    if (!s_initialised) return NIC_LINK_DOWN;
+    if (!s_initialised || !s_device.active) return NIC_LINK_DOWN;
 
 #if ARCH_HAS_PORT_IO
     uint32_t status = mmio_read32(s_device.mmioBase, E1000_STATUS);
@@ -657,6 +728,8 @@ LinkState get_link_state()
 
 Status send_frame(const uint8_t* data, uint16_t len)
 {
+    if (!admit(nic_admission::Operation::NetworkTransmit))
+        return NIC_ERR_ADMISSION_DENIED;
     if (!s_initialised || !s_device.active) {
         serial::puts("[NIC] send_frame: not initialized or not active\n");
         return NIC_ERR_NO_DEVICE;
@@ -740,6 +813,8 @@ Status send_frame(const uint8_t* data, uint16_t len)
 
 Status receive_frame(uint8_t* buffer, uint16_t max_len, uint16_t* received)
 {
+    if (!admit(nic_admission::Operation::DescriptorProgramming))
+        return NIC_ERR_ADMISSION_DENIED;
     if (!s_initialised || !s_device.active) return NIC_ERR_NO_DEVICE;
     if (received) *received = 0;
 
@@ -809,6 +884,8 @@ Status receive_frame(uint8_t* buffer, uint16_t max_len, uint16_t* received)
 
 void irq_handler()
 {
+    if (!admit(nic_admission::Operation::InterruptActivation) ||
+        !s_initialised || !s_device.active) return;
 #if ARCH_HAS_PORT_IO
     if (!s_initialised) return;
 
@@ -845,6 +922,11 @@ void irq_handler()
 const NetStats* get_stats()
 {
     return s_initialised ? &s_device.stats : nullptr;
+}
+
+bool admission_allows_transmit()
+{
+    return admit(nic_admission::Operation::NetworkTransmit);
 }
 
 } // namespace nic

@@ -18,6 +18,7 @@ param(
     [switch]$WaitGdb,
     [switch]$ModernInputDiagnostics,
     [switch]$SkipPciAudioForInput3D,
+    [switch]$RestrictedNicAdmissionForInput3D,
     [string]$Memory = "1024M",
     [string]$Arch = "amd64"
 )
@@ -30,15 +31,22 @@ if ($ModernInputDiagnostics -and $Arch -ne "amd64") {
 if ($SkipPciAudioForInput3D -and (-not $ModernInputDiagnostics -or $Arch -ne "amd64")) {
     throw "-SkipPciAudioForInput3D requires -ModernInputDiagnostics on AMD64."
 }
+if ($RestrictedNicAdmissionForInput3D -and (-not $ModernInputDiagnostics -or -not $SkipPciAudioForInput3D -or $Arch -ne "amd64")) {
+    throw "-RestrictedNicAdmissionForInput3D requires -ModernInputDiagnostics and -SkipPciAudioForInput3D on AMD64."
+}
 
-$BuildIdentity = if ($SkipPciAudioForInput3D) {
+$BuildIdentity = if ($RestrictedNicAdmissionForInput3D) {
+    "GXOS-INPUT3D-R17R11-NIC-ADMISSION"
+} elseif ($SkipPciAudioForInput3D) {
     "GXOS-INPUT3D-R13-PHYSICAL"
 } elseif ($ModernInputDiagnostics) {
     "GXOS-INPUT3D-R13-PHYSICAL"
 } else {
     "GXOS-DEVELOPMENT"
 }
-$BuildProbeId = if ($SkipPciAudioForInput3D) {
+$BuildProbeId = if ($RestrictedNicAdmissionForInput3D) {
+    "INPUT3D-R17R11-NIC-RESTRICTED"
+} elseif ($SkipPciAudioForInput3D) {
     "INPUT3D-R13-PHYSICAL-20261212-01"
 } elseif ($ModernInputDiagnostics) {
     "INPUT3D-R13-PHYSICAL-20261212-02"
@@ -361,6 +369,12 @@ if (!$SkipKernel) {
         if ($SkipPciAudioForInput3D) {
             $KernelExtraCFlags += "-DGXOS_INPUT3D_SKIP_PCI_AUDIO=1"
         }
+        if ($RestrictedNicAdmissionForInput3D) {
+            $KernelExtraCFlags += "-DGXOS_INPUT3D_R17R11_NIC_RESTRICTED=1"
+        } else {
+            # Direct make builds without an explicit requester policy remain fail-closed.
+            $KernelExtraCFlags += "-DGXOS_NIC_POLICY_LEGACY_NETWORKING=1"
+        }
         # Keep the default bare-metal build free of boot-time smoke launches.
         # The kernel makefile does not include CFLAGS in object dependencies. If
         # an opt-in launch-smoke build ran immediately before a normal build,
@@ -368,6 +382,11 @@ if (!$SkipKernel) {
         $cleanupSmokeEnabled = ($KernelExtraCFlags -join " ") -match "GXOS_DESKTOP_CLEANUP_RUNTIME_PASS"
         if (-not $cleanupSmokeEnabled) {
             Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $KernelDir "build\$Arch\obj\core\main.o")
+        }
+        # Requester policy changes affect the NIC, DHCP and startup paths. The
+        # Makefile does not include CFLAGS in object dependencies.
+        foreach ($policyObject in @("nic.o", "dhcp.o", "main.o")) {
+            Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $KernelDir "build\$Arch\obj\core\$policyObject")
         }
         # The diagnostic overlay is selected by a CFLAGS define, and the
         # kernel makefile does not track CFLAGS as an object dependency.
@@ -471,6 +490,29 @@ elseif (Test-Path $KernelBin) {
     Copy-Item $KernelBin $TargetKernel -Force
     Write-Host "      Copied: kernel.elf ($(((Get-Item $TargetKernel).Length / 1KB).ToString('0.0')) KB)" -ForegroundColor Cyan
     $identityPath = Join-Path $ESPDir "build-identity.txt"
+    $buildSourceCommit = (& git -C $RootDir rev-parse HEAD).Trim()
+    $requesterPolicyId = if ($RestrictedNicAdmissionForInput3D) {
+        "INPUT3D-R17R11-RESTRICTED-DENY-ALL-NIC"
+    } else {
+        "LEGACY-SUPPORTED-E1000"
+    }
+    $requesterPolicyText = @(
+        "schema=1"
+        "sourceGitCommit=$buildSourceCommit"
+        "requesterPolicyId=$requesterPolicyId"
+        "requesterPolicyVersion=1"
+        "requesterVendor=8086"
+        "requesterDeviceIds=100e,10d3,153a"
+        "controllerReset=$(if ($RestrictedNicAdmissionForInput3D) { 'deny' } else { 'allow' })"
+        "busMasterEnable=$(if ($RestrictedNicAdmissionForInput3D) { 'deny' } else { 'allow' })"
+        "descriptorProgramming=$(if ($RestrictedNicAdmissionForInput3D) { 'deny' } else { 'allow' })"
+        "rxTxActivation=$(if ($RestrictedNicAdmissionForInput3D) { 'deny' } else { 'allow' })"
+        "interruptActivation=$(if ($RestrictedNicAdmissionForInput3D) { 'deny' } else { 'allow' })"
+        "networkTransmit=$(if ($RestrictedNicAdmissionForInput3D) { 'deny' } else { 'allow' })"
+        "inheritedDeviceState=unknown-not-assumed-quiescent"
+    )
+    $requesterPolicyPath = Join-Path $ESPDir "requester-policy.txt"
+    $requesterPolicyText | Set-Content -LiteralPath $requesterPolicyPath -Encoding ascii
     @(
         "identity=$BuildIdentity"
         "probe=$BuildProbeId"
@@ -481,10 +523,13 @@ elseif (Test-Path $KernelBin) {
         "kernelSource=$KernelBin"
         "kernelSha256=$((Get-FileHash -LiteralPath $KernelBin -Algorithm SHA256).Hash)"
         "espKernelSha256=$((Get-FileHash -LiteralPath $TargetKernel -Algorithm SHA256).Hash)"
-        "sourceGitCommit=$(& git -C $RootDir rev-parse HEAD)"
+        "sourceGitCommit=$buildSourceCommit"
         "input3dDiagnostics=$(if ($ModernInputDiagnostics) { 'enabled' } else { 'disabled' })"
         "input3dSkipPciAudio=$(if ($SkipPciAudioForInput3D) { 'enabled' } else { 'disabled' })"
-        "input3dCompileFlags=$(if ($ModernInputDiagnostics) { 'GXOS_INPUT3D_DIAGNOSTICS=1' } else { 'none' })$(if ($SkipPciAudioForInput3D) { ';GXOS_INPUT3D_SKIP_PCI_AUDIO=1' } else { '' })"
+        "input3dCompileFlags=$(if ($ModernInputDiagnostics) { 'GXOS_INPUT3D_DIAGNOSTICS=1' } else { 'none' })$(if ($SkipPciAudioForInput3D) { ';GXOS_INPUT3D_SKIP_PCI_AUDIO=1' } else { '' })$(if ($RestrictedNicAdmissionForInput3D) { ';GXOS_INPUT3D_R17R11_NIC_RESTRICTED=1' } else { ';GXOS_NIC_POLICY_LEGACY_NETWORKING=1' })"
+        "requesterPolicyId=$requesterPolicyId"
+        "requesterPolicyVersion=1"
+        "requesterPolicySha256=$((Get-FileHash -LiteralPath $requesterPolicyPath -Algorithm SHA256).Hash.ToLowerInvariant())"
         "builtAtUtc=$([DateTime]::UtcNow.ToString('o'))"
     ) | Set-Content -LiteralPath $identityPath -Encoding ascii
     Write-Host "      Wrote: build-identity.txt" -ForegroundColor Cyan
