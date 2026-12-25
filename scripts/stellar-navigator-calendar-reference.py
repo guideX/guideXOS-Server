@@ -18,7 +18,18 @@ POSITION = re.compile(r"STELLAR_NAVIGATOR_EPHEMERIS status=available body=[^\r\n
                       r"target_naif=(\d+) [^\r\n]+? et_tdb_s=(" + NUMBER + r") "
                       r"frame=J2000_SSB units=km position_km=\((" + NUMBER + r"),(" +
                       NUMBER + r"),(" + NUMBER + r")\)")
-REQUIRED = {"2016-12-31T23:59:60", "2026-12-31T23:59:59"}
+REQUIRED = {
+    "2000-01-01T12:00:00",
+    "2016-12-31T23:59:59",
+    "2016-12-31T23:59:60",
+    "2017-01-01T00:00:00",
+    "2026-12-31T23:59:59",
+}
+LEAP_SEQUENCE = [
+    "2016-12-31T23:59:59",
+    "2016-12-31T23:59:60",
+    "2017-01-01T00:00:00",
+]
 
 
 def digest(path):
@@ -63,9 +74,16 @@ def main():
         spice.kclear()
     if REQUIRED - seen:
         failures.append(f"Missing jumps: {sorted(REQUIRED - seen)}")
+    sequence = {item["utc"]: item["expectedEt"] for item in comparisons}
+    leap_deltas = [sequence[b] - sequence[a]
+                   for a, b in zip(LEAP_SEQUENCE, LEAP_SEQUENCE[1:])
+                   if a in sequence and b in sequence]
+    if len(leap_deltas) != len(LEAP_SEQUENCE) - 1 or any(abs(delta - 1.0) > 1e-9 for delta in leap_deltas):
+        failures.append(f"Unexpected CSPICE ET progression across leap second: {leap_deltas}")
     report = dict(passed=not failures, toolkit=spice.tkvrsn("TOOLKIT"), lskSha256=LSK_SHA,
                   spkSha256=SPK_SHA, toleranceSeconds=1e-6, toleranceKm=0.0005,
-                  comparisons=comparisons, failures=failures)
+                  requiredUtc=sorted(REQUIRED), leapSequence=LEAP_SEQUENCE,
+                  leapEtDeltasSeconds=leap_deltas, comparisons=comparisons, failures=failures)
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 0 if report["passed"] else 1
 
