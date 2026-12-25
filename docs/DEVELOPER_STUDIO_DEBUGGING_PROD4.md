@@ -124,10 +124,10 @@ It was run end to end on 2026-12-25 with:
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Stage-DeveloperStudioProd4Package.ps1 `
   -IdeRoot D:\dev\DeveloperStudio_DEBUG `
-  -OutputRoot D:\CodexArtifacts\DBG-PROD4-script-validation-20261225-r1
+  -OutputRoot D:\CodexArtifacts\DBG-PROD4-script-validation-20261225-r2
 ```
 
-The run passed four architecture builds and both package audits, with the IDE build script's model and project checks enabled. Its package hashes match the independent manual reproduction above. The machine-readable provenance manifest is at D:\CodexArtifacts\DBG-PROD4-script-validation-20261225-r1\PROD4-package-provenance.json, SHA-256 2FA5F7E02161741A26451015F06FA3B6FFFDD64B982A3AFE9BC43A42ACFC8479. Both external evidence directories are retained through handoff.
+The run passed four architecture builds and both package audits, with the IDE build script's model and project checks enabled. Its package hashes match the independent manual reproduction above. The provenance manifest records Clang, LLD, LLVM objcopy 22.1.8, and MinGW g++ versions. It is at D:\CodexArtifacts\DBG-PROD4-script-validation-20261225-r2\PROD4-package-provenance.json, SHA-256 218F58BBD2ACBDBF754EBD5DC7D223F881304A8594EB492D180F560F4965B81E. Both external evidence directories are retained through handoff.
 
 The verified package staging sequence is:
 
