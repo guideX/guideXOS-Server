@@ -136,7 +136,14 @@ candidate was tried through the QAC runner.
 Two superseded Boot1 artifacts booted with clean QAC release evidence but the
 kernel logged `decision=MISSING_POLICY`. They produced no forbidden software
 markers, but their running policy did not match the authenticated build
-identity, so neither run qualifies.
+identity, so neither run qualifies. Both ISO files and run directories remain
+preserved.
+
+| Candidate ISO SHA-256 | Reservation / child | NIC result | QAC result |
+| --- | --- | --- | --- |
+| `6874070fdbb180abbe5851ea13ae1a83072ec86d219b83e7a30eee90641b374c` | `2917f05620d44c5a95cebb700a27e328` / PID 25652 | `MISSING_POLICY` | Released cleanly |
+| `715f80409957a709138f4f2464556b4c3c6318a58c603740a9fe5b235c65ac1b` | `9a0b98da17fe46959866627f6687323c` / PID 27512 | `MISSING_POLICY` | Released cleanly |
+| `f8da85eb4fc4cd96cc52c51ee99e4577d511cd033625bc6dbfc4662a667d67c8` | `fcdd789857364cd4bb83718578927a6d` / PID 10832 | `RESTRICTED_POLICY` | Degraded: process census incomplete |
 
 The final `CONSTINIT` candidate's Boot1 booted and reached the kernel. Serial
 evidence records `operation=controller-reset decision=RESTRICTED_POLICY` for
