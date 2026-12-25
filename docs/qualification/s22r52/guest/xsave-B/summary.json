@@ -1,0 +1,137 @@
+{
+  "profile": "xsave",
+  "application": "notepad",
+  "isoSha256": "5d22c98603062aee902658aa160371c3b73e14bf879e7ee4a66b43bffa55ce0e",
+  "command": [
+    "D:\\CodexArtifacts\\QAC_RECOVERY4\\candidate-cli\\GuideXOS.QAC.Cli.exe",
+    "run",
+    "--project",
+    "guideXOSServer",
+    "--mode",
+    "acceptance",
+    "--",
+    "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "-machine",
+    "pc,accel=tcg",
+    "-cpu",
+    "max",
+    "-smp",
+    "1,maxcpus=1",
+    "-m",
+    "2048M",
+    "-vga",
+    "std",
+    "-display",
+    "none",
+    "-drive",
+    "if=pflash,format=raw,readonly=on,file=C:\\Program Files\\qemu\\share\\edk2-x86_64-code.fd",
+    "-drive",
+    "if=none,id=releasecdrom,file=D:\\CodexArtifacts\\S22R52\\package-v2\\S22R51R3-NOTEPAD-NOT-PUBLIC.iso,media=cdrom,readonly=on,format=raw",
+    "-device",
+    "ide-cd,drive=releasecdrom,bootindex=1",
+    "-drive",
+    "if=none,id=userdata,file=D:\\CodexArtifacts\\S22R52\\qualified-xsave.img,format=raw,cache=writeback",
+    "-device",
+    "ide-hd,drive=userdata,serial=GXOS-DATA-V1",
+    "-boot",
+    "order=d",
+    "-net",
+    "none",
+    "-serial",
+    "file:D:\\CodexArtifacts\\S22R52\\guest\\xsave-B\\serial.log",
+    "-rtc",
+    "base=utc,clock=host",
+    "-no-reboot",
+    "-no-shutdown",
+    "-monitor",
+    "none",
+    "-qmp",
+    "tcp:127.0.0.1:55076,server=on,wait=off",
+    "-name",
+    "guideXOS-S22R51R3-65f4a29c",
+    "-S"
+  ],
+  "phase": "B",
+  "gates": {
+    "desktopLaunch": true,
+    "persistentReopen": true,
+    "resave": true,
+    "baselineRestored": true,
+    "authorizationDenials": true,
+    "legacyDesktopAndPIT": true,
+    "guestShutdown": true
+  },
+  "screenshots": {
+    "initial": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "12b9b1db72455e21668cf291fdf500089707c2b4ea5c2e72e38f0e4c616f2f69"
+    },
+    "reopened": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "10c396212865a7d79b2beeff3f15ece3719e1505c99a46ef89f1f3afa0a1b730"
+    },
+    "edited": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "5143df183d2939a81707b7ca9388d0adbfea49a45c58338e7a2fb764b0ad7adf"
+    },
+    "saved": {
+      "size": [
+        1280,
+        800
+      ],
+      "counterBackgroundPixels": 0,
+      "counterForegroundPixels": 0,
+      "sha256": "acbe18e1c5eb11d0d608a63f03cef3bb55a9c69e42fde90f9130de6398dded31"
+    }
+  },
+  "outcome": "SCENARIOS_COMPLETED",
+  "initialQacStatus": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 24504\nStarted (UTC): 2026-12-24T18:54:54.7943984+00:00\nUptime: 17334s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+  "admittedQacList": "Coordinator: Online (guideXOS QAC 2.0.0)\nQEMU PID 12644 | C:\\Program Files\\qemu\\qemu-system-x86_64.exe | 2026-12-24T23:43:49.1755899+00:00 | managed\n  Note: Reservation be8baeaba1574b72bd3a24dc1d0dfea7 \u00c2\u00b7 guideXOSServer \u00c2\u00b7 acceptance\nReservations: 1\n  be8baeaba1574b72bd3a24dc1d0dfea7 | guideXOSServer | acceptance | Running | queue 0 | LEON2_RDT\\guideX (PID 14024) | owner Verified | child PID 12644\nManaged sessions: 1\nManaged session: be8baeaba1574b72bd3a24dc1d0dfea7 | Running | guideXOSServer \u00c2\u00b7 LEON2_RDT\\guideX (PID 14024)\n",
+  "reservationInspection": {
+    "id": "be8baeaba1574b72bd3a24dc1d0dfea7",
+    "project": "guideXOSServer",
+    "owner": "LEON2_RDT\\guideX (PID 14024)",
+    "mode": "acceptance",
+    "state": "Running",
+    "requestedAtUtc": "2026-12-24T23:43:49.1294434+00:00",
+    "grantedAtUtc": "2026-12-24T23:43:49.1294721+00:00",
+    "queuePosition": 0,
+    "processId": 12644,
+    "processStartTimeUtc": "2026-12-24T23:43:49.1755899+00:00",
+    "processIdentity": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe",
+    "durationSeconds": 0,
+    "reason": null,
+    "degraded": false,
+    "ownerProcessStartedAtUtc": "2026-12-24T23:43:48.9969608+00:00",
+    "ownerLiveness": "Verified",
+    "retainReservationOnChildExit": false
+  },
+  "liveChildIdentity": {
+    "start": "2026-12-24T23:43:49.1755899Z",
+    "path": "C:\\Program Files\\qemu\\qemu-system-x86_64.exe"
+  },
+  "ownedQmpQuit": true,
+  "qacExitCode": 0,
+  "dataImageSha256Before": "fe6104705bf7fdd7412fe2a62f95e7e6c063a89032adca947b40f45faf1f1333",
+  "dataImageSha256After": "be878d9c907329dd9f8ba21143e35dac20f5f5bd074c269136e47d2678c1ddd4",
+  "dataImageIntentionallyWritable": true,
+  "finalQacStatus": "Coordinator: Online\nName: guideXOS QAC\nVersion: 2.0.0\nPID: 24504\nStarted (UTC): 2026-12-24T18:54:54.7943984+00:00\nUptime: 17390s\nQEMU processes: 0 (0 foreign)\nManaged development limit: 2\nManaged sessions: 0; queued: 0; blocked: 0\n",
+  "finalQacList": "Coordinator: Online (guideXOS QAC 2.0.0)\nReservations: 0\nManaged sessions: 0\n",
+  "finalQacQueue": "Queued reservations: 0\n",
+  "reservationReleased": true
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Calculator",
+    "exitCode": 0,
+    "script": "tests\\fixtures\\s22r47\\test_calculator.py",
+    "elf": "D:\\CodexArtifacts\\S22R48\\calculator-delivery\\elf\\APP.ELF",
+    "sha256": "4ddac04ac4d002c3406a8918af7825d64a065159b52d92b3c9a0c1a7060b8a5d",
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\apps\\Calculator.log"
+  },
+  {
+    "name": "Paint",
+    "exitCode": 0,
+    "script": "tests\\fixtures\\s22r49\\test_paint.py",
+    "elf": "D:\\CodexArtifacts\\S22R50\\paint-elf\\APP.ELF",
+    "sha256": "1ae4c607f5176ed83c631c9bedd6131e29cab949021fa47c6715145d658d1bb1",
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\apps\\Paint.log"
+  },
+  {
+    "name": "Tally Counter",
+    "exitCode": 0,
+    "script": "tests\\fixtures\\s22r43r2\\test_counter.py",
+    "elf": "D:\\CodexArtifacts\\S22R43R2\\delivery\\image\\APP.ELF",
+    "sha256": "014a2994d227c83792a42edfa9a3c859cbf08a1d2f7c0f6c0bde250931d69792",
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\apps\\Tally-Counter.log"
+  },
+  {
+    "name": "Manifest Viewer",
+    "exitCode": 0,
+    "script": "scripts\\test-s22r40-pilot.ps1",
+    "elf": "D:\\CodexArtifacts\\S22R52\\hosted\\apps\\manifest-viewer\\APP.ELF",
+    "sha256": "542ff9533a79669cbfa8e4038b69fd392f40a0a6df14d68fc2ed5da63ef0afda",
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\apps\\Manifest-Viewer.log"
+  }
+]

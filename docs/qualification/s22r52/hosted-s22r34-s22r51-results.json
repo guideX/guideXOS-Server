@@ -1,0 +1,82 @@
+[
+  {
+    "test": "test-s22r37-protected-elf",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-s22r37-protected-elf.log"
+  },
+  {
+    "test": "test-s22r38-protected-execution",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-s22r38-protected-execution.log"
+  },
+  {
+    "test": "test-s22r39-protected-services",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-s22r39-protected-services.log"
+  },
+  {
+    "test": "test-s22r40-pilot",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-s22r40-pilot.log"
+  },
+  {
+    "test": "test-s22r41-launch-policy",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-s22r41-launch-policy.log"
+  },
+  {
+    "test": "test-s22r42-window-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-s22r42-window-contract.log"
+  },
+  {
+    "test": "test-amd64-context-switch",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-context-switch.log"
+  },
+  {
+    "test": "test-amd64-exception-recovery-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-exception-recovery-contract.log"
+  },
+  {
+    "test": "test-amd64-extended-state-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-extended-state-contract.log"
+  },
+  {
+    "test": "test-amd64-multitask-scheduler-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-multitask-scheduler-contract.log"
+  },
+  {
+    "test": "test-amd64-protected-resource-syscall-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-protected-resource-syscall-contract.log"
+  },
+  {
+    "test": "test-amd64-protected-task-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-protected-task-contract.log"
+  },
+  {
+    "test": "test-amd64-task-termination-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-task-termination-contract.log"
+  },
+  {
+    "test": "test-amd64-timer-preemption-contract",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-amd64-timer-preemption-contract.log"
+  },
+  {
+    "test": "test-cpl3-fault-recovery-diagnostic-gate",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-cpl3-fault-recovery-diagnostic-gate.log"
+  },
+  {
+    "test": "test-native-elf-security-policy",
+    "exitCode": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\s22r34-s22r51\\test-native-elf-security-policy.log"
+  }
+]

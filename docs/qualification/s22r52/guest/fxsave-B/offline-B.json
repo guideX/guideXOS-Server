@@ -1,0 +1,37 @@
+{
+  "image": "D:\\CodexArtifacts\\S22R52\\qualified-fxsave.img",
+  "readOnly": true,
+  "fatCopiesEqual": true,
+  "clusterChainsValid": true,
+  "allocatedClusters": 7,
+  "entries": [
+    {
+      "path": "/APPDATA",
+      "cluster": 3,
+      "size": 0,
+      "directory": true
+    },
+    {
+      "path": "/GXOSDAT.ID",
+      "cluster": 4,
+      "size": 22,
+      "directory": false
+    },
+    {
+      "path": "/NVVARS",
+      "cluster": 5,
+      "size": 1389,
+      "directory": false
+    },
+    {
+      "path": "/NOTE.TXT",
+      "cluster": 9,
+      "size": 16,
+      "directory": false
+    }
+  ],
+  "documentPath": "/NOTE.TXT",
+  "documentBytes": 16,
+  "documentHex": "616c7068610a626574610a67616d6d61",
+  "documentSha256": "f3220283d05d1ff2ae350cfe9e0e367cb5aef46e10efb203c8a53c678e2218c8"
+}

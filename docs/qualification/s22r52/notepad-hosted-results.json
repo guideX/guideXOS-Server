@@ -1,0 +1,26 @@
+[
+  {
+    "test": "protected_notepad_model_test",
+    "compileExit": 0,
+    "runExit": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\notepad\\protected_notepad_model_test.log"
+  },
+  {
+    "test": "protected_document_service_test",
+    "compileExit": 0,
+    "runExit": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\notepad\\protected_document_service_test.log"
+  },
+  {
+    "test": "protected_notepad_dispatch_test",
+    "compileExit": 0,
+    "runExit": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\notepad\\protected_notepad_dispatch_test.log"
+  },
+  {
+    "test": "protected_reap_contract_test",
+    "compileExit": 0,
+    "runExit": 0,
+    "log": "D:\\CodexArtifacts\\S22R52\\hosted\\notepad\\protected_reap_contract_test.log"
+  }
+]
